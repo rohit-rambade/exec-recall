@@ -12,7 +12,7 @@
  *   node build.js --watch  rebuild whenever content/ or template.html changes
  *
  * Folder rules
- *   content/_site.json          { title, url, author, seoTitle, description, heading, headingAccent, tagline }
+ *   content/_site.json          { title, url, repo, branch, author, seoTitle, description, heading, headingAccent, tagline }
  *   content/<tech>/_meta.json   optional: { title, description, icon, color, position, order: [...], credits: [...] }
  *   content/<tech>/*.md         one topic per file (files starting with "_" are ignored)
  *
@@ -224,6 +224,7 @@ function renderPages(site) {
       .replace(/\{\{ROOT\}\}/g, root)
       .replace("{{HOME}}", L(""))
       .replace("{{CREDITS}}", L("credits/"))
+      .replace(/{{REPO}}/g, esc(site.repo || "https://github.com"))
       .replace("{{TABS}}", () => tabs)
       .replace("{{SIDEBAR}}", () => (p.sidebar ? p.sidebar(L) : ""))
       .replace("{{MAIN}}", () => p.main(L));

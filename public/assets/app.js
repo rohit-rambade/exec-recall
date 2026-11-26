@@ -165,7 +165,7 @@
     const tools = document.createElement("div");
     tools.className = "article-tools";
     tools.innerHTML = `<button class="btn ${isDone ? "done" : ""}" id="doneBtn">${isDone ? "✓ Revised" : "Mark as revised"}</button>
-      <span>${Math.max(1, Math.round(words / 200))} min read</span>${topic.updated ? `<span>· Updated ${topic.updated}</span>` : ""}`;
+      <span>${Math.max(1, Math.round(words / 200))} min read</span>${topic.updated ? `<span>· Updated ${topic.updated}</span>` : ""}${SITE.repo ? `<a class="edit-link" href="${esc(`${SITE.repo}/edit/${SITE.branch || "main"}/${topic.file.split("/").map(encodeURIComponent).join("/")}`)}" target="_blank" rel="noopener">✎ Edit on GitHub</a>` : ""}`;
     const h1 = md.querySelector("h1");
     h1 ? h1.after(tools) : md.prepend(tools);
     $("#doneBtn").onclick = () => {
