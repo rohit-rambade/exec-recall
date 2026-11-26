@@ -80,6 +80,8 @@ Add a `"credits"` list to a technology's `_meta.json`, then run `node build.js`:
 ]
 ```
 
+Optional fields: `org` (e.g. "Web Academy"), `generatedWith` (e.g. "Claude", switches the wording to "notes generated using Claude from… for revision purposes"), `line` (custom text for the line at the end of each topic) and `linkLabel` (button text, default "View the course ↗").
+
 A credit appears only once `name` and `url` are filled in. It shows up in three places: a credit box on the technology's overview page, a "Based on…" line at the end of every topic, and the **Credits** page (linked in the footer). Leave `sentence` empty to use the default thank-you sentence, or write your own.
 
 ## Ordering topics
