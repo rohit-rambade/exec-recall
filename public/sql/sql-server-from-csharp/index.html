@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL Server from C# (ADO.NET, Dapper &amp; EF Core) · SQL Server · Exec Recall</title>
+  <meta name="description" content="How a .NET application talks to SQL Server: connection strings, raw ADO.NET (SqlConnection, SqlCommand, SqlDataReader), parameters and SQL injection, stored…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/sql-server-from-csharp/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="SQL Server from C# (ADO.NET, Dapper &amp; EF Core) · SQL Server · Exec Recall">
+  <meta property="og:description" content="How a .NET application talks to SQL Server: connection strings, raw ADO.NET (SqlConnection, SqlCommand, SqlDataReader), parameters and SQL injection, stored…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/sql-server-from-csharp/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SQL Server from C# (ADO.NET, Dapper &amp; EF Core) · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="How a .NET application talks to SQL Server: connection strings, raw ADO.NET (SqlConnection, SqlCommand, SqlDataReader), parameters and SQL injection, stored…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"SQL Server from C# (ADO.NET, Dapper & EF Core)","item":"https://execrecall.vercel.app/sql/sql-server-from-csharp/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"SQL Server from C# (ADO.NET, Dapper & EF Core)","description":"How a .NET application talks to SQL Server: connection strings, raw ADO.NET (SqlConnection, SqlCommand, SqlDataReader), parameters and SQL injection, stored…","url":"https://execrecall.vercel.app/sql/sql-server-from-csharp/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/" class="active"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></div>
+          <article class="md" id="md"><h1>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</h1>
+<p>How a .NET application talks to SQL Server: connection strings, raw ADO.NET (<code>SqlConnection</code>, <code>SqlCommand</code>, <code>SqlDataReader</code>), parameters and SQL injection, stored procedures with output parameters, transactions, async code, connection pooling, Dapper, EF Core, table-valued parameters, and how to choose between them.</p>
+<p>All examples query the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page and target .NET 8/9/10 with C# 12+.</p>
+<h2>1. Packages and Connection Strings</h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Microsoft.Data.SqlClient</code></td>
+<td>The current ADO.NET provider for SQL Server. Use this, <strong>not</strong> the old <code>System.Data.SqlClient</code> (deprecated)</td>
+</tr>
+<tr>
+<td><code>Dapper</code></td>
+<td>Micro-ORM: extension methods on <code>IDbConnection</code> that map rows to objects</td>
+</tr>
+<tr>
+<td><code>Microsoft.EntityFrameworkCore.SqlServer</code></td>
+<td>EF Core provider for SQL Server</td>
+</tr>
+<tr>
+<td><code>Microsoft.EntityFrameworkCore.Design</code> + <code>dotnet-ef</code> tool</td>
+<td>Migrations and scaffolding</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">dotnet add package Microsoft.Data.SqlClient
+dotnet add package Dapper
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer
+</code></pre>
+<p><strong>Typical connection strings</strong></p>
+<pre><code class="language-text"># Windows (integrated) authentication, local dev instance
+Server=localhost;Database=TechNotesDb;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;
+
+# SQL authentication
+Server=sql01.corp.local;Database=TechNotesDb;User ID=ClaimsApp;Password=&lt;secret&gt;;Encrypt=True;
+
+# Azure SQL with Microsoft Entra ID (managed identity / developer login)
+Server=tcp:myserver.database.windows.net,1433;Database=TechNotesDb;Authentication=Active Directory Default;Encrypt=True;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Keyword</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Server</code> / <code>Data Source</code></td>
+<td>Host, <code>host\instance</code>, or <code>host,port</code></td>
+</tr>
+<tr>
+<td><code>Database</code> / <code>Initial Catalog</code></td>
+<td>Database name</td>
+</tr>
+<tr>
+<td><code>Integrated Security=True</code></td>
+<td>Use the current Windows (or Kerberos) identity; no password</td>
+</tr>
+<tr>
+<td><code>User ID</code>, <code>Password</code></td>
+<td>SQL authentication</td>
+</tr>
+<tr>
+<td><code>Encrypt</code></td>
+<td><code>True</code> (default since Microsoft.Data.SqlClient 4.0), <code>False</code>, or <code>Strict</code> (TDS 8.0, SQL Server 2022+)</td>
+</tr>
+<tr>
+<td><code>TrustServerCertificate=True</code></td>
+<td>Skip certificate validation. OK for local dev with a self-signed cert; <strong>don&#39;t use in production</strong></td>
+</tr>
+<tr>
+<td><code>Connect Timeout</code></td>
+<td>Seconds to wait when opening (default 15)</td>
+</tr>
+<tr>
+<td><code>Application Name</code></td>
+<td>Shows up in <code>sys.dm_exec_sessions</code>; helps DBAs</td>
+</tr>
+<tr>
+<td><code>Max Pool Size</code> / <code>Min Pool Size</code> / <code>Pooling</code></td>
+<td>Connection pool settings (default 100 / 0 / true)</td>
+</tr>
+<tr>
+<td><code>MultipleActiveResultSets=True</code></td>
+<td>MARS: more than one open reader per connection</td>
+</tr>
+</tbody></table>
+<p><strong>The classic upgrade error:</strong> after moving to Microsoft.Data.SqlClient 4+, connections fail with <em>&quot;The certificate chain was issued by an authority that is not trusted&quot;</em>. Encryption is now on by default. Fix properly by installing a trusted certificate on the server; for local dev add <code>TrustServerCertificate=True</code>.</p>
+<p><strong>Where to keep it:</strong> <code>appsettings.json</code> (<code>ConnectionStrings</code> section) without secrets, plus user-secrets in development and environment variables / Azure Key Vault in production. Prefer integrated or Entra authentication so there is no password at all.</p>
+<pre><code class="language-csharp">string cs = builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;)!;
+
+// Build or modify safely in code
+var csb = new SqlConnectionStringBuilder(cs) { ApplicationName = &quot;ClaimsApi&quot;, ConnectTimeout = 10 };
+</code></pre>
+<h2>2. SqlConnection, SqlCommand and SqlDataReader</h2>
+<p>The three core ADO.NET objects:</p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SqlConnection</code></td>
+<td>An open session to the server (taken from the pool)</td>
+</tr>
+<tr>
+<td><code>SqlCommand</code></td>
+<td>A SQL statement or stored procedure + parameters, run on a connection</td>
+</tr>
+<tr>
+<td><code>SqlDataReader</code></td>
+<td>Fast, forward-only, read-only stream of result rows</td>
+</tr>
+</tbody></table>
+<p>All three are <code>IDisposable</code>/<code>IAsyncDisposable</code>. Always wrap them in <code>using</code> / <code>await using</code> so the connection goes back to the pool even when an exception is thrown.</p>
+<pre><code class="language-csharp">using System.Data;
+using Microsoft.Data.SqlClient;
+
+public sealed record ClaimDto(int ClaimId, DateTime ClaimDate, decimal Amount, decimal? ApprovedAmount, string Status);
+
+public sealed class ClaimReader(string connectionString)
+{
+    public async Task&lt;List&lt;ClaimDto&gt;&gt; GetClaimsForPolicyAsync(int policyId, CancellationToken ct = default)
+    {
+        const string sql = &quot;&quot;&quot;
+            SELECT ClaimId, ClaimDate, Amount, ApprovedAmount, Status
+            FROM   dbo.Claims
+            WHERE  PolicyId = @PolicyId
+            ORDER BY ClaimDate;
+            &quot;&quot;&quot;;
+
+        await using var conn = new SqlConnection(connectionString);
+        await conn.OpenAsync(ct);
+
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.Add(&quot;@PolicyId&quot;, SqlDbType.Int).Value = policyId;
+
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+
+        int ordId = reader.GetOrdinal(&quot;ClaimId&quot;), ordDate = reader.GetOrdinal(&quot;ClaimDate&quot;),
+            ordAmt = reader.GetOrdinal(&quot;Amount&quot;),  ordAppr = reader.GetOrdinal(&quot;ApprovedAmount&quot;),
+            ordSt  = reader.GetOrdinal(&quot;Status&quot;);
+
+        var list = new List&lt;ClaimDto&gt;();
+        while (await reader.ReadAsync(ct))
+        {
+            list.Add(new ClaimDto(
+                reader.GetInt32(ordId),
+                reader.GetDateTime(ordDate),
+                reader.GetDecimal(ordAmt),
+                reader.IsDBNull(ordAppr) ? null : reader.GetDecimal(ordAppr),   // NULL check
+                reader.GetString(ordSt)));
+        }
+        return list;
+    }
+}
+
+// await new ClaimReader(cs).GetClaimsForPolicyAsync(1);
+// ClaimDto { ClaimId = 1001, ClaimDate = 2025-05-10, Amount = 45000.00, ApprovedAmount = 40000.00, Status = Settled }
+// ClaimDto { ClaimId = 1002, ClaimDate = 2025-09-02, Amount = 120000.00, ApprovedAmount = ,     Status = Pending }
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li><strong>Open late, close early.</strong> Open the connection right before you need it; dispose it as soon as you&#39;re done. Pooling makes this cheap.</li>
+<li><code>GetOrdinal</code> once outside the loop, then typed getters (<code>GetInt32</code>, <code>GetDecimal</code>) are faster than <code>reader[&quot;Name&quot;]</code>.</li>
+<li>Calling <code>GetDecimal</code> on a NULL throws <code>SqlNullValueException</code>. Check <code>IsDBNull</code> first, or use <code>reader.GetFieldValue&lt;decimal?&gt;(i)</code>.</li>
+<li><code>DATE</code> columns read as <code>DateTime</code>; Microsoft.Data.SqlClient 5.1+ also supports <code>GetFieldValue&lt;DateOnly&gt;</code>.</li>
+<li>A <code>SqlConnection</code> is <strong>not thread-safe</strong>. Never share one across concurrent tasks; create one per operation.</li>
+<li>One open reader per connection unless MARS is enabled. Read multiple result sets with <code>reader.NextResultAsync()</code>.</li>
+</ul>
+<h2>3. ExecuteScalar, ExecuteNonQuery and ExecuteReader</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Returns</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ExecuteReader(Async)</code></td>
+<td><code>SqlDataReader</code></td>
+<td>Queries returning rows</td>
+</tr>
+<tr>
+<td><code>ExecuteScalar(Async)</code></td>
+<td><code>object?</code>: first column of first row (<code>null</code> if no rows, <code>DBNull.Value</code> if the value is NULL)</td>
+<td><code>COUNT</code>, <code>SUM</code>, a single value, <code>SCOPE_IDENTITY()</code></td>
+</tr>
+<tr>
+<td><code>ExecuteNonQuery(Async)</code></td>
+<td><code>int</code>: rows affected (-1 for statements that don&#39;t report a count, or if <code>SET NOCOUNT ON</code>)</td>
+<td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, DDL, procedures without results</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">await using var conn = new SqlConnection(cs);
+await conn.OpenAsync();
+
+// ExecuteScalar
+await using (var cmd = new SqlCommand(&quot;SELECT COUNT(*) FROM dbo.Claims WHERE Status = @Status;&quot;, conn))
+{
+    cmd.Parameters.Add(&quot;@Status&quot;, SqlDbType.VarChar, 10).Value = &quot;Pending&quot;;
+    int pending = (int)(await cmd.ExecuteScalarAsync())!;               // 2 (1002, 1007)
+}
+
+await using (var cmd = new SqlCommand(&quot;SELECT SUM(ApprovedAmount) FROM dbo.Claims;&quot;, conn))
+{
+    object? result = await cmd.ExecuteScalarAsync();
+    decimal approved = result is DBNull or null ? 0m : (decimal)result; // 360000.00 (NULLs ignored)
+}
+
+// ExecuteNonQuery
+await using (var cmd = new SqlCommand(
+    &quot;UPDATE dbo.Claims SET Status = &#39;Settled&#39; WHERE ClaimId = @Id AND Status = &#39;Approved&#39;;&quot;, conn))
+{
+    cmd.Parameters.Add(&quot;@Id&quot;, SqlDbType.Int).Value = 1003;
+    int rows = await cmd.ExecuteNonQueryAsync();                         // 1 (0 if run again)
+}
+</code></pre>
+<p><strong>Insert and get the new identity value</strong> (assuming the <code>ClaimPayments</code> table from the <strong>Transactions &amp; ACID</strong> page, which has an identity key):</p>
+<pre><code class="language-csharp">const string sql = &quot;&quot;&quot;
+    INSERT INTO dbo.ClaimPayments (ClaimId, PaidAmount)
+    OUTPUT inserted.PaymentId
+    VALUES (@ClaimId, @PaidAmount);
+    &quot;&quot;&quot;;
+await using var cmd = new SqlCommand(sql, conn);
+cmd.Parameters.Add(&quot;@ClaimId&quot;, SqlDbType.Int).Value = 1003;
+cmd.Parameters.Add(&quot;@PaidAmount&quot;, SqlDbType.Decimal).Value = 30000m;
+cmd.Parameters[&quot;@PaidAmount&quot;].Precision = 12;
+cmd.Parameters[&quot;@PaidAmount&quot;].Scale = 2;
+int paymentId = (int)(await cmd.ExecuteScalarAsync())!;
+</code></pre>
+<h2>4. Parameters (Never Concatenate)</h2>
+<h3>The SQL injection demo</h3>
+<pre><code class="language-csharp">// VULNERABLE: user input pasted into the SQL text
+string name = &quot;x&#39; OR 1=1 --&quot;;                         // typed into a search box
+string sql = $&quot;SELECT PatientId, Name FROM dbo.Patients WHERE Name = &#39;{name}&#39;&quot;;
+// Sent to SQL Server: ... WHERE Name = &#39;x&#39; OR 1=1 --&#39;
+// Returns ALL 5 patients. With &quot;&#39;; DROP TABLE dbo.Claims; --&quot; it could destroy data.
+</code></pre>
+<pre><code class="language-csharp">// SAFE: parameter value is sent separately and never parsed as SQL
+await using var cmd = new SqlCommand(
+    &quot;SELECT PatientId, Name FROM dbo.Patients WHERE Name = @Name;&quot;, conn);
+cmd.Parameters.Add(&quot;@Name&quot;, SqlDbType.VarChar, 50).Value = name;
+// Returns 0 rows: nobody is literally called &quot;x&#39; OR 1=1 --&quot;
+</code></pre>
+<p>String interpolation is still concatenation. Escaping quotes by hand (<code>name.Replace(&quot;&#39;&quot;, &quot;&#39;&#39;&quot;)</code>) is fragile. <strong>Always use parameters</strong>. They also let SQL Server reuse cached execution plans.</p>
+<h3>Add vs AddWithValue</h3>
+<pre><code class="language-csharp">cmd.Parameters.AddWithValue(&quot;@Name&quot;, name);                   // infers NVARCHAR(len of value)
+cmd.Parameters.Add(&quot;@Name&quot;, SqlDbType.VarChar, 50).Value = name;   // explicit: matches the column
+</code></pre>
+<p><code>AddWithValue</code> guesses the type from the .NET value. A C# <code>string</code> becomes <code>NVARCHAR</code>; comparing it to a <code>VARCHAR</code> column (like <code>Patients.Name</code>) forces an implicit conversion on the column, which can turn an index seek into a scan. Different string lengths also create different cached plans. Prefer <code>Add</code> with explicit <code>SqlDbType</code>, size, precision and scale.</p>
+<p><strong>NULL values:</strong> pass <code>DBNull.Value</code>, not C# <code>null</code>:</p>
+<pre><code class="language-csharp">cmd.Parameters.Add(&quot;@ApprovedAmount&quot;, SqlDbType.Decimal).Value = (object?)approved ?? DBNull.Value;
+</code></pre>
+<p><strong>Identifiers can&#39;t be parameters.</strong> For a dynamic sort column, whitelist it in C# (<code>switch</code> to known column names) rather than concatenating user input.</p>
+<h2>5. Calling a Stored Procedure with Output Parameters</h2>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_GetPolicyClaimSummary
+    @PolicyId     INT,
+    @ClaimCount   INT           OUTPUT,
+    @TotalClaimed DECIMAL(12,2) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Policies WHERE PolicyId = @PolicyId)
+        RETURN 1;                                         -- not found
+
+    SELECT @ClaimCount   = COUNT(*),
+           @TotalClaimed = ISNULL(SUM(Amount), 0)
+    FROM   dbo.Claims
+    WHERE  PolicyId = @PolicyId;
+
+    RETURN 0;                                             -- success
+END;
+</code></pre>
+<pre><code class="language-csharp">await using var cmd = new SqlCommand(&quot;dbo.usp_GetPolicyClaimSummary&quot;, conn)
+{
+    CommandType = CommandType.StoredProcedure                 // no &quot;EXEC&quot; in the text
+};
+
+cmd.Parameters.Add(&quot;@PolicyId&quot;, SqlDbType.Int).Value = 1;
+
+var countParam = cmd.Parameters.Add(&quot;@ClaimCount&quot;, SqlDbType.Int);
+countParam.Direction = ParameterDirection.Output;
+
+var totalParam = new SqlParameter(&quot;@TotalClaimed&quot;, SqlDbType.Decimal)
+{
+    Precision = 12, Scale = 2, Direction = ParameterDirection.Output
+};
+cmd.Parameters.Add(totalParam);
+
+var returnParam = cmd.Parameters.Add(&quot;@ReturnValue&quot;, SqlDbType.Int);
+returnParam.Direction = ParameterDirection.ReturnValue;
+
+await cmd.ExecuteNonQueryAsync();
+
+int returnCode = (int)returnParam.Value;     // 0
+int count      = (int)countParam.Value;      // 2   (1001, 1002)
+decimal total  = (decimal)totalParam.Value;  // 165000.00 (45000 + 120000)
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li>Output and return values are only available <strong>after</strong> the command finishes; with <code>ExecuteReader</code>, after the reader is <strong>closed</strong>.</li>
+<li>For <code>PolicyId = 99</code> the procedure returns 1 and the output parameters are <code>DBNull.Value</code>; check before casting.</li>
+<li>Errors raised in the procedure (<code>THROW 50001, ...</code>) arrive as <code>SqlException</code> with <code>Number = 50001</code>.</li>
+</ul>
+<pre><code class="language-csharp">try { await cmd.ExecuteNonQueryAsync(); }
+catch (SqlException ex) when (ex.Number == 50001) { /* business rule failure */ }
+catch (SqlException ex) when (ex.Number is 2627 or 2601) { /* duplicate key */ }
+</code></pre>
+<h2>6. Transactions with SqlTransaction</h2>
+<p>Settle a claim (update + insert) atomically:</p>
+<pre><code class="language-csharp">public async Task SettleClaimAsync(int claimId, CancellationToken ct = default)
+{
+    await using var conn = new SqlConnection(cs);
+    await conn.OpenAsync(ct);
+    await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);   // IsolationLevel optional
+
+    try
+    {
+        await using var update = new SqlCommand(&quot;&quot;&quot;
+            UPDATE dbo.Claims SET Status = &#39;Settled&#39;
+            OUTPUT inserted.ApprovedAmount
+            WHERE ClaimId = @Id AND Status = &#39;Approved&#39;;
+            &quot;&quot;&quot;, conn, tx);                                     // every command must get the transaction
+        update.Parameters.Add(&quot;@Id&quot;, SqlDbType.Int).Value = claimId;
+        var amount = await update.ExecuteScalarAsync(ct)
+                     ?? throw new InvalidOperationException($&quot;Claim {claimId} is not Approved.&quot;);
+
+        await using var insert = new SqlCommand(
+            &quot;INSERT INTO dbo.ClaimPayments (ClaimId, PaidAmount) VALUES (@Id, @Amt);&quot;, conn, tx);
+        insert.Parameters.Add(&quot;@Id&quot;, SqlDbType.Int).Value = claimId;
+        insert.Parameters.Add(&quot;@Amt&quot;, SqlDbType.Decimal).Value = (decimal)amount;
+        await insert.ExecuteNonQueryAsync(ct);
+
+        await tx.CommitAsync(ct);
+    }
+    catch
+    {
+        await tx.RollbackAsync(CancellationToken.None);         // don&#39;t let cancellation skip rollback
+        throw;
+    }
+}
+// SettleClaimAsync(1003): claim 1003 Settled + payment of 30000.00
+// SettleClaimAsync(1002): throws &quot;Claim 1002 is not Approved.&quot; and nothing changes
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li>A command on a connection with an open transaction <strong>must</strong> have <code>Transaction</code> set, or you get <em>&quot;ExecuteReader requires the command to have a transaction...&quot;</em>.</li>
+<li>Disposing a <code>SqlTransaction</code> that wasn&#39;t committed rolls it back, so even without the <code>catch</code> the work is undone.</li>
+<li>Choose the isolation level: <code>conn.BeginTransactionAsync(IsolationLevel.Snapshot, ct)</code>.</li>
+<li><strong><code>TransactionScope</code></strong> (<code>System.Transactions</code>) is the ambient alternative; use <code>TransactionScopeAsyncFlowOption.Enabled</code> with async code. Two connections inside one scope escalate to a distributed transaction (MSDTC, Windows only).</li>
+<li>Alternatively, keep the transaction <strong>inside a stored procedure</strong> and make one call; fewer round trips while locks are held.</li>
+</ul>
+<h2>7. Async, Timeouts and Cancellation</h2>
+<p>Database calls are I/O-bound, so use the <code>*Async</code> methods in web apps and services. While waiting for SQL Server the thread goes back to the pool to serve other requests.</p>
+<table>
+<thead>
+<tr>
+<th>Sync</th>
+<th>Async</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>conn.Open()</code></td>
+<td><code>await conn.OpenAsync(ct)</code></td>
+</tr>
+<tr>
+<td><code>cmd.ExecuteReader()</code></td>
+<td><code>await cmd.ExecuteReaderAsync(ct)</code></td>
+</tr>
+<tr>
+<td><code>reader.Read()</code></td>
+<td><code>await reader.ReadAsync(ct)</code></td>
+</tr>
+<tr>
+<td><code>cmd.ExecuteScalar()</code> / <code>ExecuteNonQuery()</code></td>
+<td><code>ExecuteScalarAsync</code> / <code>ExecuteNonQueryAsync</code></td>
+</tr>
+<tr>
+<td><code>tx.Commit()</code></td>
+<td><code>await tx.CommitAsync(ct)</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">cmd.CommandTimeout = 60;                 // seconds; default 30; 0 = wait forever
+// Cancelling the token sends an &quot;attention&quot; to SQL Server and the call throws.
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li><strong>Never block on async</strong> (<code>.Result</code>, <code>.Wait()</code>) in ASP.NET Core; it wastes threads and can deadlock in UI apps.</li>
+<li>Command timeout is enforced by the client. When it fires, SQL Server stops the batch but does <strong>not</strong> roll back an open transaction unless the procedure uses <code>SET XACT_ABORT ON</code>.</li>
+<li><code>ExecuteReaderAsync</code> with large <code>VARBINARY(MAX)</code> values: use <code>CommandBehavior.SequentialAccess</code> and stream with <code>GetStream()</code>.</li>
+</ul>
+<h2>8. Connection Pooling</h2>
+<p>Opening a physical connection (TCP, TLS, login) is expensive. ADO.NET keeps a <strong>pool</strong> of open connections.</p>
+<ul>
+<li>A separate pool exists per <strong>exact connection string</strong> (and per Windows identity for integrated security).</li>
+<li><code>Open()</code> takes an idle connection from the pool (or creates one); <code>Dispose()</code>/<code>Close()</code> returns it. The physical connection stays open.</li>
+<li>On reuse, the driver resets session state (<code>sp_reset_connection</code>): temp tables are dropped and most <code>SET</code> options are reset (the transaction isolation level is reset too on SQL Server 2014+). Don&#39;t rely on any session state carrying over.</li>
+<li>Defaults: <code>Max Pool Size=100</code>, <code>Min Pool Size=0</code>, idle connections are removed after a few minutes.</li>
+</ul>
+<p><strong>Pool exhaustion</strong></p>
+<pre><code class="language-text">System.InvalidOperationException: Timeout expired. The timeout period elapsed prior to obtaining
+a connection from the pool. This may have occurred because all pooled connections were in use
+and max pool size was reached.
+</code></pre>
+<p>Causes: <strong>connections not disposed</strong> (missing <code>using</code>), long-running queries holding connections, or blocking on async. Fix the leak first; raising <code>Max Pool Size</code> only hides it.</p>
+<pre><code class="language-csharp">SqlConnection.ClearPool(conn);       // drop pooled connections for one connection string
+SqlConnection.ClearAllPools();       // e.g. after a failover in tests
+</code></pre>
+<p><strong>Don&#39;t</strong> keep a <code>SqlConnection</code> in a static field or a singleton. Create, use and dispose per operation; the pool does the reuse.</p>
+<h2>9. Dapper</h2>
+<p>Dapper (from Stack Overflow) adds extension methods to <code>IDbConnection</code>. You still write the SQL; Dapper handles parameters and maps columns to properties/constructor parameters by name. It&#39;s nearly as fast as hand-written ADO.NET.</p>
+<pre><code class="language-csharp">using Dapper;
+
+public sealed record ClaimRow(int ClaimId, int PolicyId, DateTime ClaimDate, decimal Amount,
+                              decimal? ApprovedAmount, string Status);
+
+await using var conn = new SqlConnection(cs);       // Dapper opens/closes it if it&#39;s closed
+
+// Query&lt;T&gt;: many rows
+var pending = (await conn.QueryAsync&lt;ClaimRow&gt;(&quot;&quot;&quot;
+    SELECT ClaimId, PolicyId, ClaimDate, Amount, ApprovedAmount, Status
+    FROM   dbo.Claims
+    WHERE  Status = @Status
+    ORDER BY ClaimDate;
+    &quot;&quot;&quot;, new { Status = &quot;Pending&quot; })).AsList();
+// 1002 (120000, policy 1), 1007 (15000, policy 4)
+
+// Single row / scalar
+var claim  = await conn.QuerySingleOrDefaultAsync&lt;ClaimRow&gt;(
+    &quot;SELECT ClaimId, PolicyId, ClaimDate, Amount, ApprovedAmount, Status FROM dbo.Claims WHERE ClaimId = @Id;&quot;,
+    new { Id = 1005 });                                                  // 250000, Settled
+var total  = await conn.ExecuteScalarAsync&lt;decimal&gt;(&quot;SELECT SUM(Amount) FROM dbo.Claims;&quot;);   // 605000
+
+// Execute: INSERT/UPDATE/DELETE, returns rows affected
+int rows = await conn.ExecuteAsync(
+    &quot;UPDATE dbo.Claims SET Status = &#39;Approved&#39;, ApprovedAmount = @Amt WHERE ClaimId = @Id AND Status = &#39;Pending&#39;;&quot;,
+    new { Id = 1007, Amt = 15000m });                                    // 1
+
+// IN list expansion: Dapper turns @Ids into (@Ids1, @Ids2, @Ids3)
+var some = await conn.QueryAsync&lt;ClaimRow&gt;(
+    &quot;SELECT ClaimId, PolicyId, ClaimDate, Amount, ApprovedAmount, Status FROM dbo.Claims WHERE ClaimId IN @Ids;&quot;,
+    new { Ids = new[] { 1001, 1003, 1005 } });
+
+// Stored procedure with output parameter
+var p = new DynamicParameters();
+p.Add(&quot;@PolicyId&quot;, 3);
+p.Add(&quot;@ClaimCount&quot;, dbType: DbType.Int32, direction: ParameterDirection.Output);
+p.Add(&quot;@TotalClaimed&quot;, dbType: DbType.Decimal, precision: 12, scale: 2, direction: ParameterDirection.Output);
+await conn.ExecuteAsync(&quot;dbo.usp_GetPolicyClaimSummary&quot;, p, commandType: CommandType.StoredProcedure);
+int cnt = p.Get&lt;int&gt;(&quot;@ClaimCount&quot;);              // 2
+decimal sum = p.Get&lt;decimal&gt;(&quot;@TotalClaimed&quot;);    // 310000.00 (250000 + 60000)
+</code></pre>
+<p>String parameters from anonymous objects are sent as <code>NVARCHAR(4000)</code> by default. For <code>VARCHAR</code> columns use <code>new DbString { Value = &quot;Pending&quot;, IsAnsi = true, Length = 10 }</code> to avoid implicit conversions.</p>
+<h3>Multi-mapping (one row -&gt; several objects)</h3>
+<pre><code class="language-csharp">public sealed class Hospital { public int HospitalId { get; init; } public string Name { get; init; } = &quot;&quot;; public string City { get; init; } = &quot;&quot;; }
+public sealed class ClaimWithHospital
+{
+    public int ClaimId { get; init; }
+    public decimal Amount { get; init; }
+    public string Status { get; init; } = &quot;&quot;;
+    public Hospital? Hospital { get; set; }
+}
+
+const string sql = &quot;&quot;&quot;
+    SELECT c.ClaimId, c.Amount, c.Status,
+           h.HospitalId, h.Name, h.City
+    FROM   dbo.Claims c
+    JOIN   dbo.Hospitals h ON h.HospitalId = c.HospitalId
+    ORDER BY c.ClaimId;
+    &quot;&quot;&quot;;
+
+var claims = await conn.QueryAsync&lt;ClaimWithHospital, Hospital, ClaimWithHospital&gt;(
+    sql,
+    (claim, hospital) =&gt; { claim.Hospital = hospital; return claim; },
+    splitOn: &quot;HospitalId&quot;);                       // columns from HospitalId onward go to Hospital
+// 1001 City Care | 1002 Lifeline | 1003 Lifeline | 1004 City Care | 1005 Apollo Plus | 1006 Apollo Plus | 1007 City Care
+</code></pre>
+<h3>Transactions and multiple result sets</h3>
+<pre><code class="language-csharp">await conn.OpenAsync();
+await using var tx = await conn.BeginTransactionAsync();
+await conn.ExecuteAsync(&quot;UPDATE dbo.Claims SET Status = &#39;Settled&#39; WHERE ClaimId = @Id;&quot;, new { Id = 1003 }, tx);
+await conn.ExecuteAsync(&quot;INSERT INTO dbo.ClaimPayments (ClaimId, PaidAmount) VALUES (@Id, 30000);&quot;, new { Id = 1003 }, tx);
+await tx.CommitAsync();
+
+using var multi = await conn.QueryMultipleAsync(&quot;&quot;&quot;
+    SELECT COUNT(*) FROM dbo.Claims;
+    SELECT Name FROM dbo.Hospitals ORDER BY Name;
+    &quot;&quot;&quot;);
+int claimCount = await multi.ReadSingleAsync&lt;int&gt;();          // 7
+var hospitals  = (await multi.ReadAsync&lt;string&gt;()).AsList();  // Apollo Plus, City Care, Lifeline, Sunrise
+</code></pre>
+<h2>10. EF Core Basics</h2>
+<p>Entity Framework Core is a full ORM: you work with C# classes and LINQ; EF Core generates SQL, tracks changes, and saves them.</p>
+<h3>Entities and DbContext</h3>
+<pre><code class="language-csharp">using Microsoft.EntityFrameworkCore;
+
+public class Patient
+{
+    public int PatientId { get; set; }
+    public string Name { get; set; } = &quot;&quot;;
+    public string City { get; set; } = &quot;&quot;;
+    public List&lt;Policy&gt; Policies { get; } = [];
+}
+
+public class Policy
+{
+    public int PolicyId { get; set; }
+    public int PatientId { get; set; }
+    public string PolicyNo { get; set; } = &quot;&quot;;
+    public decimal SumInsured { get; set; }
+    public DateOnly StartDate { get; set; }       // DateOnly &lt;-&gt; DATE supported from EF Core 8
+    public DateOnly EndDate { get; set; }
+    public Patient Patient { get; set; } = null!;
+    public List&lt;Claim&gt; Claims { get; } = [];
+}
+
+public class Hospital
+{
+    public int HospitalId { get; set; }
+    public string Name { get; set; } = &quot;&quot;;
+    public string City { get; set; } = &quot;&quot;;
+    public List&lt;Claim&gt; Claims { get; } = [];
+}
+
+public class Claim
+{
+    public int ClaimId { get; set; }
+    public int PolicyId { get; set; }
+    public int HospitalId { get; set; }
+    public DateOnly ClaimDate { get; set; }
+    public decimal Amount { get; set; }
+    public decimal? ApprovedAmount { get; set; }   // NULL for pending claims
+    public string Status { get; set; } = &quot;&quot;;
+    public Policy Policy { get; set; } = null!;
+    public Hospital Hospital { get; set; } = null!;
+}
+
+public class ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Patient&gt;  Patients  =&gt; Set&lt;Patient&gt;();
+    public DbSet&lt;Policy&gt;   Policies  =&gt; Set&lt;Policy&gt;();
+    public DbSet&lt;Hospital&gt; Hospitals =&gt; Set&lt;Hospital&gt;();
+    public DbSet&lt;Claim&gt;    Claims    =&gt; Set&lt;Claim&gt;();
+
+    protected override void OnModelCreating(ModelBuilder mb)
+    {
+        mb.Entity&lt;Patient&gt;().Property(p =&gt; p.PatientId).ValueGeneratedNever();   // keys are not IDENTITY
+        mb.Entity&lt;Patient&gt;().Property(p =&gt; p.Name).HasMaxLength(50).IsUnicode(false);
+
+        mb.Entity&lt;Policy&gt;(e =&gt;
+        {
+            e.Property(p =&gt; p.PolicyId).ValueGeneratedNever();
+            e.Property(p =&gt; p.SumInsured).HasPrecision(12, 2);
+            e.HasIndex(p =&gt; p.PolicyNo).IsUnique();
+        });
+
+        mb.Entity&lt;Claim&gt;(e =&gt;
+        {
+            e.Property(c =&gt; c.ClaimId).ValueGeneratedNever();
+            e.Property(c =&gt; c.Amount).HasPrecision(12, 2);
+            e.Property(c =&gt; c.ApprovedAmount).HasPrecision(12, 2);
+            e.Property(c =&gt; c.Status).HasMaxLength(10).IsUnicode(false);         // VARCHAR(10)
+        });
+    }
+}
+</code></pre>
+<p>Conventions do most of the mapping: <code>ClaimId</code> is the key, <code>PolicyId</code> + <code>Policy</code> form the foreign key, <code>DbSet</code> names become table names.</p>
+<p><strong>Registering it (ASP.NET Core)</strong></p>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;),
+                   sql =&gt; sql.EnableRetryOnFailure()));      // retries transient errors (incl. deadlock 1205)
+</code></pre>
+<p>A <code>DbContext</code> is a short-lived <strong>unit of work</strong>: scoped per web request, not thread-safe, not a singleton. Use <code>AddDbContextPool</code> for high-throughput apps.</p>
+<h3>LINQ to SQL translation</h3>
+<pre><code class="language-csharp">// Pending claims with hospital name
+var pending = await db.Claims
+    .AsNoTracking()
+    .Where(c =&gt; c.Status == &quot;Pending&quot;)
+    .OrderBy(c =&gt; c.ClaimDate)
+    .Select(c =&gt; new { c.ClaimId, c.Amount, Hospital = c.Hospital.Name })
+    .ToListAsync();
+// { ClaimId = 1002, Amount = 120000.00, Hospital = Lifeline }
+// { ClaimId = 1007, Amount = 15000.00,  Hospital = City Care }
+</code></pre>
+<p>Generated SQL (roughly; see it with <code>.ToQueryString()</code> or logging):</p>
+<pre><code class="language-sql">SELECT [c].[ClaimId], [c].[Amount], [h].[Name] AS [Hospital]
+FROM   [Claims] AS [c]
+INNER JOIN [Hospitals] AS [h] ON [c].[HospitalId] = [h].[HospitalId]
+WHERE  [c].[Status] = &#39;Pending&#39;
+ORDER BY [c].[ClaimDate];
+</code></pre>
+<pre><code class="language-csharp">// Patients with no policy -&gt; NOT EXISTS
+var noPolicy = await db.Patients.Where(p =&gt; !p.Policies.Any()).Select(p =&gt; p.Name).ToListAsync();
+// [&quot;Imran Khan&quot;]
+
+// Total claimed per patient -&gt; correlated subquery / GROUP BY
+var totals = await db.Policies
+    .Select(p =&gt; new { p.Patient.Name, Total = p.Claims.Sum(c =&gt; c.Amount) })
+    .OrderByDescending(x =&gt; x.Total)
+    .ToListAsync();
+// Arjun Mehta 310000 | Ravi Kumar 165000 | Sunita Shah 115000 | Kavya Nair 15000
+</code></pre>
+<p><strong>Translation rules to remember</strong></p>
+<ul>
+<li><code>IQueryable</code> builds an expression tree; SQL runs only when you enumerate (<code>ToListAsync</code>, <code>FirstAsync</code>, <code>CountAsync</code>, <code>foreach</code>).</li>
+<li>Methods EF can&#39;t translate throw an exception (EF Core 3+ no longer silently evaluates on the client), except in the final <code>Select</code>.</li>
+<li>Calling <code>.AsEnumerable()</code> or <code>.ToList()</code> too early pulls the whole table into memory and filters in C#.</li>
+</ul>
+<h3>Tracking vs AsNoTracking</h3>
+<pre><code class="language-csharp">var claim = await db.Claims.FirstAsync(c =&gt; c.ClaimId == 1003);   // tracked
+claim.Status = &quot;Settled&quot;;
+await db.SaveChangesAsync();
+// UPDATE [Claims] SET [Status] = @p0 WHERE [ClaimId] = @p1;   (only the changed column, in a transaction)
+
+var report = await db.Claims.AsNoTracking().ToListAsync();        // read-only: faster, less memory
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Tracking (default)</th>
+<th><code>AsNoTracking()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Change tracker keeps a snapshot</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>SaveChanges</code> updates the entity</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Speed / memory</td>
+<td>Slower, more memory</td>
+<td>Faster, lighter</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Load-modify-save</td>
+<td>Read-only queries, APIs returning DTOs</td>
+</tr>
+</tbody></table>
+<p><strong>Bulk updates without loading</strong> (EF Core 7+):</p>
+<pre><code class="language-csharp">int n = await db.Claims
+    .Where(c =&gt; c.Status == &quot;Approved&quot;)
+    .ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, &quot;Settled&quot;));   // 1 (claim 1003)
+
+await db.Claims.Where(c =&gt; c.ClaimDate &lt; new DateOnly(2024, 1, 1)).ExecuteDeleteAsync();   // 0 rows
+</code></pre>
+<h3>Raw SQL: FromSql and SqlQuery</h3>
+<pre><code class="language-csharp">decimal min = 50000m;
+var big = await db.Claims
+    .FromSql($&quot;SELECT * FROM dbo.Claims WHERE Amount &gt; {min}&quot;)   // interpolation becomes a parameter
+    .OrderBy(c =&gt; c.ClaimId)
+    .ToListAsync();
+// 1002 (120000), 1004 (85000), 1005 (250000), 1006 (60000)
+
+// EF Core 8+: scalar / unmapped types
+var ids = await db.Database.SqlQuery&lt;int&gt;($&quot;SELECT ClaimId AS Value FROM dbo.Claims WHERE Status = &#39;Settled&#39;&quot;).ToListAsync();
+// 1001, 1005, 1006
+
+await db.Database.ExecuteSqlAsync($&quot;EXEC dbo.usp_SettleClaimSafe @ClaimId = {1003}&quot;);
+</code></pre>
+<p><code>FromSql</code>/<code>ExecuteSql</code> (EF Core 7+) take a <code>FormattableString</code> and <strong>parameterise</strong> the holes. <code>FromSqlRaw</code> takes a plain string: concatenating user input there brings SQL injection back.</p>
+<h3>Migrations</h3>
+<pre><code class="language-text">dotnet tool install --global dotnet-ef
+
+dotnet ef migrations add InitialCreate          # create a migration from model changes
+dotnet ef database update                       # apply pending migrations to the database
+dotnet ef migrations remove                     # undo the last (unapplied) migration
+dotnet ef migrations script --idempotent -o deploy.sql   # SQL script for DBAs / pipelines
+dotnet ef migrations bundle                     # self-contained executable to apply migrations
+
+# Database-first: generate entities from the existing TechNotesDb
+dotnet ef dbcontext scaffold &quot;Server=localhost;Database=TechNotesDb;Integrated Security=True;TrustServerCertificate=True&quot; Microsoft.EntityFrameworkCore.SqlServer -o Models
+</code></pre>
+<p>In production prefer <strong>idempotent scripts or bundles</strong> reviewed and run by the pipeline, rather than calling <code>Database.Migrate()</code> at app start-up.</p>
+<h3>The N+1 problem and Include</h3>
+<pre><code class="language-csharp">// N+1: 1 query for policies + 1 query per policy = 5 round trips
+var policies = await db.Policies.ToListAsync();                    // 1 query, 4 policies
+foreach (var p in policies)
+{
+    int count = await db.Claims.CountAsync(c =&gt; c.PolicyId == p.PolicyId);   // 4 more queries
+    Console.WriteLine($&quot;{p.PolicyNo}: {count}&quot;);
+}
+// POL-1001: 2  POL-1002: 2  POL-1003: 2  POL-1004: 1
+</code></pre>
+<p>With <strong>lazy loading</strong> enabled (proxies), simply touching <code>p.Claims</code> in the loop causes the same hidden N+1. Without lazy loading, <code>p.Claims</code> is just empty, a different bug.</p>
+<pre><code class="language-csharp">// Fix 1: eager loading with Include (one query with a LEFT JOIN)
+var withClaims = await db.Policies
+    .Include(p =&gt; p.Claims)
+    .ThenInclude(c =&gt; c.Hospital)
+    .AsNoTracking()
+    .ToListAsync();
+
+// Fix 2 (often best): project only what you need; EF writes one query
+var counts = await db.Policies
+    .Select(p =&gt; new { p.PolicyNo, ClaimCount = p.Claims.Count })
+    .ToListAsync();
+</code></pre>
+<p>Including several collections in one query can cause a <strong>cartesian explosion</strong> (rows multiply). Use <code>.AsSplitQuery()</code> to run one query per collection instead.</p>
+<h2>11. Table-Valued Parameters from C#</h2>
+<p>A TVP sends a whole set of rows as one parameter: better than building <code>IN (...)</code> strings or calling a procedure in a loop.</p>
+<pre><code class="language-sql">CREATE TYPE dbo.IdList AS TABLE (Id INT NOT NULL PRIMARY KEY);
+GO
+CREATE OR ALTER PROCEDURE dbo.usp_GetClaimsByIds
+    @Ids dbo.IdList READONLY                      -- TVPs must be READONLY
+AS
+    SELECT c.ClaimId, c.Amount, c.Status
+    FROM   dbo.Claims c
+    JOIN   @Ids i ON i.Id = c.ClaimId
+    ORDER BY c.ClaimId;
+</code></pre>
+<pre><code class="language-csharp">var table = new DataTable();
+table.Columns.Add(&quot;Id&quot;, typeof(int));
+foreach (var id in new[] { 1001, 1003, 1005 }) table.Rows.Add(id);
+
+await using var cmd = new SqlCommand(&quot;dbo.usp_GetClaimsByIds&quot;, conn) { CommandType = CommandType.StoredProcedure };
+cmd.Parameters.Add(new SqlParameter(&quot;@Ids&quot;, SqlDbType.Structured)
+{
+    TypeName = &quot;dbo.IdList&quot;,
+    Value    = table
+});
+
+await using var r = await cmd.ExecuteReaderAsync();
+while (await r.ReadAsync())
+    Console.WriteLine($&quot;{r.GetInt32(0)} {r.GetDecimal(1)} {r.GetString(2)}&quot;);
+// 1001 45000.00 Settled
+// 1003 30000.00 Approved
+// 1005 250000.00 Settled
+
+// Dapper equivalent
+var rows = await conn.QueryAsync(&quot;dbo.usp_GetClaimsByIds&quot;,
+    new { Ids = table.AsTableValuedParameter(&quot;dbo.IdList&quot;) },
+    commandType: CommandType.StoredProcedure);
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li>The <code>DataTable</code> columns must match the type&#39;s columns <strong>by position</strong> and type.</li>
+<li>For large or streaming sets, pass <code>IEnumerable&lt;SqlDataRecord&gt;</code> instead of a <code>DataTable</code> to avoid building it in memory.</li>
+<li>For bulk <strong>loading</strong> thousands of rows into a table, <code>SqlBulkCopy</code> is faster still.</li>
+</ul>
+<h2>12. Choosing ADO.NET vs Dapper vs EF Core</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>ADO.NET</th>
+<th>Dapper</th>
+<th>EF Core</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>You write SQL</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Usually no (LINQ); raw SQL possible</td>
+</tr>
+<tr>
+<td>Mapping to objects</td>
+<td>Manual (<code>reader.GetX</code>)</td>
+<td>Automatic by column name</td>
+<td>Automatic, with relationships</td>
+</tr>
+<tr>
+<td>Change tracking / <code>SaveChanges</code></td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Migrations / schema management</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Fastest, most control</td>
+<td>Near ADO.NET</td>
+<td>Good; overhead for tracking/translation (much improved in EF Core 8-10)</td>
+</tr>
+<tr>
+<td>Boilerplate</td>
+<td>Most</td>
+<td>Little</td>
+<td>Least for CRUD</td>
+</tr>
+<tr>
+<td>Learning curve</td>
+<td>Low concepts, lots of code</td>
+<td>Low</td>
+<td>Higher (tracking, loading, translation)</td>
+</tr>
+<tr>
+<td>Risk</td>
+<td>Forgetting <code>using</code>, parameters</td>
+<td>Hand-written SQL bugs</td>
+<td>N+1, accidental client evaluation, over-fetching</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Bulk copy, TVPs, special cases, libraries</td>
+<td>Read-heavy APIs, reports, complex hand-tuned SQL, stored-procedure-centric databases</td>
+<td>CRUD-heavy domain apps, rapid development, code-first schema</td>
+</tr>
+</tbody></table>
+<p><strong>Common combination:</strong> EF Core for writes and simple CRUD, Dapper (on the same connection: <code>db.Database.GetDbConnection()</code>) for complex reporting queries, and ADO.NET only for <code>SqlBulkCopy</code> and edge cases.</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Use <code>Microsoft.Data.SqlClient</code>; <code>Encrypt=True</code> is the default, so dev servers often need <code>TrustServerCertificate=True</code>.</li>
+<li>Wrap connections, commands, readers and transactions in <code>using</code> / <code>await using</code>.</li>
+<li>Open connections late and dispose early; pooling makes it cheap. Never share a connection across threads.</li>
+<li>Always use parameters with explicit types; never concatenate or interpolate user input.</li>
+<li><code>ExecuteScalar</code> = one value, <code>ExecuteNonQuery</code> = rows affected, <code>ExecuteReader</code> = rows.</li>
+<li>Output parameters are readable only after execution (and after the reader closes).</li>
+<li>Every command inside a <code>SqlTransaction</code> needs its <code>Transaction</code> property set.</li>
+<li>Use async methods for I/O; don&#39;t block on <code>.Result</code>.</li>
+<li>Dapper: you write SQL, it maps results; <code>splitOn</code> for multi-mapping; <code>DbString</code> for VARCHAR.</li>
+<li>EF Core: short-lived <code>DbContext</code>, <code>AsNoTracking</code> for reads, <code>Include</code> or projections to avoid N+1, <code>FromSql</code> (not <code>FromSqlRaw</code> with concatenation).</li>
+<li>TVPs pass sets of rows as one parameter (<code>SqlDbType.Structured</code>, <code>TypeName</code>).</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// ADO.NET
+await using var conn = new SqlConnection(cs);
+await conn.OpenAsync(ct);
+await using var cmd = new SqlCommand(&quot;SELECT ... WHERE Id = @Id&quot;, conn);
+cmd.Parameters.Add(&quot;@Id&quot;, SqlDbType.Int).Value = id;
+object? one = await cmd.ExecuteScalarAsync(ct);
+int rows    = await cmd.ExecuteNonQueryAsync(ct);
+await using var rd = await cmd.ExecuteReaderAsync(ct);
+while (await rd.ReadAsync(ct)) { int x = rd.GetInt32(0); decimal? d = rd.IsDBNull(1) ? null : rd.GetDecimal(1); }
+
+// Stored procedure + output
+cmd.CommandType = CommandType.StoredProcedure;
+var outP = cmd.Parameters.Add(&quot;@Total&quot;, SqlDbType.Decimal); outP.Direction = ParameterDirection.Output;
+
+// Transaction
+await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+cmd.Transaction = tx;  await tx.CommitAsync(ct);  /* catch: */ await tx.RollbackAsync();
+
+// Dapper
+var list = await conn.QueryAsync&lt;ClaimRow&gt;(sql, new { Status = &quot;Pending&quot; });
+var one2 = await conn.QuerySingleOrDefaultAsync&lt;ClaimRow&gt;(sql, new { Id = 1005 });
+int n    = await conn.ExecuteAsync(sql, new { Id = 1007 }, transaction: tx);
+var map  = await conn.QueryAsync&lt;A, B, A&gt;(sql, (a, b) =&gt; { a.B = b; return a; }, splitOn: &quot;BId&quot;);
+
+// EF Core
+builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs, s =&gt; s.EnableRetryOnFailure()));
+var q = await db.Claims.AsNoTracking().Where(c =&gt; c.Status == &quot;Pending&quot;).ToListAsync();
+var p = await db.Policies.Include(x =&gt; x.Claims).ToListAsync();
+var r = await db.Claims.FromSql($&quot;SELECT * FROM dbo.Claims WHERE Amount &gt; {min}&quot;).ToListAsync();
+await db.Claims.Where(c =&gt; c.Status == &quot;Approved&quot;).ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, &quot;Settled&quot;));
+// dotnet ef migrations add Name | dotnet ef database update | dotnet ef migrations script --idempotent
+
+// TVP
+new SqlParameter(&quot;@Ids&quot;, SqlDbType.Structured) { TypeName = &quot;dbo.IdList&quot;, Value = dataTable };
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write a connection string for Windows and SQL authentication and explain Encrypt/TrustServerCertificate</li>
+<li><input disabled="" type="checkbox"> Read rows with SqlDataReader using <code>await using</code>, handling a NULL column</li>
+<li><input disabled="" type="checkbox"> Use ExecuteScalar, ExecuteNonQuery and ExecuteReader correctly</li>
+<li><input disabled="" type="checkbox"> Demonstrate SQL injection and fix it with typed parameters</li>
+<li><input disabled="" type="checkbox"> Call a stored procedure and read output and return values</li>
+<li><input disabled="" type="checkbox"> Run two commands in one SqlTransaction with rollback on error</li>
+<li><input disabled="" type="checkbox"> Explain connection pooling and diagnose pool exhaustion</li>
+<li><input disabled="" type="checkbox"> Query and multi-map with Dapper</li>
+<li><input disabled="" type="checkbox"> Build a DbContext, query with AsNoTracking, fix an N+1 with Include or projection</li>
+<li><input disabled="" type="checkbox"> Pass a table-valued parameter from C#</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Microsoft.Data.SqlClient vs System.Data.SqlClient?</strong> Microsoft.Data.SqlClient is the actively developed provider (new features, Entra auth, .NET Core+); System.Data.SqlClient is deprecated.</li>
+<li><strong>Why do you need <code>using</code> with SqlConnection?</strong> To return the connection to the pool (and release resources) even when an exception occurs.</li>
+<li><strong>ExecuteScalar vs ExecuteNonQuery vs ExecuteReader?</strong> First column of first row; rows affected; a forward-only stream of rows.</li>
+<li><strong>How do you prevent SQL injection in C#?</strong> Use parameters (<code>SqlParameter</code>, Dapper anonymous objects, EF Core LINQ/<code>FromSql</code>), never string concatenation or interpolation.</li>
+<li><strong>Why prefer <code>Parameters.Add</code> over <code>AddWithValue</code>?</strong> AddWithValue infers types (strings become NVARCHAR), causing implicit conversions, index scans and plan-cache bloat.</li>
+<li><strong>How do you read an output parameter?</strong> Set <code>Direction = Output</code>, execute, then read <code>.Value</code> after execution (after closing any reader).</li>
+<li><strong>What is connection pooling?</strong> Reusing open physical connections per connection string; Open takes one from the pool and Dispose returns it.</li>
+<li><strong>What causes &quot;timeout expired prior to obtaining a connection from the pool&quot;?</strong> Leaked (undisposed) connections or long-held connections exhausting the pool (100 by default).</li>
+<li><strong>What is Dapper?</strong> A lightweight micro-ORM that maps query results to objects via extension methods on IDbConnection; you still write SQL.</li>
+<li><strong>What is multi-mapping in Dapper?</strong> Mapping one joined row into multiple objects using a map function and <code>splitOn</code>.</li>
+<li><strong>What does AsNoTracking do?</strong> Tells EF Core not to track returned entities: faster read-only queries, but changes won&#39;t be saved.</li>
+<li><strong>What is the N+1 problem?</strong> One query for a list plus one query per item for related data; fix with Include, projection or a single join query.</li>
+<li><strong>FromSql vs FromSqlRaw?</strong> FromSql takes an interpolated string and parameterises it; FromSqlRaw takes plain SQL and is injectable if you concatenate input.</li>
+<li><strong>What is a table-valued parameter?</strong> A user-defined table type passed as a READONLY parameter, sent from .NET as <code>SqlDbType.Structured</code> with a DataTable or SqlDataRecords.</li>
+<li><strong>When would you choose Dapper over EF Core?</strong> For read-heavy or complex hand-tuned SQL, reporting, or stored-procedure-centric databases where you want control and minimal overhead.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/security-backup-and-restore/"><small>← Previous</small>Security, Backup &amp; Restore</a>
+          <a class="next" href="../../sql/sql-interview-questions-and-practice/"><small>Next →</small>SQL Interview Questions &amp; Practice Queries</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

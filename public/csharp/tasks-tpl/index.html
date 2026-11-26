@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasks &amp; the Task Parallel Library (TPL) · C# &amp; .NET · Exec Recall</title>
+  <meta name="description" content="The higher-level way to run work concurrently: Task and Task&lt;T&gt;, waiting, continuations, exceptions, cancellation and file I/O, building on the Threads tabs.">
+  <link rel="canonical" href="https://execrecall.vercel.app/csharp/tasks-tpl/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Tasks &amp; the Task Parallel Library (TPL) · C# &amp; .NET · Exec Recall">
+  <meta property="og:description" content="The higher-level way to run work concurrently: Task and Task&lt;T&gt;, waiting, continuations, exceptions, cancellation and file I/O, building on the Threads tabs.">
+  <meta property="og:url" content="https://execrecall.vercel.app/csharp/tasks-tpl/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Tasks &amp; the Task Parallel Library (TPL) · C# &amp; .NET · Exec Recall">
+  <meta name="twitter:description" content="The higher-level way to run work concurrently: Task and Task&lt;T&gt;, waiting, continuations, exceptions, cancellation and file I/O, building on the Threads tabs.">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-20">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"C# & .NET","item":"https://execrecall.vercel.app/csharp/"},{"@type":"ListItem","position":3,"name":"Tasks & the Task Parallel Library (TPL)","item":"https://execrecall.vercel.app/csharp/tasks-tpl/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Tasks & the Task Parallel Library (TPL)","description":"The higher-level way to run work concurrently: Task and Task\u003cT>, waiting, continuations, exceptions, cancellation and file I/O, building on the Threads tabs.","url":"https://execrecall.vercel.app/csharp/tasks-tpl/","dateModified":"2026-11-20","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab active" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">C#</span><span><h3>C# &amp; .NET</h3></span></div>
+      <ul class="side-list"><li><a href="../../csharp/fundamentals/"><span>C# &amp; .NET Fundamentals</span></a></li><li><a href="../../csharp/basics-and-control-flow/"><span>Basics &amp; Control Flow</span></a></li><li><a href="../../csharp/oop-classes-and-objects/"><span>OOP, Classes &amp; Objects</span></a></li><li><a href="../../csharp/methods-encapsulation/"><span>Methods &amp; Encapsulation</span></a></li><li><a href="../../csharp/type-conversion/"><span>Type Conversion</span></a></li><li><a href="../../csharp/constructors-properties-indexers/"><span>Constructors, Properties &amp; Indexers</span></a></li><li><a href="../../csharp/inheritance/"><span>Inheritance</span></a></li><li><a href="../../csharp/abstraction-interfaces/"><span>Abstraction &amp; Interfaces</span></a></li><li><a href="../../csharp/namespaces/"><span>Namespaces</span></a></li><li><a href="../../csharp/structures/"><span>Structures</span></a></li><li><a href="../../csharp/system-object-boxing-unboxing/"><span>System.Object, Boxing &amp; Unboxing</span></a></li><li><a href="../../csharp/generics/"><span>Generics</span></a></li><li><a href="../../csharp/nullable-types-null-operators/"><span>Nullable Types &amp; Null Operators</span></a></li><li><a href="../../csharp/extension-methods-var-dynamic-inner-classes/"><span>Extension Methods, var, dynamic &amp; Inner Classes</span></a></li><li><a href="../../csharp/garbage-collection-idisposable/"><span>Garbage Collection &amp; IDisposable</span></a></li><li><a href="../../csharp/delegates-events-lambdas/"><span>Delegates, Events &amp; Lambdas</span></a></li><li><a href="../../csharp/arrays/"><span>Arrays</span></a></li><li><a href="../../csharp/collection-interfaces-custom-collections-variance/"><span>Collection Interfaces, Custom Collections &amp; Variance</span></a></li><li><a href="../../csharp/anonymous-types/"><span>Anonymous Types</span></a></li><li><a href="../../csharp/tuples-deconstruction-discards/"><span>Tuples, Deconstruction &amp; Discards</span></a></li><li><a href="../../csharp/linq/"><span>LINQ</span></a></li><li><a href="../../csharp/strings-stringbuilder/"><span>Strings &amp; StringBuilder</span></a></li><li><a href="../../csharp/datetime-math-regex/"><span>DateTime, Math &amp; Regular Expressions</span></a></li><li><a href="../../csharp/number-systems-encoding/"><span>Number Systems &amp; Character Encoding</span></a></li><li><a href="../../csharp/file-i-o-serialization/"><span>File I/O &amp; Serialization</span></a></li><li><a href="../../csharp/exception-handling/"><span>Exception Handling</span></a></li><li><a href="../../csharp/modern-csharp-features-8-10/"><span>Modern C# Features (C# 8, 9, 10)</span></a></li><li><a href="../../csharp/pattern-matching-immutability-records/"><span>Pattern Matching, Immutability &amp; Records</span></a></li><li><a href="../../csharp/multithreading-threads/"><span>Multithreading: Threads</span></a></li><li><a href="../../csharp/thread-synchronization-concurrent-collections/"><span>Thread Synchronization &amp; Concurrent Collections</span></a></li><li><a href="../../csharp/tasks-tpl/" class="active"><span>Tasks &amp; the Task Parallel Library (TPL)</span></a></li><li><a href="../../csharp/csharp-11-features/"><span>C# 11 Features</span></a></li><li><a href="../../csharp/csharp-12-features/"><span>C# 12 Features</span></a></li><li><a href="../../csharp/csharp-13-features/"><span>C# 13 Features</span></a></li><li><a href="../../csharp/csharp-14-features/"><span>C# 14 Features</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../csharp/">C# &amp; .NET</a><span>/</span><span>Tasks &amp; the Task Parallel Library (TPL)</span></div>
+          <article class="md" id="md"><h1>Tasks &amp; the Task Parallel Library (TPL)</h1>
+<p>The higher-level way to run work concurrently: <code>Task</code> and <code>Task&lt;T&gt;</code>, waiting, continuations, exceptions, cancellation and file I/O, building on the Threads tabs.</p>
+<h2>1. Drawbacks of Threading, Introduction to Tasks, Advantages of TPL</h2>
+<h3>Drawbacks of using Thread directly</h3>
+<ul>
+<li><strong>Expensive:</strong> each <code>Thread</code> allocates its own stack (~1 MB) and OS resources; creating hundreds is slow and wasteful.</li>
+<li><strong>No return value:</strong> you need shared fields, callbacks or Join + property tricks to get results.</li>
+<li><strong>Exceptions are lost or fatal:</strong> an unhandled exception in a thread crashes the process, and the caller can&#39;t easily catch it.</li>
+<li><strong>No built-in continuations:</strong> &quot;when this finishes, do that&quot; needs manual signalling.</li>
+<li><strong>No built-in cancellation</strong>, progress or composition (wait for any/all).</li>
+<li><strong>Manual scaling:</strong> you decide how many threads, regardless of CPU cores.</li>
+</ul>
+<h3>Introduction to tasks</h3>
+<p>A <strong>Task</strong> represents an asynchronous operation: a unit of work that will complete in the future, possibly producing a value. Tasks usually run on <strong>thread-pool</strong> threads, and the <strong>Task Parallel Library (TPL)</strong> (<code>System.Threading.Tasks</code>, .NET 4) schedules them efficiently across CPU cores.</p>
+<pre><code class="language-csharp">Task t = Task.Run(() =&gt; Console.WriteLine($&quot;Running on pool thread {Environment.CurrentManagedThreadId}&quot;));
+t.Wait();
+
+Task&lt;int&gt; sum = Task.Run(() =&gt; Enumerable.Range(1, 100).Sum());
+Console.WriteLine(sum.Result);   // 5050
+</code></pre>
+<h3>Advantages of TPL</h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Thread</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reuse threads (cheap)</td>
+<td>No</td>
+<td>Yes (thread pool)</td>
+</tr>
+<tr>
+<td>Return a value</td>
+<td>Manual</td>
+<td><code>Task&lt;T&gt;.Result</code> / <code>await</code></td>
+</tr>
+<tr>
+<td>Catch exceptions in the caller</td>
+<td>Hard</td>
+<td><code>AggregateException</code> / <code>try</code> around <code>await</code></td>
+</tr>
+<tr>
+<td>Continue when done</td>
+<td>Manual signalling</td>
+<td><code>ContinueWith</code>, <code>await</code></td>
+</tr>
+<tr>
+<td>Wait for all / any</td>
+<td>Join each</td>
+<td><code>WaitAll</code>, <code>WhenAll</code>, <code>WaitAny</code>, <code>WhenAny</code></td>
+</tr>
+<tr>
+<td>Cancellation</td>
+<td>Manual flag</td>
+<td><code>CancellationToken</code> built in</td>
+</tr>
+<tr>
+<td>Works with <code>async</code>/<code>await</code></td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Data parallelism</td>
+<td>Manual</td>
+<td><code>Parallel.For</code>, <code>Parallel.ForEach</code>, PLINQ</td>
+</tr>
+</tbody></table>
+<h3>The Task class</h3>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Task.Run(action)</code> / <code>Task.Run(func)</code></td>
+<td>Queue work on the pool and start it (most common)</td>
+</tr>
+<tr>
+<td><code>new Task(action)</code> + <code>Start()</code></td>
+<td>Create first, start later (rare)</td>
+</tr>
+<tr>
+<td><code>Task.Factory.StartNew(...)</code></td>
+<td>Advanced creation options</td>
+</tr>
+<tr>
+<td><code>Wait()</code>, <code>Task.WaitAll</code>, <code>Task.WaitAny</code></td>
+<td>Block until done</td>
+</tr>
+<tr>
+<td><code>Task.WhenAll</code>, <code>Task.WhenAny</code></td>
+<td>Non-blocking (awaitable) versions</td>
+</tr>
+<tr>
+<td><code>Result</code></td>
+<td>Value of a <code>Task&lt;T&gt;</code> (blocks until ready)</td>
+</tr>
+<tr>
+<td><code>ContinueWith(...)</code></td>
+<td>Run something after it completes</td>
+</tr>
+<tr>
+<td><code>Status</code>, <code>IsCompleted</code>, <code>IsFaulted</code>, <code>IsCanceled</code>, <code>IsCompletedSuccessfully</code></td>
+<td>State</td>
+</tr>
+<tr>
+<td><code>Exception</code></td>
+<td><code>AggregateException</code> if it faulted</td>
+</tr>
+<tr>
+<td><code>Id</code>, <code>Task.CurrentId</code></td>
+<td>Identify tasks</td>
+</tr>
+<tr>
+<td><code>Task.Delay(ms)</code>, <code>Task.CompletedTask</code>, <code>Task.FromResult(x)</code></td>
+<td>Helpers</td>
+</tr>
+</tbody></table>
+<p><strong>Task statuses:</strong> <code>Created</code> → <code>WaitingToRun</code> → <code>Running</code> → <code>RanToCompletion</code> / <code>Faulted</code> / <code>Canceled</code>.</p>
+<h2>2. Creating Tasks: Task.Run, Task.Factory.StartNew and Stopwatch</h2>
+<h3>Task.Run</h3>
+<p>The standard way to start CPU-bound work on the thread pool.</p>
+<pre><code class="language-csharp">Task t1 = Task.Run(() =&gt; ProcessFile(&quot;jan.csv&quot;));             // Action
+Task&lt;int&gt; t2 = Task.Run(() =&gt; CountRows(&quot;feb.csv&quot;));          // Func&lt;int&gt;: Task&lt;int&gt;
+Task t3 = Task.Run(async () =&gt; await SendEmailsAsync());       // async lambda: unwrapped automatically
+
+int rows = t2.Result;                                          // waits, then returns the value
+
+// several at once
+var tasks = new[] { &quot;jan&quot;, &quot;feb&quot;, &quot;mar&quot; }
+    .Select(m =&gt; Task.Run(() =&gt; ProcessFile($&quot;{m}.csv&quot;)))
+    .ToArray();
+Task.WaitAll(tasks);
+</code></pre>
+<h3>Task.Factory.StartNew</h3>
+<p>The older, more configurable API. Use it only when you need its options.</p>
+<pre><code class="language-csharp">Task longJob = Task.Factory.StartNew(
+    () =&gt; MonitorQueueForever(),
+    CancellationToken.None,
+    TaskCreationOptions.LongRunning,      // hint: use a dedicated thread, not a pool thread
+    TaskScheduler.Default);
+
+Task&lt;string&gt; withState = Task.Factory.StartNew(state =&gt; $&quot;Hello {state}&quot;, &quot;Rohit&quot;);   // pass a state object
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>Task.Run</code></th>
+<th><code>Task.Factory.StartNew</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Introduced</td>
+<td>.NET 4.5 (simple wrapper)</td>
+<td>.NET 4.0</td>
+</tr>
+<tr>
+<td>Defaults</td>
+<td>Pool, <code>DenyChildAttach</code>, default scheduler</td>
+<td>Current scheduler (may surprise you)</td>
+</tr>
+<tr>
+<td>Options (LongRunning, AttachedToParent, scheduler, state)</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Async lambdas</td>
+<td>Unwrapped automatically</td>
+<td>Returns <code>Task&lt;Task&gt;</code>; needs <code>.Unwrap()</code></td>
+</tr>
+<tr>
+<td>Use</td>
+<td>Almost always</td>
+<td>Long-running work or special options</td>
+</tr>
+</tbody></table>
+<h3>Stopwatch: measuring performance</h3>
+<pre><code class="language-csharp">using System.Diagnostics;
+
+var sw = Stopwatch.StartNew();
+for (int i = 0; i &lt; 3; i++) Thread.Sleep(1000);         // sequential
+Console.WriteLine($&quot;Sequential: {sw.ElapsedMilliseconds} ms&quot;);   // ~3000
+
+sw.Restart();
+Task.WaitAll(
+    Task.Run(() =&gt; Thread.Sleep(1000)),
+    Task.Run(() =&gt; Thread.Sleep(1000)),
+    Task.Run(() =&gt; Thread.Sleep(1000)));
+Console.WriteLine($&quot;Tasks: {sw.ElapsedMilliseconds} ms&quot;);        // ~1000
+
+sw.Stop();  TimeSpan e = sw.Elapsed;  long ticks = sw.ElapsedTicks;  sw.Reset();
+</code></pre>
+<p><code>Stopwatch</code> uses a high-resolution timer, so prefer it over subtracting <code>DateTime.Now</code> values. For serious benchmarks use BenchmarkDotNet (warm-up, many iterations, statistics).</p>
+<h2>3. Waiting: Wait, WaitAll, WaitAny and Task.Delay</h2>
+<pre><code class="language-csharp">Task a = Task.Run(() =&gt; { Thread.Sleep(1000); Console.WriteLine(&quot;A done&quot;); });
+Task b = Task.Run(() =&gt; { Thread.Sleep(3000); Console.WriteLine(&quot;B done&quot;); });
+
+// Task.Wait: block until ONE task finishes
+a.Wait();
+bool finished = b.Wait(500);                 // timeout: false if not done in 500 ms
+
+// Task.WaitAll: block until EVERY task finishes
+Task.WaitAll(a, b);
+bool allIn5s = Task.WaitAll(new[] { a, b }, TimeSpan.FromSeconds(5));
+
+// Task.WaitAny: block until the FIRST finishes; returns its index
+Task&lt;string&gt;[] mirrors =
+{
+    Task.Run(() =&gt; { Thread.Sleep(800); return &quot;Mirror 1&quot;; }),
+    Task.Run(() =&gt; { Thread.Sleep(300); return &quot;Mirror 2&quot;; })
+};
+int winner = Task.WaitAny(mirrors);
+Console.WriteLine($&quot;Fastest: {mirrors[winner].Result}&quot;);   // Mirror 2
+</code></pre>
+<h3>Task.Delay</h3>
+<p>A task that completes after a time, <strong>without blocking a thread</strong> (unlike <code>Thread.Sleep</code>).</p>
+<pre><code class="language-csharp">await Task.Delay(2000);                                     // pause this async method for 2 s
+Task.Delay(1000).Wait();                                    // blocking version (avoid in async code)
+
+// Timeout pattern: whichever finishes first
+Task&lt;string&gt; work = DownloadReportAsync();
+if (await Task.WhenAny(work, Task.Delay(5000)) == work)
+    Console.WriteLine(await work);
+else
+    Console.WriteLine(&quot;Timed out&quot;);
+
+await Task.Delay(1000, cancellationToken);                 // cancellable delay
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Blocking (thread waits)</th>
+<th>Non-blocking (<code>await</code>, thread is freed)</th>
+<th>Completes when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>t.Wait()</code></td>
+<td><code>await t</code></td>
+<td>That task finishes</td>
+</tr>
+<tr>
+<td><code>Task.WaitAll(ts)</code></td>
+<td><code>await Task.WhenAll(ts)</code></td>
+<td>All finish (returns all results for <code>Task&lt;T&gt;</code>)</td>
+</tr>
+<tr>
+<td><code>Task.WaitAny(ts)</code></td>
+<td><code>await Task.WhenAny(ts)</code></td>
+<td>The first finishes (returns that task)</td>
+</tr>
+<tr>
+<td><code>Thread.Sleep(ms)</code></td>
+<td><code>await Task.Delay(ms)</code></td>
+<td>Time passes</td>
+</tr>
+</tbody></table>
+<p><strong>Rule:</strong> in console demos <code>Wait</code> is fine; in UI apps and ASP.NET use <code>await</code> (blocking with <code>.Wait()</code>/<code>.Result</code> can deadlock UI threads and wastes server threads).</p>
+<h2>4. Generic Task&lt;T&gt; and Returning Complex Types</h2>
+<p><code>Task&lt;TResult&gt;</code> is a task that <strong>produces a value</strong>. Get it with <code>.Result</code> (blocks) or <code>await</code> (doesn&#39;t).</p>
+<pre><code class="language-csharp">Task&lt;int&gt; countTask = Task.Run(() =&gt; File.ReadLines(&quot;claims.csv&quot;).Count());
+int count = countTask.Result;                 // blocks until ready
+
+Task&lt;decimal&gt; totalTask = Task.Run(() =&gt;
+{
+    decimal total = 0;
+    foreach (var line in File.ReadLines(&quot;claims.csv&quot;).Skip(1))
+        total += decimal.Parse(line.Split(&#39;,&#39;)[2]);
+    return total;                             // return type sets T = decimal
+});
+Console.WriteLine(await totalTask);
+
+// WhenAll with Task&lt;T&gt; returns an array of results
+int[] counts = await Task.WhenAll(
+    Task.Run(() =&gt; CountRows(&quot;jan.csv&quot;)),
+    Task.Run(() =&gt; CountRows(&quot;feb.csv&quot;)));
+Console.WriteLine(counts.Sum());
+</code></pre>
+<h3>Returning complex types</h3>
+<p>A task can return any type: objects, collections, tuples or records.</p>
+<pre><code class="language-csharp">public record ClaimSummary(int Count, decimal Total, decimal Average, string Largest);
+
+Task&lt;ClaimSummary&gt; summaryTask = Task.Run(() =&gt;
+{
+    var claims = LoadClaims();                            // List&lt;Claim&gt;
+    var largest = claims.MaxBy(c =&gt; c.Amount)!;
+    return new ClaimSummary(claims.Count, claims.Sum(c =&gt; c.Amount),
+                            claims.Average(c =&gt; c.Amount), largest.Id);
+});
+
+ClaimSummary s = await summaryTask;
+Console.WriteLine($&quot;{s.Count} claims, total {s.Total:N0}, largest {s.Largest}&quot;);
+
+// Tuples and collections work too
+Task&lt;(int Ok, int Failed)&gt; validate = Task.Run(() =&gt; (Ok: 95, Failed: 5));
+var (ok, failed) = await validate;
+
+Task&lt;List&lt;string&gt;&gt; namesTask = Task.Run(() =&gt; LoadClaims().Select(c =&gt; c.Patient).Distinct().ToList());
+</code></pre>
+<p>Returning an immutable object (record) from a task is the cleanest way to hand results between threads: no shared mutable state, no locks.</p>
+<p><strong>Helpers:</strong> <code>Task.FromResult(value)</code> gives an already-completed <code>Task&lt;T&gt;</code> (useful for caching and tests); <code>Task.CompletedTask</code> is a finished non-generic task.</p>
+<h2>5. ContinueWith and Continuation Chains</h2>
+<p><code>ContinueWith</code> schedules another task to run <strong>after</strong> a task (the <em>antecedent</em>) finishes, without blocking anyone while waiting. The continuation receives the finished antecedent, so it can read <code>Result</code>, <code>Exception</code> or <code>Status</code>.</p>
+<pre><code class="language-csharp">Task&lt;List&lt;Claim&gt;&gt; load = Task.Run(() =&gt; LoadClaims());
+
+Task&lt;decimal&gt; total = load.ContinueWith(prev =&gt; prev.Result.Sum(c =&gt; c.Amount));
+
+total.ContinueWith(prev =&gt; Console.WriteLine($&quot;Total: {prev.Result:N0}&quot;));
+</code></pre>
+<h3>Continuation options</h3>
+<p>&#91;embedded content: Conditional continuations]</p>
+<p>Use <code>TaskContinuationOptions</code> to run different follow-ups for success, failure and cancellation.</p>
+<pre><code class="language-csharp">Task&lt;List&lt;Claim&gt;&gt; load = Task.Run(() =&gt; LoadClaims());
+
+load.ContinueWith(t =&gt; Console.WriteLine($&quot;{t.Result.Count} claims loaded&quot;),
+                  TaskContinuationOptions.OnlyOnRanToCompletion);
+
+load.ContinueWith(t =&gt; Log(t.Exception!.InnerException!),
+                  TaskContinuationOptions.OnlyOnFaulted);
+
+load.ContinueWith(t =&gt; Console.WriteLine(&quot;Load cancelled&quot;),
+                  TaskContinuationOptions.OnlyOnCanceled);
+</code></pre>
+<p>Other useful options: <code>NotOnFaulted</code>, <code>ExecuteSynchronously</code> (run on the same thread if possible), <code>LongRunning</code>, <code>AttachedToParent</code>. <code>Task.Factory.ContinueWhenAll(tasks, ...)</code> / <code>ContinueWhenAny</code> continue after a group.</p>
+<h3>Continuation chain</h3>
+<p>Each <code>ContinueWith</code> returns a new task, so they can be chained into a pipeline:</p>
+<pre><code class="language-csharp">Task.Run(() =&gt; File.ReadAllLines(&quot;claims.csv&quot;))                 // 1. read
+    .ContinueWith(t =&gt; t.Result.Skip(1)
+                              .Select(l =&gt; decimal.Parse(l.Split(&#39;,&#39;)[2]))
+                              .ToList())                       // 2. parse
+    .ContinueWith(t =&gt; t.Result.Sum())                          // 3. total
+    .ContinueWith(t =&gt; File.WriteAllText(&quot;total.txt&quot;, t.Result.ToString()))   // 4. save
+    .ContinueWith(t =&gt;
+    {
+        if (t.IsFaulted) Console.WriteLine($&quot;Failed: {t.Exception!.GetBaseException().Message}&quot;);
+        else Console.WriteLine(&quot;Report saved&quot;);
+    })
+    .Wait();
+</code></pre>
+<p><strong>Caution:</strong> if step 1 fails, step 2&#39;s <code>t.Result</code> rethrows the error (wrapped again), so faults travel down the chain; check <code>t.IsFaulted</code> or use options.</p>
+<p><strong>Modern equivalent with await</strong> (same steps, much easier to read and debug):</p>
+<pre><code class="language-csharp">try
+{
+    string[] lines = await File.ReadAllLinesAsync(&quot;claims.csv&quot;);
+    var amounts = lines.Skip(1).Select(l =&gt; decimal.Parse(l.Split(&#39;,&#39;)[2])).ToList();
+    await File.WriteAllTextAsync(&quot;total.txt&quot;, amounts.Sum().ToString());
+    Console.WriteLine(&quot;Report saved&quot;);
+}
+catch (Exception ex) { Console.WriteLine($&quot;Failed: {ex.Message}&quot;); }
+</code></pre>
+<p><code>await</code> is built on the same continuation mechanism; prefer it in new code, but know <code>ContinueWith</code> for interviews and older code.</p>
+<h2>6. Task Exception Handling</h2>
+<p>An exception thrown inside a task <strong>doesn&#39;t crash the program immediately</strong>. The task becomes <code>Faulted</code> and stores the exception, which is rethrown when you observe the task: <code>Wait()</code>, <code>.Result</code>, <code>WaitAll</code>, or <code>await</code>.</p>
+<h3>Part 1: Wait/Result throw AggregateException</h3>
+<pre><code class="language-csharp">Task t = Task.Run(() =&gt; throw new InvalidOperationException(&quot;Claim file missing&quot;));
+
+try
+{
+    t.Wait();                                         // or t.Result for Task&lt;T&gt;
+}
+catch (AggregateException ae)                         // the real error is INSIDE
+{
+    foreach (var ex in ae.InnerExceptions)
+        Console.WriteLine($&quot;{ex.GetType().Name}: {ex.Message}&quot;);   // InvalidOperationException: Claim file missing
+}
+
+Console.WriteLine(t.Status);       // Faulted
+Console.WriteLine(t.IsFaulted);    // True
+Console.WriteLine(t.Exception?.InnerException?.Message);
+</code></pre>
+<p><code>AggregateException</code> wraps exceptions because several tasks (or child tasks) can fail at once.</p>
+<h3>Part 2: many tasks, Handle, Flatten and await</h3>
+<pre><code class="language-csharp">var tasks = new[]
+{
+    Task.Run(() =&gt; throw new FileNotFoundException(&quot;jan.csv&quot;)),
+    Task.Run(() =&gt; throw new FormatException(&quot;bad amount in feb.csv&quot;)),
+    Task.Run(() =&gt; Console.WriteLine(&quot;mar.csv ok&quot;))
+};
+
+try { Task.WaitAll(tasks); }
+catch (AggregateException ae)
+{
+    Console.WriteLine($&quot;{ae.InnerExceptions.Count} tasks failed&quot;);   // 2
+
+    ae.Flatten().Handle(ex =&gt;                       // Flatten: unwrap nested AggregateExceptions
+    {
+        if (ex is FileNotFoundException) { Console.WriteLine($&quot;Missing: {ex.Message}&quot;); return true; }   // handled
+        if (ex is FormatException)       { Console.WriteLine($&quot;Bad data: {ex.Message}&quot;); return true; }
+        return false;                                // unhandled ones are rethrown in a new AggregateException
+    });
+}
+
+// Check each task individually
+foreach (var task in tasks)
+    Console.WriteLine($&quot;{task.Id}: {task.Status}&quot;);   // Faulted, Faulted, RanToCompletion
+
+// With await: the FIRST inner exception is thrown directly (no AggregateException)
+try { await Task.Run(() =&gt; throw new FormatException(&quot;bad&quot;)); }
+catch (FormatException ex) { Console.WriteLine(ex.Message); }
+
+// await Task.WhenAll throws the first error, but all errors are on the WhenAll task
+var all = Task.WhenAll(tasks);
+try { await all; }
+catch { foreach (var ex in all.Exception!.InnerExceptions) Console.WriteLine(ex.Message); }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>How you wait</th>
+<th>What&#39;s thrown</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>t.Wait()</code>, <code>t.Result</code>, <code>Task.WaitAll</code></td>
+<td><code>AggregateException</code> (look at <code>InnerExceptions</code>)</td>
+</tr>
+<tr>
+<td><code>await t</code></td>
+<td>The original exception (first one)</td>
+</tr>
+<tr>
+<td><code>await Task.WhenAll(...)</code></td>
+<td>First exception; all are in <code>whenAllTask.Exception</code></td>
+</tr>
+<tr>
+<td>Never observed</td>
+<td>Nothing (the error is silently lost; <code>TaskScheduler.UnobservedTaskException</code> fires later)</td>
+</tr>
+</tbody></table>
+<p><strong>Always observe tasks</strong>: await them, Wait on them, or attach an <code>OnlyOnFaulted</code> continuation; otherwise failures disappear.</p>
+<h2>7. Task Cancellation</h2>
+<p>.NET uses <strong>cooperative cancellation</strong>: the caller requests cancellation through a <code>CancellationTokenSource</code>; the task&#39;s code checks the <code>CancellationToken</code> and stops itself cleanly. Nothing is forcibly killed.</p>
+<pre><code class="language-csharp">using var cts = new CancellationTokenSource();
+CancellationToken token = cts.Token;
+
+Task&lt;int&gt; job = Task.Run(() =&gt;
+{
+    int processed = 0;
+    foreach (var line in File.ReadLines(&quot;claims.csv&quot;))
+    {
+        token.ThrowIfCancellationRequested();     // throws OperationCanceledException when cancelled
+        // or: if (token.IsCancellationRequested) { cleanup(); return processed; }
+        Thread.Sleep(10);                         // simulate work
+        processed++;
+    }
+    return processed;
+}, token);                                        // passing the token lets Run skip the task if already cancelled
+
+Console.WriteLine(&quot;Press C to cancel&quot;);
+if (Console.ReadKey(true).Key == ConsoleKey.C) cts.Cancel();     // request cancellation
+
+try
+{
+    Console.WriteLine($&quot;Processed {await job} rows&quot;);
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine($&quot;Cancelled. Status: {job.Status}&quot;);   // Canceled
+}
+</code></pre>
+<p><strong>Other ways to cancel</strong></p>
+<pre><code class="language-csharp">var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));   // auto-cancel after 5 s
+cts.CancelAfter(2000);                                                // same, later
+await Task.Delay(10_000, token);                                     // built-in APIs accept tokens
+await File.ReadAllTextAsync(&quot;big.txt&quot;, token);
+await httpClient.GetStringAsync(url, token);
+
+using var linked = CancellationTokenSource.CreateLinkedTokenSource(userToken, timeout.Token);   // either one cancels
+token.Register(() =&gt; Console.WriteLine(&quot;Cancellation requested&quot;));    // callback when cancelled
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Pass the token <strong>down</strong> to every method and API call that accepts one.</li>
+<li>Throw <code>OperationCanceledException</code> (via <code>ThrowIfCancellationRequested</code>) with the same token so the task ends <code>Canceled</code>, not <code>Faulted</code>.</li>
+<li>Check the token at regular points in loops; long blocking calls without a token can&#39;t be cancelled.</li>
+<li>Dispose <code>CancellationTokenSource</code> (it may hold a timer).</li>
+<li><code>Thread.Abort</code> is gone in .NET Core/5+; cooperative cancellation is the only supported way.</li>
+</ul>
+<h2>8. File IO with Tasks</h2>
+<p>File work is mostly <strong>I/O-bound</strong> (waiting for the disk), so use the built-in <strong>async</strong> file APIs with <code>await</code>; no thread sits blocked while the disk works. Use <code>Task.Run</code> only for the <strong>CPU-bound</strong> part (parsing, calculations).</p>
+<h3>Async reading and writing</h3>
+<pre><code class="language-csharp">string text = await File.ReadAllTextAsync(&quot;claims.csv&quot;);
+string[] lines = await File.ReadAllLinesAsync(&quot;claims.csv&quot;);
+await File.WriteAllTextAsync(&quot;summary.txt&quot;, &quot;Total: 25000&quot;);
+await File.AppendAllLinesAsync(&quot;audit.log&quot;, new[] { $&quot;{DateTime.Now:s} done&quot; });
+
+await using var writer = new StreamWriter(&quot;report.csv&quot;);
+await writer.WriteLineAsync(&quot;Id,Amount&quot;);
+
+using var reader = new StreamReader(&quot;claims.csv&quot;);
+while (await reader.ReadLineAsync() is { } line)         // stream line by line
+    Console.WriteLine(line);
+
+await foreach (var line in File.ReadLinesAsync(&quot;claims.csv&quot;))   // .NET 7+: IAsyncEnumerable&lt;string&gt;
+    Console.WriteLine(line);
+</code></pre>
+<h3>Processing many files concurrently</h3>
+<pre><code class="language-csharp">string[] files = Directory.GetFiles(@&quot;C:\Claims\Monthly&quot;, &quot;*.csv&quot;);
+var sw = Stopwatch.StartNew();
+
+// Start all reads at once, then wait for all
+Task&lt;(string File, decimal Total)&gt;[] jobs = files.Select(async f =&gt;
+{
+    string[] rows = await File.ReadAllLinesAsync(f);                     // I/O: await
+    decimal total = await Task.Run(() =&gt; rows.Skip(1)                    // CPU: Task.Run
+        .Sum(r =&gt; decimal.Parse(r.Split(&#39;,&#39;)[2])));
+    return (Path.GetFileName(f), total);
+}).ToArray();
+
+var results = await Task.WhenAll(jobs);
+foreach (var (file, total) in results.OrderBy(r =&gt; r.File))
+    Console.WriteLine($&quot;{file}: {total:N0}&quot;);
+Console.WriteLine($&quot;{files.Length} files in {sw.ElapsedMilliseconds} ms&quot;);
+
+await File.WriteAllLinesAsync(&quot;totals.csv&quot;, results.Select(r =&gt; $&quot;{r.File},{r.Total}&quot;));
+</code></pre>
+<h3>Limiting concurrency</h3>
+<p>Opening hundreds of files at once can overwhelm the disk. Throttle with <code>SemaphoreSlim</code> or <code>Parallel.ForEachAsync</code>:</p>
+<pre><code class="language-csharp">await Parallel.ForEachAsync(files, new ParallelOptions { MaxDegreeOfParallelism = 4 }, async (f, ct) =&gt;
+{
+    var content = await File.ReadAllTextAsync(f, ct);
+    await File.WriteAllTextAsync(Path.ChangeExtension(f, &quot;.upper&quot;), content.ToUpper(), ct);
+});
+</code></pre>
+<p><strong>Tips:</strong> pass a <code>CancellationToken</code> to every async call; don&#39;t write to the <strong>same</strong> file from several tasks at once (collect results, write once, or use one writer behind a lock/channel); catch <code>IOException</code> per file so one bad file doesn&#39;t stop the batch.</p>
+<h2>9. Cheat Sheet and Interview Questions</h2>
+<pre><code class="language-csharp">Task t = Task.Run(() =&gt; Work());
+Task&lt;int&gt; r = Task.Run(() =&gt; Compute());  int v = r.Result;  int v2 = await r;
+Task.Factory.StartNew(LongWork, TaskCreationOptions.LongRunning);
+t.Wait();  Task.WaitAll(t1, t2);  int i = Task.WaitAny(t1, t2);
+await Task.WhenAll(t1, t2);  Task first = await Task.WhenAny(t1, t2);  await Task.Delay(1000);
+r.ContinueWith(p =&gt; Use(p.Result), TaskContinuationOptions.OnlyOnRanToCompletion);
+try { t.Wait(); } catch (AggregateException ae) { ae.Flatten().Handle(e =&gt; true); }
+var cts = new CancellationTokenSource(); Task.Run(() =&gt; { cts.Token.ThrowIfCancellationRequested(); }, cts.Token); cts.Cancel();
+string s = await File.ReadAllTextAsync(path, cts.Token);
+var sw = Stopwatch.StartNew(); /* ... */ sw.Stop(); Console.WriteLine(sw.ElapsedMilliseconds);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> List the drawbacks of raw threads and the advantages of TPL</li>
+<li><input disabled="" type="checkbox"> Start tasks with Task.Run and Task.Factory.StartNew; know when each fits</li>
+<li><input disabled="" type="checkbox"> Time sequential vs parallel work with Stopwatch</li>
+<li><input disabled="" type="checkbox"> Use Wait, WaitAll, WaitAny, Task.Delay and their await equivalents</li>
+<li><input disabled="" type="checkbox"> Return a record from a Task&lt;T&gt;</li>
+<li><input disabled="" type="checkbox"> Write conditional continuations and a continuation chain</li>
+<li><input disabled="" type="checkbox"> Catch AggregateException, use Flatten/Handle, and compare with await</li>
+<li><input disabled="" type="checkbox"> Cancel a task with CancellationTokenSource</li>
+<li><input disabled="" type="checkbox"> Read and process several files concurrently with async APIs</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Thread vs Task?</strong> A thread is an OS execution path; a Task is a higher-level unit of work, usually run on pool threads, with results, exceptions, continuations and cancellation.</li>
+<li><strong>What is the TPL?</strong> The Task Parallel Library: Task, Task&lt;T&gt;, Parallel and related types for concurrent and parallel programming.</li>
+<li><strong>Task.Run vs Task.Factory.StartNew?</strong> Task.Run is the simple, safe default; StartNew offers options (LongRunning, schedulers, state) and needs Unwrap for async lambdas.</li>
+<li><strong>Wait vs await?</strong> Wait blocks the thread; await frees it and resumes later.</li>
+<li><strong>WaitAll vs WhenAll?</strong> WaitAll blocks; WhenAll returns a task you await (and gives results).</li>
+<li><strong>WaitAny vs WhenAny?</strong> Same difference; both complete when the first task finishes.</li>
+<li><strong>Thread.Sleep vs Task.Delay?</strong> Sleep blocks a thread; Delay is a timer-based task that doesn&#39;t.</li>
+<li><strong>How do you return a value from a task?</strong> Use Task&lt;T&gt;; read <code>.Result</code> or <code>await</code> it.</li>
+<li><strong>What is ContinueWith?</strong> Schedules work to run after a task completes, optionally only on success/fault/cancel.</li>
+<li><strong>What is AggregateException?</strong> A wrapper holding one or more exceptions thrown by tasks, raised by Wait/Result/WaitAll.</li>
+<li><strong>How does await handle task exceptions?</strong> It rethrows the first inner exception directly.</li>
+<li><strong>How do you cancel a task?</strong> Pass a CancellationToken, check it (ThrowIfCancellationRequested), and call Cancel on the source.</li>
+<li><strong>What are the task statuses?</strong> Created, WaitingToRun, Running, RanToCompletion, Faulted, Canceled (plus a few waiting states).</li>
+<li><strong>CPU-bound vs I/O-bound?</strong> CPU-bound: use Task.Run/Parallel. I/O-bound: use async APIs with await, no extra thread.</li>
+<li><strong>What happens to an unobserved faulted task?</strong> The exception is lost (UnobservedTaskException event); it doesn&#39;t crash modern .NET apps.</li>
+</ol>
+</article>
+          <p class="credit-line">Based on C# 14 - Ultimate Guide - Beginner to Advanced | Master class by Harsha Vardhan · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../csharp/thread-synchronization-concurrent-collections/"><small>← Previous</small>Thread Synchronization &amp; Concurrent Collections</a>
+          <a class="next" href="../../csharp/csharp-11-features/"><small>Next →</small>C# 11 Features</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

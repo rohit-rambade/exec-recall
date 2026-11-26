@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multithreading: Threads · C# &amp; .NET · Exec Recall</title>
+  <meta name="description" content="Running work at the same time: what threads are, the Thread class and its methods, thread states, passing data in and out, and the thread pool. Synchronization…">
+  <link rel="canonical" href="https://execrecall.vercel.app/csharp/multithreading-threads/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Multithreading: Threads · C# &amp; .NET · Exec Recall">
+  <meta property="og:description" content="Running work at the same time: what threads are, the Thread class and its methods, thread states, passing data in and out, and the thread pool. Synchronization…">
+  <meta property="og:url" content="https://execrecall.vercel.app/csharp/multithreading-threads/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Multithreading: Threads · C# &amp; .NET · Exec Recall">
+  <meta name="twitter:description" content="Running work at the same time: what threads are, the Thread class and its methods, thread states, passing data in and out, and the thread pool. Synchronization…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-20">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"C# & .NET","item":"https://execrecall.vercel.app/csharp/"},{"@type":"ListItem","position":3,"name":"Multithreading: Threads","item":"https://execrecall.vercel.app/csharp/multithreading-threads/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Multithreading: Threads","description":"Running work at the same time: what threads are, the Thread class and its methods, thread states, passing data in and out, and the thread pool. Synchronization…","url":"https://execrecall.vercel.app/csharp/multithreading-threads/","dateModified":"2026-11-20","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab active" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">C#</span><span><h3>C# &amp; .NET</h3></span></div>
+      <ul class="side-list"><li><a href="../../csharp/fundamentals/"><span>C# &amp; .NET Fundamentals</span></a></li><li><a href="../../csharp/basics-and-control-flow/"><span>Basics &amp; Control Flow</span></a></li><li><a href="../../csharp/oop-classes-and-objects/"><span>OOP, Classes &amp; Objects</span></a></li><li><a href="../../csharp/methods-encapsulation/"><span>Methods &amp; Encapsulation</span></a></li><li><a href="../../csharp/type-conversion/"><span>Type Conversion</span></a></li><li><a href="../../csharp/constructors-properties-indexers/"><span>Constructors, Properties &amp; Indexers</span></a></li><li><a href="../../csharp/inheritance/"><span>Inheritance</span></a></li><li><a href="../../csharp/abstraction-interfaces/"><span>Abstraction &amp; Interfaces</span></a></li><li><a href="../../csharp/namespaces/"><span>Namespaces</span></a></li><li><a href="../../csharp/structures/"><span>Structures</span></a></li><li><a href="../../csharp/system-object-boxing-unboxing/"><span>System.Object, Boxing &amp; Unboxing</span></a></li><li><a href="../../csharp/generics/"><span>Generics</span></a></li><li><a href="../../csharp/nullable-types-null-operators/"><span>Nullable Types &amp; Null Operators</span></a></li><li><a href="../../csharp/extension-methods-var-dynamic-inner-classes/"><span>Extension Methods, var, dynamic &amp; Inner Classes</span></a></li><li><a href="../../csharp/garbage-collection-idisposable/"><span>Garbage Collection &amp; IDisposable</span></a></li><li><a href="../../csharp/delegates-events-lambdas/"><span>Delegates, Events &amp; Lambdas</span></a></li><li><a href="../../csharp/arrays/"><span>Arrays</span></a></li><li><a href="../../csharp/collection-interfaces-custom-collections-variance/"><span>Collection Interfaces, Custom Collections &amp; Variance</span></a></li><li><a href="../../csharp/anonymous-types/"><span>Anonymous Types</span></a></li><li><a href="../../csharp/tuples-deconstruction-discards/"><span>Tuples, Deconstruction &amp; Discards</span></a></li><li><a href="../../csharp/linq/"><span>LINQ</span></a></li><li><a href="../../csharp/strings-stringbuilder/"><span>Strings &amp; StringBuilder</span></a></li><li><a href="../../csharp/datetime-math-regex/"><span>DateTime, Math &amp; Regular Expressions</span></a></li><li><a href="../../csharp/number-systems-encoding/"><span>Number Systems &amp; Character Encoding</span></a></li><li><a href="../../csharp/file-i-o-serialization/"><span>File I/O &amp; Serialization</span></a></li><li><a href="../../csharp/exception-handling/"><span>Exception Handling</span></a></li><li><a href="../../csharp/modern-csharp-features-8-10/"><span>Modern C# Features (C# 8, 9, 10)</span></a></li><li><a href="../../csharp/pattern-matching-immutability-records/"><span>Pattern Matching, Immutability &amp; Records</span></a></li><li><a href="../../csharp/multithreading-threads/" class="active"><span>Multithreading: Threads</span></a></li><li><a href="../../csharp/thread-synchronization-concurrent-collections/"><span>Thread Synchronization &amp; Concurrent Collections</span></a></li><li><a href="../../csharp/tasks-tpl/"><span>Tasks &amp; the Task Parallel Library (TPL)</span></a></li><li><a href="../../csharp/csharp-11-features/"><span>C# 11 Features</span></a></li><li><a href="../../csharp/csharp-12-features/"><span>C# 12 Features</span></a></li><li><a href="../../csharp/csharp-13-features/"><span>C# 13 Features</span></a></li><li><a href="../../csharp/csharp-14-features/"><span>C# 14 Features</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../csharp/">C# &amp; .NET</a><span>/</span><span>Multithreading: Threads</span></div>
+          <article class="md" id="md"><h1>Multithreading: Threads</h1>
+<p>Running work at the same time: what threads are, the <code>Thread</code> class and its methods, thread states, passing data in and out, and the thread pool. Synchronization and concurrent collections are on the next tab.</p>
+<h2>1. Concurrent Execution and Threading</h2>
+<p><strong>Concurrent execution</strong> means making progress on several tasks during the same period, so a slow task (a file download, a database call) doesn&#39;t freeze everything else. A <strong>thread</strong> is the unit of execution the OS schedules on a CPU core; a program can run many threads at once.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Process</td>
+<td>A running program with its own memory space (e.g. <code>ClaimsApp.exe</code>)</td>
+</tr>
+<tr>
+<td>Thread</td>
+<td>A path of execution inside a process; threads of one process <strong>share</strong> its memory</td>
+</tr>
+<tr>
+<td>Main thread</td>
+<td>The first thread, which runs <code>Main</code></td>
+</tr>
+<tr>
+<td>Concurrency</td>
+<td>Tasks overlap in time (may take turns on one core)</td>
+</tr>
+<tr>
+<td>Parallelism</td>
+<td>Tasks run at literally the same instant on different cores</td>
+</tr>
+<tr>
+<td>Context switch</td>
+<td>The OS pausing one thread and resuming another</td>
+</tr>
+</tbody></table>
+<p><strong>Why use threads:</strong> keep UIs responsive; do several independent jobs at once (process files, call APIs); use all CPU cores for heavy calculations; serve many users (web servers).</p>
+<p><strong>Costs:</strong> each thread uses memory (about 1 MB stack by default) and switching costs CPU; shared data needs synchronization (next tab); bugs like race conditions and deadlocks are hard to reproduce.</p>
+<p><strong>Where threading fits in modern .NET:</strong> <code>Thread</code> (this tab) is the low-level building block. Most new code uses the <strong>thread pool</strong> via <code>Task</code>/<code>Task.Run</code>, <code>async</code>/<code>await</code> for I/O, and <code>Parallel</code>/PLINQ for CPU work. Learning <code>Thread</code> first makes those easier to understand.</p>
+<h2>2. Main Thread, Thread Class, Single-Threaded vs Multiple Threads</h2>
+<h3>Main thread</h3>
+<pre><code class="language-csharp">using System.Threading;
+
+Thread main = Thread.CurrentThread;
+main.Name = &quot;Main&quot;;
+Console.WriteLine($&quot;{main.Name}, id {main.ManagedThreadId}, priority {main.Priority}&quot;);
+Console.WriteLine(main.IsBackground);   // False: the app stays alive while it runs
+</code></pre>
+<h3>The Thread class</h3>
+<pre><code class="language-csharp">void PrintNumbers()
+{
+    for (int i = 1; i &lt;= 3; i++)
+        Console.WriteLine($&quot;{Thread.CurrentThread.Name}: {i}&quot;);
+}
+
+var t = new Thread(PrintNumbers)    // ThreadStart: void method, no parameters
+{
+    Name = &quot;Worker&quot;,
+    IsBackground = false            // foreground (default): app waits for it to finish
+};
+t.Start();                          // begins running PrintNumbers on the new thread
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>new Thread(method)</code></td>
+<td>Create (doesn&#39;t start yet)</td>
+</tr>
+<tr>
+<td><code>Start()</code> / <code>Start(obj)</code></td>
+<td>Begin running</td>
+</tr>
+<tr>
+<td><code>Join()</code></td>
+<td>Wait for it to finish</td>
+</tr>
+<tr>
+<td><code>Thread.Sleep(ms)</code></td>
+<td>Pause the current thread</td>
+</tr>
+<tr>
+<td><code>Name</code>, <code>ManagedThreadId</code></td>
+<td>Identify it</td>
+</tr>
+<tr>
+<td><code>IsAlive</code>, <code>ThreadState</code></td>
+<td>Is it running? Which state?</td>
+</tr>
+<tr>
+<td><code>IsBackground</code></td>
+<td>Background threads are killed when the app&#39;s foreground threads end</td>
+</tr>
+<tr>
+<td><code>Priority</code></td>
+<td>Scheduling hint</td>
+</tr>
+<tr>
+<td><code>Interrupt()</code></td>
+<td>Wake it from Sleep/Join/Wait with an exception</td>
+</tr>
+<tr>
+<td><code>Thread.CurrentThread</code></td>
+<td>The thread running this code</td>
+</tr>
+</tbody></table>
+<h3>Single-threaded app</h3>
+<pre><code class="language-csharp">var sw = Stopwatch.StartNew();
+DownloadReport(&quot;Jan&quot;);      // 2 s
+DownloadReport(&quot;Feb&quot;);      // 2 s
+DownloadReport(&quot;Mar&quot;);      // 2 s
+Console.WriteLine(sw.Elapsed);   // ~6 s: each waits for the previous one
+
+void DownloadReport(string month) { Thread.Sleep(2000); Console.WriteLine($&quot;{month} done&quot;); }
+</code></pre>
+<h3>Multiple threads</h3>
+<pre><code class="language-csharp">var sw = Stopwatch.StartNew();
+var threads = new List&lt;Thread&gt;();
+foreach (var m in new[] { &quot;Jan&quot;, &quot;Feb&quot;, &quot;Mar&quot; })
+{
+    var th = new Thread(() =&gt; DownloadReport(m)) { Name = m };
+    threads.Add(th);
+    th.Start();
+}
+foreach (var th in threads) th.Join();     // wait for all
+Console.WriteLine(sw.Elapsed);             // ~2 s: they ran at the same time
+// Output order varies run to run: Feb done, Jan done, Mar done ...
+</code></pre>
+<p><strong>Key point:</strong> the OS decides the order; never assume threads run or finish in the order you started them.</p>
+<h2>3. Sleep, Join, Priority and Interrupt</h2>
+<h3>Sleep</h3>
+<p><code>Thread.Sleep(ms)</code> pauses <strong>the current thread</strong> (it&#39;s static) and gives the CPU to others.</p>
+<pre><code class="language-csharp">for (int i = 3; i &gt; 0; i--)
+{
+    Console.WriteLine(i);
+    Thread.Sleep(1000);            // 1 second
+}
+Thread.Sleep(0);                   // yield the rest of this time slice
+Thread.Sleep(TimeSpan.FromSeconds(2));
+</code></pre>
+<p>In async code use <code>await Task.Delay(ms)</code> instead: it doesn&#39;t block a thread.</p>
+<h3>Join</h3>
+<p><code>t.Join()</code> blocks the calling thread until <code>t</code> finishes.</p>
+<pre><code class="language-csharp">var worker = new Thread(() =&gt; { Thread.Sleep(2000); Console.WriteLine(&quot;Worker done&quot;); });
+worker.Start();
+Console.WriteLine(&quot;Main waiting...&quot;);
+worker.Join();                              // Main pauses here
+Console.WriteLine(&quot;Main continues&quot;);        // always after &quot;Worker done&quot;
+
+bool finished = worker.Join(500);           // wait at most 500 ms; false if still running
+</code></pre>
+<h3>Priority</h3>
+<p>A <strong>hint</strong> to the OS scheduler: <code>Lowest</code>, <code>BelowNormal</code>, <code>Normal</code> (default), <code>AboveNormal</code>, <code>Highest</code>.</p>
+<pre><code class="language-csharp">var report = new Thread(BuildReport) { Priority = ThreadPriority.BelowNormal };
+var ui     = new Thread(RefreshScreen) { Priority = ThreadPriority.AboveNormal };
+</code></pre>
+<p>Priority only matters when cores are busy; results differ by OS and core count. Don&#39;t rely on it for correctness, and avoid <code>Highest</code> (it can starve other threads).</p>
+<h3>Interrupt</h3>
+<p><code>t.Interrupt()</code> wakes a thread that is (or next becomes) blocked in <code>Sleep</code>, <code>Join</code> or <code>Monitor.Wait</code> by throwing <code>ThreadInterruptedException</code> inside it.</p>
+<pre><code class="language-csharp">var sleeper = new Thread(() =&gt;
+{
+    try
+    {
+        Console.WriteLine(&quot;Sleeping for 10 s&quot;);
+        Thread.Sleep(10_000);
+    }
+    catch (ThreadInterruptedException)
+    {
+        Console.WriteLine(&quot;Woken up early&quot;);
+    }
+});
+sleeper.Start();
+Thread.Sleep(1000);
+sleeper.Interrupt();             // &quot;Woken up early&quot; after ~1 s
+</code></pre>
+<p>If the thread is running (not blocked), the interrupt waits until it next blocks. <code>Thread.Abort</code> is obsolete and throws <code>PlatformNotSupportedException</code> in .NET Core/5+; for cooperative stopping use a <code>CancellationToken</code> or a flag.</p>
+<h2>4. Thread States</h2>
+<p>A thread moves through a small set of states during its life, reported by <code>t.ThreadState</code> (a flags enum) and summarised by <code>t.IsAlive</code>.</p>
+<p>&#91;embedded content: Thread states]</p>
+<p>A thread can go between Running and WaitSleepJoin many times, but once Stopped it can never be started again: calling <code>Start()</code> twice throws <code>ThreadStateException</code>.</p>
+<pre><code class="language-csharp">var t = new Thread(() =&gt; Thread.Sleep(500));
+Console.WriteLine(t.ThreadState);   // Unstarted
+t.Start();
+Thread.Sleep(100);
+Console.WriteLine(t.ThreadState);   // WaitSleepJoin (it&#39;s inside Sleep)
+t.Join();
+Console.WriteLine(t.ThreadState);   // Stopped
+Console.WriteLine(t.IsAlive);       // False
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Unstarted</code></td>
+<td>Created, <code>Start()</code> not called yet</td>
+</tr>
+<tr>
+<td><code>Running</code></td>
+<td>Started and not blocked (may be waiting for a CPU core)</td>
+</tr>
+<tr>
+<td><code>WaitSleepJoin</code></td>
+<td>Blocked in <code>Sleep</code>, <code>Join</code>, <code>Monitor.Wait</code>, a lock or a wait handle</td>
+</tr>
+<tr>
+<td><code>Stopped</code></td>
+<td>Method finished (normally or by an unhandled exception)</td>
+</tr>
+<tr>
+<td><code>Background</code></td>
+<td>Flag combined with others when <code>IsBackground = true</code></td>
+</tr>
+<tr>
+<td><code>SuspendRequested</code>, <code>Suspended</code>, <code>AbortRequested</code>, <code>Aborted</code></td>
+<td>Legacy, from obsolete <code>Suspend</code>/<code>Abort</code></td>
+</tr>
+</tbody></table>
+<p><strong>An unhandled exception in any thread crashes the whole process</strong>, so wrap a thread&#39;s work in try/catch.</p>
+<h2>5. Thread Parameters, ParameterizedThreadStart, Custom Thread Object and Callbacks</h2>
+<p><code>ThreadStart</code> takes no arguments and returns nothing. These are the ways to pass data <strong>into</strong> a thread and get results <strong>out</strong>.</p>
+<h3>ParameterizedThreadStart: one <code>object</code> argument</h3>
+<pre><code class="language-csharp">void Download(object? state)
+{
+    string month = (string)state!;               // must cast
+    Console.WriteLine($&quot;Downloading {month}&quot;);
+}
+
+var t = new Thread(Download);                    // matches ParameterizedThreadStart
+t.Start(&quot;Jan&quot;);                                  // the argument goes to Start
+
+// several values: wrap them in an object or tuple
+var t2 = new Thread(o =&gt; { var (m, y) = ((string, int))o!; Console.WriteLine($&quot;{m} {y}&quot;); });
+t2.Start((&quot;Feb&quot;, 2026));
+</code></pre>
+<p>Drawback: not type-safe (<code>object</code> + cast).</p>
+<h3>Lambda capture (simplest, type-safe)</h3>
+<pre><code class="language-csharp">string month = &quot;Mar&quot;; int year = 2026;
+var t3 = new Thread(() =&gt; DownloadReport(month, year));   // pass any number of typed values
+t3.Start();
+
+// Classic bug: capturing a loop variable that keeps changing
+for (int i = 0; i &lt; 3; i++)
+{
+    int copy = i;                                       // take a copy per iteration
+    new Thread(() =&gt; Console.WriteLine(copy)).Start();  // without &#39;copy&#39; you may print 3, 3, 3
+}
+</code></pre>
+<p>(<code>foreach</code> variables are safe since C# 5; <code>for</code> counters are not.)</p>
+<h3>Custom thread object: data and result in a class</h3>
+<pre><code class="language-csharp">public class ReportJob
+{
+    public string Month { get; }
+    public int RowCount { get; private set; }      // result
+    public ReportJob(string month) =&gt; Month = month;
+
+    public void Run()                              // ThreadStart-compatible instance method
+    {
+        Thread.Sleep(1000);
+        RowCount = Month.Length * 100;
+    }
+}
+
+var job = new ReportJob(&quot;April&quot;);
+var t4 = new Thread(job.Run);
+t4.Start();
+t4.Join();                                         // wait, then read the result safely
+Console.WriteLine($&quot;{job.Month}: {job.RowCount} rows&quot;);   // April: 500 rows
+</code></pre>
+<p>Type-safe, holds many inputs and outputs, and the result is safe to read after <code>Join</code>.</p>
+<h3>Callback: the thread reports back when done</h3>
+<pre><code class="language-csharp">public class SumJob
+{
+    private readonly int[] _numbers;
+    private readonly Action&lt;int&gt; _onDone;                // callback delegate
+
+    public SumJob(int[] numbers, Action&lt;int&gt; onDone) { _numbers = numbers; _onDone = onDone; }
+
+    public void Run()
+    {
+        int total = _numbers.Sum();
+        _onDone(total);                                  // &quot;call back&quot; with the result
+    }
+}
+
+var job2 = new SumJob(new[] { 1, 2, 3, 4 }, total =&gt; Console.WriteLine($&quot;Sum = {total}&quot;));
+new Thread(job2.Run).Start();                            // prints Sum = 10 when finished
+Console.WriteLine(&quot;Main keeps working...&quot;);
+</code></pre>
+<p><strong>Note:</strong> the callback runs <strong>on the worker thread</strong>, not the main thread, so anything it touches must be thread-safe (and UI apps must marshal back to the UI thread). Modern code returns results with <code>Task&lt;T&gt;</code> instead: <code>int total = await Task.Run(() =&gt; numbers.Sum());</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Type-safe</th>
+<th>Many inputs</th>
+<th>Gets a result back</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ParameterizedThreadStart</code></td>
+<td>No (<code>object</code>)</td>
+<td>Wrap them</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Lambda capture</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Via a captured variable (after Join)</td>
+</tr>
+<tr>
+<td>Custom thread object</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Properties, read after Join</td>
+</tr>
+<tr>
+<td>Callback delegate</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Pushed to you when done</td>
+</tr>
+<tr>
+<td><code>Task&lt;T&gt;</code> (modern)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td><code>await</code> / <code>.Result</code></td>
+</tr>
+</tbody></table>
+<h2>6. Thread Pool</h2>
+<p>Creating a <code>Thread</code> is expensive (stack memory, OS setup). The <strong>thread pool</strong> keeps a set of ready, reusable <strong>background</strong> worker threads and hands them short work items. .NET grows and shrinks the pool automatically. <code>Task.Run</code>, <code>async</code>/<code>await</code> continuations, <code>Parallel</code>, timers and ASP.NET Core requests all run on it.</p>
+<pre><code class="language-csharp">// Classic API
+ThreadPool.QueueUserWorkItem(state =&gt;
+{
+    Console.WriteLine($&quot;Processing {state} on pool thread {Thread.CurrentThread.ManagedThreadId}, &quot; +
+                      $&quot;pool? {Thread.CurrentThread.IsThreadPoolThread}&quot;);
+}, &quot;Claim C1&quot;);
+
+for (int i = 1; i &lt;= 5; i++)
+{
+    int n = i;
+    ThreadPool.QueueUserWorkItem(_ =&gt; Console.WriteLine($&quot;Item {n}&quot;));   // reuse a few threads for many items
+}
+
+ThreadPool.GetMinThreads(out int minWorkers, out int minIo);
+ThreadPool.GetAvailableThreads(out int freeWorkers, out int freeIo);
+
+// Modern way: Task.Run uses the pool and gives you a result, exceptions and await
+int total = await Task.Run(() =&gt; Enumerable.Range(1, 1_000_000).Sum());
+</code></pre>
+<p>Pool threads are background threads: they&#39;re stopped when the app&#39;s last foreground thread ends, so <code>Join</code> isn&#39;t available. Wait for work with <code>Task</code>/<code>await</code>, <code>CountdownEvent</code> or a <code>ManualResetEvent</code> (next tab).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>new Thread</code></th>
+<th>Thread pool (<code>QueueUserWorkItem</code> / <code>Task.Run</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Creation cost</td>
+<td>High every time</td>
+<td>Threads reused</td>
+</tr>
+<tr>
+<td>Foreground/background</td>
+<td>Your choice (foreground default)</td>
+<td>Always background</td>
+</tr>
+<tr>
+<td>Name, priority, Join</td>
+<td>Yes</td>
+<td>No (don&#39;t change pool threads)</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Long-running dedicated work, special settings</td>
+<td>Many short tasks</td>
+</tr>
+<tr>
+<td>Results / exceptions</td>
+<td>Manual</td>
+<td>Easy with <code>Task&lt;T&gt;</code></td>
+</tr>
+</tbody></table>
+<p><strong>Don&#39;t block pool threads</strong> for long (<code>Thread.Sleep</code>, synchronous I/O); it starves other work. For a long-running job use <code>new Thread</code> or <code>Task.Factory.StartNew(..., TaskCreationOptions.LongRunning)</code>.</p>
+<h2>7. Cheat Sheet and Interview Questions</h2>
+<pre><code class="language-csharp">var t = new Thread(Work) { Name = &quot;W1&quot;, IsBackground = true, Priority = ThreadPriority.Normal };
+t.Start();  t.Join();  t.Join(500);  t.Interrupt();  bool alive = t.IsAlive;
+Thread.Sleep(1000);  Thread.CurrentThread.ManagedThreadId;
+new Thread(o =&gt; Use((string)o!)).Start(&quot;data&quot;);          // ParameterizedThreadStart
+new Thread(() =&gt; Use(x, y)).Start();                     // lambda capture
+var job = new Job(); new Thread(job.Run).Start();        // custom thread object
+new Thread(() =&gt; onDone(Compute())).Start();             // callback
+ThreadPool.QueueUserWorkItem(_ =&gt; Work());
+int r = await Task.Run(() =&gt; Compute());                 // modern
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain process vs thread and concurrency vs parallelism</li>
+<li><input disabled="" type="checkbox"> Name and configure the main thread</li>
+<li><input disabled="" type="checkbox"> Compare a single-threaded and a multi-threaded run with Stopwatch</li>
+<li><input disabled="" type="checkbox"> Use Sleep, Join (with timeout), Priority and Interrupt</li>
+<li><input disabled="" type="checkbox"> Draw the thread state diagram</li>
+<li><input disabled="" type="checkbox"> Pass data with ParameterizedThreadStart, a lambda and a custom object</li>
+<li><input disabled="" type="checkbox"> Return a result with a callback</li>
+<li><input disabled="" type="checkbox"> Explain when to use the thread pool</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Process vs thread?</strong> A process has its own memory; threads run inside a process and share its memory.</li>
+<li><strong>What is multithreading?</strong> Running several threads concurrently within one process.</li>
+<li><strong>Concurrency vs parallelism?</strong> Overlapping progress vs truly simultaneous execution on multiple cores.</li>
+<li><strong>Foreground vs background thread?</strong> The process waits for foreground threads; background threads are killed when the last foreground thread ends.</li>
+<li><strong>What does Join do?</strong> Blocks the caller until the thread finishes.</li>
+<li><strong>Sleep vs Join?</strong> Sleep pauses the current thread for a time; Join waits for another thread to end.</li>
+<li><strong>Does a higher priority guarantee earlier completion?</strong> No, it&#39;s only a scheduler hint.</li>
+<li><strong>What does Interrupt do?</strong> Throws ThreadInterruptedException in a thread blocked in Sleep/Join/Wait.</li>
+<li><strong>Can you restart a stopped thread?</strong> No; create a new Thread.</li>
+<li><strong>How do you pass parameters to a thread?</strong> <code>Start(object)</code>, a lambda capturing variables, or an instance method of a custom class.</li>
+<li><strong>How do you get a result from a thread?</strong> Read a field after Join, use a callback, or use <code>Task&lt;T&gt;</code>.</li>
+<li><strong>What is the thread pool?</strong> A managed set of reusable background threads for short work items.</li>
+<li><strong>Thread vs Task?</strong> Thread is a low-level OS thread; Task is a higher-level unit of work (usually on the pool) with results, exceptions, continuations and await.</li>
+<li><strong>What happens on an unhandled exception in a thread?</strong> The whole process terminates.</li>
+</ol>
+</article>
+          <p class="credit-line">Based on C# 14 - Ultimate Guide - Beginner to Advanced | Master class by Harsha Vardhan · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../csharp/pattern-matching-immutability-records/"><small>← Previous</small>Pattern Matching, Immutability &amp; Records</a>
+          <a class="next" href="../../csharp/thread-synchronization-concurrent-collections/"><small>Next →</small>Thread Synchronization &amp; Concurrent Collections</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

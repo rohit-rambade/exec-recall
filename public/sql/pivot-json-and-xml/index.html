@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PIVOT, JSON &amp; XML · SQL Server · Exec Recall</title>
+  <meta name="description" content="Reshape and exchange data: turn rows into columns with PIVOT (static and dynamic) and back with UNPIVOT, produce and parse JSON with FOR JSON, OPENJSON and the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/pivot-json-and-xml/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="PIVOT, JSON &amp; XML · SQL Server · Exec Recall">
+  <meta property="og:description" content="Reshape and exchange data: turn rows into columns with PIVOT (static and dynamic) and back with UNPIVOT, produce and parse JSON with FOR JSON, OPENJSON and the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/pivot-json-and-xml/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="PIVOT, JSON &amp; XML · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Reshape and exchange data: turn rows into columns with PIVOT (static and dynamic) and back with UNPIVOT, produce and parse JSON with FOR JSON, OPENJSON and the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"PIVOT, JSON & XML","item":"https://execrecall.vercel.app/sql/pivot-json-and-xml/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"PIVOT, JSON & XML","description":"Reshape and exchange data: turn rows into columns with PIVOT (static and dynamic) and back with UNPIVOT, produce and parse JSON with FOR JSON, OPENJSON and the…","url":"https://execrecall.vercel.app/sql/pivot-json-and-xml/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/" class="active"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>PIVOT, JSON &amp; XML</span></div>
+          <article class="md" id="md"><h1>PIVOT, JSON &amp; XML</h1>
+<p>Reshape and exchange data: turn rows into columns with PIVOT (static and dynamic) and back with UNPIVOT, produce and parse JSON with FOR JSON, OPENJSON and the JSON functions, and the essentials of XML in SQL Server. All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page.</p>
+<h2>1. PIVOT: Rows to Columns</h2>
+<p><code>PIVOT</code> turns the distinct values of one column into separate columns and aggregates a value into each cell.</p>
+<p><strong>Goal: claim amounts by year (rows) and status (columns).</strong></p>
+<pre><code class="language-sql">SELECT Yr, [Approved], [Pending], [Rejected], [Settled]
+FROM (
+    SELECT YEAR(ClaimDate) AS Yr, Status, Amount     -- only the columns PIVOT needs
+    FROM Claims
+) AS src
+PIVOT (
+    SUM(Amount)                                      -- aggregate for each cell
+    FOR Status IN ([Approved], [Pending], [Rejected], [Settled])   -- values that become columns
+) AS pvt
+ORDER BY Yr;
+</code></pre>
+<pre><code class="language-text">Yr    Approved  Pending    Rejected  Settled
+----  --------  ---------  --------  ---------
+2024  NULL      NULL       NULL      310000.00
+2025  30000.00  135000.00  85000.00  45000.00
+</code></pre>
+<p><strong>How it works</strong></p>
+<pre><code class="language-mermaid">flowchart LR
+    S[&quot;Source rows (Yr, Status, Amount)&quot;] --&gt; G[&quot;Group by every column NOT used in PIVOT (Yr)&quot;]
+    G --&gt; C[&quot;For each IN value: SUM(Amount) WHERE Status = value&quot;]
+    C --&gt; R[&quot;One row per Yr, one column per Status&quot;]
+</code></pre>
+<ol>
+<li><strong>Grouping columns</strong> = every column in the source that is not the aggregated column or the <code>FOR</code> column. Here: <code>Yr</code>.</li>
+<li><strong>Spreading column</strong> = the <code>FOR</code> column (<code>Status</code>). Its values listed in <code>IN (...)</code> become column names (bracketed identifiers, not strings).</li>
+<li><strong>Aggregate</strong> = exactly one aggregate (<code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>...).</li>
+</ol>
+<p><strong>Gotchas</strong></p>
+<ul>
+<li><strong>Always pivot from a derived table or CTE with only the needed columns.</strong> If you pivot <code>FROM Claims</code> directly, <code>ClaimId</code>, <code>PolicyId</code>, <code>HospitalId</code>, <code>ClaimDate</code> and <code>ApprovedAmount</code> all become grouping columns and you get 7 rows, one per claim, with one filled cell each.</li>
+<li>Empty cells are <strong>NULL</strong> for <code>SUM</code>; wrap the output columns: <code>ISNULL([Approved], 0) AS Approved</code>.</li>
+<li>The <code>IN</code> list must be <strong>hard-coded</strong>. A value not in the list is silently ignored; for changing values use dynamic SQL (section 3).</li>
+<li>Only one aggregate and one spreading column per <code>PIVOT</code>. For more, use conditional aggregation or chain several pivots.</li>
+</ul>
+<p><strong>Counting with PIVOT: claims per hospital by status</strong></p>
+<pre><code class="language-sql">SELECT Hospital, [Approved], [Pending], [Rejected], [Settled]
+FROM (
+    SELECT h.Name AS Hospital, c.Status, c.ClaimId
+    FROM Hospitals h
+    LEFT JOIN Claims c ON c.HospitalId = h.HospitalId
+) AS src
+PIVOT (COUNT(ClaimId) FOR Status IN ([Approved], [Pending], [Rejected], [Settled])) AS pvt
+ORDER BY Hospital;
+</code></pre>
+<pre><code class="language-text">Hospital     Approved  Pending  Rejected  Settled
+-----------  --------  -------  --------  -------
+Apollo Plus  0         0        0         2
+City Care    0         1        1         1
+Lifeline     1         1        0         0
+Sunrise      0         0        0         0
+</code></pre>
+<p><code>COUNT</code> gives 0 (not NULL) for empty cells. Sunrise appears because of the <code>LEFT JOIN</code>; its NULL status matches none of the columns.</p>
+<h2>2. UNPIVOT: Columns to Rows</h2>
+<p><code>UNPIVOT</code> rotates columns into rows: each listed column becomes a row with a &quot;name&quot; column and a &quot;value&quot; column.</p>
+<pre><code class="language-sql">WITH pvt AS (
+    SELECT Yr, [Approved], [Pending], [Rejected], [Settled]
+    FROM (SELECT YEAR(ClaimDate) AS Yr, Status, Amount FROM Claims) AS src
+    PIVOT (SUM(Amount) FOR Status IN ([Approved], [Pending], [Rejected], [Settled])) AS p
+)
+SELECT Yr, Status, Total
+FROM pvt
+UNPIVOT (
+    Total                                                -- new value column
+    FOR Status IN ([Approved], [Pending], [Rejected], [Settled])   -- new name column
+) AS u
+ORDER BY Yr, Status;
+</code></pre>
+<pre><code class="language-text">Yr    Status    Total
+----  --------  ---------
+2024  Settled   310000.00
+2025  Approved  30000.00
+2025  Pending   135000.00
+2025  Rejected  85000.00
+2025  Settled   45000.00
+</code></pre>
+<p>5 rows, not 8: <strong>UNPIVOT drops NULL values</strong> (the three empty 2024 cells). UNPIVOT is not an exact inverse of PIVOT: the original 7 claim rows were aggregated away.</p>
+<p><strong>Unpivot two amount columns of Claims</strong></p>
+<pre><code class="language-sql">SELECT ClaimId, AmountType, Value
+FROM (SELECT ClaimId, Amount, ApprovedAmount FROM Claims) AS s
+UNPIVOT (Value FOR AmountType IN (Amount, ApprovedAmount)) AS u
+WHERE ClaimId IN (1001, 1002);
+-- 1001  Amount          45000.00
+-- 1001  ApprovedAmount  40000.00
+-- 1002  Amount         120000.00     (1002&#39;s NULL ApprovedAmount is dropped)
+</code></pre>
+<p>All unpivoted columns must have <strong>exactly the same data type</strong> (here both <code>DECIMAL(12,2)</code>); otherwise you get a type conflict error and must cast in the derived table.</p>
+<p><strong>The CROSS APPLY (VALUES ...) alternative keeps NULLs and allows mixed expressions</strong></p>
+<pre><code class="language-sql">SELECT c.ClaimId, v.AmountType, v.Value
+FROM Claims c
+CROSS APPLY (VALUES (&#39;Amount&#39;,         c.Amount),
+                    (&#39;ApprovedAmount&#39;, c.ApprovedAmount)) AS v(AmountType, Value)
+WHERE c.ClaimId IN (1001, 1002)
+ORDER BY c.ClaimId, v.AmountType;
+-- 1001 Amount 45000.00 | 1001 ApprovedAmount 40000.00
+-- 1002 Amount 120000.00 | 1002 ApprovedAmount NULL      &lt;- kept
+</code></pre>
+<p>Many developers prefer <code>CROSS APPLY (VALUES ...)</code> over <code>UNPIVOT</code>: it is more flexible (several value columns at once, computed values, explicit NULL handling) and usually as fast.</p>
+<h2>3. Dynamic PIVOT</h2>
+<p>When the column values are not known in advance (years, products, statuses added later), build the <code>IN</code> list at run time and execute the query with <code>sp_executesql</code>.</p>
+<p><strong>Claims by status (rows) and year (columns), for whatever years exist</strong></p>
+<pre><code class="language-sql">DECLARE @cols NVARCHAR(MAX), @sql NVARCHAR(MAX);
+
+-- 1) Build the column list: [2024], [2025]
+SELECT @cols = STRING_AGG(QUOTENAME(Yr), &#39;, &#39;) WITHIN GROUP (ORDER BY Yr)   -- 2017+
+FROM (SELECT DISTINCT CAST(YEAR(ClaimDate) AS VARCHAR(4)) AS Yr FROM dbo.Claims) AS y;
+
+-- 2) Build the statement around it
+SET @sql = N&#39;
+SELECT Status, &#39; + @cols + N&#39;
+FROM (
+    SELECT Status, YEAR(ClaimDate) AS Yr, Amount
+    FROM dbo.Claims
+) AS src
+PIVOT (SUM(Amount) FOR Yr IN (&#39; + @cols + N&#39;)) AS pvt
+ORDER BY Status;&#39;;
+
+PRINT @sql;                    -- always inspect generated SQL while developing
+EXEC sp_executesql @sql;
+</code></pre>
+<pre><code class="language-text">Status    2024       2025
+--------  ---------  ---------
+Approved  NULL       30000.00
+Pending   NULL       135000.00
+Rejected  NULL       85000.00
+Settled   310000.00  45000.00
+</code></pre>
+<p><strong>Rules for safe dynamic SQL</strong></p>
+<ul>
+<li>Wrap every generated identifier in <strong><code>QUOTENAME()</code></strong>: it adds brackets and escapes <code>]</code>, so a value like <code>Pending]; DROP TABLE Claims;--</code> cannot break out. This is the defence against <strong>SQL injection</strong> for identifiers.</li>
+<li>Pass <strong>values</strong> as parameters of <code>sp_executesql</code>, never by concatenation: <code>EXEC sp_executesql @sql, N&#39;@FromYear INT&#39;, @FromYear = 2024;</code>.</li>
+<li>Use <code>NVARCHAR(MAX)</code> for the SQL string to avoid silent truncation.</li>
+<li>Before 2017, build the column list with <code>STUFF((SELECT &#39;,&#39; + QUOTENAME(x) ... FOR XML PATH(&#39;&#39;)), 1, 1, &#39;&#39;)</code> (section 10).</li>
+<li>For zeros instead of NULLs, build a second list: <code>ISNULL([2024], 0) AS [2024], ...</code>.</li>
+</ul>
+<h2>4. Conditional Aggregation: the PIVOT Alternative</h2>
+<p>The same result as section 1, without <code>PIVOT</code>:</p>
+<pre><code class="language-sql">SELECT YEAR(ClaimDate) AS Yr,
+       SUM(CASE WHEN Status = &#39;Approved&#39; THEN Amount END) AS Approved,
+       SUM(CASE WHEN Status = &#39;Pending&#39;  THEN Amount END) AS Pending,
+       SUM(CASE WHEN Status = &#39;Rejected&#39; THEN Amount END) AS Rejected,
+       SUM(CASE WHEN Status = &#39;Settled&#39;  THEN Amount END) AS Settled,
+       COUNT(*)                                           AS Claims,      -- extra aggregates are easy
+       SUM(Amount)                                        AS YearTotal
+FROM Claims
+GROUP BY YEAR(ClaimDate)
+ORDER BY Yr;
+-- 2024  NULL      NULL       NULL      310000.00  2  310000.00
+-- 2025  30000.00  135000.00  85000.00  45000.00   5  295000.00
+</code></pre>
+<p>(Add <code>ELSE 0</code> to get zeros instead of NULLs.)</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>PIVOT</code></th>
+<th>Conditional aggregation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Syntax</td>
+<td>Compact, SQL Server specific</td>
+<td>Longer, standard SQL (portable)</td>
+</tr>
+<tr>
+<td>Aggregates per query</td>
+<td>One</td>
+<td>Any number, mixed (<code>SUM</code>, <code>COUNT</code>, <code>AVG</code>)</td>
+</tr>
+<tr>
+<td>Spreading columns</td>
+<td>One</td>
+<td>Any conditions, ranges, multiple columns</td>
+</tr>
+<tr>
+<td>Grouping columns</td>
+<td>Implicit (every other column)</td>
+<td>Explicit <code>GROUP BY</code></td>
+</tr>
+<tr>
+<td>Totals column / row</td>
+<td>Extra work</td>
+<td>Easy (<code>SUM(Amount)</code>, <code>ROLLUP</code>)</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Same plan in most cases</td>
+<td>Same</td>
+</tr>
+</tbody></table>
+<p>Most experienced developers default to conditional aggregation and use <code>PIVOT</code> for quick, simple cases.</p>
+<h2>5. FOR JSON: Producing JSON (2016+)</h2>
+<p>Add <code>FOR JSON PATH</code> (you control the shape) or <code>FOR JSON AUTO</code> (shape follows the joins) to a query to get the result as one JSON string.</p>
+<pre><code class="language-sql">SELECT EmpId, Name, Salary
+FROM Employees
+WHERE DeptId = 1
+ORDER BY EmpId
+FOR JSON PATH;
+</code></pre>
+<pre><code class="language-json">[{&quot;EmpId&quot;:1,&quot;Name&quot;:&quot;Anita&quot;,&quot;Salary&quot;:150000.00},{&quot;EmpId&quot;:2,&quot;Name&quot;:&quot;Rohit&quot;,&quot;Salary&quot;:90000.00},{&quot;EmpId&quot;:3,&quot;Name&quot;:&quot;Amit&quot;,&quot;Salary&quot;:75000.00}]
+</code></pre>
+<p><strong>Shaping with dot-separated aliases (PATH mode)</strong></p>
+<pre><code class="language-sql">SELECT e.EmpId  AS [id],
+       e.Name   AS [name],
+       d.Name   AS [dept.name],      -- dots create nested objects
+       d.City   AS [dept.city]
+FROM Employees e
+JOIN Departments d ON d.DeptId = e.DeptId
+WHERE e.EmpId IN (1, 4)
+ORDER BY e.EmpId
+FOR JSON PATH;
+</code></pre>
+<pre><code class="language-json">[
+  {&quot;id&quot;:1,&quot;name&quot;:&quot;Anita&quot;,&quot;dept&quot;:{&quot;name&quot;:&quot;IT&quot;,&quot;city&quot;:&quot;Pune&quot;}},
+  {&quot;id&quot;:4,&quot;name&quot;:&quot;Priya&quot;,&quot;dept&quot;:{&quot;name&quot;:&quot;HR&quot;,&quot;city&quot;:&quot;Mumbai&quot;}}
+]
+</code></pre>
+<p>(SQL Server returns it on one line; formatted here for reading. SSMS may split long results across several rows in the grid; concatenate them or assign the result to an <code>NVARCHAR(MAX)</code> variable.)</p>
+<p><strong>Options</strong></p>
+<pre><code class="language-sql">SELECT EmpId, Name, Email FROM Employees WHERE EmpId = 8 FOR JSON PATH;
+-- [{&quot;EmpId&quot;:8,&quot;Name&quot;:&quot;Sahil&quot;}]                       NULL properties are omitted by default
+
+SELECT EmpId, Name, Email FROM Employees WHERE EmpId = 8 FOR JSON PATH, INCLUDE_NULL_VALUES;
+-- [{&quot;EmpId&quot;:8,&quot;Name&quot;:&quot;Sahil&quot;,&quot;Email&quot;:null}]
+
+SELECT EmpId, Name FROM Employees WHERE EmpId = 8 FOR JSON PATH, WITHOUT_ARRAY_WRAPPER;
+-- {&quot;EmpId&quot;:8,&quot;Name&quot;:&quot;Sahil&quot;}                         single object, no [ ]
+
+SELECT EmpId, Name FROM Employees WHERE EmpId IN (8, 9) ORDER BY EmpId FOR JSON PATH, ROOT(&#39;employees&#39;);
+-- {&quot;employees&quot;:[{&quot;EmpId&quot;:8,&quot;Name&quot;:&quot;Sahil&quot;},{&quot;EmpId&quot;:9,&quot;Name&quot;:&quot;Pooja&quot;}]}
+</code></pre>
+<p><strong>Nested arrays: a correlated <code>FOR JSON</code> subquery</strong></p>
+<pre><code class="language-sql">SELECT pt.PatientId AS id,
+       pt.Name      AS name,
+       (SELECT c.ClaimId AS claimId, c.Amount AS amount, c.Status AS status
+        FROM Policies p
+        JOIN Claims c ON c.PolicyId = p.PolicyId
+        WHERE p.PatientId = pt.PatientId
+        ORDER BY c.ClaimId
+        FOR JSON PATH) AS claims
+FROM Patients pt
+WHERE pt.PatientId IN (101, 105)
+ORDER BY pt.PatientId
+FOR JSON PATH;
+</code></pre>
+<pre><code class="language-json">[
+  {&quot;id&quot;:101,&quot;name&quot;:&quot;Ravi Kumar&quot;,&quot;claims&quot;:[
+      {&quot;claimId&quot;:1001,&quot;amount&quot;:45000.00,&quot;status&quot;:&quot;Settled&quot;},
+      {&quot;claimId&quot;:1002,&quot;amount&quot;:120000.00,&quot;status&quot;:&quot;Pending&quot;}]},
+  {&quot;id&quot;:105,&quot;name&quot;:&quot;Imran Khan&quot;}
+]
+</code></pre>
+<p>The inner <code>FOR JSON</code> output is inserted as JSON, not as an escaped string. Imran has no claims, so the subquery is NULL and the property is omitted.</p>
+<p><strong>FOR JSON AUTO</strong></p>
+<pre><code class="language-sql">SELECT d.Name AS Dept, e.Name AS Emp
+FROM Departments d
+JOIN Employees e ON e.DeptId = d.DeptId
+WHERE d.DeptId IN (3, 4)
+ORDER BY d.DeptId, e.EmpId
+FOR JSON AUTO;
+-- [{&quot;Dept&quot;:&quot;Finance&quot;,&quot;e&quot;:[{&quot;Emp&quot;:&quot;Neha&quot;},{&quot;Emp&quot;:&quot;Pooja&quot;}]},
+--  {&quot;Dept&quot;:&quot;Claims&quot;,&quot;e&quot;:[{&quot;Emp&quot;:&quot;Kabir&quot;},{&quot;Emp&quot;:&quot;Meera&quot;}]}]
+</code></pre>
+<p>AUTO nests child tables as arrays named after the <strong>table alias</strong> (<code>e</code>). Quick, but you have less control; PATH is preferred for APIs.</p>
+<p><strong>Type mapping:</strong> strings → JSON strings (escaped), numbers → numbers, <code>bit</code> → <code>true</code>/<code>false</code>, <code>date</code> → <code>&quot;2025-05-10&quot;</code>, <code>datetime2</code> → <code>&quot;2025-05-10T00:00:00&quot;</code>, NULL → omitted (or <code>null</code>). Binary values become Base64 strings.</p>
+<p><strong>SQL Server 2022+</strong> adds constructors: <code>JSON_OBJECT(&#39;id&#39;: EmpId, &#39;name&#39;: Name)</code> → <code>{&quot;id&quot;:1,&quot;name&quot;:&quot;Anita&quot;}</code> and <code>JSON_ARRAY(1, &#39;a&#39;, NULL)</code>.</p>
+<h2>6. OPENJSON: Parsing JSON into Rows</h2>
+<p><code>OPENJSON</code> (2016+, database compatibility level 130+) is a table-valued function that shreds JSON text into rows.</p>
+<p><strong>Default schema: key / value / type</strong></p>
+<pre><code class="language-sql">SELECT [key], [value], [type]
+FROM OPENJSON(N&#39;{&quot;name&quot;:&quot;Ravi&quot;,&quot;age&quot;:40,&quot;vip&quot;:true,&quot;tags&quot;:[&quot;opd&quot;],&quot;address&quot;:{&quot;city&quot;:&quot;Pune&quot;},&quot;email&quot;:null}&#39;);
+</code></pre>
+<pre><code class="language-text">key      value            type
+-------  ---------------  ----
+name     Ravi             1     (string)
+age      40               2     (number)
+vip      true             3     (boolean)
+tags     [&quot;opd&quot;]          4     (array)
+address  {&quot;city&quot;:&quot;Pune&quot;}  5     (object)
+email    NULL             0     (null)
+</code></pre>
+<p>For an array, <code>key</code> is the index (<code>0</code>, <code>1</code>, ...).</p>
+<p><strong>Explicit schema with WITH: the useful form</strong></p>
+<pre><code class="language-sql">DECLARE @json NVARCHAR(MAX) = N&#39;[
+  {&quot;claimId&quot;:2001,&quot;policyId&quot;:1,&quot;hospitalId&quot;:4,&quot;date&quot;:&quot;2026-01-15&quot;,&quot;amount&quot;:22000.50,&quot;tags&quot;:[&quot;opd&quot;,&quot;cashless&quot;]},
+  {&quot;claimId&quot;:2002,&quot;policyId&quot;:4,&quot;hospitalId&quot;:1,&quot;date&quot;:&quot;2026-02-03&quot;,&quot;amount&quot;:9000}
+]&#39;;
+
+SELECT *
+FROM OPENJSON(@json)
+WITH (
+    ClaimId    INT            &#39;$.claimId&#39;,
+    PolicyId   INT            &#39;$.policyId&#39;,
+    HospitalId INT            &#39;$.hospitalId&#39;,
+    ClaimDate  DATE           &#39;$.date&#39;,
+    Amount     DECIMAL(12,2)  &#39;$.amount&#39;,
+    Tags       NVARCHAR(MAX)  &#39;$.tags&#39; AS JSON      -- keep a nested array/object as JSON text
+);
+</code></pre>
+<pre><code class="language-text">ClaimId  PolicyId  HospitalId  ClaimDate   Amount    Tags
+-------  --------  ----------  ----------  --------  -------------------
+2001     1         4           2026-01-15  22000.50  [&quot;opd&quot;,&quot;cashless&quot;]
+2002     4         1           2026-02-03  9000.00   NULL
+</code></pre>
+<p>Missing properties return NULL (lax mode). Columns typed <code>AS JSON</code> must be <code>NVARCHAR(MAX)</code>. If the path equals the column name, it can be omitted.</p>
+<p><strong>Bulk insert from a JSON payload</strong> (a common API pattern: the app sends one JSON parameter instead of many rows):</p>
+<pre><code class="language-sql">BEGIN TRAN;
+INSERT INTO Claims (ClaimId, PolicyId, HospitalId, ClaimDate, Amount, ApprovedAmount, Status)
+SELECT ClaimId, PolicyId, HospitalId, ClaimDate, Amount, NULL, &#39;Pending&#39;
+FROM OPENJSON(@json)
+WITH (ClaimId INT &#39;$.claimId&#39;, PolicyId INT &#39;$.policyId&#39;, HospitalId INT &#39;$.hospitalId&#39;,
+      ClaimDate DATE &#39;$.date&#39;, Amount DECIMAL(12,2) &#39;$.amount&#39;);
+-- (2 rows affected)
+ROLLBACK;     -- keep the sample data unchanged
+</code></pre>
+<p><strong>Shredding a JSON column per row:</strong> <code>CROSS APPLY OPENJSON(t.JsonCol, &#39;$.path&#39;)</code> (section 8). A second argument sets the starting path: <code>OPENJSON(@json, &#39;$[0].tags&#39;)</code> returns the tags of the first claim.</p>
+<h2>7. JSON_VALUE, JSON_QUERY, JSON_MODIFY and ISJSON</h2>
+<p>SQL Server (before 2025) has <strong>no separate JSON data type</strong>: JSON is stored in <code>NVARCHAR</code> columns and validated with <code>ISJSON</code>. Azure SQL Database and SQL Server 2025 add a native <code>json</code> type; the functions below work with both.</p>
+<pre><code class="language-sql">CREATE TABLE #PatientPrefs (
+    PatientId INT PRIMARY KEY,
+    Prefs     NVARCHAR(MAX) NOT NULL CONSTRAINT CK_Prefs_IsJson CHECK (ISJSON(Prefs) = 1)
+);
+INSERT INTO #PatientPrefs VALUES
+(101, N&#39;{&quot;language&quot;:&quot;Marathi&quot;,&quot;contact&quot;:{&quot;sms&quot;:true,&quot;email&quot;:false},&quot;hospitals&quot;:[&quot;City Care&quot;,&quot;Sunrise&quot;]}&#39;),
+(102, N&#39;{&quot;language&quot;:&quot;Hindi&quot;,&quot;contact&quot;:{&quot;sms&quot;:false,&quot;email&quot;:true},&quot;hospitals&quot;:[&quot;Lifeline&quot;]}&#39;),
+(104, N&#39;{&quot;language&quot;:&quot;English&quot;,&quot;contact&quot;:{&quot;sms&quot;:true,&quot;email&quot;:true}}&#39;);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>JSON_VALUE(json, path)</code></td>
+<td>Scalar as <code>NVARCHAR(4000)</code></td>
+<td>Strings, numbers, booleans</td>
+</tr>
+<tr>
+<td><code>JSON_QUERY(json, path)</code></td>
+<td>Object or array as JSON text</td>
+<td>Nested objects/arrays</td>
+</tr>
+<tr>
+<td><code>JSON_MODIFY(json, path, value)</code></td>
+<td>Updated JSON text</td>
+<td>Set, add, append, delete properties</td>
+</tr>
+<tr>
+<td><code>ISJSON(text)</code></td>
+<td>1 valid, 0 invalid, NULL for NULL</td>
+<td>Validation, CHECK constraints</td>
+</tr>
+<tr>
+<td><code>OPENJSON(json [, path])</code></td>
+<td>Rows</td>
+<td>Shredding arrays/objects</td>
+</tr>
+<tr>
+<td><code>JSON_PATH_EXISTS(json, path)</code> (2022+)</td>
+<td>1 / 0</td>
+<td>Does the path exist?</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">SELECT PatientId,
+       JSON_VALUE(Prefs, &#39;$.language&#39;)      AS Language,     -- Marathi / Hindi / English
+       JSON_VALUE(Prefs, &#39;$.contact.sms&#39;)   AS Sms,          -- &#39;true&#39; / &#39;false&#39; / &#39;true&#39; (as text)
+       JSON_VALUE(Prefs, &#39;$.hospitals[0]&#39;)  AS FirstHosp,    -- City Care / Lifeline / NULL
+       JSON_QUERY(Prefs, &#39;$.hospitals&#39;)     AS Hospitals,    -- [&quot;City Care&quot;,&quot;Sunrise&quot;] / [&quot;Lifeline&quot;] / NULL
+       JSON_VALUE(Prefs, &#39;$.contact&#39;)       AS WrongFn       -- NULL: an object needs JSON_QUERY
+FROM #PatientPrefs
+ORDER BY PatientId;
+</code></pre>
+<p><strong>Path syntax:</strong> <code>$</code> = root, <code>.name</code> = property, <code>[0]</code> = array index (zero-based), <code>.&quot;first name&quot;</code> for keys with spaces.</p>
+<p><strong>lax vs strict mode</strong></p>
+<pre><code class="language-sql">SELECT JSON_VALUE(Prefs, &#39;$.hospitals[0]&#39;)        FROM #PatientPrefs WHERE PatientId = 104;   -- NULL (lax, default)
+SELECT JSON_VALUE(Prefs, &#39;strict $.hospitals[0]&#39;) FROM #PatientPrefs WHERE PatientId = 104;
+-- Msg 13608: Property cannot be found on the specified JSON path.
+</code></pre>
+<p>Lax returns NULL for missing paths or wrong types; strict raises an error. Use strict when a missing property indicates bad data.</p>
+<p><strong>JSON_VALUE limits:</strong> values longer than 4000 characters return NULL in lax mode (error in strict); use <code>OPENJSON ... WITH (col NVARCHAR(MAX))</code> for long values. Cast results for comparisons: <code>CAST(JSON_VALUE(j, &#39;$.amount&#39;) AS DECIMAL(12,2))</code>.</p>
+<p><strong>JSON_MODIFY</strong></p>
+<pre><code class="language-sql">UPDATE #PatientPrefs
+SET Prefs = JSON_MODIFY(Prefs, &#39;$.language&#39;, &#39;English&#39;)            -- update a value
+WHERE PatientId = 102;
+
+UPDATE #PatientPrefs
+SET Prefs = JSON_MODIFY(Prefs, &#39;append $.hospitals&#39;, &#39;City Care&#39;)   -- append to array
+WHERE PatientId = 102;
+-- hospitals: [&quot;Lifeline&quot;,&quot;City Care&quot;]
+
+UPDATE #PatientPrefs
+SET Prefs = JSON_MODIFY(Prefs, &#39;$.contact&#39;, JSON_QUERY(N&#39;{&quot;sms&quot;:false,&quot;email&quot;:false}&#39;))  -- replace object
+WHERE PatientId = 104;
+
+UPDATE #PatientPrefs
+SET Prefs = JSON_MODIFY(Prefs, &#39;$.language&#39;, NULL)                  -- NULL deletes the key (lax)
+WHERE PatientId = 104;
+</code></pre>
+<p>Without <code>JSON_QUERY</code>, the object would be stored as an <strong>escaped string</strong> (<code>&quot;{\&quot;sms\&quot;:false...}&quot;</code>). If the path does not exist, <code>JSON_MODIFY</code> adds it (lax mode). Nest calls to change several properties: <code>JSON_MODIFY(JSON_MODIFY(j, &#39;$.a&#39;, 1), &#39;$.b&#39;, 2)</code>.</p>
+<p><strong>ISJSON</strong></p>
+<pre><code class="language-sql">SELECT ISJSON(N&#39;{&quot;a&quot;:1}&#39;) AS A,   -- 1
+       ISJSON(N&#39;abc&#39;)     AS B,   -- 0
+       ISJSON(NULL)       AS C;   -- NULL
+-- 2022+: ISJSON(x, OBJECT | ARRAY | SCALAR | VALUE) checks the JSON type too
+</code></pre>
+<h2>8. Querying and Indexing JSON Columns</h2>
+<p><strong>Rows from arrays inside a column</strong></p>
+<pre><code class="language-sql">SELECT p.PatientId, h.value AS Hospital
+FROM #PatientPrefs p
+CROSS APPLY OPENJSON(p.Prefs, &#39;$.hospitals&#39;) AS h
+ORDER BY p.PatientId, h.[key];
+-- 101 City Care | 101 Sunrise | 102 Lifeline | 102 City Care      (after the append above)
+-- 104 has no hospitals array: dropped by CROSS APPLY (OUTER APPLY keeps it with NULL)
+</code></pre>
+<p><strong>Filtering on a property and indexing it</strong></p>
+<p><code>WHERE JSON_VALUE(Prefs, &#39;$.language&#39;) = &#39;Hindi&#39;</code> must parse every row&#39;s JSON. Expose the property as a <strong>computed column</strong> and index it:</p>
+<pre><code class="language-sql">ALTER TABLE #PatientPrefs
+    ADD Language AS JSON_VALUE(Prefs, &#39;$.language&#39;);      -- non-persisted is fine; JSON_VALUE is deterministic
+
+CREATE INDEX IX_PatientPrefs_Language ON #PatientPrefs (Language);
+
+SELECT PatientId FROM #PatientPrefs WHERE Language = &#39;Marathi&#39;;        -- 101, can seek on the index
+SELECT PatientId FROM #PatientPrefs
+WHERE JSON_VALUE(Prefs, &#39;$.language&#39;) = &#39;Marathi&#39;;                     -- optimizer can match the same index
+
+DROP TABLE #PatientPrefs;
+</code></pre>
+<p>The computed column is typed <code>NVARCHAR(4000)</code> (8,000 bytes), so <code>CREATE INDEX</code> succeeds with a warning about the 1,700-byte maximum key length; for a narrower key use <code>CAST(JSON_VALUE(...) AS NVARCHAR(50))</code> and query the column by name. For full-text search inside JSON, use a full-text index on the <code>NVARCHAR</code> column.</p>
+<p><strong>Storing JSON: guidelines</strong></p>
+<table>
+<thead>
+<tr>
+<th>Do</th>
+<th>Avoid</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>NVARCHAR(MAX)</code> + <code>CHECK (ISJSON(col) = 1)</code></td>
+<td><code>VARCHAR</code> if the data can contain non-ASCII text</td>
+</tr>
+<tr>
+<td>Store flexible, rarely-filtered attributes (preferences, payloads, audit snapshots)</td>
+<td>Storing core relational data (keys, amounts you join or sum) as JSON</td>
+</tr>
+<tr>
+<td>Computed columns + indexes for properties you filter on</td>
+<td>Filtering on <code>JSON_VALUE</code> over large tables without an index</td>
+</tr>
+<tr>
+<td>Native <code>json</code> type where available (Azure SQL, SQL Server 2025)</td>
+<td>Relying on property order inside JSON</td>
+</tr>
+</tbody></table>
+<h2>9. FOR XML PATH</h2>
+<p>XML support predates JSON and works the same way: <code>FOR XML</code> produces XML; the <code>xml</code> type and its methods parse it.</p>
+<pre><code class="language-sql">SELECT EmpId AS [@id],          -- @ = attribute
+       Name,                    -- element
+       Salary
+FROM Employees
+WHERE DeptId = 3
+ORDER BY EmpId
+FOR XML PATH(&#39;Employee&#39;), ROOT(&#39;Employees&#39;);
+</code></pre>
+<pre><code class="language-xml">&lt;Employees&gt;
+  &lt;Employee id=&quot;5&quot;&gt;&lt;Name&gt;Neha&lt;/Name&gt;&lt;Salary&gt;82000.00&lt;/Salary&gt;&lt;/Employee&gt;
+  &lt;Employee id=&quot;9&quot;&gt;&lt;Name&gt;Pooja&lt;/Name&gt;&lt;Salary&gt;82000.00&lt;/Salary&gt;&lt;/Employee&gt;
+&lt;/Employees&gt;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Shape</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FOR XML RAW</code></td>
+<td>One <code>&lt;row&gt;</code> element per row, columns as attributes</td>
+</tr>
+<tr>
+<td><code>FOR XML AUTO</code></td>
+<td>Elements named after tables, nested by joins</td>
+</tr>
+<tr>
+<td><code>FOR XML PATH(&#39;x&#39;)</code></td>
+<td>You control names, attributes (<code>@</code>) and nesting (<code>a/b</code>)</td>
+</tr>
+<tr>
+<td><code>FOR XML EXPLICIT</code></td>
+<td>Old, verbose universal-table format; avoid</td>
+</tr>
+</tbody></table>
+<p>Options: <code>ELEMENTS</code> (columns as elements in RAW/AUTO), <code>XSINIL</code> (emit NULLs as <code>xsi:nil</code>), <code>ROOT(&#39;name&#39;)</code>, <code>TYPE</code> (return the <code>xml</code> type instead of text).</p>
+<h2>10. The FOR XML PATH String Concatenation Trick (pre-2017)</h2>
+<p>Before <code>STRING_AGG</code>, this was the standard way to build comma-separated lists. You will still meet it in older code.</p>
+<pre><code class="language-sql">SELECT d.Name AS Dept,
+       STUFF(
+           (SELECT &#39;, &#39; + e.Name
+            FROM Employees e
+            WHERE e.DeptId = d.DeptId
+            ORDER BY e.Name
+            FOR XML PATH(&#39;&#39;), TYPE                 -- PATH(&#39;&#39;) = no wrapper element
+           ).value(&#39;.&#39;, &#39;VARCHAR(MAX)&#39;),           -- turn XML back into plain text (un-escapes &amp;amp;)
+           1, 2, &#39;&#39;)                               -- remove the leading &#39;, &#39;
+       AS Members
+FROM Departments d
+ORDER BY d.DeptId;
+</code></pre>
+<pre><code class="language-text">Dept     Members
+-------  ------------------
+IT       Amit, Anita, Rohit
+HR       Priya
+Finance  Neha, Pooja
+Claims   Kabir, Meera
+Legal    NULL
+</code></pre>
+<p><strong>How it works:</strong> the subquery concatenates <code>&#39;, Amit, Anita, Rohit&#39;</code> as an XML text node; <code>.value(&#39;.&#39;, ...)</code> extracts it as a string; <code>STUFF(s, 1, 2, &#39;&#39;)</code> deletes the first two characters. Without <code>, TYPE</code> and <code>.value</code>, characters like <code>&amp;</code> and <code>&lt;</code> come out as <code>&amp;amp;</code> and <code>&amp;lt;</code>.</p>
+<p><strong>Modern equivalent (2017+):</strong></p>
+<pre><code class="language-sql">SELECT d.Name, STRING_AGG(e.Name, &#39;, &#39;) WITHIN GROUP (ORDER BY e.Name) AS Members
+FROM Departments d
+LEFT JOIN Employees e ON e.DeptId = d.DeptId
+GROUP BY d.DeptId, d.Name
+ORDER BY d.DeptId;
+</code></pre>
+<h2>11. The XML Data Type: .value(), .nodes(), .query(), .exist()</h2>
+<p>The <code>xml</code> type stores validated XML (up to 2 GB) and exposes XQuery methods.</p>
+<pre><code class="language-sql">DECLARE @x XML = N&#39;
+&lt;claims&gt;
+  &lt;claim id=&quot;1001&quot; status=&quot;Settled&quot;&gt;&lt;amount&gt;45000&lt;/amount&gt;&lt;/claim&gt;
+  &lt;claim id=&quot;1002&quot; status=&quot;Pending&quot;&gt;&lt;amount&gt;120000&lt;/amount&gt;&lt;/claim&gt;
+&lt;/claims&gt;&#39;;
+
+-- Single value: path must return one node, hence (...)[1]
+SELECT @x.value(&#39;(/claims/claim/@id)[1]&#39;, &#39;INT&#39;) AS FirstId;          -- 1001
+
+-- Shred into rows: .nodes() returns one row per matching node
+SELECT c.value(&#39;@id&#39;,              &#39;INT&#39;)           AS ClaimId,
+       c.value(&#39;@status&#39;,          &#39;VARCHAR(10)&#39;)   AS Status,
+       c.value(&#39;(amount/text())[1]&#39;, &#39;DECIMAL(12,2)&#39;) AS Amount
+FROM @x.nodes(&#39;/claims/claim&#39;) AS t(c);
+-- 1001  Settled   45000.00
+-- 1002  Pending  120000.00
+
+-- Test existence: 1 / 0
+SELECT @x.exist(&#39;/claims/claim[@status=&quot;Pending&quot;]&#39;) AS HasPending;     -- 1
+
+-- Return an XML fragment
+SELECT @x.query(&#39;/claims/claim[@id=&quot;1002&quot;]&#39;);
+-- &lt;claim id=&quot;1002&quot; status=&quot;Pending&quot;&gt;&lt;amount&gt;120000&lt;/amount&gt;&lt;/claim&gt;
+
+-- Change XML in place (XML DML)
+SET @x.modify(&#39;replace value of (/claims/claim[@id=&quot;1002&quot;]/@status)[1] with &quot;Approved&quot;&#39;);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Returns</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>.value(xpath, sqltype)</code></td>
+<td>Scalar SQL value</td>
+<td>Read one attribute/element</td>
+</tr>
+<tr>
+<td><code>.nodes(xpath)</code></td>
+<td>Rowset (use with <code>CROSS APPLY</code> on a column)</td>
+<td>Shred repeating elements into rows</td>
+</tr>
+<tr>
+<td><code>.query(xquery)</code></td>
+<td><code>xml</code></td>
+<td>Extract a fragment</td>
+</tr>
+<tr>
+<td><code>.exist(xpath)</code></td>
+<td><code>bit</code></td>
+<td>Filter rows (<code>WHERE col.exist(...) = 1</code>)</td>
+</tr>
+<tr>
+<td><code>.modify(xml_dml)</code></td>
+<td>— (used in <code>SET</code>/<code>UPDATE</code>)</td>
+<td>Insert, replace, delete nodes</td>
+</tr>
+</tbody></table>
+<p>On a table column: <code>FROM T CROSS APPLY T.XmlCol.nodes(&#39;/claims/claim&#39;) AS n(c)</code>. XML methods are case-sensitive, and <code>(amount/text())[1]</code> is faster than <code>(amount)[1]</code>. Large XML columns can be indexed with <strong>primary and secondary XML indexes</strong> (or selective XML indexes).</p>
+<p><strong>JSON vs XML in SQL Server</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>JSON</th>
+<th>XML</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Storage</td>
+<td><code>NVARCHAR</code> (native <code>json</code> in Azure SQL / 2025)</td>
+<td>Native <code>xml</code> type</td>
+</tr>
+<tr>
+<td>Produce</td>
+<td><code>FOR JSON PATH/AUTO</code></td>
+<td><code>FOR XML PATH/RAW/AUTO/EXPLICIT</code></td>
+</tr>
+<tr>
+<td>Parse</td>
+<td><code>OPENJSON</code>, <code>JSON_VALUE</code>, <code>JSON_QUERY</code></td>
+<td><code>.nodes()</code>, <code>.value()</code>, <code>.query()</code></td>
+</tr>
+<tr>
+<td>Modify</td>
+<td><code>JSON_MODIFY</code></td>
+<td><code>.modify()</code></td>
+</tr>
+<tr>
+<td>Validation</td>
+<td><code>ISJSON</code></td>
+<td>Well-formed by type; XML schema collections</td>
+</tr>
+<tr>
+<td>Indexing</td>
+<td>Computed column + index</td>
+<td>XML indexes</td>
+</tr>
+<tr>
+<td>Typical today</td>
+<td>Web APIs, app payloads</td>
+<td>Legacy integrations, SOAP, config, string tricks</td>
+</tr>
+</tbody></table>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>PIVOT</code> needs one aggregate, one spreading column and a hard-coded <code>IN</code> list; every other source column becomes a grouping column, so pivot from a narrow derived table.</li>
+<li><code>UNPIVOT</code> drops NULLs and needs identical column types; <code>CROSS APPLY (VALUES ...)</code> is a more flexible alternative.</li>
+<li>Dynamic PIVOT: build the column list with <code>STRING_AGG(QUOTENAME(...))</code>, run with <code>sp_executesql</code>, pass values as parameters.</li>
+<li>Conditional aggregation does everything PIVOT does, plus multiple aggregates and totals, and is portable.</li>
+<li><code>FOR JSON PATH</code> shapes output with dotted aliases; NULLs are omitted unless <code>INCLUDE_NULL_VALUES</code>; <code>WITHOUT_ARRAY_WRAPPER</code> and <code>ROOT</code> change the outer shape.</li>
+<li><code>OPENJSON ... WITH (...)</code> turns JSON into typed rows; use <code>AS JSON</code> for nested parts.</li>
+<li><code>JSON_VALUE</code> for scalars, <code>JSON_QUERY</code> for objects/arrays; lax mode returns NULL, strict raises errors.</li>
+<li><code>JSON_MODIFY</code> updates, appends and deletes (value NULL); wrap JSON values in <code>JSON_QUERY</code>.</li>
+<li>Store JSON in <code>NVARCHAR(MAX)</code> with <code>CHECK (ISJSON(col) = 1)</code>; index properties via computed columns.</li>
+<li><code>FOR XML PATH(&#39;&#39;)</code> + <code>STUFF</code> was the pre-2017 <code>STRING_AGG</code>; use <code>, TYPE).value(...)</code> to avoid entity escaping.</li>
+<li><code>xml</code> type methods: <code>.value()</code>, <code>.nodes()</code>, <code>.query()</code>, <code>.exist()</code>, <code>.modify()</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- PIVOT / UNPIVOT
+SELECT Yr, [Pending], [Settled]
+FROM (SELECT YEAR(ClaimDate) AS Yr, Status, Amount FROM Claims) s
+PIVOT (SUM(Amount) FOR Status IN ([Pending], [Settled])) p;
+
+SELECT Yr, Status, Total FROM pvt
+UNPIVOT (Total FOR Status IN ([Pending], [Settled])) u;
+
+CROSS APPLY (VALUES (&#39;Amount&#39;, c.Amount), (&#39;Approved&#39;, c.ApprovedAmount)) v(Kind, Val)
+
+-- Dynamic column list
+SELECT @cols = STRING_AGG(QUOTENAME(Status), &#39;,&#39;) FROM (SELECT DISTINCT Status FROM Claims) s;
+EXEC sp_executesql @sql;
+
+-- JSON out
+... FOR JSON PATH [, ROOT(&#39;x&#39;)] [, INCLUDE_NULL_VALUES] [, WITHOUT_ARRAY_WRAPPER];
+SELECT d.Name AS [dept.name] ... FOR JSON PATH;           -- nesting
+
+-- JSON in
+SELECT * FROM OPENJSON(@j) WITH (Id INT &#39;$.id&#39;, Tags NVARCHAR(MAX) &#39;$.tags&#39; AS JSON);
+JSON_VALUE(j, &#39;$.a.b&#39;)   JSON_QUERY(j, &#39;$.arr&#39;)   JSON_MODIFY(j, &#39;append $.arr&#39;, &#39;x&#39;)
+ISJSON(j)   JSON_VALUE(j, &#39;strict $.a&#39;)
+ALTER TABLE T ADD Lang AS JSON_VALUE(Doc, &#39;$.language&#39;);  CREATE INDEX IX ON T (Lang);
+
+-- XML
+... FOR XML PATH(&#39;Row&#39;), ROOT(&#39;Rows&#39;);
+STUFF((SELECT &#39;,&#39; + Name FROM ... FOR XML PATH(&#39;&#39;), TYPE).value(&#39;.&#39;, &#39;NVARCHAR(MAX)&#39;), 1, 1, &#39;&#39;)
+@x.value(&#39;(/a/b/@id)[1]&#39;, &#39;INT&#39;)   FROM @x.nodes(&#39;/a/b&#39;) t(c)   @x.exist(&#39;/a[@k=&quot;v&quot;]&#39;)
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Pivot claim amounts by year and status, and explain the grouping-column rule</li>
+<li><input disabled="" type="checkbox"> Explain why pivoting <code>FROM Claims</code> directly returns 7 rows</li>
+<li><input disabled="" type="checkbox"> Unpivot with UNPIVOT and with CROSS APPLY (VALUES ...) and compare NULL handling</li>
+<li><input disabled="" type="checkbox"> Write a dynamic PIVOT using STRING_AGG, QUOTENAME and sp_executesql</li>
+<li><input disabled="" type="checkbox"> Produce nested JSON with dotted aliases and a FOR JSON subquery</li>
+<li><input disabled="" type="checkbox"> Parse a JSON array into typed rows with OPENJSON ... WITH</li>
+<li><input disabled="" type="checkbox"> Use JSON_VALUE vs JSON_QUERY correctly, and lax vs strict</li>
+<li><input disabled="" type="checkbox"> Update JSON with JSON_MODIFY (set, append, delete)</li>
+<li><input disabled="" type="checkbox"> Index a JSON property with a computed column</li>
+<li><input disabled="" type="checkbox"> Concatenate strings with STUFF + FOR XML PATH and shred XML with .nodes()</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What does PIVOT do?</strong> Turns unique values of one column into columns, aggregating another column into each cell.</li>
+<li><strong>Why does my PIVOT return too many rows?</strong> Every source column not used in the PIVOT becomes a grouping column; select only the needed columns in a derived table.</li>
+<li><strong>How do you pivot when column values are unknown?</strong> Dynamic SQL: build the IN list with STRING_AGG/QUOTENAME and run it with sp_executesql.</li>
+<li><strong>Why use QUOTENAME in dynamic SQL?</strong> It brackets and escapes identifiers, preventing SQL injection through column names.</li>
+<li><strong>What is the alternative to PIVOT?</strong> Conditional aggregation: <code>SUM(CASE WHEN Status = &#39;X&#39; THEN Amount END)</code> with GROUP BY.</li>
+<li><strong>What does UNPIVOT do with NULLs?</strong> Drops them; use CROSS APPLY (VALUES ...) to keep them.</li>
+<li><strong>FOR JSON PATH vs AUTO?</strong> PATH lets you control structure with aliases; AUTO nests automatically based on table order in joins.</li>
+<li><strong>How are NULLs handled in FOR JSON?</strong> Omitted by default; add INCLUDE_NULL_VALUES to output <code>null</code>.</li>
+<li><strong>JSON_VALUE vs JSON_QUERY?</strong> JSON_VALUE returns a scalar; JSON_QUERY returns an object or array as JSON text.</li>
+<li><strong>What is lax vs strict mode?</strong> Lax (default) returns NULL for missing paths; strict raises an error.</li>
+<li><strong>How do you store JSON in SQL Server?</strong> In NVARCHAR(MAX) with a CHECK (ISJSON(col) = 1) constraint (native json type in Azure SQL and SQL Server 2025).</li>
+<li><strong>How do you index a JSON property?</strong> Add a computed column with JSON_VALUE and create an index on it.</li>
+<li><strong>What does OPENJSON do?</strong> Converts JSON text into rows, either key/value/type or typed columns via a WITH clause.</li>
+<li><strong>How did we concatenate strings before STRING_AGG?</strong> <code>STUFF((SELECT &#39;, &#39; + col ... FOR XML PATH(&#39;&#39;), TYPE).value(&#39;.&#39;, &#39;NVARCHAR(MAX)&#39;), 1, 2, &#39;&#39;)</code>.</li>
+<li><strong>Which XML methods shred XML into rows?</strong> <code>.nodes()</code> to get one row per node, with <code>.value()</code> to read each attribute or element.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/views/"><small>← Previous</small>Views</a>
+          <a class="next" href="../../sql/normalization-and-database-design/"><small>Next →</small>Normalization &amp; Database Design</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thread Synchronization &amp; Concurrent Collections · C# &amp; .NET · Exec Recall</title>
+  <meta name="description" content="Keeping shared data correct when several threads touch it: locks, signalling with events and Wait/Pulse, semaphores, mutexes, countdown events, and thread-safe…">
+  <link rel="canonical" href="https://execrecall.vercel.app/csharp/thread-synchronization-concurrent-collections/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Thread Synchronization &amp; Concurrent Collections · C# &amp; .NET · Exec Recall">
+  <meta property="og:description" content="Keeping shared data correct when several threads touch it: locks, signalling with events and Wait/Pulse, semaphores, mutexes, countdown events, and thread-safe…">
+  <meta property="og:url" content="https://execrecall.vercel.app/csharp/thread-synchronization-concurrent-collections/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Thread Synchronization &amp; Concurrent Collections · C# &amp; .NET · Exec Recall">
+  <meta name="twitter:description" content="Keeping shared data correct when several threads touch it: locks, signalling with events and Wait/Pulse, semaphores, mutexes, countdown events, and thread-safe…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-20">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"C# & .NET","item":"https://execrecall.vercel.app/csharp/"},{"@type":"ListItem","position":3,"name":"Thread Synchronization & Concurrent Collections","item":"https://execrecall.vercel.app/csharp/thread-synchronization-concurrent-collections/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Thread Synchronization & Concurrent Collections","description":"Keeping shared data correct when several threads touch it: locks, signalling with events and Wait/Pulse, semaphores, mutexes, countdown events, and thread-safe…","url":"https://execrecall.vercel.app/csharp/thread-synchronization-concurrent-collections/","dateModified":"2026-11-20","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab active" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">C#</span><span><h3>C# &amp; .NET</h3></span></div>
+      <ul class="side-list"><li><a href="../../csharp/fundamentals/"><span>C# &amp; .NET Fundamentals</span></a></li><li><a href="../../csharp/basics-and-control-flow/"><span>Basics &amp; Control Flow</span></a></li><li><a href="../../csharp/oop-classes-and-objects/"><span>OOP, Classes &amp; Objects</span></a></li><li><a href="../../csharp/methods-encapsulation/"><span>Methods &amp; Encapsulation</span></a></li><li><a href="../../csharp/type-conversion/"><span>Type Conversion</span></a></li><li><a href="../../csharp/constructors-properties-indexers/"><span>Constructors, Properties &amp; Indexers</span></a></li><li><a href="../../csharp/inheritance/"><span>Inheritance</span></a></li><li><a href="../../csharp/abstraction-interfaces/"><span>Abstraction &amp; Interfaces</span></a></li><li><a href="../../csharp/namespaces/"><span>Namespaces</span></a></li><li><a href="../../csharp/structures/"><span>Structures</span></a></li><li><a href="../../csharp/system-object-boxing-unboxing/"><span>System.Object, Boxing &amp; Unboxing</span></a></li><li><a href="../../csharp/generics/"><span>Generics</span></a></li><li><a href="../../csharp/nullable-types-null-operators/"><span>Nullable Types &amp; Null Operators</span></a></li><li><a href="../../csharp/extension-methods-var-dynamic-inner-classes/"><span>Extension Methods, var, dynamic &amp; Inner Classes</span></a></li><li><a href="../../csharp/garbage-collection-idisposable/"><span>Garbage Collection &amp; IDisposable</span></a></li><li><a href="../../csharp/delegates-events-lambdas/"><span>Delegates, Events &amp; Lambdas</span></a></li><li><a href="../../csharp/arrays/"><span>Arrays</span></a></li><li><a href="../../csharp/collection-interfaces-custom-collections-variance/"><span>Collection Interfaces, Custom Collections &amp; Variance</span></a></li><li><a href="../../csharp/anonymous-types/"><span>Anonymous Types</span></a></li><li><a href="../../csharp/tuples-deconstruction-discards/"><span>Tuples, Deconstruction &amp; Discards</span></a></li><li><a href="../../csharp/linq/"><span>LINQ</span></a></li><li><a href="../../csharp/strings-stringbuilder/"><span>Strings &amp; StringBuilder</span></a></li><li><a href="../../csharp/datetime-math-regex/"><span>DateTime, Math &amp; Regular Expressions</span></a></li><li><a href="../../csharp/number-systems-encoding/"><span>Number Systems &amp; Character Encoding</span></a></li><li><a href="../../csharp/file-i-o-serialization/"><span>File I/O &amp; Serialization</span></a></li><li><a href="../../csharp/exception-handling/"><span>Exception Handling</span></a></li><li><a href="../../csharp/modern-csharp-features-8-10/"><span>Modern C# Features (C# 8, 9, 10)</span></a></li><li><a href="../../csharp/pattern-matching-immutability-records/"><span>Pattern Matching, Immutability &amp; Records</span></a></li><li><a href="../../csharp/multithreading-threads/"><span>Multithreading: Threads</span></a></li><li><a href="../../csharp/thread-synchronization-concurrent-collections/" class="active"><span>Thread Synchronization &amp; Concurrent Collections</span></a></li><li><a href="../../csharp/tasks-tpl/"><span>Tasks &amp; the Task Parallel Library (TPL)</span></a></li><li><a href="../../csharp/csharp-11-features/"><span>C# 11 Features</span></a></li><li><a href="../../csharp/csharp-12-features/"><span>C# 12 Features</span></a></li><li><a href="../../csharp/csharp-13-features/"><span>C# 13 Features</span></a></li><li><a href="../../csharp/csharp-14-features/"><span>C# 14 Features</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../csharp/">C# &amp; .NET</a><span>/</span><span>Thread Synchronization &amp; Concurrent Collections</span></div>
+          <article class="md" id="md"><h1>Thread Synchronization &amp; Concurrent Collections</h1>
+<p>Keeping shared data correct when several threads touch it: locks, signalling with events and Wait/Pulse, semaphores, mutexes, countdown events, and thread-safe collections, with two practice projects.</p>
+<h2>1. Shared Resources, Race Conditions and the Synchronization Toolbox</h2>
+<p>Threads in one process share memory. When two threads read and write the same data at the same time, the result depends on timing, which is a <strong>race condition</strong>. Even <code>count++</code> is three steps (read, add, write), so updates get lost.</p>
+<pre><code class="language-csharp">int counter = 0;
+void Work() { for (int i = 0; i &lt; 100_000; i++) counter++; }   // NOT atomic
+
+var t1 = new Thread(Work); var t2 = new Thread(Work);
+t1.Start(); t2.Start(); t1.Join(); t2.Join();
+Console.WriteLine(counter);     // expected 200000, often prints something like 136482
+</code></pre>
+<p><strong>Thread synchronization</strong> means coordinating threads so shared data stays correct: allowing only one thread into a <strong>critical section</strong> at a time (mutual exclusion), or making threads wait for a <strong>signal</strong> from another.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Kind</th>
+<th>What it does</th>
+<th>Cross-process</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>lock</code> / <code>Monitor</code></td>
+<td>Lock</td>
+<td>One thread at a time in a code block</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>Monitor.Wait</code> / <code>Pulse</code></td>
+<td>Signalling</td>
+<td>Wait inside a lock until another thread pulses</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>ManualResetEvent(Slim)</code></td>
+<td>Signalling</td>
+<td>A gate: Set opens for everyone until Reset</td>
+<td>Yes (non-Slim)</td>
+</tr>
+<tr>
+<td><code>AutoResetEvent</code></td>
+<td>Signalling</td>
+<td>A turnstile: Set lets exactly one waiter through, then closes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>SemaphoreSlim</code> / <code>Semaphore</code></td>
+<td>Throttle</td>
+<td>At most N threads at once</td>
+<td>Semaphore only</td>
+</tr>
+<tr>
+<td><code>Mutex</code></td>
+<td>Lock</td>
+<td>Like lock, but can work across processes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>CountdownEvent</code></td>
+<td>Signalling</td>
+<td>Wait until N signals have arrived</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>Interlocked</code></td>
+<td>Atomic op</td>
+<td>Thread-safe <code>Increment</code>, <code>Add</code>, <code>Exchange</code> on one variable</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Concurrent collections</td>
+<td>Data structure</td>
+<td>Thread-safe queue, dictionary, bag, stack</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p><strong>Quick fix for the counter:</strong> <code>Interlocked.Increment(ref counter);</code> or put <code>counter++</code> inside a <code>lock</code>.</p>
+<p><strong>Hazards to remember:</strong> <strong>deadlock</strong> (two threads each hold a lock the other needs, so both wait forever), <strong>starvation</strong> (a thread never gets a turn), and <strong>over-locking</strong> (everything serialised, so no benefit from threads).</p>
+<h2>2. Monitor and lock</h2>
+<h3>Monitor</h3>
+<p><code>Monitor.Enter(obj)</code> takes an exclusive lock on an object; any other thread calling <code>Enter</code> on the same object <strong>waits</strong> until the owner calls <code>Monitor.Exit(obj)</code>.</p>
+<pre><code class="language-csharp">private static readonly object _sync = new();
+private static int _counter;
+
+void Work()
+{
+    for (int i = 0; i &lt; 100_000; i++)
+    {
+        bool taken = false;
+        try
+        {
+            Monitor.Enter(_sync, ref taken);     // acquire
+            _counter++;                          // critical section: one thread at a time
+        }
+        finally
+        {
+            if (taken) Monitor.Exit(_sync);      // ALWAYS release, even on exceptions
+        }
+    }
+}
+// now the result is always 200000
+
+if (Monitor.TryEnter(_sync, TimeSpan.FromSeconds(1)))   // give up instead of waiting forever
+{
+    try { /* work */ } finally { Monitor.Exit(_sync); }
+}
+</code></pre>
+<h3>lock (shorthand for Monitor)</h3>
+<pre><code class="language-csharp">lock (_sync)
+{
+    _counter++;
+}
+// compiles to exactly the Monitor.Enter / try / finally / Monitor.Exit pattern above
+</code></pre>
+<p><strong>Rules for the lock object</strong></p>
+<ul>
+<li>Use a <strong>private, readonly, reference-type</strong> object dedicated to locking: <code>private readonly object _sync = new();</code>.</li>
+<li>Never lock on <code>this</code>, a <code>Type</code> (<code>typeof(X)</code>), a string literal or a public object: outside code could lock on it too and cause deadlocks.</li>
+<li>Never lock on a value type (it gets boxed into a new object each time, so nothing is actually locked; the compiler rejects <code>lock(int)</code>).</li>
+<li>Locks are <strong>reentrant</strong>: the same thread can enter a lock it already holds.</li>
+<li>Keep critical sections short; never <code>await</code> inside <code>lock</code> (compile error); use <code>SemaphoreSlim</code> for async.</li>
+<li>.NET 9 adds <code>System.Threading.Lock</code> (<code>private readonly Lock _lock = new(); lock (_lock) { }</code>), a faster dedicated lock type.</li>
+</ul>
+<p><strong>Avoiding deadlocks:</strong> always take multiple locks in the same order; prefer one lock; use <code>TryEnter</code> with a timeout; don&#39;t call unknown code (events, callbacks) while holding a lock.</p>
+<h2>3. ManualResetEvent and AutoResetEvent</h2>
+<p>Event wait handles let threads <strong>wait for a signal</strong>. Think of a gate: <code>WaitOne()</code> waits at the gate, <code>Set()</code> opens it, <code>Reset()</code> closes it.</p>
+<h3>ManualResetEvent, part 1: one signal releases everyone</h3>
+<pre><code class="language-csharp">var ready = new ManualResetEvent(false);     // false = start closed
+
+for (int i = 1; i &lt;= 3; i++)
+{
+    int id = i;
+    new Thread(() =&gt;
+    {
+        Console.WriteLine($&quot;Worker {id} waiting for config&quot;);
+        ready.WaitOne();                     // blocks until the gate opens
+        Console.WriteLine($&quot;Worker {id} started&quot;);
+    }).Start();
+}
+
+Thread.Sleep(2000);                          // pretend to load configuration
+Console.WriteLine(&quot;Config loaded&quot;);
+ready.Set();                                 // opens the gate: ALL 3 workers continue
+</code></pre>
+<h3>Part 2: the gate stays open until Reset</h3>
+<pre><code class="language-csharp">ready.Set();
+ready.WaitOne();        // returns immediately: still open
+ready.Reset();          // close again; later WaitOne() calls block
+bool signalled = ready.WaitOne(TimeSpan.FromSeconds(5));   // timeout version: false if not set in time
+</code></pre>
+<h3>Part 3: pause and resume workers</h3>
+<pre><code class="language-csharp">var running = new ManualResetEventSlim(true);    // Slim: faster, in-process only
+var cts = new CancellationTokenSource();
+
+var worker = new Thread(() =&gt;
+{
+    while (!cts.IsCancellationRequested)
+    {
+        running.Wait();                          // blocks while paused
+        Console.WriteLine($&quot;Processing claim at {DateTime.Now:T}&quot;);
+        Thread.Sleep(500);
+    }
+});
+worker.Start();
+
+Thread.Sleep(2000); running.Reset();   Console.WriteLine(&quot;Paused&quot;);
+Thread.Sleep(2000); running.Set();     Console.WriteLine(&quot;Resumed&quot;);
+Thread.Sleep(1000); cts.Cancel();      worker.Join();
+</code></pre>
+<h3>AutoResetEvent: one signal releases ONE waiter</h3>
+<pre><code class="language-csharp">var turnstile = new AutoResetEvent(false);
+
+for (int i = 1; i &lt;= 3; i++)
+{
+    int id = i;
+    new Thread(() =&gt; { turnstile.WaitOne(); Console.WriteLine($&quot;Customer {id} served&quot;); }).Start();
+}
+
+for (int i = 0; i &lt; 3; i++)
+{
+    Thread.Sleep(1000);
+    turnstile.Set();        // lets exactly one waiting thread through, then auto-closes
+}
+// Customers are served one per second
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>ManualResetEvent</th>
+<th>AutoResetEvent</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Analogy</td>
+<td>Gate</td>
+<td>Turnstile</td>
+</tr>
+<tr>
+<td>One <code>Set()</code> releases</td>
+<td>All waiting threads (and later ones)</td>
+<td>Exactly one thread</td>
+</tr>
+<tr>
+<td>After releasing</td>
+<td>Stays open until <code>Reset()</code></td>
+<td>Closes automatically</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>&quot;Start now&quot;, pause/resume, &quot;initialisation done&quot;</td>
+<td>Hand work items over one at a time</td>
+</tr>
+<tr>
+<td>Lightweight version</td>
+<td><code>ManualResetEventSlim</code></td>
+<td>(use <code>SemaphoreSlim(0)</code>)</td>
+</tr>
+</tbody></table>
+<p>Both derive from <code>WaitHandle</code>, so <code>WaitHandle.WaitAll(handles)</code> / <code>WaitAny(handles)</code> can wait on several at once. Dispose them when done (<code>using</code>).</p>
+<h2>4. Wait and Pulse; Monitor with ManualResetEvent</h2>
+<p><code>Monitor.Wait</code> and <code>Monitor.Pulse</code> let threads that share a lock <strong>signal each other</strong>. A thread inside the lock calls <code>Wait</code> to release the lock and sleep until another thread calls <code>Pulse</code>.</p>
+<h3>Part 1: the three methods</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Must hold the lock?</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Monitor.Wait(obj)</code></td>
+<td>Yes</td>
+<td>Releases the lock, blocks until pulsed, then <strong>re-acquires the lock</strong> before returning</td>
+</tr>
+<tr>
+<td><code>Monitor.Pulse(obj)</code></td>
+<td>Yes</td>
+<td>Moves <strong>one</strong> waiting thread to the ready queue (it runs once the lock is free)</td>
+</tr>
+<tr>
+<td><code>Monitor.PulseAll(obj)</code></td>
+<td>Yes</td>
+<td>Moves <strong>all</strong> waiting threads to the ready queue</td>
+</tr>
+</tbody></table>
+<p>Calling them without holding the lock throws <code>SynchronizationLockException</code>.</p>
+<h3>Part 2: ping-pong (two threads taking turns)</h3>
+<pre><code class="language-csharp">object sync = new();
+bool pingTurn = true;
+
+void Player(string word, bool isPing)
+{
+    for (int i = 0; i &lt; 3; i++)
+    {
+        lock (sync)
+        {
+            while (pingTurn != isPing) Monitor.Wait(sync);   // not my turn: wait
+            Console.WriteLine(word);
+            pingTurn = !pingTurn;                            // hand over the turn
+            Monitor.Pulse(sync);                             // wake the other player
+        }
+    }
+}
+var a = new Thread(() =&gt; Player(&quot;Ping&quot;, true));
+var b = new Thread(() =&gt; Player(&quot;Pong&quot;, false));
+a.Start(); b.Start(); a.Join(); b.Join();      // Ping Pong Ping Pong Ping Pong
+</code></pre>
+<h3>Part 3: producer-consumer with a bounded buffer</h3>
+<pre><code class="language-csharp">public class ClaimBuffer
+{
+    private readonly Queue&lt;string&gt; _queue = new();
+    private readonly object _sync = new();
+    private const int Capacity = 3;
+
+    public void Produce(string claim)
+    {
+        lock (_sync)
+        {
+            while (_queue.Count == Capacity) Monitor.Wait(_sync);   // buffer full: wait
+            _queue.Enqueue(claim);
+            Console.WriteLine($&quot;Produced {claim}&quot;);
+            Monitor.PulseAll(_sync);                                 // wake consumers
+        }
+    }
+
+    public string Consume()
+    {
+        lock (_sync)
+        {
+            while (_queue.Count == 0) Monitor.Wait(_sync);           // buffer empty: wait
+            string claim = _queue.Dequeue();
+            Monitor.PulseAll(_sync);                                 // wake producers
+            return claim;
+        }
+    }
+}
+
+var buffer = new ClaimBuffer();
+var producer = new Thread(() =&gt; { for (int i = 1; i &lt;= 6; i++) buffer.Produce($&quot;C{i}&quot;); });
+var consumer = new Thread(() =&gt; { for (int i = 1; i &lt;= 6; i++) { Console.WriteLine($&quot;  Consumed {buffer.Consume()}&quot;); Thread.Sleep(300); } });
+producer.Start(); consumer.Start(); producer.Join(); consumer.Join();
+</code></pre>
+<h3>Part 4: rules that prevent bugs</h3>
+<ul>
+<li>Always call <code>Wait</code> inside a <strong><code>while</code></strong> loop that rechecks the condition (not <code>if</code>): another thread may have changed it before you got the lock back, and spurious wake-ups can happen.</li>
+<li><code>Pulse</code> isn&#39;t remembered: if nobody is waiting yet, the signal is lost. That&#39;s why the condition variable (<code>pingTurn</code>, <code>Count</code>) is the real source of truth.</li>
+<li>Prefer <code>PulseAll</code> when producers and consumers wait on the same object, so the right kind of thread wakes up.</li>
+<li>Modern alternative: <code>BlockingCollection&lt;T&gt;</code> or <code>System.Threading.Channels</code> implement producer-consumer for you.</li>
+</ul>
+<h3>Monitor with ManualResetEvent</h3>
+<p>Combine them when a group of workers must <strong>wait to start</strong> (event) and then <strong>safely share data</strong> (lock):</p>
+<pre><code class="language-csharp">var start = new ManualResetEvent(false);
+object sync = new();
+int processed = 0;
+
+var workers = Enumerable.Range(1, 4).Select(id =&gt; new Thread(() =&gt;
+{
+    start.WaitOne();                                // all wait for the starting signal
+    for (int i = 0; i &lt; 1000; i++)
+        lock (sync) processed++;                    // safe shared update
+})).ToList();
+
+workers.ForEach(w =&gt; w.Start());
+Console.WriteLine(&quot;All workers ready...&quot;);
+start.Set();                                        // release them together
+workers.ForEach(w =&gt; w.Join());
+Console.WriteLine(processed);                       // always 4000
+</code></pre>
+<h2>5. Semaphore, Mutex and CountdownEvent</h2>
+<h3>Semaphore: allow at most N threads at once</h3>
+<p>A semaphore holds a count of free slots. <code>WaitOne()</code> / <code>Wait()</code> takes a slot (blocking if none are free); <code>Release()</code> returns one. Use it to throttle access to a limited resource (database connections, API rate limits, printers).</p>
+<pre><code class="language-csharp">var pool = new SemaphoreSlim(initialCount: 3, maxCount: 3);   // 3 concurrent downloads max
+
+for (int i = 1; i &lt;= 8; i++)
+{
+    int id = i;
+    new Thread(() =&gt;
+    {
+        pool.Wait();                                 // take a slot
+        try
+        {
+            Console.WriteLine($&quot;Download {id} started (free slots: {pool.CurrentCount})&quot;);
+            Thread.Sleep(1000);
+        }
+        finally { pool.Release(); }                  // always give it back
+    }).Start();
+}
+// Downloads run in waves of 3
+
+await pool.WaitAsync();                              // SemaphoreSlim also works with async/await
+var named = new Semaphore(2, 2, &quot;Global\\ClaimsPrinters&quot;);   // Semaphore (non-Slim) can be shared across processes
+</code></pre>
+<h3>Mutex: a lock that can work across processes</h3>
+<p>Only one thread (in any process, if named) can own it. The owner must release it. Classic use: allow only <strong>one instance</strong> of an application.</p>
+<pre><code class="language-csharp">using var mutex = new Mutex(initiallyOwned: false, name: &quot;Global\\HealthIndia.ClaimsApp&quot;);
+
+if (!mutex.WaitOne(TimeSpan.Zero))         // try to take it without waiting
+{
+    Console.WriteLine(&quot;The app is already running.&quot;);
+    return;
+}
+try
+{
+    Console.WriteLine(&quot;Running... press Enter to exit&quot;);
+    Console.ReadLine();
+}
+finally { mutex.ReleaseMutex(); }          // only the owning thread can release
+</code></pre>
+<p>Within one process, prefer <code>lock</code> (much faster). A mutex abandoned by a crashed owner throws <code>AbandonedMutexException</code> to the next waiter.</p>
+<h3>CountdownEvent: wait until N things have finished</h3>
+<pre><code class="language-csharp">string[] files = { &quot;jan.csv&quot;, &quot;feb.csv&quot;, &quot;mar.csv&quot; };
+using var done = new CountdownEvent(files.Length);    // count = 3
+
+foreach (var f in files)
+{
+    ThreadPool.QueueUserWorkItem(_ =&gt;
+    {
+        try { Console.WriteLine($&quot;Processed {f}&quot;); Thread.Sleep(500); }
+        finally { done.Signal(); }                    // count - 1
+    });
+}
+
+done.Wait();                                          // blocks until count reaches 0
+Console.WriteLine(&quot;All files processed&quot;);
+// done.AddCount(); done.Reset(); done.CurrentCount;
+</code></pre>
+<p>Perfect for waiting on thread-pool work (which has no <code>Join</code>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>lock</code> / Monitor</th>
+<th>Mutex</th>
+<th>SemaphoreSlim / Semaphore</th>
+<th>CountdownEvent</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Threads allowed in</td>
+<td>1</td>
+<td>1</td>
+<td>N</td>
+<td>(not a lock)</td>
+</tr>
+<tr>
+<td>Cross-process</td>
+<td>No</td>
+<td>Yes (named)</td>
+<td>Semaphore only</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Owner must release</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Any thread may release</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Async support</td>
+<td>No</td>
+<td>No</td>
+<td><code>SemaphoreSlim.WaitAsync</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Fastest</td>
+<td>Slow (kernel)</td>
+<td>Slim fast / Semaphore slow</td>
+<td>Fast</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Protect shared data</td>
+<td>Single app instance</td>
+<td>Throttle concurrency</td>
+<td>Wait for N tasks</td>
+</tr>
+</tbody></table>
+<h2>6. Concurrent Collections</h2>
+<p><code>List&lt;T&gt;</code>, <code>Dictionary&lt;K,V&gt;</code> and <code>Queue&lt;T&gt;</code> are <strong>not thread-safe</strong>: concurrent writes can corrupt them or throw. <code>System.Collections.Concurrent</code> provides collections that handle locking internally (often lock-free), so many threads can use them safely without your own <code>lock</code>.</p>
+<h3>ConcurrentQueue&lt;T&gt;</h3>
+<pre><code class="language-csharp">using System.Collections.Concurrent;
+
+var queue = new ConcurrentQueue&lt;string&gt;();
+
+var producers = Enumerable.Range(1, 3).Select(p =&gt; new Thread(() =&gt;
+{
+    for (int i = 1; i &lt;= 5; i++) queue.Enqueue($&quot;P{p}-Claim{i}&quot;);   // thread-safe add
+})).ToList();
+producers.ForEach(t =&gt; t.Start());
+producers.ForEach(t =&gt; t.Join());
+
+int handled = 0;
+var consumers = Enumerable.Range(1, 2).Select(c =&gt; new Thread(() =&gt;
+{
+    while (queue.TryDequeue(out string? claim))                       // thread-safe take
+        Interlocked.Increment(ref handled);
+})).ToList();
+consumers.ForEach(t =&gt; t.Start());
+consumers.ForEach(t =&gt; t.Join());
+Console.WriteLine(handled);                                             // 15, every time
+
+queue.TryPeek(out var next);  bool empty = queue.IsEmpty;  int n = queue.Count;
+</code></pre>
+<p>Note the <code>Try...</code> methods: with many threads, &quot;check then act&quot; (<code>if (Count &gt; 0) Dequeue()</code>) is unsafe, so the check and the action happen in one atomic call.</p>
+<h3>Other concurrent collections</h3>
+<pre><code class="language-csharp">// ConcurrentDictionary: atomic add/update
+var visits = new ConcurrentDictionary&lt;string, int&gt;();
+visits.AddOrUpdate(&quot;Pune&quot;, 1, (city, old) =&gt; old + 1);     // insert or increment atomically
+int cnt = visits.GetOrAdd(&quot;Delhi&quot;, 0);
+visits.TryAdd(&quot;Goa&quot;, 5);  visits.TryRemove(&quot;Goa&quot;, out _);  visits.TryUpdate(&quot;Pune&quot;, 10, 2);
+
+// ConcurrentStack: LIFO
+var stack = new ConcurrentStack&lt;int&gt;();
+stack.Push(1); stack.PushRange(new[] { 2, 3 }); stack.TryPop(out int top);
+
+// ConcurrentBag: unordered, fastest when the same threads add and take
+var bag = new ConcurrentBag&lt;string&gt;();
+bag.Add(&quot;x&quot;); bag.TryTake(out var item);
+
+// BlockingCollection: producer-consumer with blocking and bounded capacity
+using var jobs = new BlockingCollection&lt;string&gt;(boundedCapacity: 100);
+var consumer = new Thread(() =&gt;
+{
+    foreach (var job in jobs.GetConsumingEnumerable())   // blocks until items arrive, ends after CompleteAdding
+        Console.WriteLine($&quot;Processing {job}&quot;);
+});
+consumer.Start();
+for (int i = 1; i &lt;= 3; i++) jobs.Add($&quot;Job{i}&quot;);      // blocks if full
+jobs.CompleteAdding();
+consumer.Join();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Collection</th>
+<th>Like</th>
+<th>Order</th>
+<th>Key methods</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ConcurrentQueue&lt;T&gt;</code></td>
+<td><code>Queue&lt;T&gt;</code></td>
+<td>FIFO</td>
+<td><code>Enqueue</code>, <code>TryDequeue</code>, <code>TryPeek</code></td>
+</tr>
+<tr>
+<td><code>ConcurrentStack&lt;T&gt;</code></td>
+<td><code>Stack&lt;T&gt;</code></td>
+<td>LIFO</td>
+<td><code>Push</code>, <code>TryPop</code>, <code>PushRange</code></td>
+</tr>
+<tr>
+<td><code>ConcurrentBag&lt;T&gt;</code></td>
+<td>Unordered list</td>
+<td>None</td>
+<td><code>Add</code>, <code>TryTake</code></td>
+</tr>
+<tr>
+<td><code>ConcurrentDictionary&lt;K,V&gt;</code></td>
+<td><code>Dictionary&lt;K,V&gt;</code></td>
+<td>None</td>
+<td><code>TryAdd</code>, <code>GetOrAdd</code>, <code>AddOrUpdate</code>, <code>TryRemove</code></td>
+</tr>
+<tr>
+<td><code>BlockingCollection&lt;T&gt;</code></td>
+<td>Wrapper (queue by default)</td>
+<td>FIFO</td>
+<td><code>Add</code>, <code>Take</code>, <code>GetConsumingEnumerable</code>, <code>CompleteAdding</code></td>
+</tr>
+</tbody></table>
+<p><strong>Caveats:</strong> individual operations are thread-safe, but a <strong>sequence</strong> of operations isn&#39;t automatically atomic; <code>GetOrAdd</code>&#39;s value factory may run more than once under contention; <code>Count</code> and enumeration are snapshots. For async pipelines, <code>System.Threading.Channels</code> is the modern choice.</p>
+<h2>7. Projects: Multi-Threaded Banking Simulation and CSV Processing with Threads</h2>
+<h3>Multi-threaded banking operations simulation</h3>
+<p>Goal: many threads deposit, withdraw and transfer at the same time; the total money in the bank must never change and no balance may go negative.</p>
+<pre><code class="language-csharp">public class Account
+{
+    private readonly object _sync = new();
+    public int Id { get; }
+    public decimal Balance { get; private set; }
+    public Account(int id, decimal opening) { Id = id; Balance = opening; }
+
+    public void Deposit(decimal amt) { lock (_sync) Balance += amt; }
+
+    public bool Withdraw(decimal amt)
+    {
+        lock (_sync)
+        {
+            if (amt &gt; Balance) return false;      // check and update in ONE lock: no overdraw
+            Balance -= amt;
+            return true;
+        }
+    }
+
+    // Transfer: lock both accounts, ALWAYS in Id order to avoid deadlock
+    public static bool Transfer(Account from, Account to, decimal amt)
+    {
+        var first  = from.Id &lt; to.Id ? from : to;
+        var second = from.Id &lt; to.Id ? to : from;
+        lock (first._sync)
+        lock (second._sync)
+        {
+            if (from.Balance &lt; amt) return false;
+            from.Balance -= amt;
+            to.Balance += amt;
+            return true;
+        }
+    }
+}
+
+var accounts = Enumerable.Range(1, 5).Select(i =&gt; new Account(i, 1000m)).ToArray();
+decimal before = accounts.Sum(a =&gt; a.Balance);              // 5000
+
+var threads = Enumerable.Range(0, 10).Select(_ =&gt; new Thread(() =&gt;
+{
+    var rnd = new Random();
+    for (int i = 0; i &lt; 1000; i++)
+    {
+        var a = accounts[rnd.Next(5)];
+        var b = accounts[rnd.Next(5)];
+        if (a != b) Account.Transfer(a, b, rnd.Next(1, 100));
+    }
+})).ToList();
+
+threads.ForEach(t =&gt; t.Start());
+threads.ForEach(t =&gt; t.Join());
+Console.WriteLine($&quot;Before {before}, after {accounts.Sum(a =&gt; a.Balance)}&quot;);   // always equal
+Console.WriteLine(accounts.All(a =&gt; a.Balance &gt;= 0));                         // True
+</code></pre>
+<p><strong>What it teaches:</strong> lock per account (not one global lock) for better concurrency; check-then-act inside the same lock; consistent lock ordering prevents the A→B / B→A transfer deadlock. Remove the locks and the totals drift: that&#39;s the race condition made visible.</p>
+<h3>CSV processing with threads (parts 1 to 4)</h3>
+<p>Goal: read a large claims CSV, process rows on several worker threads, and write results safely.</p>
+<pre><code class="language-csharp">// Part 1: split the work: one reader thread, N worker threads, one shared output
+using var lines = new BlockingCollection&lt;string&gt;(boundedCapacity: 1000);
+var results = new ConcurrentBag&lt;(string Id, decimal Payable)&gt;();
+int errors = 0;
+
+// Part 2: the reader (producer) streams lines without loading the whole file
+var reader = new Thread(() =&gt;
+{
+    foreach (var line in File.ReadLines(&quot;claims.csv&quot;).Skip(1))   // skip header
+        lines.Add(line);
+    lines.CompleteAdding();                                      // tell workers no more data
+});
+
+// Part 3: workers (consumers) parse and calculate in parallel
+var workers = Enumerable.Range(1, Environment.ProcessorCount).Select(_ =&gt; new Thread(() =&gt;
+{
+    foreach (var line in lines.GetConsumingEnumerable())
+    {
+        var cols = line.Split(&#39;,&#39;);
+        if (cols.Length &lt; 3 || !decimal.TryParse(cols[2], out var amount))
+        {
+            Interlocked.Increment(ref errors);                  // thread-safe counter
+            continue;
+        }
+        decimal payable = amount * 0.9m;                         // 10% co-pay
+        results.Add((cols[0], payable));
+    }
+})).ToList();
+
+reader.Start();
+workers.ForEach(w =&gt; w.Start());
+reader.Join();
+workers.ForEach(w =&gt; w.Join());
+
+// Part 4: write output once all workers are done (single thread, no locking needed)
+using var writer = new StreamWriter(&quot;payables.csv&quot;);
+writer.WriteLine(&quot;Id,Payable&quot;);
+foreach (var r in results.OrderBy(r =&gt; r.Id))
+    writer.WriteLine($&quot;{r.Id},{r.Payable:F2}&quot;);
+Console.WriteLine($&quot;{results.Count} processed, {errors} bad rows&quot;);
+</code></pre>
+<p><strong>Design points:</strong> bounded queue so the reader can&#39;t run far ahead and fill memory; worker count = CPU cores for CPU-bound work; thread-safe output (<code>ConcurrentBag</code>) or a single writer thread; count errors with <code>Interlocked</code>; order results at the end because threads finish in any order. In modern code the same pipeline can be written with <code>Parallel.ForEach(File.ReadLines(...), ...)</code> or Channels.</p>
+<h2>8. Cheat Sheet and Interview Questions</h2>
+<pre><code class="language-csharp">lock (_sync) { shared++; }                               // mutual exclusion
+Interlocked.Increment(ref counter);                      // atomic counter
+Monitor.Enter(o); try { } finally { Monitor.Exit(o); }   // what lock compiles to
+lock (o) { while (!ready) Monitor.Wait(o); }             // wait for a condition
+lock (o) { ready = true; Monitor.PulseAll(o); }          // signal it
+var gate = new ManualResetEvent(false); gate.WaitOne(); gate.Set(); gate.Reset();
+var turn = new AutoResetEvent(false); turn.WaitOne(); turn.Set();
+var sem = new SemaphoreSlim(3); sem.Wait(); try { } finally { sem.Release(); }
+using var m = new Mutex(false, &quot;Global\\App&quot;); m.WaitOne(); m.ReleaseMutex();
+var cd = new CountdownEvent(3); cd.Signal(); cd.Wait();
+var q = new ConcurrentQueue&lt;int&gt;(); q.Enqueue(1); q.TryDequeue(out var x);
+var d = new ConcurrentDictionary&lt;string, int&gt;(); d.AddOrUpdate(&quot;k&quot;, 1, (_, v) =&gt; v + 1);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Reproduce a race condition and fix it with lock and with Interlocked</li>
+<li><input disabled="" type="checkbox"> Explain what lock compiles to and the rules for the lock object</li>
+<li><input disabled="" type="checkbox"> Release a group with ManualResetEvent; serve one at a time with AutoResetEvent</li>
+<li><input disabled="" type="checkbox"> Write ping-pong and a bounded producer-consumer with Wait/PulseAll</li>
+<li><input disabled="" type="checkbox"> Throttle with SemaphoreSlim; single-instance app with Mutex; wait for N with CountdownEvent</li>
+<li><input disabled="" type="checkbox"> Use ConcurrentQueue, ConcurrentDictionary and BlockingCollection</li>
+<li><input disabled="" type="checkbox"> Build the banking simulation with deadlock-free transfers</li>
+<li><input disabled="" type="checkbox"> Build the multi-threaded CSV pipeline</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a race condition?</strong> A bug where the result depends on the timing of threads accessing shared data.</li>
+<li><strong>What is a critical section?</strong> Code that only one thread should execute at a time.</li>
+<li><strong>lock vs Monitor?</strong> <code>lock</code> is shorthand for Monitor.Enter/Exit in try/finally; Monitor adds TryEnter, Wait and Pulse.</li>
+<li><strong>Why not lock(this)?</strong> Outside code can lock the same object and cause deadlocks; use a private object.</li>
+<li><strong>What is a deadlock and how do you avoid it?</strong> Threads waiting on each other&#39;s locks forever; take locks in a consistent order, keep locks short, use timeouts.</li>
+<li><strong>Wait vs Sleep?</strong> Monitor.Wait releases the lock and waits for a pulse; Sleep keeps any locks and just pauses.</li>
+<li><strong>Pulse vs PulseAll?</strong> Wakes one waiter vs all waiters.</li>
+<li><strong>ManualResetEvent vs AutoResetEvent?</strong> Manual stays signalled and releases all until Reset; Auto releases one waiter and resets itself.</li>
+<li><strong>Semaphore vs Mutex?</strong> Semaphore allows N threads; Mutex allows one and is owned (must be released by the owner).</li>
+<li><strong>Mutex vs lock?</strong> Mutex can work across processes but is slower; lock is in-process only.</li>
+<li><strong>What is CountdownEvent?</strong> A signal that&#39;s set after a given number of Signal() calls.</li>
+<li><strong>Why concurrent collections?</strong> Standard collections aren&#39;t thread-safe; concurrent ones handle synchronization internally.</li>
+<li><strong>What is Interlocked?</strong> Atomic operations (Increment, Add, Exchange, CompareExchange) on shared variables without a lock.</li>
+<li><strong>What is the producer-consumer pattern?</strong> Producers add work to a shared buffer; consumers take it; coordination via Wait/Pulse, BlockingCollection or Channels.</li>
+</ol>
+</article>
+          <p class="credit-line">Based on C# 14 - Ultimate Guide - Beginner to Advanced | Master class by Harsha Vardhan · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../csharp/multithreading-threads/"><small>← Previous</small>Multithreading: Threads</a>
+          <a class="next" href="../../csharp/tasks-tpl/"><small>Next →</small>Tasks &amp; the Task Parallel Library (TPL)</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

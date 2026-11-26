@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Temp Tables, Table Variables &amp; TVPs · SQL Server · Exec Recall</title>
+  <meta name="description" content="Ways to hold intermediate results in SQL Server: local and global temporary tables, table variables, how they differ (statistics, indexes, transactions…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/temp-tables-and-table-variables/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Temp Tables, Table Variables &amp; TVPs · SQL Server · Exec Recall">
+  <meta property="og:description" content="Ways to hold intermediate results in SQL Server: local and global temporary tables, table variables, how they differ (statistics, indexes, transactions…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/temp-tables-and-table-variables/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Temp Tables, Table Variables &amp; TVPs · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Ways to hold intermediate results in SQL Server: local and global temporary tables, table variables, how they differ (statistics, indexes, transactions…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Temp Tables, Table Variables & TVPs","item":"https://execrecall.vercel.app/sql/temp-tables-and-table-variables/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Temp Tables, Table Variables & TVPs","description":"Ways to hold intermediate results in SQL Server: local and global temporary tables, table variables, how they differ (statistics, indexes, transactions…","url":"https://execrecall.vercel.app/sql/temp-tables-and-table-variables/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/" class="active"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Temp Tables, Table Variables &amp; TVPs</span></div>
+          <article class="md" id="md"><h1>Temp Tables, Table Variables &amp; TVPs</h1>
+<p>Ways to hold intermediate results in SQL Server: local and global temporary tables, table variables, how they differ (statistics, indexes, transactions, recompiles, scope), table variable deferred compilation in SQL Server 2019+, user-defined table types and table-valued parameters (TVPs), and how to choose between a CTE, a temp table and a table variable.</p>
+<p>All examples use the <strong>Sample Database</strong> (TechNotesDb).</p>
+<h2>1. Local Temporary Tables (#temp)</h2>
+<p>A local temp table has a name starting with <code>#</code>. It is a real table created in the <strong>tempdb</strong> database, visible only to <strong>your session</strong> (connection).</p>
+<pre><code class="language-sql">CREATE TABLE #PolicyTotals (
+    PolicyId    INT           NOT NULL PRIMARY KEY,
+    ClaimCount  INT           NOT NULL,
+    TotalAmount DECIMAL(12,2) NOT NULL
+);
+
+INSERT INTO #PolicyTotals (PolicyId, ClaimCount, TotalAmount)
+SELECT PolicyId, COUNT(*), SUM(Amount)
+FROM dbo.Claims
+GROUP BY PolicyId;
+
+SELECT * FROM #PolicyTotals;
+-- PolicyId  ClaimCount  TotalAmount
+-- 1         2           165000.00
+-- 2         2           115000.00
+-- 3         2           310000.00
+-- 4         1            15000.00
+</code></pre>
+<p><strong>SELECT ... INTO</strong> creates and fills the table in one step, taking column types from the query:</p>
+<pre><code class="language-sql">DROP TABLE IF EXISTS #PolicyTotals;            -- SQL Server 2016+
+
+SELECT PolicyId, COUNT(*) AS ClaimCount, SUM(Amount) AS TotalAmount
+INTO #PolicyTotals
+FROM dbo.Claims
+GROUP BY PolicyId;
+
+-- Use it like any table: join, filter, index, update
+SELECT pt.Name, t.TotalAmount
+FROM #PolicyTotals t
+JOIN dbo.Policies p  ON p.PolicyId   = t.PolicyId
+JOIN dbo.Patients pt ON pt.PatientId = p.PatientId
+WHERE t.TotalAmount &gt; 100000
+ORDER BY t.TotalAmount DESC;
+-- Arjun Mehta  310000.00
+-- Ravi Kumar   165000.00
+-- Sunita Shah  115000.00
+
+CREATE NONCLUSTERED INDEX IX_PT_Total ON #PolicyTotals (TotalAmount);   -- indexes any time
+</code></pre>
+<p><strong>Scope and lifetime of #temp tables</strong></p>
+<ul>
+<li>Created in a <strong>batch / ad-hoc session</strong>: lives until the session closes or you <code>DROP</code> it.</li>
+<li>Created <strong>inside a stored procedure</strong>: dropped automatically when that procedure ends.</li>
+<li><strong>Visible to nested procedures</strong> called by the procedure (or session) that created it. The caller cannot see a temp table created inside a procedure it called.</li>
+<li>Two sessions can each have their own <code>#PolicyTotals</code>; SQL Server appends a unique suffix to the real name in tempdb.</li>
+<li>Check existence with <code>OBJECT_ID(&#39;tempdb..#PolicyTotals&#39;)</code>.</li>
+</ul>
+<pre><code class="language-sql">IF OBJECT_ID(&#39;tempdb..#PolicyTotals&#39;) IS NOT NULL
+    DROP TABLE #PolicyTotals;          -- pre-2016 pattern; DROP TABLE IF EXISTS is simpler
+</code></pre>
+<p>Good practice: drop temp tables explicitly when you are done with them in long scripts, so tempdb space is released early.</p>
+<h2>2. Global Temporary Tables (##temp)</h2>
+<p>A global temp table starts with <code>##</code> and is visible to <strong>all sessions</strong>.</p>
+<pre><code class="language-sql">-- Session 1
+SELECT ClaimId, Amount, Status
+INTO ##PendingClaims
+FROM dbo.Claims
+WHERE Status = &#39;Pending&#39;;
+
+-- Session 2 (another query window) can read it
+SELECT * FROM ##PendingClaims;
+-- 1002  120000  Pending
+-- 1007   15000  Pending
+</code></pre>
+<p><strong>Lifetime:</strong> dropped automatically when the session that created it ends <strong>and</strong> no other session is still using it.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Local <code>#temp</code></th>
+<th>Global <code>##temp</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Visible to</td>
+<td>Creating session (and nested procedures)</td>
+<td>Every session</td>
+</tr>
+<tr>
+<td>Name clash between sessions</td>
+<td>No (unique suffix added)</td>
+<td>Yes: one name per server</td>
+</tr>
+<tr>
+<td>Dropped when</td>
+<td>Session ends / proc ends / DROP</td>
+<td>Creator ends and no one is using it / DROP</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Almost all temp work</td>
+<td>Rare: sharing data between sessions or tools for a short time</td>
+</tr>
+</tbody></table>
+<p>Global temp tables are rarely the right choice in application code: name collisions and security (anyone can read them) are real issues. Azure SQL Database also supports database-scoped global temp tables.</p>
+<h2>3. Table Variables (@t)</h2>
+<p>A table variable is declared like a variable with a <code>TABLE</code> type. Despite the myth, it is <strong>also stored in tempdb</strong> (it may stay in memory when small, exactly like a small temp table).</p>
+<pre><code class="language-sql">DECLARE @HighClaims TABLE (
+    ClaimId INT           NOT NULL PRIMARY KEY,     -- constraints are allowed
+    Amount  DECIMAL(12,2) NOT NULL,
+    Status  VARCHAR(10)   NOT NULL,
+    INDEX IX_Amount NONCLUSTERED (Amount)           -- inline index (SQL Server 2014+)
+);
+
+INSERT INTO @HighClaims (ClaimId, Amount, Status)
+SELECT ClaimId, Amount, Status
+FROM dbo.Claims
+WHERE Amount &gt;= 60000;
+
+SELECT * FROM @HighClaims ORDER BY Amount DESC;
+-- 1005  250000  Settled
+-- 1002  120000  Pending
+-- 1004   85000  Rejected
+-- 1006   60000  Settled
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Scope is the <strong>batch</strong>, procedure or function where it is declared. After <code>GO</code> it is gone; nested procedures cannot see it.</li>
+<li>No <code>ALTER TABLE</code> and no <code>CREATE INDEX</code> after declaration: define keys and indexes <strong>inline</strong> in the <code>DECLARE</code>.</li>
+<li>Cannot use <code>SELECT ... INTO @t</code>; use <code>INSERT INTO @t SELECT ...</code>.</li>
+<li>Must be aliased in joins when referencing columns: <code>FROM @HighClaims h JOIN dbo.Claims c ON c.ClaimId = h.ClaimId</code>.</li>
+<li>Can be used inside functions (temp tables cannot).</li>
+<li><strong>No column statistics</strong>, only a row count (see section 5).</li>
+</ul>
+<h2>4. Transactions and Rollback Behaviour</h2>
+<p>This is the most surprising difference: <strong>table variables ignore ROLLBACK</strong>. They are not part of user transactions, while temp tables are.</p>
+<pre><code class="language-sql">CREATE TABLE #Log (Msg VARCHAR(50));
+DECLARE @Log TABLE (Msg VARCHAR(50));
+
+BEGIN TRANSACTION;
+    INSERT INTO #Log VALUES (&#39;approve 1007&#39;);
+    INSERT INTO @Log VALUES (&#39;approve 1007&#39;);
+ROLLBACK TRANSACTION;
+
+SELECT COUNT(*) AS TempRows  FROM #Log;   -- 0  (rolled back)
+SELECT COUNT(*) AS TableVarRows FROM @Log;   -- 1  (survived the rollback)
+
+DROP TABLE #Log;
+</code></pre>
+<p>This is useful for <strong>error logging</strong>: collect messages in a table variable inside a transaction, roll back, then write the log to a permanent table.</p>
+<pre><code class="language-sql">DECLARE @Errors TABLE (ClaimId INT, ErrorMessage NVARCHAR(4000));
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+    UPDATE dbo.Claims SET Status = &#39;Closed&#39; WHERE ClaimId = 1007;   -- violates the CHECK constraint
+    COMMIT;
+END TRY
+BEGIN CATCH
+    INSERT INTO @Errors VALUES (1007, ERROR_MESSAGE());
+    IF @@TRANCOUNT &gt; 0 ROLLBACK;
+END CATCH;
+
+SELECT ClaimId, LEFT(ErrorMessage, 60) AS Msg FROM @Errors;
+-- 1007  The UPDATE statement conflicted with the CHECK constraint ...
+-- (the row is still there after ROLLBACK; insert it into an ErrorLog table now)
+</code></pre>
+<h2>5. Statistics, Estimates and Table Variable Deferred Compilation (2019+)</h2>
+<p><strong>Temp tables</strong> get statistics like normal tables (auto-created and auto-updated). The optimizer knows how many rows there are and how values are distributed, so it chooses good join types and memory grants.</p>
+<p><strong>Table variables</strong> have <strong>no statistics</strong>. Historically the optimizer assumed they hold <strong>1 row</strong>, whatever they really contain. With 1 row assumed, it picks Nested Loops and tiny memory grants; with 100,000 real rows, this is very slow.</p>
+<p><strong>Table variable deferred compilation</strong> (SQL Server 2019+, compatibility level 150+): compilation of a statement that uses a table variable is deferred until its first execution, so the optimizer uses the <strong>actual row count</strong> at that point.</p>
+<pre><code class="language-sql">ALTER DATABASE TechNotesDb SET COMPATIBILITY_LEVEL = 160;   -- SQL Server 2022 (150 for 2019)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Version / setting</th>
+<th>Estimated rows for a table variable</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Before 2019, or compat level below 150</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2019+ with compat level 150+</td>
+<td>Actual row count at first compile</td>
+</tr>
+<tr>
+<td>With <code>OPTION (RECOMPILE)</code> (any version)</td>
+<td>Actual row count at that compile</td>
+</tr>
+</tbody></table>
+<p>Limits that remain even in 2019+:</p>
+<ul>
+<li>Still <strong>no column statistics</strong>: the optimizer knows how many rows, not what values they contain, so filters and joins on the table variable are still guessed.</li>
+<li>The row count is fixed at first compile and reused, which behaves like parameter sniffing when later calls hold very different row counts.</li>
+</ul>
+<h2>6. Differences: Temp Table vs Table Variable</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Local temp table <code>#t</code></th>
+<th>Table variable <code>@t</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Stored in</td>
+<td>tempdb</td>
+<td>tempdb (not &quot;memory only&quot;)</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Session, or procedure + nested procs</td>
+<td>Batch / procedure / function only</td>
+</tr>
+<tr>
+<td>Created with</td>
+<td><code>CREATE TABLE</code>, <code>SELECT INTO</code></td>
+<td><code>DECLARE @t TABLE (...)</code></td>
+</tr>
+<tr>
+<td>Statistics</td>
+<td>Yes, auto-created and updated</td>
+<td>No column stats; row count only (deferred compilation 2019+)</td>
+</tr>
+<tr>
+<td>Indexes</td>
+<td>Any, any time (<code>CREATE INDEX</code>)</td>
+<td>Inline in DECLARE only (PK, UNIQUE, <code>INDEX</code> 2014+)</td>
+</tr>
+<tr>
+<td><code>ALTER TABLE</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Affected by <code>ROLLBACK</code></td>
+<td>Yes</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Causes recompiles</td>
+<td>Yes, as rows change past thresholds</td>
+<td>No (fewer recompiles)</td>
+</tr>
+<tr>
+<td>Parallel plans when modifying</td>
+<td>Yes</td>
+<td>No (inserts into <code>@t</code> are serial)</td>
+</tr>
+<tr>
+<td>Usable in functions</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>SELECT ... INTO</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Locking / logging</td>
+<td>Normal (minimal, but present)</td>
+<td>Lighter</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Larger or reused intermediate results, needs indexes/stats</td>
+<td>Small sets (roughly up to hundreds of rows), functions, logs that survive rollback</td>
+</tr>
+</tbody></table>
+<p>Both are <strong>cached</strong> by SQL Server when created in procedures under certain conditions (no DDL after creation, no named constraints), which reduces tempdb allocation overhead for frequently called procedures.</p>
+<p><strong>Memory-optimized table variables</strong> (SQL Server 2014+, In-Memory OLTP): declared from a memory-optimized table type; they avoid tempdb entirely and suit very high-frequency procedures.</p>
+<h2>7. User-Defined Table Types and Table-Valued Parameters</h2>
+<p>A <strong>user-defined table type</strong> is a reusable table definition. Its main use is a <strong>table-valued parameter (TVP)</strong>: passing a whole set of rows to a procedure or function in one call.</p>
+<p><strong>Passing a list of claim IDs</strong></p>
+<pre><code class="language-sql">CREATE TYPE dbo.ClaimIdList AS TABLE (
+    ClaimId INT NOT NULL PRIMARY KEY
+);
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetClaimsByIds
+    @ClaimIds dbo.ClaimIdList READONLY             -- READONLY is mandatory
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT c.ClaimId, c.Amount, c.Status
+    FROM dbo.Claims c
+    JOIN @ClaimIds i ON i.ClaimId = c.ClaimId
+    ORDER BY c.ClaimId;
+END;
+GO
+
+DECLARE @ids dbo.ClaimIdList;
+INSERT INTO @ids (ClaimId) VALUES (1001), (1004), (1007), (9999);
+
+EXEC dbo.usp_GetClaimsByIds @ClaimIds = @ids;
+-- ClaimId  Amount  Status
+-- 1001      45000  Settled
+-- 1004      85000  Rejected
+-- 1007      15000  Pending
+-- (9999 does not exist, so it is simply not returned)
+</code></pre>
+<p><strong>Passing rows with several columns: bulk approval</strong></p>
+<pre><code class="language-sql">CREATE TYPE dbo.ClaimDecisionList AS TABLE (
+    ClaimId        INT           NOT NULL PRIMARY KEY,
+    ApprovedAmount DECIMAL(12,2) NOT NULL
+);
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ApproveClaims
+    @Decisions dbo.ClaimDecisionList READONLY
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    UPDATE c
+    SET    c.Status = &#39;Approved&#39;,
+           c.ApprovedAmount = d.ApprovedAmount
+    FROM dbo.Claims c
+    JOIN @Decisions d ON d.ClaimId = c.ClaimId
+    WHERE c.Status = &#39;Pending&#39;                               -- only pending claims
+      AND d.ApprovedAmount BETWEEN 0 AND c.Amount;           -- sane amounts only
+
+    SELECT @@ROWCOUNT AS ClaimsApproved;
+END;
+GO
+
+DECLARE @d dbo.ClaimDecisionList;
+INSERT INTO @d VALUES (1002, 100000), (1007, 15000), (1001, 45000);   -- 1001 is already Settled
+
+EXEC dbo.usp_ApproveClaims @Decisions = @d;
+-- ClaimsApproved
+-- 2                 (1002 and 1007; 1001 skipped)
+</code></pre>
+<p>(This changes the sample data; rerun the seed script to reset.)</p>
+<p><strong>Calling from C# with a DataTable</strong></p>
+<pre><code class="language-csharp">var ids = new DataTable();
+ids.Columns.Add(&quot;ClaimId&quot;, typeof(int));          // columns are matched by ORDINAL, not name
+foreach (var id in new[] { 1001, 1004, 1007 })
+    ids.Rows.Add(id);
+
+using var conn = new SqlConnection(connectionString);
+using var cmd  = new SqlCommand(&quot;dbo.usp_GetClaimsByIds&quot;, conn)
+{
+    CommandType = CommandType.StoredProcedure
+};
+var p = cmd.Parameters.AddWithValue(&quot;@ClaimIds&quot;, ids);
+p.SqlDbType = SqlDbType.Structured;               // marks it as a TVP
+p.TypeName  = &quot;dbo.ClaimIdList&quot;;                  // the SQL table type
+
+conn.Open();
+using var reader = cmd.ExecuteReader();
+// Dapper: new { ClaimIds = ids.AsTableValuedParameter(&quot;dbo.ClaimIdList&quot;) }
+// For large streams, pass IEnumerable&lt;SqlDataRecord&gt; instead of a DataTable.
+</code></pre>
+<p><strong>TVP rules and tips</strong></p>
+<ul>
+<li>TVPs must be <code>READONLY</code>: you cannot insert, update or delete inside the procedure (copy to a temp table if you need to).</li>
+<li>You cannot <code>ALTER TYPE</code>; to change a type you must drop the procedures using it, drop and recreate the type, then recreate the procedures.</li>
+<li>A TVP behaves like a table variable: no column statistics. Its row count is known at compile time (from the first call) and reused with the cached plan.</li>
+<li>Grant <code>EXECUTE ON TYPE::dbo.ClaimIdList</code> to callers who are not the owner.</li>
+<li>TVPs are far better than looping in the application with one call per row, and better than building <code>IN (1,2,3...)</code> strings (no injection, one cached plan).</li>
+</ul>
+<p><strong>Alternatives for passing lists</strong></p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TVP</td>
+<td>Typed, indexed (PK), efficient, needs a type in the database</td>
+</tr>
+<tr>
+<td><code>STRING_SPLIT(@csv, &#39;,&#39;)</code> (2016+)</td>
+<td>Simple; strings only; <code>enable_ordinal</code> for order in 2022+</td>
+</tr>
+<tr>
+<td><code>OPENJSON(@json)</code> (2016+)</td>
+<td>Flexible, multi-column, good from APIs</td>
+</tr>
+<tr>
+<td>XML parameter</td>
+<td>Older approach, verbose</td>
+</tr>
+<tr>
+<td>Many calls in a loop</td>
+<td>Slowest: one round trip per row</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- STRING_SPLIT alternative
+SELECT c.ClaimId, c.Amount
+FROM dbo.Claims c
+JOIN STRING_SPLIT(&#39;1001,1004,1007&#39;, &#39;,&#39;) s ON c.ClaimId = CAST(s.value AS INT);
+-- 1001  45000
+-- 1004  85000
+-- 1007  15000
+</code></pre>
+<h2>8. CTE vs Temp Table vs Table Variable</h2>
+<p>A <strong>CTE</strong> (<code>WITH x AS (...)</code>) is not stored at all: it is a named subquery that is expanded into the statement that uses it. Each reference runs the query again.</p>
+<pre><code class="language-sql">-- CTE: one statement, no storage
+WITH HospitalTotals AS (
+    SELECT HospitalId, SUM(Amount) AS Total
+    FROM dbo.Claims
+    GROUP BY HospitalId
+)
+SELECT h.Name, t.Total
+FROM HospitalTotals t
+JOIN dbo.Hospitals h ON h.HospitalId = t.HospitalId
+ORDER BY t.Total DESC;
+-- Apollo Plus  310000.00
+-- Lifeline     150000.00
+-- City Care    145000.00
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CTE</th>
+<th>Temp table <code>#t</code></th>
+<th>Table variable <code>@t</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Materialized (stored)</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Lives for</td>
+<td>One statement</td>
+<td>Session / procedure</td>
+<td>Batch / procedure</td>
+</tr>
+<tr>
+<td>Reused across statements</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Statistics</td>
+<td>Uses base table stats</td>
+<td>Yes</td>
+<td>No (row count only)</td>
+</tr>
+<tr>
+<td>Indexes</td>
+<td>Base table indexes</td>
+<td>Any</td>
+<td>Inline only</td>
+</tr>
+<tr>
+<td>Recursion</td>
+<td>Yes (recursive CTE)</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Rolled back</td>
+<td>n/a</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Use in a view or inline TVF</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p><strong>How to choose</strong></p>
+<ul>
+<li><strong>CTE:</strong> readability within a single statement, recursion, or when the optimizer should see the whole query. Avoid referencing an expensive CTE several times (it is recomputed each time).</li>
+<li><strong>Temp table:</strong> intermediate results used by several statements, large row counts, when you need indexes or statistics, or to <strong>break a huge query into steps</strong> so each gets a good plan. This is the most common tuning fix for monster queries.</li>
+<li><strong>Table variable:</strong> small sets, inside functions, to avoid recompiles in very frequently called procedures, or when data must survive a rollback.</li>
+<li><strong>TVP:</strong> passing a set of rows from the application or between procedures.</li>
+</ul>
+<p>When unsure for anything more than a few hundred rows, start with a <strong>temp table</strong>.</p>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>#temp</code> is session-scoped (or procedure-scoped) and visible to nested procedures; <code>##temp</code> is visible to all sessions.</li>
+<li>Temp tables and table variables both live in tempdb.</li>
+<li>Table variables have no column statistics; before 2019 they are estimated at 1 row. Deferred compilation (2019+, compat 150) uses the real row count at first compile.</li>
+<li>Table variables are not affected by ROLLBACK; temp tables are.</li>
+<li>Table variables need indexes declared inline; temp tables can be indexed and altered any time.</li>
+<li>Temp tables can cause recompiles; table variables do not.</li>
+<li>TVPs use a user-defined table type, must be READONLY, and are passed from C# with <code>SqlDbType.Structured</code> and <code>TypeName</code>.</li>
+<li>CTEs are not materialized; use a temp table to store and reuse results.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Local temp table
+CREATE TABLE #t (Id INT PRIMARY KEY, Amount DECIMAL(12,2));
+SELECT ClaimId, Amount INTO #t2 FROM dbo.Claims;
+CREATE INDEX IX_t2_Amount ON #t2 (Amount);
+DROP TABLE IF EXISTS #t, #t2;
+IF OBJECT_ID(&#39;tempdb..#t&#39;) IS NOT NULL DROP TABLE #t;
+
+-- Global temp table
+SELECT * INTO ##Shared FROM dbo.Claims WHERE Status = &#39;Pending&#39;;
+
+-- Table variable
+DECLARE @t TABLE (Id INT PRIMARY KEY, Amount DECIMAL(12,2), INDEX IX_Amt (Amount));
+INSERT INTO @t SELECT ClaimId, Amount FROM dbo.Claims;
+
+-- Table type + TVP
+CREATE TYPE dbo.ClaimIdList AS TABLE (ClaimId INT NOT NULL PRIMARY KEY);
+GO
+CREATE OR ALTER PROCEDURE dbo.usp_P @Ids dbo.ClaimIdList READONLY AS
+    SELECT c.* FROM dbo.Claims c JOIN @Ids i ON i.ClaimId = c.ClaimId;
+GO
+DECLARE @ids dbo.ClaimIdList; INSERT @ids VALUES (1001), (1002);
+EXEC dbo.usp_P @Ids = @ids;
+DROP TYPE dbo.ClaimIdList;     -- only after dropping procedures that use it
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Create a #temp table with CREATE TABLE and with SELECT INTO</li>
+<li><input disabled="" type="checkbox"> Explain the scope of #temp in a session, in a procedure, and in nested procedures</li>
+<li><input disabled="" type="checkbox"> Explain when a ##global temp table is dropped</li>
+<li><input disabled="" type="checkbox"> Declare a table variable with a primary key and an inline index</li>
+<li><input disabled="" type="checkbox"> Demonstrate that a table variable survives ROLLBACK</li>
+<li><input disabled="" type="checkbox"> Explain the 1-row estimate and table variable deferred compilation</li>
+<li><input disabled="" type="checkbox"> Recite the temp table vs table variable differences table</li>
+<li><input disabled="" type="checkbox"> Create a table type and pass a TVP to a procedure from T-SQL and from C#</li>
+<li><input disabled="" type="checkbox"> Choose between a CTE, temp table and table variable for a given problem</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Difference between #temp and ##temp?</strong> #temp is visible only to the creating session (and its nested procedures); ##temp is visible to all sessions and dropped when the creator ends and nobody uses it.</li>
+<li><strong>Where are table variables stored?</strong> In tempdb, like temp tables; small ones may stay in memory, just as small temp tables do.</li>
+<li><strong>Do table variables have statistics?</strong> No column statistics; only a row count, used by deferred compilation in 2019+.</li>
+<li><strong>What estimate does the optimizer use for a table variable?</strong> 1 row before SQL Server 2019 (or compat below 150); the actual row count at first compile with deferred compilation.</li>
+<li><strong>Does ROLLBACK undo changes to a table variable?</strong> No. Temp table changes are rolled back; table variable changes are not.</li>
+<li><strong>Can you create an index on a table variable?</strong> Only inline in the DECLARE (PRIMARY KEY, UNIQUE, or INDEX in 2014+); not with CREATE INDEX afterwards.</li>
+<li><strong>Can you use a temp table inside a function?</strong> No; functions can only use table variables.</li>
+<li><strong>What is a table-valued parameter?</strong> A parameter of a user-defined table type that passes a set of rows to a procedure or function; it must be READONLY.</li>
+<li><strong>How do you pass a TVP from C#?</strong> Pass a DataTable (or IEnumerable<SqlDataRecord>) with SqlDbType.Structured and TypeName set to the table type name.</li>
+<li><strong>Can you modify a TVP inside the procedure?</strong> No, it is READONLY; copy it into a temp table if you need to change it.</li>
+<li><strong>Is a CTE stored like a temp table?</strong> No, it is expanded inline into the statement and recomputed for each reference.</li>
+<li><strong>When would you choose a temp table over a CTE?</strong> When results are reused in several statements, are large, need indexes or statistics, or to split a complex query into simpler steps.</li>
+<li><strong>Why can temp tables cause recompiles?</strong> Their statistics change as rows are added, and crossing modification thresholds triggers statement recompilation.</li>
+<li><strong>When is a temp table created in a procedure dropped?</strong> Automatically when the procedure finishes.</li>
+<li><strong>Can a nested procedure see the caller&#39;s table variable?</strong> No; table variables are scoped to their batch. It can see the caller&#39;s #temp table, or receive the data as a TVP.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/triggers/"><small>← Previous</small>Triggers</a>
+          <a class="next" href="../../sql/transactions-and-acid/"><small>Next →</small>Transactions &amp; ACID</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTEs &amp; Recursive Queries · SQL Server · Exec Recall</title>
+  <meta name="description" content="Common Table Expressions (WITH ... AS) give a subquery a name so a query reads top to bottom. This page covers syntax, multiple CTEs, how CTEs compare with…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/ctes-and-recursive-queries/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="CTEs &amp; Recursive Queries · SQL Server · Exec Recall">
+  <meta property="og:description" content="Common Table Expressions (WITH ... AS) give a subquery a name so a query reads top to bottom. This page covers syntax, multiple CTEs, how CTEs compare with…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/ctes-and-recursive-queries/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="CTEs &amp; Recursive Queries · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Common Table Expressions (WITH ... AS) give a subquery a name so a query reads top to bottom. This page covers syntax, multiple CTEs, how CTEs compare with…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"CTEs & Recursive Queries","item":"https://execrecall.vercel.app/sql/ctes-and-recursive-queries/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CTEs & Recursive Queries","description":"Common Table Expressions (WITH ... AS) give a subquery a name so a query reads top to bottom. This page covers syntax, multiple CTEs, how CTEs compare with…","url":"https://execrecall.vercel.app/sql/ctes-and-recursive-queries/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/" class="active"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>CTEs &amp; Recursive Queries</span></div>
+          <article class="md" id="md"><h1>CTEs &amp; Recursive Queries</h1>
+<p>Common Table Expressions (<code>WITH ... AS</code>) give a subquery a name so a query reads top to bottom. This page covers syntax, multiple CTEs, how CTEs compare with derived tables, temp tables and views, updating and de-duplicating through a CTE, and recursive CTEs for hierarchies and series. All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page.</p>
+<h2>1. WITH Syntax</h2>
+<p>A CTE is a named, temporary result set that exists only for the <strong>single statement</strong> that follows it.</p>
+<pre><code class="language-sql">WITH DeptStats AS (                       -- name
+    SELECT DeptId,
+           COUNT(*)    AS Headcount,
+           AVG(Salary) AS AvgSalary
+    FROM Employees
+    WHERE DeptId IS NOT NULL
+    GROUP BY DeptId
+)
+SELECT d.Name, s.Headcount, s.AvgSalary   -- the one statement that can use it
+FROM DeptStats s
+JOIN Departments d ON d.DeptId = s.DeptId
+ORDER BY s.AvgSalary DESC;
+</code></pre>
+<pre><code class="language-text">Name     Headcount  AvgSalary
+-------  ---------  -------------
+IT       3          105000.000000
+Finance  2          82000.000000
+HR       1          60000.000000
+Claims   2          51500.000000
+</code></pre>
+<p><strong>Optional column list</strong></p>
+<pre><code class="language-sql">WITH DeptStats (DeptId, Headcount, AvgSalary) AS (
+    SELECT DeptId, COUNT(*), AVG(Salary)          -- names come from the list above
+    FROM Employees
+    GROUP BY DeptId
+)
+SELECT * FROM DeptStats;
+</code></pre>
+<p>Every column must have a name, either from an alias inside or from the column list (otherwise <em>&quot;No column name was specified for column 2 of &#39;DeptStats&#39;&quot;</em>).</p>
+<p><strong>The semicolon rule</strong></p>
+<p><code>WITH</code> is also used for table hints and other clauses, so the statement <strong>before</strong> a CTE must end with <code>;</code>. That is why you often see <code>;WITH</code> in old code:</p>
+<pre><code class="language-sql">DECLARE @MinSalary DECIMAL(10,2) = 80000      -- no semicolon here
+WITH HighEarners AS (SELECT Name FROM Employees WHERE Salary &gt;= @MinSalary)
+SELECT * FROM HighEarners;
+-- Msg 319: Incorrect syntax near the keyword &#39;with&#39;. If this statement is a common table
+-- expression ... the previous statement must be terminated with a semicolon.
+</code></pre>
+<p>Terminate every statement with <code>;</code> and you never hit this.</p>
+<p><strong>What can follow a CTE:</strong> exactly one <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> or <code>MERGE</code>. A CTE can also be the body of a view (<code>CREATE VIEW v AS WITH ... SELECT ...</code>). It cannot be followed by <code>IF</code>, <code>PRINT</code>, or a second statement.</p>
+<h2>2. Multiple and Chained CTEs</h2>
+<p>Separate CTEs with commas (only one <code>WITH</code>). A later CTE can reference any earlier one, which lets you build a query step by step.</p>
+<pre><code class="language-sql">WITH DeptAvg AS (                                   -- step 1
+    SELECT DeptId, AVG(Salary) AS AvgSalary
+    FROM Employees
+    GROUP BY DeptId
+),
+AboveAvg AS (                                       -- step 2 uses step 1
+    SELECT e.EmpId, e.Name, e.DeptId, e.Salary, a.AvgSalary
+    FROM Employees e
+    JOIN DeptAvg a ON a.DeptId = e.DeptId
+    WHERE e.Salary &gt; a.AvgSalary
+)
+SELECT ab.Name, d.Name AS Dept, ab.Salary, ab.AvgSalary   -- final statement
+FROM AboveAvg ab
+JOIN Departments d ON d.DeptId = ab.DeptId
+ORDER BY ab.EmpId;
+-- Anita  IT      150000.00  105000.000000
+-- Kabir  Claims   55000.00   51500.000000
+</code></pre>
+<p><strong>Referencing the same CTE twice</strong></p>
+<pre><code class="language-sql">-- Hospitals whose total claims are above the average hospital total
+WITH HospTotals AS (
+    SELECT HospitalId, SUM(Amount) AS Total
+    FROM Claims
+    GROUP BY HospitalId                  -- 1: 145000, 2: 150000, 3: 310000
+)
+SELECT h.Name, t.Total
+FROM HospTotals t
+JOIN Hospitals h ON h.HospitalId = t.HospitalId
+WHERE t.Total &gt; (SELECT AVG(Total) FROM HospTotals)     -- avg = 201666.67
+ORDER BY t.Total DESC;
+-- Apollo Plus 310000.00
+</code></pre>
+<p>A derived table would have to be written out twice here; a CTE is written once. Note: SQL Server <strong>does not materialize</strong> a CTE. Each reference is expanded inline and may be executed again. If a CTE is expensive and used many times, put the result in a temp table instead.</p>
+<p><strong>Scope rules</strong></p>
+<ul>
+<li>A CTE is visible only in the statement immediately following the <code>WITH</code>.</li>
+<li>CTE names must be unique within one <code>WITH</code>; a CTE can shadow a table name (confusing, avoid it).</li>
+<li>CTEs cannot reference CTEs defined <strong>later</strong> in the list (except a recursive CTE referencing itself).</li>
+<li><code>ORDER BY</code> is not allowed inside a CTE unless <code>TOP</code>/<code>OFFSET</code> is used; sort in the final statement.</li>
+<li>No <code>INTO</code>, <code>OPTION</code> or <code>FOR BROWSE</code> inside the CTE; <code>OPTION</code> goes at the end of the whole statement.</li>
+</ul>
+<h2>3. CTE vs Derived Table vs Temp Table vs View</h2>
+<pre><code class="language-sql">-- Derived table
+SELECT t.DeptId, t.Total FROM (SELECT DeptId, SUM(Salary) AS Total FROM Employees GROUP BY DeptId) AS t;
+
+-- CTE: same thing, named at the top
+WITH t AS (SELECT DeptId, SUM(Salary) AS Total FROM Employees GROUP BY DeptId)
+SELECT DeptId, Total FROM t;
+
+-- Temp table: stored in tempdb, usable by later statements in the session
+SELECT DeptId, SUM(Salary) AS Total INTO #DeptTotals FROM Employees GROUP BY DeptId;
+CREATE INDEX IX_DeptTotals ON #DeptTotals (DeptId);
+SELECT * FROM #DeptTotals;
+DROP TABLE #DeptTotals;
+
+-- View: saved definition in the database, usable by anyone with permission
+-- CREATE VIEW dbo.vw_DeptTotals AS SELECT DeptId, SUM(Salary) AS Total FROM dbo.Employees GROUP BY DeptId;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Derived table</th>
+<th>CTE</th>
+<th>Temp table (<code>#t</code>)</th>
+<th>Table variable (<code>@t</code>)</th>
+<th>View</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lifetime</td>
+<td>One query</td>
+<td>One statement</td>
+<td>Session / until dropped</td>
+<td>Batch</td>
+<td>Permanent object</td>
+</tr>
+<tr>
+<td>Stored data</td>
+<td>No</td>
+<td>No</td>
+<td>Yes, in tempdb</td>
+<td>Yes, in tempdb</td>
+<td>No (unless indexed view)</td>
+</tr>
+<tr>
+<td>Reuse within the statement</td>
+<td>Must repeat</td>
+<td>Reference by name</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Reuse across statements</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes (same batch)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Statistics / indexes</td>
+<td>No</td>
+<td>No</td>
+<td>Yes / yes</td>
+<td>Limited / via constraints</td>
+<td>Via base tables</td>
+</tr>
+<tr>
+<td>Recursion</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+<td>No</td>
+<td>No</td>
+<td>Yes (a view can contain a recursive CTE)</td>
+</tr>
+<tr>
+<td>Readability</td>
+<td>Nested, inside-out</td>
+<td>Top to bottom</td>
+<td>Step by step</td>
+<td>Step by step</td>
+<td>Hides complexity</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Small one-off subquery</td>
+<td>Readable multi-step queries, recursion</td>
+<td>Large intermediate results reused many times</td>
+<td>Small row sets, TVPs</td>
+<td>Shared, reusable logic and security</td>
+</tr>
+</tbody></table>
+<p><strong>Performance:</strong> a CTE and the equivalent derived table produce the <strong>same execution plan</strong>. A CTE is about readability, not speed. When the optimizer struggles with a long CTE chain (bad estimates), splitting it into temp tables often helps because temp tables have statistics.</p>
+<h2>4. Modifying Data Through a CTE</h2>
+<p>If a CTE selects from a <strong>single base table</strong> (no aggregates, <code>DISTINCT</code>, <code>GROUP BY</code> and so on), you can <code>UPDATE</code> or <code>DELETE</code> through it; the change goes to the underlying table. The rules are the same as for updatable views.</p>
+<pre><code class="language-sql">BEGIN TRAN;
+
+WITH ITStaff AS (
+    SELECT EmpId, Name, Salary
+    FROM Employees
+    WHERE DeptId = 1
+)
+UPDATE ITStaff
+SET Salary = Salary * 1.05;          -- (3 rows affected): Anita, Rohit, Amit
+
+ROLLBACK;                             -- keep the sample data unchanged
+</code></pre>
+<h3>De-duplicate with ROW_NUMBER (the classic interview task)</h3>
+<p>Number the rows within each group of duplicates, keep number 1, delete the rest.</p>
+<pre><code class="language-sql">-- Throwaway staging table with duplicates
+CREATE TABLE #StagingPatients (
+    RowId    INT IDENTITY(1,1) PRIMARY KEY,
+    Name     VARCHAR(50),
+    City     VARCHAR(50),
+    LoadedAt DATETIME2
+);
+INSERT INTO #StagingPatients (Name, City, LoadedAt) VALUES
+(&#39;Ravi Kumar&#39;,  &#39;Pune&#39;,   &#39;2025-01-01&#39;),   -- RowId 1
+(&#39;Ravi Kumar&#39;,  &#39;Pune&#39;,   &#39;2025-01-03&#39;),   -- RowId 2  (latest Ravi)
+(&#39;Sunita Shah&#39;, &#39;Mumbai&#39;, &#39;2025-01-02&#39;),   -- RowId 3
+(&#39;Kavya Nair&#39;,  &#39;Pune&#39;,   &#39;2025-01-02&#39;),   -- RowId 4
+(&#39;Kavya Nair&#39;,  &#39;Pune&#39;,   &#39;2025-01-05&#39;),   -- RowId 5  (latest Kavya)
+(&#39;Kavya Nair&#39;,  &#39;Pune&#39;,   &#39;2025-01-04&#39;);   -- RowId 6
+
+-- 1) Look before you delete
+WITH Ranked AS (
+    SELECT RowId, Name, City, LoadedAt,
+           ROW_NUMBER() OVER (PARTITION BY Name, City     -- what makes a duplicate
+                              ORDER BY LoadedAt DESC) AS rn  -- which one to keep
+    FROM #StagingPatients
+)
+SELECT * FROM Ranked ORDER BY Name, rn;
+</code></pre>
+<pre><code class="language-text">RowId  Name         City    LoadedAt    rn
+-----  -----------  ------  ----------  --
+5      Kavya Nair   Pune    2025-01-05  1
+6      Kavya Nair   Pune    2025-01-04  2
+4      Kavya Nair   Pune    2025-01-02  3
+2      Ravi Kumar   Pune    2025-01-03  1
+1      Ravi Kumar   Pune    2025-01-01  2
+3      Sunita Shah  Mumbai  2025-01-02  1
+</code></pre>
+<pre><code class="language-sql">-- 2) Delete everything except rn = 1
+WITH Ranked AS (
+    SELECT ROW_NUMBER() OVER (PARTITION BY Name, City ORDER BY LoadedAt DESC) AS rn
+    FROM #StagingPatients
+)
+DELETE FROM Ranked
+WHERE rn &gt; 1;                         -- (3 rows affected): RowIds 1, 4, 6
+
+SELECT RowId, Name FROM #StagingPatients ORDER BY RowId;
+-- 2 Ravi Kumar | 3 Sunita Shah | 5 Kavya Nair
+
+DROP TABLE #StagingPatients;
+</code></pre>
+<p>Why it works: the CTE is a &quot;view&quot; over one table, so deleting a CTE row deletes the base row. The <code>PARTITION BY</code> columns define duplicates; the <code>ORDER BY</code> decides the survivor (latest, lowest id, most complete...). Always include a unique tie-breaker in the <code>ORDER BY</code> if two duplicates could have the same <code>LoadedAt</code>.</p>
+<h2>5. Recursive CTE Anatomy</h2>
+<p>A recursive CTE references <strong>itself</strong>. It has two parts joined by <code>UNION ALL</code>:</p>
+<pre><code class="language-sql">WITH Cte AS (
+    -- 1. Anchor member: runs once, produces the starting rows
+    SELECT ...
+    FROM ...
+    WHERE &lt;start condition&gt;
+
+    UNION ALL
+
+    -- 2. Recursive member: joins the table to the PREVIOUS iteration&#39;s rows
+    SELECT ...
+    FROM ... JOIN Cte ON &lt;parent/child condition&gt;
+)
+SELECT * FROM Cte;
+</code></pre>
+<p><strong>How SQL Server runs it</strong></p>
+<pre><code class="language-mermaid">flowchart TD
+    A[Run anchor member] --&gt; B[Rows of iteration 0]
+    B --&gt; C[Run recursive member using ONLY the previous iteration&#39;s rows]
+    C --&gt; D{Any new rows?}
+    D -- yes --&gt; E[Add to result, they become the input of the next iteration]
+    E --&gt; C
+    D -- no --&gt; F[Stop and return UNION ALL of all iterations]
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>At least one anchor member and one recursive member; anchors must come first. Anchors can be combined with <code>UNION</code>, <code>UNION ALL</code>, <code>INTERSECT</code> or <code>EXCEPT</code>, but the last anchor and the recursive member must be joined with <strong><code>UNION ALL</code></strong>.</li>
+<li>Column count and <strong>data types must match exactly</strong> between anchor and recursive member (including length; see mistakes).</li>
+<li>The recursive member references the CTE <strong>exactly once</strong>, in its <code>FROM</code>.</li>
+<li>Not allowed in the recursive member: <code>DISTINCT</code>, <code>GROUP BY</code>, <code>HAVING</code>, scalar aggregates, <code>TOP</code>, <code>PIVOT</code>, <code>LEFT</code>/<code>RIGHT</code>/<code>FULL</code> outer joins (INNER JOIN only), and subqueries that reference the CTE.</li>
+<li>Recursion stops when an iteration returns no rows, or fails when it passes <code>MAXRECURSION</code> (default 100).</li>
+</ul>
+<h2>6. Org Chart with Levels and Path</h2>
+<p>The <code>Employees.ManagerId</code> column forms a tree with Anita at the top.</p>
+<pre><code class="language-sql">WITH Org AS (
+    -- Anchor: the root(s) of the tree
+    SELECT EmpId, Name, ManagerId,
+           1                           AS Lvl,
+           CAST(Name AS VARCHAR(500))  AS Path
+    FROM Employees
+    WHERE ManagerId IS NULL
+
+    UNION ALL
+
+    -- Recursive: employees whose manager is in the previous level
+    SELECT e.EmpId, e.Name, e.ManagerId,
+           o.Lvl + 1,
+           CAST(o.Path + &#39; &gt; &#39; + e.Name AS VARCHAR(500))
+    FROM Employees e
+    JOIN Org o ON e.ManagerId = o.EmpId
+)
+SELECT REPLICATE(&#39;    &#39;, Lvl - 1) + Name AS OrgChart, Lvl, Path
+FROM Org
+ORDER BY Path;
+</code></pre>
+<pre><code class="language-text">OrgChart        Lvl  Path
+--------------  ---  ---------------------
+Anita           1    Anita
+    Kabir       2    Anita &gt; Kabir
+        Meera   3    Anita &gt; Kabir &gt; Meera
+    Neha        2    Anita &gt; Neha
+        Pooja   3    Anita &gt; Neha &gt; Pooja
+    Priya       2    Anita &gt; Priya
+    Rohit       2    Anita &gt; Rohit
+        Amit    3    Anita &gt; Rohit &gt; Amit
+    Sahil       2    Anita &gt; Sahil
+</code></pre>
+<p><strong>Iterations</strong></p>
+<table>
+<thead>
+<tr>
+<th>Iteration</th>
+<th>Input rows</th>
+<th>New rows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0 (anchor)</td>
+<td>-</td>
+<td>Anita</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Anita</td>
+<td>Rohit, Priya, Neha, Kabir, Sahil</td>
+</tr>
+<tr>
+<td>2</td>
+<td>those 5</td>
+<td>Amit (under Rohit), Pooja (under Neha), Meera (under Kabir)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Amit, Pooja, Meera</td>
+<td>none, so recursion stops</td>
+</tr>
+</tbody></table>
+<p>9 rows, 3 levels. Sorting by a name path works for display; for a stable sort when names can repeat, build the path from zero-padded IDs instead, e.g. <code>CAST(RIGHT(&#39;0000&#39; + CAST(EmpId AS VARCHAR(10)), 4) AS VARCHAR(500))</code>. SQL Server also has the <code>hierarchyid</code> data type for storing tree paths natively.</p>
+<p><strong>Subtree of one manager (everyone under Rohit)</strong></p>
+<p>Change only the anchor:</p>
+<pre><code class="language-sql">WITH Team AS (
+    SELECT EmpId, Name, 0 AS Depth FROM Employees WHERE EmpId = 2      -- Rohit
+    UNION ALL
+    SELECT e.EmpId, e.Name, t.Depth + 1
+    FROM Employees e JOIN Team t ON e.ManagerId = t.EmpId
+)
+SELECT * FROM Team;
+-- 2 Rohit 0 | 3 Amit 1
+</code></pre>
+<p><strong>Walking up: the management chain of Meera</strong></p>
+<p>Reverse the join: the recursive member finds the <strong>manager</strong> of the previous row.</p>
+<pre><code class="language-sql">WITH Chain AS (
+    SELECT EmpId, Name, ManagerId, 0 AS StepsUp
+    FROM Employees WHERE EmpId = 7                                     -- Meera
+    UNION ALL
+    SELECT m.EmpId, m.Name, m.ManagerId, c.StepsUp + 1
+    FROM Employees m
+    JOIN Chain c ON m.EmpId = c.ManagerId
+)
+SELECT Name, StepsUp FROM Chain ORDER BY StepsUp;
+-- Meera 0 | Kabir 1 | Anita 2
+</code></pre>
+<p><strong>Total (direct + indirect) reports and team salary per manager</strong></p>
+<p>Anchor every employee as the root of their own subtree, then expand.</p>
+<pre><code class="language-sql">WITH Tree AS (
+    SELECT EmpId AS RootId, EmpId, Salary
+    FROM Employees
+    UNION ALL
+    SELECT t.RootId, e.EmpId, e.Salary
+    FROM Employees e
+    JOIN Tree t ON e.ManagerId = t.EmpId
+)
+SELECT r.Name, COUNT(*) AS TotalReports, SUM(t.Salary) AS TeamSalary
+FROM Tree t
+JOIN Employees r ON r.EmpId = t.RootId
+WHERE t.EmpId &lt;&gt; t.RootId                 -- exclude the manager themself
+GROUP BY r.EmpId, r.Name
+ORDER BY TotalReports DESC, r.EmpId;
+</code></pre>
+<pre><code class="language-text">Name   TotalReports  TeamSalary
+-----  ------------  ----------
+Anita  8             532000.00
+Rohit  1             75000.00
+Neha   1             82000.00
+Kabir  1             48000.00
+</code></pre>
+<p><code>GROUP BY</code> is not allowed inside the recursive member, but it is fine in the outer query.</p>
+<h2>7. Generating Number and Date Series</h2>
+<p>A recursive CTE with no table can generate rows.</p>
+<p><strong>Numbers 1 to 10</strong></p>
+<pre><code class="language-sql">WITH Numbers AS (
+    SELECT 1 AS n
+    UNION ALL
+    SELECT n + 1 FROM Numbers WHERE n &lt; 10      -- the WHERE is the stop condition
+)
+SELECT n FROM Numbers;
+-- 1, 2, 3, ..., 10
+</code></pre>
+<p><strong>Every month of 2025 with its claim totals (including empty months)</strong></p>
+<pre><code class="language-sql">WITH Months AS (
+    SELECT CAST(&#39;2025-01-01&#39; AS DATE) AS MonthStart
+    UNION ALL
+    SELECT DATEADD(month, 1, MonthStart)
+    FROM Months
+    WHERE MonthStart &lt; &#39;2025-12-01&#39;
+)
+SELECT CONVERT(CHAR(7), m.MonthStart, 120)  AS Mon,
+       COUNT(c.ClaimId)                    AS Claims,
+       ISNULL(SUM(c.Amount), 0)            AS Total
+FROM Months m
+LEFT JOIN Claims c
+       ON c.ClaimDate &gt;= m.MonthStart
+      AND c.ClaimDate &lt;  DATEADD(month, 1, m.MonthStart)   -- half-open month range
+GROUP BY m.MonthStart
+ORDER BY m.MonthStart;
+</code></pre>
+<pre><code class="language-text">Mon      Claims  Total
+-------  ------  ---------
+2025-01  0       0.00
+2025-02  0       0.00
+2025-03  0       0.00
+2025-04  0       0.00
+2025-05  1       45000.00     (1001)
+2025-06  0       0.00
+2025-07  1       30000.00     (1003)
+2025-08  0       0.00
+2025-09  1       120000.00    (1002)
+2025-10  0       0.00
+2025-11  1       15000.00     (1007)
+2025-12  1       85000.00     (1004)
+</code></pre>
+<p>12 rows, total 295,000 (all 2025 claims). Generating the calendar first and LEFT JOINing the facts is the standard way to show gaps.</p>
+<p><strong>Alternatives for series</strong></p>
+<ul>
+<li><strong><code>GENERATE_SERIES(start, stop [, step])</code></strong> in SQL Server 2022+ (database compatibility level 160): <code>SELECT value FROM GENERATE_SERIES(1, 10);</code>. Much faster than recursion for large ranges.</li>
+<li>A permanent <strong>numbers (tally) table</strong> or <strong>calendar table</strong>: best for production reporting.</li>
+<li>Cross-joined <code>VALUES</code> lists or <code>sys.all_objects</code> with <code>ROW_NUMBER()</code> for quick tallies in older versions.</li>
+</ul>
+<p>Recursive CTEs process one row per iteration for series, so they are slow for big ranges (hundreds of thousands of rows). Fine for a few hundred dates.</p>
+<h2>8. MAXRECURSION</h2>
+<p>SQL Server stops a recursive CTE after <strong>100</strong> recursion levels by default, to protect against infinite loops.</p>
+<pre><code class="language-sql">WITH Numbers AS (
+    SELECT 1 AS n
+    UNION ALL
+    SELECT n + 1 FROM Numbers WHERE n &lt; 1000
+)
+SELECT n FROM Numbers;
+-- Msg 530: The statement terminated. The maximum recursion 100 has been exhausted
+-- before statement completion.
+</code></pre>
+<p>Raise or remove the limit with a query hint on the <strong>outer</strong> statement:</p>
+<pre><code class="language-sql">WITH Numbers AS (
+    SELECT 1 AS n
+    UNION ALL
+    SELECT n + 1 FROM Numbers WHERE n &lt; 1000
+)
+SELECT n FROM Numbers
+OPTION (MAXRECURSION 1000);      -- 0 = no limit; maximum value 32767
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>(none)</td>
+<td>Limit 100</td>
+</tr>
+<tr>
+<td><code>OPTION (MAXRECURSION 500)</code></td>
+<td>Limit 500</td>
+</tr>
+<tr>
+<td><code>OPTION (MAXRECURSION 0)</code></td>
+<td>Unlimited (use only with a guaranteed stop condition)</td>
+</tr>
+<tr>
+<td>Max value</td>
+<td>32767</td>
+</tr>
+</tbody></table>
+<p>Notes:</p>
+<ul>
+<li>The limit counts <strong>levels (iterations)</strong>, not rows. The org chart above uses only 3 levels.</li>
+<li>You cannot put <code>OPTION</code> inside a view; put it on the query that selects from the view.</li>
+<li>Rows produced before the error are already sent to the client; the statement still fails (and a surrounding transaction can be rolled back).</li>
+<li>Keep a sensible limit in production as a safety net against bad data.</li>
+</ul>
+<p><strong>Protecting against cycles</strong></p>
+<p>If bad data creates a loop (A manages B, B manages A), recursion never ends. Besides <code>MAXRECURSION</code>, track the visited path and stop when an id repeats:</p>
+<pre><code class="language-sql">WITH Org AS (
+    SELECT EmpId, ManagerId, CAST(&#39;/&#39; + CAST(EmpId AS VARCHAR(10)) + &#39;/&#39; AS VARCHAR(1000)) AS IdPath
+    FROM Employees WHERE ManagerId IS NULL
+    UNION ALL
+    SELECT e.EmpId, e.ManagerId, CAST(o.IdPath + CAST(e.EmpId AS VARCHAR(10)) + &#39;/&#39; AS VARCHAR(1000))
+    FROM Employees e
+    JOIN Org o ON e.ManagerId = o.EmpId
+    WHERE o.IdPath NOT LIKE &#39;%/&#39; + CAST(e.EmpId AS VARCHAR(10)) + &#39;/%&#39;    -- not visited yet
+)
+SELECT * FROM Org;
+-- IdPath values: /1/, /1/2/, /1/4/, ..., /1/2/3/, /1/5/9/, /1/6/7/
+</code></pre>
+<h2>9. Common Mistakes</h2>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Previous statement not ended with <code>;</code></td>
+<td>Msg 319 near <code>WITH</code></td>
+<td>End every statement with <code>;</code></td>
+</tr>
+<tr>
+<td>Using a CTE in a second statement</td>
+<td><em>Invalid object name</em></td>
+<td>Re-declare it, or use a temp table</td>
+</tr>
+<tr>
+<td>Anchor and recursive column types differ</td>
+<td>Msg 240 <em>Types don&#39;t match between the anchor and the recursive part</em></td>
+<td><code>CAST</code> both sides to the same type and length (e.g. <code>VARCHAR(500)</code>)</td>
+</tr>
+<tr>
+<td>String path grows but anchor is <code>VARCHAR(5)</code></td>
+<td>Same Msg 240 or truncation</td>
+<td>Cast the anchor to a wide type</td>
+</tr>
+<tr>
+<td>Missing stop condition</td>
+<td>Msg 530 after 100 levels</td>
+<td>Add <code>WHERE n &lt; x</code>, or fix the join direction</td>
+</tr>
+<tr>
+<td>Joining the wrong way (<code>o.ManagerId = e.EmpId</code>)</td>
+<td>Walks up instead of down, or loops</td>
+<td>Child&#39;s parent column = previous row&#39;s key</td>
+</tr>
+<tr>
+<td><code>LEFT JOIN</code> / <code>GROUP BY</code> / <code>TOP</code> in recursive member</td>
+<td>Compile error</td>
+<td>Do it in the outer query</td>
+</tr>
+<tr>
+<td>Expecting a CTE to cache results</td>
+<td>Same work repeated per reference</td>
+<td>Use a temp table for heavy reuse</td>
+</tr>
+<tr>
+<td><code>ORDER BY</code> inside a CTE</td>
+<td>Msg 1033</td>
+<td>Sort in the final <code>SELECT</code></td>
+</tr>
+<tr>
+<td>Trusting row order of a recursive CTE</td>
+<td>Order looks right, then changes</td>
+<td>Always <code>ORDER BY</code> (level, path)</td>
+</tr>
+<tr>
+<td><code>MAXRECURSION 0</code> on dirty data</td>
+<td>Runs forever</td>
+<td>Cycle check + a finite limit</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>A CTE is a named result set for <strong>one</strong> statement; it is not stored or cached.</li>
+<li>CTEs and derived tables compile to the same plan; CTEs win on readability and can be referenced multiple times.</li>
+<li>Separate multiple CTEs with commas; later ones can use earlier ones.</li>
+<li>The statement before <code>WITH</code> must end with <code>;</code>.</li>
+<li>You can <code>UPDATE</code>/<code>DELETE</code> through a CTE over one table; <code>ROW_NUMBER</code> + <code>DELETE WHERE rn &gt; 1</code> removes duplicates.</li>
+<li>Recursive CTE = anchor <code>UNION ALL</code> recursive member that joins to the CTE; it stops when no new rows appear.</li>
+<li>Anchor and recursive column types must match exactly; <code>CAST</code> strings to a fixed wide length.</li>
+<li>Default <code>MAXRECURSION</code> is 100; set <code>OPTION (MAXRECURSION n)</code> on the outer query; 0 = unlimited, max 32767.</li>
+<li>Recursive members cannot use outer joins, <code>GROUP BY</code>, <code>DISTINCT</code>, <code>TOP</code> or aggregates.</li>
+<li>Use temp tables for large intermediate results reused several times; use <code>GENERATE_SERIES</code> (2022+) or a numbers table for big series.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Basic and chained CTEs
+WITH A AS (SELECT ...),
+     B AS (SELECT ... FROM A)
+SELECT ... FROM B JOIN A ON ...;
+
+-- Dedupe
+WITH R AS (SELECT ROW_NUMBER() OVER (PARTITION BY Name, City ORDER BY LoadedAt DESC) AS rn
+           FROM #StagingPatients)
+DELETE FROM R WHERE rn &gt; 1;
+
+-- Recursive hierarchy (top-down)
+WITH Org AS (
+    SELECT EmpId, Name, 1 AS Lvl, CAST(Name AS VARCHAR(500)) AS Path
+    FROM Employees WHERE ManagerId IS NULL
+    UNION ALL
+    SELECT e.EmpId, e.Name, o.Lvl + 1, CAST(o.Path + &#39; &gt; &#39; + e.Name AS VARCHAR(500))
+    FROM Employees e JOIN Org o ON e.ManagerId = o.EmpId
+)
+SELECT * FROM Org ORDER BY Path;
+
+-- Bottom-up: JOIN Chain c ON m.EmpId = c.ManagerId
+
+-- Series
+WITH N AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM N WHERE n &lt; 1000)
+SELECT n FROM N OPTION (MAXRECURSION 1000);
+SELECT value FROM GENERATE_SERIES(1, 1000);     -- 2022+
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write a CTE with a column list and explain the semicolon rule</li>
+<li><input disabled="" type="checkbox"> Chain two CTEs where the second uses the first</li>
+<li><input disabled="" type="checkbox"> Explain when a temp table beats a CTE</li>
+<li><input disabled="" type="checkbox"> Remove duplicates with <code>ROW_NUMBER()</code> and <code>DELETE</code> through a CTE</li>
+<li><input disabled="" type="checkbox"> Draw the anchor / recursive member flow and name the restrictions</li>
+<li><input disabled="" type="checkbox"> Build the org chart with level and path from <code>Employees</code></li>
+<li><input disabled="" type="checkbox"> Walk up the manager chain from Meera to Anita</li>
+<li><input disabled="" type="checkbox"> Generate a month calendar and LEFT JOIN claims to show gaps</li>
+<li><input disabled="" type="checkbox"> Fix Msg 530 and Msg 240</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a CTE?</strong> A named temporary result set defined with <code>WITH</code> that exists only for the next statement.</li>
+<li><strong>CTE vs derived table?</strong> Same plan and performance; a CTE is defined up front, can be referenced several times and can be recursive.</li>
+<li><strong>CTE vs temp table?</strong> A CTE is not stored and lasts one statement; a temp table is stored in tempdb, has statistics and indexes, and can be reused across statements.</li>
+<li><strong>Is a CTE materialized in SQL Server?</strong> No. Each reference is expanded inline and may be re-executed.</li>
+<li><strong>Why do people write <code>;WITH</code>?</strong> The statement before a CTE must be terminated with a semicolon; the leading <code>;</code> guards against a missing one.</li>
+<li><strong>How do you delete duplicate rows keeping one?</strong> CTE with <code>ROW_NUMBER() OVER (PARTITION BY dup-columns ORDER BY keep-rule)</code>, then <code>DELETE FROM cte WHERE rn &gt; 1</code>.</li>
+<li><strong>What are the parts of a recursive CTE?</strong> An anchor member that returns the starting rows and a recursive member that references the CTE, combined with UNION ALL.</li>
+<li><strong>When does a recursive CTE stop?</strong> When the recursive member returns no new rows, or when MAXRECURSION is exceeded (error).</li>
+<li><strong>What is the default MAXRECURSION?</strong> 100 levels; <code>OPTION (MAXRECURSION 0)</code> removes the limit; maximum is 32767.</li>
+<li><strong>What is not allowed in the recursive member?</strong> Outer joins, GROUP BY, HAVING, DISTINCT, TOP, scalar aggregates, PIVOT and subqueries referencing the CTE.</li>
+<li><strong>Why do you get &quot;Types don&#39;t match between the anchor and the recursive part&quot;?</strong> The columns differ in type or length, typically a growing string; CAST both to the same type.</li>
+<li><strong>How do you get all subordinates of a manager?</strong> Recursive CTE anchored on that manager, joining <code>Employees.ManagerId = Cte.EmpId</code>.</li>
+<li><strong>How do you prevent infinite recursion from cyclic data?</strong> Keep a visited path and stop when an id repeats, plus a finite MAXRECURSION.</li>
+<li><strong>Can a view contain a CTE?</strong> Yes, including a recursive one, but OPTION (MAXRECURSION) must be applied by the query that uses the view.</li>
+<li><strong>How else can you generate a number series?</strong> <code>GENERATE_SERIES</code> (2022+), a numbers/tally table, or ROW_NUMBER over a cross join.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/subqueries-and-set-operators/"><small>← Previous</small>Subqueries &amp; Set Operators</a>
+          <a class="next" href="../../sql/window-functions/"><small>Next →</small>Window Functions</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

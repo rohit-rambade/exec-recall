@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aggregates, GROUP BY &amp; HAVING · SQL Server · Exec Recall</title>
+  <meta name="description" content="Summarise many rows into one value or one row per group: the aggregate functions and how they treat NULLs, the GROUP BY rules, HAVING vs WHERE, STRINGAGG…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/aggregates-group-by-having/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Aggregates, GROUP BY &amp; HAVING · SQL Server · Exec Recall">
+  <meta property="og:description" content="Summarise many rows into one value or one row per group: the aggregate functions and how they treat NULLs, the GROUP BY rules, HAVING vs WHERE, STRINGAGG…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/aggregates-group-by-having/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Aggregates, GROUP BY &amp; HAVING · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Summarise many rows into one value or one row per group: the aggregate functions and how they treat NULLs, the GROUP BY rules, HAVING vs WHERE, STRINGAGG…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Aggregates, GROUP BY & HAVING","item":"https://execrecall.vercel.app/sql/aggregates-group-by-having/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Aggregates, GROUP BY & HAVING","description":"Summarise many rows into one value or one row per group: the aggregate functions and how they treat NULLs, the GROUP BY rules, HAVING vs WHERE, STRINGAGG…","url":"https://execrecall.vercel.app/sql/aggregates-group-by-having/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/" class="active"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Aggregates, GROUP BY &amp; HAVING</span></div>
+          <article class="md" id="md"><h1>Aggregates, GROUP BY &amp; HAVING</h1>
+<p>Summarise many rows into one value or one row per group: the aggregate functions and how they treat NULLs, the GROUP BY rules, HAVING vs WHERE, STRING_AGG, subtotals with ROLLUP, CUBE and GROUPING SETS, and conditional aggregation. All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page.</p>
+<h2>1. Aggregate Functions at a Glance</h2>
+<p>An aggregate function takes a set of rows and returns <strong>one value</strong>. Without <code>GROUP BY</code> the whole result set is one group, so you get exactly one row back.</p>
+<pre><code class="language-sql">SELECT COUNT(*)    AS Employees,      -- 9
+       SUM(Salary) AS TotalSalary,    -- 682000.00
+       AVG(Salary) AS AvgSalary,      -- 75777.777777
+       MIN(Salary) AS MinSalary,      -- 40000.00
+       MAX(Salary) AS MaxSalary       -- 150000.00
+FROM Employees;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+<th>NULLs</th>
+<th>Works on</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>COUNT(*)</code></td>
+<td>Number of rows (<code>INT</code>)</td>
+<td>Counted (it counts rows, not values)</td>
+<td>Any</td>
+</tr>
+<tr>
+<td><code>COUNT(col)</code></td>
+<td>Number of non-NULL values</td>
+<td>Ignored</td>
+<td>Any type</td>
+</tr>
+<tr>
+<td><code>COUNT(DISTINCT col)</code></td>
+<td>Number of distinct non-NULL values</td>
+<td>Ignored</td>
+<td>Any type</td>
+</tr>
+<tr>
+<td><code>COUNT_BIG(...)</code></td>
+<td>Same as <code>COUNT</code> but <code>BIGINT</code></td>
+<td>Same</td>
+<td>Any type</td>
+</tr>
+<tr>
+<td><code>SUM(col)</code></td>
+<td>Total</td>
+<td>Ignored</td>
+<td>Numeric only</td>
+</tr>
+<tr>
+<td><code>AVG(col)</code></td>
+<td>Mean = SUM / COUNT(col)</td>
+<td>Ignored (not treated as 0)</td>
+<td>Numeric only</td>
+</tr>
+<tr>
+<td><code>MIN(col)</code> / <code>MAX(col)</code></td>
+<td>Smallest / largest</td>
+<td>Ignored</td>
+<td>Numbers, strings, dates</td>
+</tr>
+<tr>
+<td><code>STRING_AGG(col, sep)</code></td>
+<td>Concatenated string</td>
+<td>Ignored</td>
+<td>Strings (others converted)</td>
+</tr>
+</tbody></table>
+<p>Other aggregates exist (<code>STDEV</code>, <code>STDEVP</code>, <code>VAR</code>, <code>VARP</code>, <code>CHECKSUM_AGG</code>, <code>APPROX_COUNT_DISTINCT</code> in 2019+, <code>APPROX_PERCENTILE_CONT</code> in 2022+) but the ones above cover almost every real query.</p>
+<p><strong>MIN and MAX are not only for numbers</strong></p>
+<pre><code class="language-sql">SELECT MIN(HireDate) AS FirstHire,   -- 2015-06-01
+       MAX(HireDate) AS LatestHire,  -- 2024-02-01
+       MIN(Name)     AS FirstName,   -- Amit   (alphabetical)
+       MAX(Name)     AS LastName     -- Sahil
+FROM Employees;
+</code></pre>
+<p><strong>Aggregates over zero rows</strong></p>
+<pre><code class="language-sql">SELECT COUNT(*)    AS Cnt,     -- 0
+       SUM(Salary) AS Total,   -- NULL  (not 0!)
+       AVG(Salary) AS Avg,     -- NULL
+       MAX(Salary) AS MaxSal   -- NULL
+FROM Employees
+WHERE DeptId = 5;              -- Legal has no employees
+</code></pre>
+<p><code>COUNT</code> returns 0 for an empty set; every other aggregate returns NULL. Wrap with <code>ISNULL(SUM(...), 0)</code> when the caller expects a number. Note this still returns <strong>one row</strong> because there is no <code>GROUP BY</code>; with <code>GROUP BY</code> an empty input returns <strong>no rows</strong> at all.</p>
+<h2>2. COUNT(*) vs COUNT(col) vs COUNT(DISTINCT col)</h2>
+<pre><code class="language-sql">SELECT COUNT(*)                  AS AllRows,        -- 9
+       COUNT(Email)              AS WithEmail,      -- 8   (Sahil&#39;s Email is NULL)
+       COUNT(DeptId)             AS WithDept,       -- 8   (Sahil has no DeptId)
+       COUNT(DISTINCT DeptId)    AS DistinctDepts,  -- 4   (1, 2, 3, 4; NULL ignored)
+       COUNT(ManagerId)          AS HaveManager,    -- 8   (Anita has none)
+       COUNT(DISTINCT ManagerId) AS Managers        -- 4   (1, 2, 5, 6)
+FROM Employees;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Counts</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>COUNT(*)</code></td>
+<td>Every row, including rows where every column is NULL</td>
+<td>&quot;How many rows?&quot;</td>
+</tr>
+<tr>
+<td><code>COUNT(1)</code></td>
+<td>Same as <code>COUNT(*)</code>; no performance difference</td>
+<td>Style preference only</td>
+</tr>
+<tr>
+<td><code>COUNT(col)</code></td>
+<td>Rows where <code>col IS NOT NULL</code></td>
+<td>&quot;How many have an email?&quot;</td>
+</tr>
+<tr>
+<td><code>COUNT(DISTINCT col)</code></td>
+<td>Unique non-NULL values</td>
+<td>&quot;How many departments are used?&quot;</td>
+</tr>
+</tbody></table>
+<p><strong>The LEFT JOIN trap: COUNT(*) counts the NULL-extended row</strong></p>
+<pre><code class="language-sql">SELECT d.Name,
+       COUNT(*)       AS CountStar,   -- wrong for empty departments
+       COUNT(e.EmpId) AS CountEmp     -- right
+FROM Departments d
+LEFT JOIN Employees e ON e.DeptId = d.DeptId
+GROUP BY d.Name
+ORDER BY d.Name;
+</code></pre>
+<pre><code class="language-text">Name     CountStar  CountEmp
+-------  ---------  --------
+Claims   2          2
+Finance  2          2
+HR       1          1
+IT       3          3
+Legal    1          0        &lt;- one NULL-extended row, but zero employees
+</code></pre>
+<p>Rule: after an outer join, count a <strong>non-nullable column from the optional side</strong> (usually its primary key).</p>
+<p><code>COUNT</code> returns <code>INT</code> and overflows above 2,147,483,647 rows; use <code>COUNT_BIG</code> for very large tables (and it is required in indexed views).</p>
+<h2>3. SUM, AVG, MIN, MAX and NULLs</h2>
+<p>All aggregates except <code>COUNT(*)</code> <strong>skip NULLs</strong>. This matters most for <code>AVG</code>, because the NULL rows are removed from both the total and the count.</p>
+<p><code>Claims.ApprovedAmount</code> is NULL for the two pending claims (1002, 1007) and 0 for the rejected one (1004).</p>
+<pre><code class="language-sql">SELECT COUNT(*)                         AS Claims,          -- 7
+       COUNT(ApprovedAmount)            AS WithApproved,    -- 5
+       SUM(ApprovedAmount)              AS TotalApproved,   -- 360000.00
+       AVG(ApprovedAmount)              AS AvgIgnoringNull, -- 72000.000000  (360000 / 5)
+       AVG(ISNULL(ApprovedAmount, 0))   AS AvgNullAsZero,   -- 51428.571428  (360000 / 7)
+       MIN(ApprovedAmount)              AS MinApproved      -- 0.00  (the rejected claim; NULLs skipped)
+FROM Claims;
+</code></pre>
+<p>Which average is &quot;right&quot; depends on the question. &quot;Average approved amount among decided claims&quot; is 72,000; &quot;average approved per claim filed&quot; is 51,428.57. Decide deliberately and say so in the column name.</p>
+<p><strong>SUM of only NULLs is NULL</strong></p>
+<pre><code class="language-sql">SELECT SUM(ApprovedAmount)            AS RawSum,    -- NULL
+       ISNULL(SUM(ApprovedAmount), 0) AS SafeSum    -- 0.00
+FROM Claims
+WHERE Status = &#39;Pending&#39;;
+</code></pre>
+<p>You may also see the message <em>&quot;Warning: Null value is eliminated by an aggregate or other SET operation.&quot;</em> It is informational (controlled by <code>SET ANSI_WARNINGS</code>), not an error.</p>
+<p><strong>DISTINCT inside SUM / AVG</strong></p>
+<pre><code class="language-sql">SELECT SUM(Salary)          AS SumAll,        -- 682000.00
+       SUM(DISTINCT Salary) AS SumDistinct,   -- 600000.00  (82000 counted once)
+       AVG(DISTINCT Salary) AS AvgDistinct    -- 75000.000000 (600000 / 8)
+FROM Employees;
+</code></pre>
+<p><code>SUM(DISTINCT ...)</code> is rarely what you want; it silently drops genuine duplicates such as Neha&#39;s and Pooja&#39;s equal salaries.</p>
+<h2>4. The Integer AVG Pitfall and Return Types</h2>
+<p><code>AVG</code> returns the <strong>same type family as its input</strong>. For an integer column that means <strong>integer division</strong>: the fraction is truncated, not rounded.</p>
+<pre><code class="language-sql">-- Average number of claims per policy: counts are 2, 2, 2, 1
+SELECT AVG(ClaimCount)         AS IntAvg,      -- 1          (7 / 4 truncated)
+       AVG(ClaimCount * 1.0)   AS DecAvg,      -- 1.750000
+       AVG(CAST(ClaimCount AS DECIMAL(10,2))) AS CastAvg   -- 1.750000
+FROM (
+    SELECT PolicyId, COUNT(*) AS ClaimCount    -- COUNT returns INT
+    FROM Claims
+    GROUP BY PolicyId
+) AS t;
+</code></pre>
+<p>The same trap appears with plain division: <code>SELECT 7 / 4</code> returns <code>1</code>, <code>SELECT 7 / 4.0</code> returns <code>1.750000</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Input type</th>
+<th><code>SUM</code> returns</th>
+<th><code>AVG</code> returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TINYINT</code>, <code>SMALLINT</code>, <code>INT</code></td>
+<td><code>INT</code></td>
+<td><code>INT</code> (truncated)</td>
+</tr>
+<tr>
+<td><code>BIGINT</code></td>
+<td><code>BIGINT</code></td>
+<td><code>BIGINT</code></td>
+</tr>
+<tr>
+<td><code>DECIMAL(p, s)</code></td>
+<td><code>DECIMAL(38, s)</code></td>
+<td><code>DECIMAL(38, max(s, 6))</code></td>
+</tr>
+<tr>
+<td><code>MONEY</code></td>
+<td><code>MONEY</code></td>
+<td><code>MONEY</code></td>
+</tr>
+<tr>
+<td><code>FLOAT</code>, <code>REAL</code></td>
+<td><code>FLOAT</code></td>
+<td><code>FLOAT</code></td>
+</tr>
+</tbody></table>
+<p>That is why <code>AVG(Salary)</code> on <code>DECIMAL(10,2)</code> shows six decimals (<code>75777.777777</code>). Round for display with <code>CAST(AVG(Salary) AS DECIMAL(10,2))</code> → <code>75777.78</code>, or <code>ROUND(AVG(Salary), 2)</code> (which keeps the six-decimal type, <code>75777.780000</code>).</p>
+<p><strong>SUM overflow:</strong> <code>SUM</code> of a large <code>INT</code> column can raise <em>&quot;Arithmetic overflow error converting expression to data type int&quot;</em>. Fix with <code>SUM(CAST(col AS BIGINT))</code>.</p>
+<h2>5. GROUP BY Basics and Rules</h2>
+<p><code>GROUP BY</code> splits rows into groups that share the same values in the grouping columns, then each aggregate runs once <strong>per group</strong>. The result has one row per group.</p>
+<pre><code class="language-sql">SELECT DeptId,
+       COUNT(*)    AS Headcount,
+       SUM(Salary) AS TotalSalary,
+       AVG(Salary) AS AvgSalary,
+       MAX(Salary) AS TopSalary
+FROM Employees
+GROUP BY DeptId
+ORDER BY DeptId;
+</code></pre>
+<pre><code class="language-text">DeptId  Headcount  TotalSalary  AvgSalary       TopSalary
+------  ---------  -----------  --------------  ---------
+NULL    1          40000.00     40000.000000    40000.00     &lt;- Sahil: NULLs form ONE group
+1       3          315000.00    105000.000000   150000.00
+2       1          60000.00     60000.000000    60000.00
+3       2          164000.00    82000.000000    82000.00
+4       2          103000.00    51500.000000    55000.00
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+    A[9 Employee rows] --&gt; B{GROUP BY DeptId}
+    B --&gt; C1[NULL: Sahil]
+    B --&gt; C2[1: Anita, Rohit, Amit]
+    B --&gt; C3[2: Priya]
+    B --&gt; C4[3: Neha, Pooja]
+    B --&gt; C5[4: Kabir, Meera]
+    C1 &amp; C2 &amp; C3 &amp; C4 &amp; C5 --&gt; D[One output row per group]
+</code></pre>
+<p><strong>The golden rule</strong></p>
+<p>Every column in the <code>SELECT</code> list must be either <strong>in the GROUP BY</strong> or <strong>inside an aggregate</strong>.</p>
+<pre><code class="language-sql">SELECT DeptId, Name, COUNT(*)      -- ERROR
+FROM Employees
+GROUP BY DeptId;
+-- Msg 8120: Column &#39;Employees.Name&#39; is invalid in the select list because it is not
+-- contained in either an aggregate function or the GROUP BY clause.
+</code></pre>
+<p>A group has many names; SQL Server will not guess which one you want (MySQL&#39;s old behaviour of picking any value does not exist here). Either group by <code>Name</code> too, aggregate it (<code>MAX(Name)</code>, <code>STRING_AGG(Name, &#39;, &#39;)</code>), or use a window function if you need detail rows alongside totals.</p>
+<p><strong>More rules</strong></p>
+<ul>
+<li>NULLs in a grouping column all fall into <strong>one</strong> group.</li>
+<li>You can group by a column you do not select (<code>GROUP BY DeptId</code> but select only <code>COUNT(*)</code>), though the result is then hard to read.</li>
+<li>You <strong>cannot</strong> use a <code>SELECT</code> alias in <code>GROUP BY</code> (it is evaluated before <code>SELECT</code>); repeat the expression or compute it in a derived table / <code>CROSS APPLY</code>. Aliases <strong>are</strong> allowed in <code>ORDER BY</code>.</li>
+<li>Without <code>ORDER BY</code>, group order is not guaranteed. Grouping does not sort.</li>
+<li><code>GROUP BY</code> with no aggregates behaves like <code>SELECT DISTINCT</code>.</li>
+<li>Text grouping follows the column&#39;s collation: with the usual case-insensitive collation, <code>&#39;Pune&#39;</code> and <code>&#39;PUNE&#39;</code> are the same group.</li>
+</ul>
+<p><strong>Grouping by several columns</strong> makes one group per unique combination:</p>
+<pre><code class="language-sql">SELECT YEAR(ClaimDate) AS Yr, Status, COUNT(*) AS Claims, SUM(Amount) AS Total
+FROM Claims
+GROUP BY YEAR(ClaimDate), Status
+ORDER BY Yr, Status;
+</code></pre>
+<pre><code class="language-text">Yr    Status    Claims  Total
+----  --------  ------  ---------
+2024  Settled   2       310000.00
+2025  Approved  1       30000.00
+2025  Pending   2       135000.00
+2025  Rejected  1       85000.00
+2025  Settled   1       45000.00
+</code></pre>
+<p><strong>Group with a join to show names</strong></p>
+<pre><code class="language-sql">SELECT d.Name AS Dept, COUNT(*) AS Headcount, SUM(e.Salary) AS Total
+FROM Employees e
+JOIN Departments d ON d.DeptId = e.DeptId
+GROUP BY d.Name                       -- group by the name you display
+ORDER BY Total DESC;
+-- IT       3  315000.00
+-- Finance  2  164000.00
+-- Claims   2  103000.00
+-- HR       1   60000.00
+</code></pre>
+<p>When the display column is not unique on its own, group by the key <em>and</em> the name: <code>GROUP BY d.DeptId, d.Name</code>.</p>
+<h2>6. Grouping by Expressions</h2>
+<p>You can group by any deterministic expression; repeat the same expression in <code>SELECT</code>.</p>
+<p><strong>Hires per year</strong></p>
+<pre><code class="language-sql">SELECT YEAR(HireDate) AS HireYear, COUNT(*) AS Hires
+FROM Employees
+GROUP BY YEAR(HireDate)
+ORDER BY HireYear;
+-- 2015 1 | 2019 2 | 2020 1 | 2021 2 | 2022 1 | 2023 1 | 2024 1
+</code></pre>
+<p><strong>Salary bands with CASE</strong></p>
+<pre><code class="language-sql">SELECT CASE WHEN Salary &lt; 50000 THEN &#39;1: &lt; 50k&#39;
+            WHEN Salary &lt; 80000 THEN &#39;2: 50k-80k&#39;
+            ELSE &#39;3: 80k+&#39; END       AS Band,
+       COUNT(*)                     AS People
+FROM Employees
+GROUP BY CASE WHEN Salary &lt; 50000 THEN &#39;1: &lt; 50k&#39;
+              WHEN Salary &lt; 80000 THEN &#39;2: 50k-80k&#39;
+              ELSE &#39;3: 80k+&#39; END
+ORDER BY Band;
+-- 1: &lt; 50k    2   (Meera, Sahil)
+-- 2: 50k-80k  3   (Amit, Priya, Kabir)
+-- 3: 80k+     4   (Anita, Rohit, Neha, Pooja)
+</code></pre>
+<p><strong>Avoid repeating the expression with CROSS APPLY</strong></p>
+<pre><code class="language-sql">SELECT b.Band, COUNT(*) AS People
+FROM Employees e
+CROSS APPLY (SELECT CASE WHEN e.Salary &lt; 50000 THEN &#39;1: &lt; 50k&#39;
+                         WHEN e.Salary &lt; 80000 THEN &#39;2: 50k-80k&#39;
+                         ELSE &#39;3: 80k+&#39; END AS Band) AS b
+GROUP BY b.Band
+ORDER BY b.Band;
+</code></pre>
+<p><strong>Month buckets:</strong> <code>GROUP BY YEAR(ClaimDate), MONTH(ClaimDate)</code>, or in SQL Server 2022+ <code>GROUP BY DATETRUNC(month, ClaimDate)</code>. Before 2022 the classic trick is <code>DATEADD(month, DATEDIFF(month, 0, ClaimDate), 0)</code>.</p>
+<p>Grouping by a function of a column usually stops the optimizer from using an index seek on that column; for big tables consider a persisted computed column with an index.</p>
+<h2>7. HAVING vs WHERE</h2>
+<p><code>WHERE</code> filters <strong>rows before</strong> grouping. <code>HAVING</code> filters <strong>groups after</strong> aggregation. Aggregates are allowed in <code>HAVING</code> but <strong>not</strong> in <code>WHERE</code>.</p>
+<pre><code class="language-sql">-- Departments with at least 2 people
+SELECT DeptId, COUNT(*) AS Headcount
+FROM Employees
+GROUP BY DeptId
+HAVING COUNT(*) &gt;= 2
+ORDER BY DeptId;
+-- 1  3
+-- 3  2
+-- 4  2
+
+SELECT DeptId FROM Employees WHERE COUNT(*) &gt;= 2 GROUP BY DeptId;   -- ERROR
+-- Msg 147: An aggregate may not appear in the WHERE clause unless it is in a subquery
+-- contained in a HAVING clause or a select list...
+</code></pre>
+<p><strong>Using both: WHERE changes what HAVING sees</strong></p>
+<pre><code class="language-sql">-- Hospitals whose non-rejected claims total more than 100,000
+SELECT HospitalId, COUNT(*) AS Claims, SUM(Amount) AS Total
+FROM Claims
+WHERE Status &lt;&gt; &#39;Rejected&#39;          -- row filter: drops claim 1004 (85,000 at City Care)
+GROUP BY HospitalId
+HAVING SUM(Amount) &gt; 100000         -- group filter
+ORDER BY HospitalId;
+-- 2  2  150000.00   (Lifeline)
+-- 3  2  310000.00   (Apollo Plus)
+-- City Care (1) has only 45,000 + 15,000 = 60,000 left after WHERE, so it is filtered out
+</code></pre>
+<p><strong>Logical query processing order</strong></p>
+<pre><code class="language-mermaid">flowchart LR
+    F[FROM / JOIN] --&gt; W[WHERE] --&gt; G[GROUP BY] --&gt; H[HAVING] --&gt; S[SELECT] --&gt; D[DISTINCT] --&gt; O[ORDER BY] --&gt; T[TOP / OFFSET]
+</code></pre>
+<p>This order explains most rules on this page: <code>WHERE</code> cannot see aggregates (they do not exist yet), <code>SELECT</code> aliases cannot be used in <code>WHERE</code>, <code>GROUP BY</code> or <code>HAVING</code>, but can be used in <code>ORDER BY</code>.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>WHERE</th>
+<th>HAVING</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Filters</td>
+<td>Individual rows</td>
+<td>Groups</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td>Before GROUP BY</td>
+<td>After GROUP BY</td>
+</tr>
+<tr>
+<td>Aggregates allowed</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Non-aggregated columns</td>
+<td>Any column</td>
+<td>Only GROUP BY columns</td>
+</tr>
+<tr>
+<td>Works without GROUP BY</td>
+<td>Yes</td>
+<td>Yes (whole table is one group)</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Reduces rows early, can use indexes</td>
+<td>Runs on aggregated result</td>
+</tr>
+</tbody></table>
+<p><strong>Tip:</strong> put a condition on a plain grouping column in <code>WHERE</code>, not <code>HAVING</code>. <code>HAVING DeptId = 1</code> works but filters after doing all the grouping work; <code>WHERE DeptId = 1</code> filters first. (The optimizer often rewrites it, but write it correctly.)</p>
+<p><code>HAVING</code> without <code>GROUP BY</code> treats the whole table as one group:</p>
+<pre><code class="language-sql">SELECT SUM(Amount) AS Total FROM Claims HAVING SUM(Amount) &gt; 500000;   -- 605000.00 (one row)
+</code></pre>
+<h2>8. STRING_AGG (SQL Server 2017+)</h2>
+<p><code>STRING_AGG(expression, separator)</code> concatenates values in a group into one string. NULL values are skipped (no doubled separators).</p>
+<pre><code class="language-sql">SELECT d.Name AS Dept,
+       STRING_AGG(e.Name, &#39;, &#39;) WITHIN GROUP (ORDER BY e.Name) AS Members
+FROM Departments d
+JOIN Employees e ON e.DeptId = d.DeptId
+GROUP BY d.Name
+ORDER BY d.Name;
+</code></pre>
+<pre><code class="language-text">Dept     Members
+-------  ------------------
+Claims   Kabir, Meera
+Finance  Neha, Pooja
+HR       Priya
+IT       Amit, Anita, Rohit
+</code></pre>
+<p>With <code>LEFT JOIN</code>, Legal would appear with <code>Members = NULL</code> (all inputs NULL gives NULL, not an empty string).</p>
+<p><strong>Key points</strong></p>
+<ul>
+<li><code>WITHIN GROUP (ORDER BY ...)</code> controls the order inside the string. Without it the order is <strong>not guaranteed</strong>.</li>
+<li>The separator can be any string literal or variable: <code>&#39;, &#39;</code>, <code>CHAR(13) + CHAR(10)</code>, <code>&#39; | &#39;</code>.</li>
+<li>Return type follows the input: <code>VARCHAR</code>/<code>NVARCHAR</code> up to 8000 bytes. If the result can exceed that you get <em>&quot;STRING_AGG aggregation result exceeded the limit of 8000 bytes&quot;</em>; cast the input to <code>MAX</code>: <code>STRING_AGG(CAST(Name AS VARCHAR(MAX)), &#39;,&#39;)</code>.</li>
+<li>Non-string inputs are converted: <code>STRING_AGG(ClaimId, &#39;,&#39;)</code> works.</li>
+<li>There is <strong>no</strong> <code>STRING_AGG(DISTINCT ...)</code>. Remove duplicates first:</li>
+</ul>
+<pre><code class="language-sql">-- Hospitals visited by each patient, without duplicates
+SELECT t.Patient,
+       STRING_AGG(t.Hospital, &#39;, &#39;) WITHIN GROUP (ORDER BY t.Hospital) AS Hospitals
+FROM (
+    SELECT DISTINCT pt.Name AS Patient, h.Name AS Hospital
+    FROM Patients pt
+    JOIN Policies  p ON p.PatientId  = pt.PatientId
+    JOIN Claims    c ON c.PolicyId   = p.PolicyId
+    JOIN Hospitals h ON h.HospitalId = c.HospitalId
+) AS t
+GROUP BY t.Patient
+ORDER BY t.Patient;
+-- Arjun Mehta  Apollo Plus            (two claims there, listed once)
+-- Kavya Nair   City Care
+-- Ravi Kumar   City Care, Lifeline
+-- Sunita Shah  City Care, Lifeline
+</code></pre>
+<p>Without <code>GROUP BY</code>, <code>STRING_AGG</code> builds one string for the whole table:</p>
+<pre><code class="language-sql">SELECT STRING_AGG(Email, &#39;; &#39;) WITHIN GROUP (ORDER BY EmpId) AS MailingList
+FROM Employees;   -- 8 addresses; Sahil&#39;s NULL email is skipped
+</code></pre>
+<p>Before 2017, the same thing was done with <code>STUFF(... FOR XML PATH(&#39;&#39;))</code>, covered on the <strong>PIVOT, JSON &amp; XML</strong> page. The reverse operation, splitting a string into rows, is <code>STRING_SPLIT</code> (2016+; <code>enable_ordinal</code> argument in 2022+).</p>
+<h2>9. ROLLUP, CUBE and GROUPING SETS</h2>
+<p>These produce <strong>subtotal and grand-total rows</strong> in the same result set. Subtotal rows show <code>NULL</code> in the columns that were &quot;rolled up&quot;.</p>
+<h3>ROLLUP: hierarchical subtotals</h3>
+<p><code>ROLLUP(a, b)</code> = groups <code>(a, b)</code>, <code>(a)</code>, <code>()</code>. Use it for natural hierarchies: year → status, country → city.</p>
+<pre><code class="language-sql">SELECT YEAR(ClaimDate) AS Yr, Status, SUM(Amount) AS Total
+FROM Claims
+GROUP BY ROLLUP (YEAR(ClaimDate), Status)
+ORDER BY GROUPING(YEAR(ClaimDate)), Yr, GROUPING(Status), Status;
+</code></pre>
+<pre><code class="language-text">Yr    Status    Total
+----  --------  ---------
+2024  Settled   310000.00
+2024  NULL      310000.00   &lt;- 2024 subtotal
+2025  Approved  30000.00
+2025  Pending   135000.00
+2025  Rejected  85000.00
+2025  Settled   45000.00
+2025  NULL      295000.00   &lt;- 2025 subtotal
+NULL  NULL      605000.00   &lt;- grand total
+</code></pre>
+<p>8 rows: 5 detail + 2 year subtotals + 1 grand total. Column order matters: <code>ROLLUP(Status, YEAR(ClaimDate))</code> would subtotal by status instead.</p>
+<h3>CUBE: every combination</h3>
+<p><code>CUBE(a, b)</code> = <code>(a, b)</code>, <code>(a)</code>, <code>(b)</code>, <code>()</code>. With n columns you get 2^n grouping combinations.</p>
+<pre><code class="language-sql">SELECT YEAR(ClaimDate) AS Yr, Status, SUM(Amount) AS Total
+FROM Claims
+GROUP BY CUBE (YEAR(ClaimDate), Status);
+</code></pre>
+<p>That returns the 8 ROLLUP rows <strong>plus</strong> 4 per-status totals across all years:</p>
+<pre><code class="language-text">NULL  Approved  30000.00
+NULL  Pending   135000.00
+NULL  Rejected  85000.00
+NULL  Settled   355000.00    (45000 + 250000 + 60000)
+</code></pre>
+<p>12 rows in total.</p>
+<h3>GROUPING SETS: exactly the groups you list</h3>
+<pre><code class="language-sql">SELECT YEAR(ClaimDate) AS Yr, Status, SUM(Amount) AS Total
+FROM Claims
+GROUP BY GROUPING SETS ( (YEAR(ClaimDate)), (Status), () )
+ORDER BY GROUPING(YEAR(ClaimDate)), Yr, GROUPING(Status), Status;
+</code></pre>
+<pre><code class="language-text">Yr    Status    Total
+----  --------  ---------
+2024  NULL      310000.00   &lt;- by year
+2025  NULL      295000.00
+NULL  Approved  30000.00    &lt;- by status
+NULL  Pending   135000.00
+NULL  Rejected  85000.00
+NULL  Settled   355000.00
+NULL  NULL      605000.00   &lt;- grand total ()
+</code></pre>
+<p>It is equivalent to a <code>UNION ALL</code> of three <code>GROUP BY</code> queries but reads the table once.</p>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>Groups produced for (a, b)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GROUP BY a, b</code></td>
+<td>(a, b)</td>
+</tr>
+<tr>
+<td><code>ROLLUP (a, b)</code></td>
+<td>(a, b), (a), ()</td>
+</tr>
+<tr>
+<td><code>CUBE (a, b)</code></td>
+<td>(a, b), (a), (b), ()</td>
+</tr>
+<tr>
+<td><code>GROUPING SETS ((a), (b))</code></td>
+<td>(a), (b)</td>
+</tr>
+<tr>
+<td><code>GROUPING SETS ((a, b), ())</code></td>
+<td>(a, b), ()</td>
+</tr>
+</tbody></table>
+<p>The older <code>GROUP BY a, b WITH ROLLUP</code> / <code>WITH CUBE</code> syntax still works but is non-standard; prefer the ISO forms above.</p>
+<h2>10. GROUPING() and GROUPING_ID()</h2>
+<p>A <code>NULL</code> in a subtotal row is ambiguous when the data itself contains NULLs. <code>GROUPING(col)</code> returns <strong>1</strong> if the column was aggregated away in this row (a subtotal) and <strong>0</strong> if it is a real group value (even a real NULL).</p>
+<p>Sahil&#39;s <code>DeptId</code> is a real NULL, so <code>ROLLUP(DeptId)</code> produces two NULL rows:</p>
+<pre><code class="language-sql">SELECT CASE WHEN GROUPING(DeptId) = 1 THEN &#39;All departments&#39;
+            WHEN DeptId IS NULL       THEN &#39;No department&#39;
+            ELSE CAST(DeptId AS VARCHAR(10)) END   AS Dept,
+       GROUPING(DeptId) AS IsTotal,
+       COUNT(*)         AS Headcount,
+       SUM(Salary)      AS Total
+FROM Employees
+GROUP BY ROLLUP (DeptId)
+ORDER BY GROUPING(DeptId), DeptId;
+</code></pre>
+<pre><code class="language-text">Dept             IsTotal  Headcount  Total
+---------------  -------  ---------  ---------
+No department    0        1          40000.00    &lt;- real NULL group (Sahil)
+1                0        3          315000.00
+2                0        1          60000.00
+3                0        2          164000.00
+4                0        2          103000.00
+All departments  1        9          682000.00   &lt;- ROLLUP total
+</code></pre>
+<p><code>ISNULL(DeptId, &#39;Total&#39;)</code> would have mislabelled Sahil&#39;s row; always use <code>GROUPING()</code>.</p>
+<p><strong>GROUPING_ID(a, b, ...)</strong> returns the <code>GROUPING</code> bits as one integer (first column = highest bit):</p>
+<pre><code class="language-sql">SELECT YEAR(ClaimDate) AS Yr, Status, SUM(Amount) AS Total,
+       GROUPING_ID(YEAR(ClaimDate), Status) AS Level
+FROM Claims
+GROUP BY CUBE (YEAR(ClaimDate), Status);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>GROUPING(Yr)</th>
+<th>GROUPING(Status)</th>
+<th>GROUPING_ID</th>
+<th>Row type</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>Detail (year + status)</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>Year subtotal</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>2</td>
+<td>Status subtotal</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>3</td>
+<td>Grand total</td>
+</tr>
+</tbody></table>
+<p>Use it to filter (<code>HAVING GROUPING_ID(...) IN (0, 3)</code>), to sort totals last, or to label rows in reports.</p>
+<h2>11. Conditional Aggregation with SUM(CASE ...)</h2>
+<p>Put a <code>CASE</code> <strong>inside</strong> the aggregate to count or sum only the rows that match a condition. One pass over the table produces many filtered totals side by side. This is the most useful aggregation trick for reports and the portable alternative to <code>PIVOT</code>.</p>
+<pre><code class="language-sql">SELECT h.Name                                                      AS Hospital,
+       COUNT(c.ClaimId)                                            AS Claims,
+       SUM(CASE WHEN c.Status = &#39;Pending&#39;  THEN 1 ELSE 0 END)      AS Pending,
+       SUM(CASE WHEN c.Status IN (&#39;Approved&#39;, &#39;Settled&#39;)
+                THEN 1 ELSE 0 END)                                 AS Accepted,
+       COUNT(CASE WHEN c.Status = &#39;Rejected&#39; THEN 1 END)           AS Rejected,
+       SUM(ISNULL(c.ApprovedAmount, 0))                            AS ApprovedTotal
+FROM Hospitals h
+LEFT JOIN Claims c ON c.HospitalId = h.HospitalId
+GROUP BY h.HospitalId, h.Name
+ORDER BY h.HospitalId;
+</code></pre>
+<pre><code class="language-text">Hospital     Claims  Pending  Accepted  Rejected  ApprovedTotal
+-----------  ------  -------  --------  --------  -------------
+City Care    3       1        1         1         40000.00
+Lifeline     2       1        1         0         30000.00
+Apollo Plus  2       0        2         0         290000.00
+Sunrise      0       0        0         0         0.00
+</code></pre>
+<p><strong>Patterns</strong></p>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Expression</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Count matching rows</td>
+<td><code>SUM(CASE WHEN cond THEN 1 ELSE 0 END)</code> or <code>COUNT(CASE WHEN cond THEN 1 END)</code></td>
+</tr>
+<tr>
+<td>Sum matching values</td>
+<td><code>SUM(CASE WHEN cond THEN Amount ELSE 0 END)</code></td>
+</tr>
+<tr>
+<td>Average of a subset</td>
+<td><code>AVG(CASE WHEN cond THEN Amount END)</code> (no <code>ELSE</code>, so others are NULL and ignored)</td>
+</tr>
+<tr>
+<td>Percentage</td>
+<td><code>100.0 * SUM(CASE WHEN cond THEN 1 ELSE 0 END) / COUNT(*)</code></td>
+</tr>
+<tr>
+<td>Short form</td>
+<td><code>SUM(IIF(cond, 1, 0))</code> (2012+)</td>
+</tr>
+</tbody></table>
+<p><code>COUNT(CASE ... THEN 1 END)</code> works because the missing <code>ELSE</code> yields NULL, which <code>COUNT</code> ignores. Do <strong>not</strong> write <code>COUNT(CASE ... THEN 1 ELSE 0 END)</code>: 0 is not NULL, so it counts every row.</p>
+<p><strong>Year-by-status grid (a hand-made pivot)</strong></p>
+<pre><code class="language-sql">SELECT YEAR(ClaimDate) AS Yr,
+       SUM(CASE WHEN Status = &#39;Settled&#39;  THEN Amount ELSE 0 END) AS Settled,
+       SUM(CASE WHEN Status = &#39;Approved&#39; THEN Amount ELSE 0 END) AS Approved,
+       SUM(CASE WHEN Status = &#39;Pending&#39;  THEN Amount ELSE 0 END) AS Pending,
+       SUM(CASE WHEN Status = &#39;Rejected&#39; THEN Amount ELSE 0 END) AS Rejected,
+       AVG(CASE WHEN Status = &#39;Settled&#39;  THEN Amount END)        AS AvgSettled
+FROM Claims
+GROUP BY YEAR(ClaimDate)
+ORDER BY Yr;
+</code></pre>
+<pre><code class="language-text">Yr    Settled    Approved  Pending    Rejected  AvgSettled
+----  ---------  --------  ---------  --------  -------------
+2024  310000.00  0.00      0.00       0.00      155000.000000
+2025  45000.00   30000.00  135000.00  85000.00  45000.000000
+</code></pre>
+<p><strong>Percentage of employees earning 80k+ per department</strong></p>
+<pre><code class="language-sql">SELECT d.Name,
+       COUNT(e.EmpId) AS Headcount,
+       CAST(100.0 * SUM(CASE WHEN e.Salary &gt;= 80000 THEN 1 ELSE 0 END)
+            / NULLIF(COUNT(e.EmpId), 0) AS DECIMAL(5,1)) AS Pct80kPlus
+FROM Departments d
+LEFT JOIN Employees e ON e.DeptId = d.DeptId
+GROUP BY d.DeptId, d.Name
+ORDER BY d.DeptId;
+-- IT       3  66.7
+-- HR       1  0.0
+-- Finance  2  100.0
+-- Claims   2  0.0
+-- Legal    0  NULL    (NULLIF avoids divide-by-zero)
+</code></pre>
+<p><code>NULLIF(x, 0)</code> turns a zero divisor into NULL, so the division returns NULL instead of raising <em>&quot;Divide by zero error encountered&quot;</em>.</p>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>COUNT(*)</code> counts rows; <code>COUNT(col)</code> counts non-NULL values; <code>COUNT(DISTINCT col)</code> counts unique non-NULL values.</li>
+<li>All aggregates except <code>COUNT(*)</code> ignore NULLs. <code>AVG</code> divides by the non-NULL count, not the row count.</li>
+<li>Over zero rows, <code>COUNT</code> is 0 and every other aggregate is NULL.</li>
+<li><code>AVG</code> of an integer column does integer division; multiply by <code>1.0</code> or cast to <code>DECIMAL</code>.</li>
+<li>Every selected column must be grouped or aggregated (error 8120).</li>
+<li>NULL grouping values form a single group.</li>
+<li><code>WHERE</code> filters rows before grouping; <code>HAVING</code> filters groups after. Aggregates only in <code>HAVING</code>.</li>
+<li>SELECT aliases cannot be used in <code>WHERE</code>, <code>GROUP BY</code> or <code>HAVING</code>; they can in <code>ORDER BY</code>.</li>
+<li>After a <code>LEFT JOIN</code>, count the optional table&#39;s key, not <code>*</code>.</li>
+<li><code>STRING_AGG</code> (2017+) needs <code>WITHIN GROUP (ORDER BY ...)</code> for a predictable order and has no <code>DISTINCT</code>.</li>
+<li><code>ROLLUP</code> = hierarchy subtotals, <code>CUBE</code> = all combinations, <code>GROUPING SETS</code> = exactly what you list.</li>
+<li>Use <code>GROUPING()</code> / <code>GROUPING_ID()</code> to tell subtotal NULLs from real NULLs.</li>
+<li>Conditional aggregation (<code>SUM(CASE ...)</code>) builds many filtered totals in one pass.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Counting
+COUNT(*)  COUNT(col)  COUNT(DISTINCT col)  COUNT_BIG(*)
+
+-- NULL-safe and type-safe aggregates
+ISNULL(SUM(Amount), 0)
+AVG(IntCol * 1.0)                       -- avoid integer AVG
+CAST(AVG(Salary) AS DECIMAL(10,2))      -- display rounding
+x / NULLIF(y, 0)                        -- avoid divide by zero
+
+-- Group, filter rows, filter groups, sort
+SELECT DeptId, COUNT(*) AS Cnt, SUM(Salary) AS Total
+FROM Employees
+WHERE Salary &gt; 0
+GROUP BY DeptId
+HAVING COUNT(*) &gt;= 2
+ORDER BY Total DESC;
+
+-- Concatenate (2017+)
+STRING_AGG(Name, &#39;, &#39;) WITHIN GROUP (ORDER BY Name)
+
+-- Subtotals
+GROUP BY ROLLUP (Yr, Status)            -- (Yr,Status), (Yr), ()
+GROUP BY CUBE (Yr, Status)              -- + (Status)
+GROUP BY GROUPING SETS ((Yr), (Status), ())
+GROUPING(col)                           -- 1 = subtotal row
+GROUPING_ID(a, b)                       -- bitmask: a=2, b=1
+
+-- Conditional aggregation
+SUM(CASE WHEN Status = &#39;Pending&#39; THEN 1 ELSE 0 END)
+COUNT(CASE WHEN Status = &#39;Pending&#39; THEN 1 END)
+AVG(CASE WHEN Status = &#39;Settled&#39; THEN Amount END)
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Predict <code>COUNT(*)</code>, <code>COUNT(Email)</code> and <code>COUNT(DISTINCT DeptId)</code> on Employees (9, 8, 4)</li>
+<li><input disabled="" type="checkbox"> Explain why <code>AVG(ApprovedAmount)</code> is 72,000 but <code>AVG(ISNULL(ApprovedAmount, 0))</code> is 51,428.57</li>
+<li><input disabled="" type="checkbox"> Fix an integer <code>AVG</code> that returns 1 instead of 1.75</li>
+<li><input disabled="" type="checkbox"> Write a GROUP BY with a join and explain error 8120</li>
+<li><input disabled="" type="checkbox"> Use WHERE and HAVING together and say which runs first</li>
+<li><input disabled="" type="checkbox"> Build a comma-separated list per group with <code>STRING_AGG ... WITHIN GROUP</code></li>
+<li><input disabled="" type="checkbox"> Produce subtotals with ROLLUP and label them with <code>GROUPING()</code></li>
+<li><input disabled="" type="checkbox"> Explain the difference between ROLLUP, CUBE and GROUPING SETS</li>
+<li><input disabled="" type="checkbox"> Write a status-by-year report with <code>SUM(CASE ...)</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>COUNT(*) vs COUNT(column)?</strong> <code>COUNT(*)</code> counts all rows; <code>COUNT(column)</code> counts only rows where that column is not NULL.</li>
+<li><strong>Is COUNT(1) faster than COUNT(*)?</strong> No. SQL Server treats them the same.</li>
+<li><strong>How do aggregates treat NULLs?</strong> They ignore them (except <code>COUNT(*)</code>). <code>AVG</code> therefore divides by the non-NULL count.</li>
+<li><strong>What does SUM return when no rows match?</strong> NULL. Use <code>ISNULL(SUM(x), 0)</code> if you need 0. <code>COUNT</code> returns 0.</li>
+<li><strong>Why does AVG of an INT column lose decimals?</strong> <code>AVG</code> returns the input type, so integers use integer division. Cast to decimal or multiply by 1.0.</li>
+<li><strong>WHERE vs HAVING?</strong> <code>WHERE</code> filters rows before grouping and cannot use aggregates; <code>HAVING</code> filters groups after aggregation.</li>
+<li><strong>Can you use a SELECT alias in GROUP BY or HAVING?</strong> No, they are processed before SELECT. You can use it in ORDER BY.</li>
+<li><strong>Can you select a column that is not in GROUP BY?</strong> Only inside an aggregate; otherwise error 8120.</li>
+<li><strong>How are NULLs grouped?</strong> All NULLs go into one group.</li>
+<li><strong>ROLLUP vs CUBE?</strong> ROLLUP gives hierarchical subtotals left to right plus a grand total; CUBE gives subtotals for every combination of the columns.</li>
+<li><strong>What are GROUPING SETS?</strong> A way to list exactly which groupings to compute in one query, like a UNION ALL of several GROUP BYs but with one scan.</li>
+<li><strong>What does GROUPING() return?</strong> 1 if the column is aggregated in that row (subtotal/total), 0 for a normal group value, so you can tell subtotal NULLs from real NULLs.</li>
+<li><strong>How do you concatenate values per group?</strong> <code>STRING_AGG(col, &#39;, &#39;) WITHIN GROUP (ORDER BY col)</code> in 2017+; <code>STUFF</code> + <code>FOR XML PATH(&#39;&#39;)</code> in older versions.</li>
+<li><strong>What is conditional aggregation?</strong> Putting a CASE inside an aggregate, e.g. <code>SUM(CASE WHEN Status = &#39;Pending&#39; THEN 1 ELSE 0 END)</code>, to compute several filtered totals in one pass.</li>
+<li><strong>Why does COUNT(*) show 1 for a department with no employees after a LEFT JOIN?</strong> The LEFT JOIN produces one NULL-extended row; count the employee key (<code>COUNT(e.EmpId)</code>) instead.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/built-in-functions/"><small>← Previous</small>Built-in Functions</a>
+          <a class="next" href="../../sql/joins/"><small>Next →</small>Joins</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

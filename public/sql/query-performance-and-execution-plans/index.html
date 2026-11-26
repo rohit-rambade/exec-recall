@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Query Performance &amp; Execution Plans · SQL Server · Exec Recall</title>
+  <meta name="description" content="How to find out why a query is slow and fix it: estimated vs actual execution plans, the common plan operators, SET STATISTICS IO/TIME and logical reads…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/query-performance-and-execution-plans/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Query Performance &amp; Execution Plans · SQL Server · Exec Recall">
+  <meta property="og:description" content="How to find out why a query is slow and fix it: estimated vs actual execution plans, the common plan operators, SET STATISTICS IO/TIME and logical reads…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/query-performance-and-execution-plans/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Query Performance &amp; Execution Plans · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="How to find out why a query is slow and fix it: estimated vs actual execution plans, the common plan operators, SET STATISTICS IO/TIME and logical reads…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Query Performance & Execution Plans","item":"https://execrecall.vercel.app/sql/query-performance-and-execution-plans/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Query Performance & Execution Plans","description":"How to find out why a query is slow and fix it: estimated vs actual execution plans, the common plan operators, SET STATISTICS IO/TIME and logical reads…","url":"https://execrecall.vercel.app/sql/query-performance-and-execution-plans/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/" class="active"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Query Performance &amp; Execution Plans</span></div>
+          <article class="md" id="md"><h1>Query Performance &amp; Execution Plans</h1>
+<p>How to find out why a query is slow and fix it: estimated vs actual execution plans, the common plan operators, <code>SET STATISTICS IO/TIME</code> and logical reads, SARGability, statistics, parameter sniffing, Query Store, set-based code instead of cursors, over-fetching, useful DMVs, a step-by-step tuning checklist, and a table of common anti-patterns.</p>
+<p>All examples use the <strong>Sample Database</strong> (TechNotesDb). Because the sample tables are tiny, every query is instant and the optimizer often prefers scans. Where numbers or plan shapes are described &quot;on a large table&quot;, imagine <code>Claims</code> holding a few million rows; those figures are illustrative.</p>
+<h2>1. How SQL Server Runs a Query</h2>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;SQL text&quot;] --&gt; B[&quot;Parse&lt;br/&gt;(syntax)&quot;]
+    B --&gt; C[&quot;Bind / Algebrize&lt;br/&gt;(names, types)&quot;]
+    C --&gt; D{&quot;Plan in cache?&quot;}
+    D -- yes --&gt; F[&quot;Execute&quot;]
+    D -- no --&gt; E[&quot;Optimize&lt;br/&gt;(cost-based, uses statistics)&quot;]
+    E --&gt; G[&quot;Cache plan&quot;] --&gt; F
+</code></pre>
+<ul>
+<li>The <strong>query optimizer</strong> is <strong>cost-based</strong>: it generates candidate plans and picks the one with the lowest <em>estimated</em> cost.</li>
+<li>Estimates come from <strong>statistics</strong> (row counts and value distributions). Bad estimates lead to bad plans; most tuning comes down to helping the optimizer estimate correctly and giving it good indexes.</li>
+<li>Plans are <strong>cached</strong> and reused, so compile cost is paid once, but a plan built for one parameter value may be poor for another (parameter sniffing).</li>
+</ul>
+<h2>2. Estimated vs Actual Execution Plans</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Estimated plan</th>
+<th>Actual plan</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>How (SSMS)</td>
+<td>Ctrl+L / &quot;Display Estimated Execution Plan&quot;</td>
+<td>Ctrl+M / &quot;Include Actual Execution Plan&quot;, then run</td>
+</tr>
+<tr>
+<td>Query executed?</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Shows</td>
+<td>Plan shape, estimated rows and costs</td>
+<td>Same plan plus <strong>actual rows</strong>, executions, warnings, runtime stats (2016 SP1+ includes per-operator time and I/O)</td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>Query is long-running or changes data</td>
+<td>You can run it; best for diagnosis</td>
+</tr>
+<tr>
+<td>T-SQL</td>
+<td><code>SET SHOWPLAN_XML ON</code></td>
+<td><code>SET STATISTICS XML ON</code></td>
+</tr>
+</tbody></table>
+<p><strong>Reading a plan</strong></p>
+<ul>
+<li>Read <strong>right to left, top to bottom</strong>: data flows from the right-most operators (data access) to the left-most (<code>SELECT</code>).</li>
+<li>Arrow thickness shows row counts.</li>
+<li>Each operator&#39;s <strong>cost %</strong> is an <em>estimate</em>, even in an actual plan. Do not trust it blindly.</li>
+<li>Compare <strong>Estimated Number of Rows</strong> with <strong>Actual Number of Rows</strong>. A large gap (10x or more) is the most important clue: it points to stale statistics, non-SARGable predicates, table variables, parameter sniffing or complex expressions.</li>
+<li>Look for <strong>warnings</strong> (yellow triangle): implicit conversion, spill to tempdb, missing statistics, excessive memory grant, missing index (green text).</li>
+</ul>
+<pre><code class="language-sql">-- Get the actual plan as XML for a query
+SET STATISTICS XML ON;
+SELECT ClaimId, Amount FROM dbo.Claims WHERE PolicyId = 3;
+SET STATISTICS XML OFF;
+</code></pre>
+<p>Also useful: <code>sys.dm_exec_query_statistics_xml(session_id)</code> (2016 SP1+) for the live plan of a running query, and <strong>Live Query Statistics</strong> in SSMS.</p>
+<h2>3. Common Plan Operators</h2>
+<p><strong>Data access</strong></p>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Meaning</th>
+<th>Good or bad?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Clustered Index Seek</strong></td>
+<td>Navigate the clustered index to specific key(s)</td>
+<td>Good for selective lookups</td>
+</tr>
+<tr>
+<td><strong>Index Seek</strong> (nonclustered)</td>
+<td>Navigate a nonclustered index</td>
+<td>Good; check if a lookup follows</td>
+</tr>
+<tr>
+<td><strong>Clustered Index Scan</strong></td>
+<td>Read every row of the table</td>
+<td>Fine for small tables or most-rows queries; suspicious for selective ones</td>
+</tr>
+<tr>
+<td><strong>Index Scan</strong></td>
+<td>Read every row of a nonclustered index</td>
+<td>Cheaper than a table scan, still all rows</td>
+</tr>
+<tr>
+<td><strong>Table Scan</strong></td>
+<td>Read every row of a heap</td>
+<td>Usually means a missing clustered index</td>
+</tr>
+<tr>
+<td><strong>Key Lookup</strong> (clustered) / <strong>RID Lookup</strong> (heap)</td>
+<td>Fetch extra columns per row found by a nonclustered seek</td>
+<td>Fine for few rows; for many, add INCLUDE columns (covering index)</td>
+</tr>
+</tbody></table>
+<p><strong>Joins</strong></p>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>How it works</th>
+<th>Best when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Nested Loops</strong></td>
+<td>For each outer row, look up matching inner rows</td>
+<td>Small outer input + indexed inner side</td>
+</tr>
+<tr>
+<td><strong>Merge Join</strong></td>
+<td>Walks two inputs already sorted on the join key</td>
+<td>Both inputs large and sorted (e.g. both clustered on the key)</td>
+</tr>
+<tr>
+<td><strong>Hash Match</strong></td>
+<td>Builds a hash table from the smaller input, probes with the other</td>
+<td>Large, unsorted inputs, no useful index; needs memory (can spill)</td>
+</tr>
+</tbody></table>
+<p><strong>Other</strong></p>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Meaning / watch for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Sort</strong></td>
+<td>Sorting for ORDER BY, merge join, DISTINCT, windowing. Expensive on large sets; needs memory, may spill. An index in the right order removes it</td>
+</tr>
+<tr>
+<td><strong>Hash Match (Aggregate)</strong> / <strong>Stream Aggregate</strong></td>
+<td>GROUP BY. Stream needs sorted input; hash does not</td>
+</tr>
+<tr>
+<td><strong>Compute Scalar</strong></td>
+<td>Calculates expressions. Usually cheap; can hide scalar UDF cost</td>
+</tr>
+<tr>
+<td><strong>Filter</strong></td>
+<td>Rows removed after being read: often a sign a predicate could not be pushed into a seek</td>
+</tr>
+<tr>
+<td><strong>Spool</strong> (Table/Index Spool)</td>
+<td>Temporary worktable stored and reused; often a sign of a missing index</td>
+</tr>
+<tr>
+<td><strong>Parallelism</strong> (Gather/Repartition Streams)</td>
+<td>Query running on several threads</td>
+</tr>
+<tr>
+<td><strong>Top</strong></td>
+<td><code>TOP</code> / <code>OFFSET-FETCH</code>; can stop a scan early</td>
+</tr>
+</tbody></table>
+<p><strong>Example plan shapes on a large Claims table</strong></p>
+<pre><code class="language-sql">-- 1) Clustered Index Seek: PK lookup
+SELECT * FROM dbo.Claims WHERE ClaimId = 1003;
+
+-- 2) With IX_Claims_PolicyId (PolicyId) and no INCLUDE:
+--    Index Seek + Key Lookup joined by Nested Loops
+SELECT ClaimId, Amount, Status FROM dbo.Claims WHERE PolicyId = 3;
+-- 1005  250000  Settled
+-- 1006   60000  Settled
+
+-- 3) Join + aggregate: often Hash Match (join) + Hash Match (aggregate) on big inputs
+SELECT h.Name, SUM(c.Amount) AS Total
+FROM dbo.Claims c
+JOIN dbo.Hospitals h ON h.HospitalId = c.HospitalId
+GROUP BY h.Name;
+-- Apollo Plus  310000.00
+-- City Care    145000.00
+-- Lifeline     150000.00
+</code></pre>
+<h2>4. SET STATISTICS IO / TIME and Logical Reads</h2>
+<pre><code class="language-sql">SET STATISTICS IO, TIME ON;
+
+SELECT ClaimId, Amount
+FROM dbo.Claims
+WHERE ClaimDate &gt;= &#39;2025-01-01&#39; AND ClaimDate &lt; &#39;2026-01-01&#39;;
+-- 1001, 1002, 1003, 1004, 1007
+
+SET STATISTICS IO, TIME OFF;
+</code></pre>
+<p>The <strong>Messages</strong> tab shows something like this (numbers vary by data and indexes):</p>
+<pre><code class="language-text">Table &#39;Claims&#39;. Scan count 1, logical reads 2, physical reads 0, read-ahead reads 0, ...
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Logical reads</strong></td>
+<td>8 KB pages read from memory (buffer pool). The most stable, comparable measure of work</td>
+</tr>
+<tr>
+<td>Physical reads / read-ahead reads</td>
+<td>Pages read from disk because they were not cached. Varies with cache state</td>
+</tr>
+<tr>
+<td>Scan count</td>
+<td>Number of seeks/scans started on that table (not necessarily full scans)</td>
+</tr>
+<tr>
+<td>Worktable / Workfile</td>
+<td>Temporary structures in tempdb for sorts, spools, hashes</td>
+</tr>
+<tr>
+<td>CPU time</td>
+<td>Processor time used</td>
+</tr>
+<tr>
+<td>Elapsed time</td>
+<td>Wall-clock time, including waiting (I/O, locks, network)</td>
+</tr>
+</tbody></table>
+<p><strong>Why logical reads matter:</strong> elapsed time depends on what else the server is doing and on the cache; logical reads measure the work your query does. When tuning, aim to <strong>reduce logical reads</strong> and compare before/after. On a large table, going from a scan (tens of thousands of reads) to a seek (single digits) is the typical win.</p>
+<p>Tip: when a query touches many tables, total the logical reads per table and focus on the biggest one first. Run one query at a time so the output is easy to match to its statement.</p>
+<h2>5. SARGability</h2>
+<p>A predicate is <strong>SARGable</strong> when SQL Server can use it to <strong>seek</strong> an index. The rule is to keep the column bare: no functions, calculations or conversions on the column side.</p>
+<p><strong>Functions on columns</strong></p>
+<pre><code class="language-sql">-- Not SARGable: YEAR() must be evaluated for every row -&gt; scan
+SELECT ClaimId FROM dbo.Claims WHERE YEAR(ClaimDate) = 2024;
+
+-- SARGable: range on the bare column -&gt; seek on an index on ClaimDate
+SELECT ClaimId FROM dbo.Claims
+WHERE ClaimDate &gt;= &#39;2024-01-01&#39; AND ClaimDate &lt; &#39;2025-01-01&#39;;
+-- 1005, 1006
+</code></pre>
+<p><strong>Implicit conversions.</strong> <code>PolicyNo</code> is <code>VARCHAR(20)</code>. Comparing it with an <code>NVARCHAR</code> value (the default for .NET strings and <code>N&#39;...&#39;</code> literals) makes SQL Server convert the <strong>column</strong> to <code>NVARCHAR</code> because NVARCHAR has higher data type precedence:</p>
+<pre><code class="language-sql">SELECT PolicyId FROM dbo.Policies WHERE PolicyNo = N&#39;POL-1003&#39;;   -- column converted (warning in plan)
+SELECT PolicyId FROM dbo.Policies WHERE PolicyNo = &#39;POL-1003&#39;;    -- types match: clean seek
+-- both return 3
+</code></pre>
+<p>With a SQL collation this forces a scan; with a Windows collation SQL Server can still seek using a computed range, but less efficiently. Either way the plan shows a <code>CONVERT_IMPLICIT</code> warning. Fix it at the source: in ADO.NET set <code>SqlDbType.VarChar</code> with the right size, in EF Core configure the column as <code>IsUnicode(false)</code>. The same problem occurs comparing <code>INT</code> columns with string values.</p>
+<p><strong>Leading wildcards</strong></p>
+<pre><code class="language-sql">SELECT Name FROM dbo.Patients WHERE Name LIKE &#39;Ra%&#39;;      -- SARGable: seek on an index on Name
+-- Ravi Kumar
+SELECT Name FROM dbo.Patients WHERE Name LIKE &#39;%Khan&#39;;    -- not SARGable: must scan every name
+-- Imran Khan
+</code></pre>
+<p>For &quot;contains&quot; searches on large text use <strong>Full-Text Search</strong>, or a reversed persisted computed column for &quot;ends with&quot;.</p>
+<p><strong>OR across different columns</strong></p>
+<pre><code class="language-sql">-- Often a scan: one index cannot serve both conditions
+SELECT ClaimId FROM dbo.Claims WHERE PolicyId = 4 OR HospitalId = 3;
+-- 1005, 1006, 1007
+
+-- Rewrite as UNION (each branch can seek its own index); UNION removes duplicates
+SELECT ClaimId FROM dbo.Claims WHERE PolicyId = 4
+UNION
+SELECT ClaimId FROM dbo.Claims WHERE HospitalId = 3;
+-- 1005, 1006, 1007
+</code></pre>
+<p>The optimizer can sometimes do this itself (index union), but not reliably. <code>OR</code> on the <strong>same</strong> column (<code>Status = &#39;Pending&#39; OR Status = &#39;Approved&#39;</code>, same as <code>IN</code>) is fine.</p>
+<p><strong>Quick reference</strong></p>
+<table>
+<thead>
+<tr>
+<th>Avoid</th>
+<th>Prefer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>WHERE YEAR(ClaimDate) = 2025</code></td>
+<td><code>WHERE ClaimDate &gt;= &#39;2025-01-01&#39; AND ClaimDate &lt; &#39;2026-01-01&#39;</code></td>
+</tr>
+<tr>
+<td><code>WHERE DATEDIFF(DAY, ClaimDate, GETDATE()) &lt;= 30</code></td>
+<td><code>WHERE ClaimDate &gt;= DATEADD(DAY, -30, CAST(GETDATE() AS DATE))</code></td>
+</tr>
+<tr>
+<td><code>WHERE Amount + 5000 &gt; 100000</code></td>
+<td><code>WHERE Amount &gt; 95000</code></td>
+</tr>
+<tr>
+<td><code>WHERE ISNULL(ApprovedAmount, 0) = 0</code></td>
+<td><code>WHERE ApprovedAmount = 0 OR ApprovedAmount IS NULL</code></td>
+</tr>
+<tr>
+<td><code>WHERE UPPER(Name) = &#39;RAVI KUMAR&#39;</code></td>
+<td><code>WHERE Name = &#39;Ravi Kumar&#39;</code> (default collations are case-insensitive)</td>
+</tr>
+<tr>
+<td><code>WHERE SUBSTRING(PolicyNo, 1, 4) = &#39;POL-&#39;</code></td>
+<td><code>WHERE PolicyNo LIKE &#39;POL-%&#39;</code></td>
+</tr>
+<tr>
+<td><code>WHERE PolicyNo = N&#39;...&#39;</code> on a VARCHAR column</td>
+<td>Match the column&#39;s data type</td>
+</tr>
+</tbody></table>
+<h2>6. Statistics and Auto-Update</h2>
+<p><strong>Statistics</strong> describe the distribution of values in one or more columns: a <strong>histogram</strong> of up to 200 steps for the first column, a <strong>density</strong> vector, and the row count. The optimizer uses them to estimate how many rows each operator returns.</p>
+<pre><code class="language-sql">-- Statistics on a table and when they were last updated
+SELECT s.name, s.auto_created, sp.last_updated, sp.rows, sp.modification_counter
+FROM sys.stats s
+CROSS APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) sp
+WHERE s.object_id = OBJECT_ID(&#39;dbo.Claims&#39;);
+
+-- Look inside one statistics object (histogram, density)
+DBCC SHOW_STATISTICS (&#39;dbo.Claims&#39;, &#39;IX_Claims_PolicyId&#39;);
+
+-- Update manually
+UPDATE STATISTICS dbo.Claims;                         -- all stats on the table, sampled
+UPDATE STATISTICS dbo.Claims WITH FULLSCAN;           -- exact, more expensive
+EXEC sp_updatestats;                                   -- every table in the database that needs it
+</code></pre>
+<p><strong>How they are created and maintained</strong></p>
+<ul>
+<li>Every index has statistics on its key columns.</li>
+<li><code>AUTO_CREATE_STATISTICS</code> (default ON): single-column stats are created when a column is used in a predicate (names start with <code>_WA_Sys_</code>).</li>
+<li><code>AUTO_UPDATE_STATISTICS</code> (default ON): stats are refreshed when enough rows change. Since SQL Server 2016 (compat 130+) the threshold is dynamic, roughly <code>SQRT(1000 * rows)</code> modifications for large tables, instead of the old 20% + 500 rows.</li>
+<li><code>AUTO_UPDATE_STATISTICS_ASYNC</code> (default OFF): when ON, the query that triggers the update uses the old stats instead of waiting.</li>
+<li>Index <strong>rebuild</strong> updates its statistics with a full scan; <strong>reorganize</strong> does not.</li>
+</ul>
+<p><strong>Symptoms of stale statistics:</strong> estimated rows far from actual rows, a plan that suddenly got worse after a big data load, ascending keys (new dates beyond the histogram&#39;s last step estimated as almost no rows). Fix by updating stats after large loads, or scheduling stats maintenance.</p>
+<h2>7. Parameter Sniffing</h2>
+<p>When a parameterized query or stored procedure is first compiled, SQL Server <strong>sniffs</strong> the parameter values and builds a plan optimal for them. That plan is cached and reused for all later values.</p>
+<p><strong>When it hurts:</strong> skewed data. Suppose on a large table 1% of claims are <code>Pending</code> and 90% <code>Settled</code>.</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_ClaimsByStatus @Status VARCHAR(10)
+AS
+SELECT ClaimId, PolicyId, Amount FROM dbo.Claims WHERE Status = @Status;
+GO
+
+EXEC dbo.usp_ClaimsByStatus @Status = &#39;Pending&#39;;   -- compiled for few rows: seek + key lookups
+-- 1002  1  120000
+-- 1007  4   15000
+EXEC dbo.usp_ClaimsByStatus @Status = &#39;Settled&#39;;   -- reuses that plan: millions of lookups, slow
+-- 1001  1   45000
+-- 1005  3  250000
+-- 1006  3   60000
+</code></pre>
+<p><strong>Diagnose:</strong> compare the plan&#39;s compiled parameter value (<strong>Parameter Compiled Value</strong> vs <strong>Parameter Runtime Value</strong> in the actual plan&#39;s properties), or look at Query Store for a query with several plans and very different durations.</p>
+<p><strong>Fixes</strong></p>
+<table>
+<thead>
+<tr>
+<th>Fix</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>OPTION (RECOMPILE)</code> on the statement</td>
+<td>Fresh plan each run; CPU cost per call</td>
+</tr>
+<tr>
+<td><code>OPTION (OPTIMIZE FOR (@Status = &#39;Pending&#39;))</code></td>
+<td>Plan for the most important value</td>
+</tr>
+<tr>
+<td><code>OPTION (OPTIMIZE FOR UNKNOWN)</code></td>
+<td>Plan for average density</td>
+</tr>
+<tr>
+<td>Query Store plan forcing</td>
+<td>Pin the good plan without code changes</td>
+</tr>
+<tr>
+<td>Better index (e.g. covering)</td>
+<td>Makes one plan good for all values</td>
+</tr>
+<tr>
+<td>Parameter Sensitive Plan (PSP) optimization</td>
+<td>SQL Server 2022, compat 160: multiple cached plans per query for different value ranges</td>
+</tr>
+<tr>
+<td><code>sp_recompile &#39;dbo.usp_ClaimsByStatus&#39;</code></td>
+<td>Emergency: forces a new plan at the next run (may sniff a bad value again)</td>
+</tr>
+</tbody></table>
+<p>See the <strong>Stored Procedures</strong> page for more detail.</p>
+<p><strong>Not sniffing:</strong> local variables (<code>DECLARE @s ... = @Status; WHERE Status = @s</code>) are not sniffed; the optimizer uses average density, like <code>OPTIMIZE FOR UNKNOWN</code>. This also explains &quot;the query is fast with a literal in SSMS but slow in the procedure&quot;.</p>
+<h2>8. Query Store</h2>
+<p><strong>Query Store</strong> (SQL Server 2016+) is a flight recorder inside each database: it captures queries, their plans and runtime statistics over time, and survives restarts. It is <strong>ON by default for new databases in SQL Server 2022</strong>.</p>
+<pre><code class="language-sql">ALTER DATABASE TechNotesDb SET QUERY_STORE = ON;
+ALTER DATABASE TechNotesDb SET QUERY_STORE (OPERATION_MODE = READ_WRITE);
+</code></pre>
+<p><strong>What you can do</strong></p>
+<ul>
+<li><strong>Find regressed queries:</strong> SSMS &gt; database &gt; Query Store &gt; &quot;Regressed Queries&quot;, &quot;Top Resource Consuming Queries&quot;.</li>
+<li><strong>See plan history:</strong> which plans a query has used and how each performed.</li>
+<li><strong>Force a plan:</strong> pin a known good plan after a regression.</li>
+</ul>
+<pre><code class="language-sql">-- Top queries by average duration
+SELECT TOP (10)
+       q.query_id, p.plan_id,
+       qt.query_sql_text,
+       rs.count_executions,
+       rs.avg_duration / 1000.0 AS avg_duration_ms,
+       rs.avg_logical_io_reads
+FROM sys.query_store_query q
+JOIN sys.query_store_query_text qt   ON qt.query_text_id = q.query_text_id
+JOIN sys.query_store_plan p          ON p.query_id      = q.query_id
+JOIN sys.query_store_runtime_stats rs ON rs.plan_id     = p.plan_id
+ORDER BY rs.avg_duration DESC;
+
+-- Force / unforce a plan
+EXEC sys.sp_query_store_force_plan   @query_id = 42, @plan_id = 7;
+EXEC sys.sp_query_store_unforce_plan @query_id = 42, @plan_id = 7;
+</code></pre>
+<p>Related features: <strong>Automatic tuning</strong> (<code>FORCE_LAST_GOOD_PLAN</code>, 2017+) automatically forces the previous plan when a regression is detected; <strong>Query Store hints</strong> (2022) let you attach hints such as <code>OPTION (RECOMPILE)</code> to a query without changing its code.</p>
+<h2>9. Set-Based Code vs RBAR and Cursors</h2>
+<p>SQL Server is built to process <strong>sets</strong>. Row-by-row processing (RBAR, &quot;row by agonizing row&quot;) with cursors or WHILE loops runs one statement per row, with all its overhead: thousands of tiny seeks, log writes and lock calls instead of one efficient operation.</p>
+<p><strong>Cursor version: approve all pending claims at 90%</strong></p>
+<pre><code class="language-sql">DECLARE @ClaimId INT, @Amount DECIMAL(12,2);
+
+DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
+    SELECT ClaimId, Amount FROM dbo.Claims WHERE Status = &#39;Pending&#39;;
+
+OPEN cur;
+FETCH NEXT FROM cur INTO @ClaimId, @Amount;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    UPDATE dbo.Claims
+    SET Status = &#39;Approved&#39;, ApprovedAmount = @Amount * 0.9
+    WHERE ClaimId = @ClaimId;
+
+    FETCH NEXT FROM cur INTO @ClaimId, @Amount;
+END;
+CLOSE cur;
+DEALLOCATE cur;
+</code></pre>
+<p><strong>Set-based version: one statement</strong></p>
+<pre><code class="language-sql">UPDATE dbo.Claims
+SET Status = &#39;Approved&#39;, ApprovedAmount = Amount * 0.9
+WHERE Status = &#39;Pending&#39;;
+-- (2 rows affected)
+-- 1002 -&gt; 108000.00, 1007 -&gt; 13500.00
+</code></pre>
+<p>(Either version changes the sample data; rerun the seed script to reset.)</p>
+<p><strong>Common RBAR replacements</strong></p>
+<table>
+<thead>
+<tr>
+<th>Row-by-row task</th>
+<th>Set-based tool</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Running total per row</td>
+<td><code>SUM(...) OVER (ORDER BY ...)</code></td>
+</tr>
+<tr>
+<td>Previous/next row value</td>
+<td><code>LAG</code> / <code>LEAD</code></td>
+</tr>
+<tr>
+<td>Numbering rows, top N per group</td>
+<td><code>ROW_NUMBER()</code> with <code>PARTITION BY</code></td>
+</tr>
+<tr>
+<td>Insert-or-update per row</td>
+<td>One <code>UPDATE ... FROM</code> + one <code>INSERT ... WHERE NOT EXISTS</code> (or <code>MERGE</code>, carefully)</td>
+</tr>
+<tr>
+<td>Walk a hierarchy</td>
+<td>Recursive CTE</td>
+</tr>
+<tr>
+<td>Process a list passed in</td>
+<td>Table-valued parameter + join</td>
+</tr>
+<tr>
+<td>Scalar UDF called per row</td>
+<td>Inline expression or inline TVF + <code>CROSS APPLY</code></td>
+</tr>
+</tbody></table>
+<p>Cursors are still acceptable for genuinely per-row administrative work (looping over databases to run maintenance, calling a procedure that only accepts one row). If you must use one, declare it <code>LOCAL FAST_FORWARD</code>.</p>
+<p>For very large updates, process <strong>in batches</strong> (e.g. <code>UPDATE TOP (5000) ... WHERE ...</code> in a loop) to keep transactions and locks small; that is a loop over sets, not over rows.</p>
+<h2>10. SELECT * and Over-Fetching</h2>
+<p>Fetching more than you need costs at every layer.</p>
+<ul>
+<li><strong>Covering indexes stop working:</strong> <code>SELECT *</code> needs every column, so a narrow index plus Key Lookup (or a full scan) is required instead of a single covering seek.</li>
+<li><strong>More I/O, memory and network:</strong> wide rows mean more pages read, bigger memory grants for sorts and hashes, more data sent to the app.</li>
+<li><strong>Fragile code:</strong> adding a column changes the result shape of views and <code>INSERT ... SELECT *</code>. Views created with <code>SELECT *</code> do not even pick up new columns until refreshed (<code>sp_refreshview</code>).</li>
+<li><strong>Over-fetching rows:</strong> loading all claims into the application and filtering in C# (<code>ToList()</code> before <code>Where</code> in EF Core) moves work out of the database and over the network.</li>
+</ul>
+<pre><code class="language-sql">-- Over-fetching
+SELECT * FROM dbo.Claims;
+
+-- Ask for what the screen needs
+SELECT ClaimId, ClaimDate, Amount, Status
+FROM dbo.Claims
+WHERE PolicyId = 1
+ORDER BY ClaimDate DESC
+OFFSET 0 ROWS FETCH NEXT 20 ROWS ONLY;          -- paging
+-- 1002  2025-09-02  120000  Pending
+-- 1001  2025-05-10   45000  Settled
+</code></pre>
+<p><code>SELECT *</code> is fine inside <code>EXISTS (SELECT * ...)</code> (columns are ignored) and for quick ad-hoc exploration.</p>
+<h2>11. Useful DMVs for Finding Slow Queries</h2>
+<p><strong>Top cached queries by total CPU</strong> (statistics since the plan was cached; reset on restart or when the plan leaves the cache):</p>
+<pre><code class="language-sql">SELECT TOP (10)
+       qs.execution_count,
+       qs.total_worker_time  / 1000            AS total_cpu_ms,
+       qs.total_worker_time  / qs.execution_count / 1000 AS avg_cpu_ms,
+       qs.total_elapsed_time / qs.execution_count / 1000 AS avg_elapsed_ms,
+       qs.total_logical_reads / qs.execution_count       AS avg_logical_reads,
+       SUBSTRING(st.text, (qs.statement_start_offset / 2) + 1,
+           ((CASE qs.statement_end_offset WHEN -1 THEN DATALENGTH(st.text)
+                  ELSE qs.statement_end_offset END - qs.statement_start_offset) / 2) + 1) AS statement_text,
+       qp.query_plan
+FROM sys.dm_exec_query_stats qs
+CROSS APPLY sys.dm_exec_sql_text(qs.sql_handle)     st
+CROSS APPLY sys.dm_exec_query_plan(qs.plan_handle)  qp
+ORDER BY qs.total_worker_time DESC;       -- or total_logical_reads, total_elapsed_time
+</code></pre>
+<p><strong>What is running right now, and what is it waiting on?</strong></p>
+<pre><code class="language-sql">SELECT r.session_id, r.status, r.wait_type, r.wait_time, r.blocking_session_id,
+       r.cpu_time, r.logical_reads, st.text
+FROM sys.dm_exec_requests r
+CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) st
+WHERE r.session_id &lt;&gt; @@SPID;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>DMV / view</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sys.dm_exec_query_stats</code></td>
+<td>Aggregated stats per cached statement</td>
+</tr>
+<tr>
+<td><code>sys.dm_exec_procedure_stats</code></td>
+<td>Same, per stored procedure</td>
+</tr>
+<tr>
+<td><code>sys.dm_exec_sql_text(handle)</code></td>
+<td>Text of a query</td>
+</tr>
+<tr>
+<td><code>sys.dm_exec_query_plan(handle)</code></td>
+<td>Cached plan XML</td>
+</tr>
+<tr>
+<td><code>sys.dm_exec_requests</code> / <code>sys.dm_exec_sessions</code></td>
+<td>Currently running requests and sessions, blocking</td>
+</tr>
+<tr>
+<td><code>sys.dm_os_wait_stats</code></td>
+<td>Server-wide waits since restart: what the server spends time waiting on</td>
+</tr>
+<tr>
+<td><code>sys.dm_db_index_usage_stats</code></td>
+<td>Which indexes are used or just maintained</td>
+</tr>
+<tr>
+<td><code>sys.dm_db_missing_index_details</code> (+ groups, group_stats)</td>
+<td>Missing-index hints (treat with caution)</td>
+</tr>
+<tr>
+<td><code>sys.dm_db_stats_properties</code></td>
+<td>Statistics age and modification counts</td>
+</tr>
+<tr>
+<td>Query Store views (<code>sys.query_store_*</code>)</td>
+<td>History that survives restarts</td>
+</tr>
+</tbody></table>
+<h2>12. Step-by-Step Tuning Checklist</h2>
+<ol>
+<li><strong>Measure first.</strong> Get a baseline: <code>SET STATISTICS IO, TIME ON</code>, the actual plan, and the duration from the app&#39;s point of view. Confirm the problem is the query and not blocking, network or the app (check <code>wait_type</code> and <code>blocking_session_id</code>).</li>
+<li><strong>Find the expensive part.</strong> In the actual plan, look for the operators with the most rows, the thickest arrows, and the largest <strong>estimated vs actual</strong> gap.</li>
+<li><strong>Check the estimates.</strong> If estimates are wrong, find out why: stale statistics, non-SARGable predicates, implicit conversions, table variables, multi-statement TVFs, parameter sniffing, overly complex queries.</li>
+<li><strong>Make predicates SARGable.</strong> Remove functions and conversions from columns; match data types.</li>
+<li><strong>Fix the indexing.</strong> Add or adjust an index for the key predicates (equality columns first, then range), and INCLUDE columns to remove key lookups. Check existing indexes before adding new ones.</li>
+<li><strong>Return less.</strong> Only needed columns and rows; page large results.</li>
+<li><strong>Simplify.</strong> Replace cursors and scalar UDFs with set-based code; split a huge query into steps with temp tables; remove unnecessary <code>DISTINCT</code>, <code>ORDER BY</code> and joins.</li>
+<li><strong>Handle parameter sensitivity.</strong> <code>OPTION (RECOMPILE)</code>, <code>OPTIMIZE FOR</code>, Query Store forcing.</li>
+<li><strong>Re-measure</strong> with the same parameters and compare logical reads, CPU and duration. Keep the change only if it helps; check that writes did not get noticeably slower.</li>
+<li><strong>Monitor</strong> with Query Store so you notice regressions later.</li>
+</ol>
+<h2>13. Common Anti-Patterns</h2>
+<table>
+<thead>
+<tr>
+<th>Anti-pattern</th>
+<th>Why it hurts</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Function on an indexed column in WHERE</td>
+<td>Prevents index seeks</td>
+<td>Rewrite as a range or move logic to the other side</td>
+</tr>
+<tr>
+<td>Implicit conversion (<code>NVARCHAR</code> param vs <code>VARCHAR</code> column)</td>
+<td>Scan or poor seek, bad estimates</td>
+<td>Match parameter types to column types</td>
+</tr>
+<tr>
+<td>Leading wildcard <code>LIKE &#39;%x&#39;</code></td>
+<td>Cannot seek</td>
+<td>Full-Text Search, or reconsider the requirement</td>
+</tr>
+<tr>
+<td><code>SELECT *</code></td>
+<td>Breaks covering indexes, more I/O and network</td>
+<td>List the columns</td>
+</tr>
+<tr>
+<td>Cursors / WHILE loops per row</td>
+<td>One statement per row</td>
+<td>Set-based SQL, window functions</td>
+</tr>
+<tr>
+<td>Scalar UDFs on many rows (pre-2019 or not inlineable)</td>
+<td>Per-row execution, serial plan</td>
+<td>Inline TVF, inline expression, check <code>is_inlineable</code></td>
+</tr>
+<tr>
+<td><code>OR</code> across different columns</td>
+<td>One index cannot serve both</td>
+<td><code>UNION</code> / <code>UNION ALL</code> of SARGable queries</td>
+</tr>
+<tr>
+<td>Catch-all <code>WHERE (@p IS NULL OR Col = @p)</code></td>
+<td>One plan for all combinations</td>
+<td><code>OPTION (RECOMPILE)</code> or dynamic SQL with <code>sp_executesql</code></td>
+</tr>
+<tr>
+<td>Missing indexes on foreign keys</td>
+<td>Slow joins and parent deletes</td>
+<td>Index FK columns used in joins</td>
+</tr>
+<tr>
+<td>Too many indexes</td>
+<td>Slow writes, wasted memory</td>
+<td>Drop unused and duplicate indexes</td>
+</tr>
+<tr>
+<td>Large table variables (pre-2019)</td>
+<td>1-row estimate, bad joins</td>
+<td>Temp table, or SQL Server 2019+ deferred compilation</td>
+</tr>
+<tr>
+<td><code>NOLOCK</code> everywhere to &quot;go faster&quot;</td>
+<td>Dirty, missing or duplicated rows</td>
+<td>Fix the blocking cause; consider <code>READ_COMMITTED_SNAPSHOT</code></td>
+</tr>
+<tr>
+<td><code>DISTINCT</code> to hide duplicate rows from a bad join</td>
+<td>Extra sort/hash, wrong logic</td>
+<td>Fix the join</td>
+</tr>
+<tr>
+<td>Huge single transactions / updates</td>
+<td>Long locks, log growth</td>
+<td>Batch the work</td>
+</tr>
+<tr>
+<td><code>ORDER BY</code> that nobody needs</td>
+<td>Expensive Sort</td>
+<td>Sort only when required, or index for it</td>
+</tr>
+<tr>
+<td>Stale statistics after big loads</td>
+<td>Wrong estimates, bad plans</td>
+<td><code>UPDATE STATISTICS</code> after loads</td>
+</tr>
+</tbody></table>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>The optimizer is cost-based and relies on statistics; wrong estimates cause most bad plans.</li>
+<li>Use the <strong>actual</strong> plan and compare estimated vs actual rows.</li>
+<li>Read plans right to left; cost percentages are estimates.</li>
+<li>Logical reads are the most reliable measure of query work.</li>
+<li>Keep predicates SARGable: bare columns, matching data types, no leading wildcards.</li>
+<li>Key lookups are fixed with covering indexes (INCLUDE).</li>
+<li>Parameter sniffing is normal; it is only a problem with skewed data. Fix with RECOMPILE, OPTIMIZE FOR, Query Store or PSP (2022).</li>
+<li>Query Store (2016+, default ON in 2022) records plan history and lets you force plans.</li>
+<li>Prefer set-based code to cursors; avoid <code>SELECT *</code> and over-fetching.</li>
+<li>Always measure before and after a change.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">SET STATISTICS IO, TIME ON;          -- reads and CPU/elapsed per statement
+SET STATISTICS XML ON;               -- actual plan as XML
+SET SHOWPLAN_XML ON;                 -- estimated plan only (query not run)
+
+UPDATE STATISTICS dbo.Claims WITH FULLSCAN;
+DBCC SHOW_STATISTICS (&#39;dbo.Claims&#39;, &#39;IX_Claims_PolicyId&#39;);
+
+SELECT ... OPTION (RECOMPILE);
+SELECT ... OPTION (OPTIMIZE FOR (@Status = &#39;Pending&#39;));
+SELECT ... OPTION (OPTIMIZE FOR UNKNOWN);
+EXEC sp_recompile &#39;dbo.usp_ClaimsByStatus&#39;;
+
+ALTER DATABASE TechNotesDb SET QUERY_STORE = ON;
+EXEC sys.sp_query_store_force_plan @query_id = 42, @plan_id = 7;
+
+SELECT TOP (10) * FROM sys.dm_exec_query_stats ORDER BY total_worker_time DESC;
+SELECT * FROM sys.dm_exec_requests WHERE session_id &lt;&gt; @@SPID;
+
+-- SARGable date range
+WHERE ClaimDate &gt;= &#39;2025-01-01&#39; AND ClaimDate &lt; &#39;2026-01-01&#39;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Capture an actual plan and compare estimated vs actual rows</li>
+<li><input disabled="" type="checkbox"> Explain Seek, Scan, Key Lookup, Nested Loops, Hash Match, Merge Join and Sort</li>
+<li><input disabled="" type="checkbox"> Use SET STATISTICS IO/TIME and explain logical reads</li>
+<li><input disabled="" type="checkbox"> Rewrite non-SARGable predicates, including an implicit conversion</li>
+<li><input disabled="" type="checkbox"> Check statistics age and update them</li>
+<li><input disabled="" type="checkbox"> Reproduce parameter sniffing and fix it two ways</li>
+<li><input disabled="" type="checkbox"> Enable Query Store and find the top resource-consuming queries</li>
+<li><input disabled="" type="checkbox"> Replace a cursor with a single set-based statement</li>
+<li><input disabled="" type="checkbox"> Find the top CPU queries with sys.dm_exec_query_stats</li>
+<li><input disabled="" type="checkbox"> Walk through the tuning checklist on a slow query</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Estimated vs actual execution plan?</strong> The estimated plan is produced without running the query; the actual plan runs it and adds actual row counts and runtime information.</li>
+<li><strong>How do you read an execution plan?</strong> Right to left, top to bottom, following data flow; focus on high-cost operators, thick arrows and estimate vs actual differences.</li>
+<li><strong>Index Seek vs Index Scan?</strong> A seek navigates the B-tree to specific rows; a scan reads all leaf pages.</li>
+<li><strong>What is a Key Lookup and how do you remove it?</strong> A per-row fetch of missing columns from the clustered index; remove it with a covering index using INCLUDE.</li>
+<li><strong>Nested Loops vs Hash Match vs Merge Join?</strong> Nested loops for small outer inputs with an indexed inner side; hash for large unsorted inputs; merge for large inputs sorted on the join key.</li>
+<li><strong>What are logical reads?</strong> Pages read from the buffer pool; the main measure of how much work a query does.</li>
+<li><strong>What does SARGable mean?</strong> A predicate that allows an index seek because the column is not wrapped in a function or conversion.</li>
+<li><strong>Why is an implicit conversion bad?</strong> It can convert the column side, preventing efficient seeks and distorting estimates.</li>
+<li><strong>What are statistics?</strong> Histograms and density data about column values that the optimizer uses to estimate row counts.</li>
+<li><strong>What is parameter sniffing?</strong> Compiling a plan using the first call&#39;s parameter values and reusing it for others, which can be poor for skewed data.</li>
+<li><strong>What is Query Store?</strong> A per-database recorder of queries, plans and runtime stats (2016+) used to find regressions and force good plans.</li>
+<li><strong>Why avoid cursors?</strong> They process one row at a time with high overhead; set-based statements do the same work in one efficient operation.</li>
+<li>*<em>Why avoid SELECT <em>?</em></em> It reads and sends unneeded columns, prevents covering indexes and breaks when the table changes.</li>
+<li><strong>First steps when a query is slow?</strong> Measure (actual plan, STATISTICS IO/TIME), check for blocking and waits, compare estimates to actuals, then fix SARGability, indexes and statistics.</li>
+<li><strong>Which DMV shows the most expensive cached queries?</strong> sys.dm_exec_query_stats, joined to sys.dm_exec_sql_text and sys.dm_exec_query_plan.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/error-handling/"><small>← Previous</small>Error Handling</a>
+          <a class="next" href="../../sql/security-backup-and-restore/"><small>Next →</small>Security, Backup &amp; Restore</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

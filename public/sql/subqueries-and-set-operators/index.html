@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subqueries &amp; Set Operators · SQL Server · Exec Recall</title>
+  <meta name="description" content="Queries inside queries and queries stacked on top of each other: scalar, multi-row and correlated subqueries, EXISTS vs IN, the NOT IN NULL trap, derived…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/subqueries-and-set-operators/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Subqueries &amp; Set Operators · SQL Server · Exec Recall">
+  <meta property="og:description" content="Queries inside queries and queries stacked on top of each other: scalar, multi-row and correlated subqueries, EXISTS vs IN, the NOT IN NULL trap, derived…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/subqueries-and-set-operators/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Subqueries &amp; Set Operators · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Queries inside queries and queries stacked on top of each other: scalar, multi-row and correlated subqueries, EXISTS vs IN, the NOT IN NULL trap, derived…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Subqueries & Set Operators","item":"https://execrecall.vercel.app/sql/subqueries-and-set-operators/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Subqueries & Set Operators","description":"Queries inside queries and queries stacked on top of each other: scalar, multi-row and correlated subqueries, EXISTS vs IN, the NOT IN NULL trap, derived…","url":"https://execrecall.vercel.app/sql/subqueries-and-set-operators/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/" class="active"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Subqueries &amp; Set Operators</span></div>
+          <article class="md" id="md"><h1>Subqueries &amp; Set Operators</h1>
+<p>Queries inside queries and queries stacked on top of each other: scalar, multi-row and correlated subqueries, EXISTS vs IN, the NOT IN NULL trap, derived tables, subqueries in every clause, and the set operators UNION, UNION ALL, INTERSECT and EXCEPT. All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page.</p>
+<h2>1. What a Subquery Is</h2>
+<p>A subquery (inner query) is a <code>SELECT</code> in parentheses inside another statement. The outer query uses its result as a value, a list, or a table.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Returns</th>
+<th>Used with</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Scalar</td>
+<td>One row, one column</td>
+<td><code>=</code>, <code>&gt;</code>, in <code>SELECT</code> list, anywhere a value fits</td>
+<td><code>(SELECT AVG(Salary) FROM Employees)</code></td>
+</tr>
+<tr>
+<td>Multi-row</td>
+<td>One column, many rows</td>
+<td><code>IN</code>, <code>NOT IN</code>, <code>ANY</code>/<code>SOME</code>, <code>ALL</code></td>
+<td><code>DeptId IN (SELECT DeptId FROM ...)</code></td>
+</tr>
+<tr>
+<td>Table (derived table)</td>
+<td>Many rows and columns</td>
+<td><code>FROM</code>, <code>JOIN</code>, <code>APPLY</code></td>
+<td><code>FROM (SELECT ...) AS t</code></td>
+</tr>
+<tr>
+<td>Existence</td>
+<td>True / false</td>
+<td><code>EXISTS</code>, <code>NOT EXISTS</code></td>
+<td><code>WHERE EXISTS (SELECT 1 FROM ...)</code></td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Self-contained</th>
+<th>Correlated</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>References outer query?</td>
+<td>No</td>
+<td>Yes (<code>WHERE e2.DeptId = e.DeptId</code>)</td>
+</tr>
+<tr>
+<td>Can run on its own?</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Logical evaluation</td>
+<td>Once</td>
+<td>Once per outer row (the optimizer often rewrites it as a join)</td>
+</tr>
+</tbody></table>
+<h2>2. Scalar Subqueries</h2>
+<p>A scalar subquery returns exactly one value. It can appear wherever an expression can.</p>
+<pre><code class="language-sql">-- Employees earning more than the company average (75,777.78)
+SELECT Name, Salary
+FROM Employees
+WHERE Salary &gt; (SELECT AVG(Salary) FROM Employees)
+ORDER BY Salary DESC, EmpId;
+-- Anita 150000.00 | Rohit 90000.00 | Neha 82000.00 | Pooja 82000.00
+</code></pre>
+<pre><code class="language-sql">-- The highest-paid employee
+SELECT Name, Salary
+FROM Employees
+WHERE Salary = (SELECT MAX(Salary) FROM Employees);    -- Anita 150000.00
+</code></pre>
+<pre><code class="language-sql">-- Scalar subquery in the SELECT list
+SELECT Name, Salary,
+       Salary - (SELECT AVG(Salary) FROM Employees) AS DiffFromAvg
+FROM Employees
+WHERE EmpId IN (1, 8);
+-- Anita  150000.00   74222.222223
+-- Sahil   40000.00  -35777.777777
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>If a scalar subquery returns <strong>no rows</strong>, its value is <strong>NULL</strong> (and <code>x = NULL</code> is never true).</li>
+<li>If it returns <strong>more than one row</strong>, the statement fails at run time:</li>
+</ul>
+<pre><code class="language-sql">SELECT Name FROM Employees
+WHERE DeptId = (SELECT DeptId FROM Departments WHERE City = &#39;Pune&#39;);   -- IT and Finance
+-- Msg 512: Subquery returned more than 1 value. This is not permitted when the subquery
+-- follows =, !=, &lt;, &lt;= , &gt;, &gt;= or when the subquery is used as an expression.
+</code></pre>
+<p>Fix with <code>IN</code>, or make the subquery provably single-valued (aggregate, <code>TOP (1)</code> with <code>ORDER BY</code>, or filter on a unique key). The error appears only when the data has duplicates, so it can pass testing and fail in production.</p>
+<h2>3. Multi-Row Subqueries: IN, ANY/SOME, ALL</h2>
+<h3>IN and NOT IN</h3>
+<pre><code class="language-sql">-- Employees in Pune departments (IT = 1, Finance = 3)
+SELECT Name
+FROM Employees
+WHERE DeptId IN (SELECT DeptId FROM Departments WHERE City = &#39;Pune&#39;)
+ORDER BY EmpId;
+-- Anita, Rohit, Amit, Neha, Pooja
+
+-- Employees NOT in Pune departments
+SELECT Name
+FROM Employees
+WHERE DeptId NOT IN (SELECT DeptId FROM Departments WHERE City = &#39;Pune&#39;)
+ORDER BY EmpId;
+-- Priya, Kabir, Meera      (Sahil missing: NULL NOT IN (1, 3) is UNKNOWN)
+</code></pre>
+<p><code>IN</code> with a subquery automatically ignores duplicates in the list; it is a semi-join, so outer rows are never repeated.</p>
+<h3>ANY / SOME and ALL</h3>
+<p><code>ANY</code> (same as <code>SOME</code>) is true if the comparison holds for <strong>at least one</strong> value. <code>ALL</code> is true if it holds for <strong>every</strong> value. IT salaries are 150,000, 90,000 and 75,000.</p>
+<pre><code class="language-sql">-- More than ANY IT salary  =  more than the minimum (75,000)
+SELECT Name, Salary FROM Employees
+WHERE Salary &gt; ANY (SELECT Salary FROM Employees WHERE DeptId = 1)
+ORDER BY Salary DESC, EmpId;
+-- Anita 150000 | Rohit 90000 | Neha 82000 | Pooja 82000
+
+-- More than ALL IT salaries  =  more than the maximum (150,000)
+SELECT Name FROM Employees
+WHERE Salary &gt; ALL (SELECT Salary FROM Employees WHERE DeptId = 1);
+-- (no rows)
+
+-- Less than ALL IT salaries  =  less than 75,000
+SELECT Name, Salary FROM Employees
+WHERE Salary &lt; ALL (SELECT Salary FROM Employees WHERE DeptId = 1)
+ORDER BY Salary DESC;
+-- Priya 60000 | Kabir 55000 | Meera 48000 | Sahil 40000
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Equivalent</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>x = ANY (subquery)</code></td>
+<td><code>x IN (subquery)</code></td>
+</tr>
+<tr>
+<td><code>x &lt;&gt; ALL (subquery)</code></td>
+<td><code>x NOT IN (subquery)</code></td>
+</tr>
+<tr>
+<td><code>x &gt; ANY (subquery)</code></td>
+<td><code>x &gt; (SELECT MIN(...))</code></td>
+</tr>
+<tr>
+<td><code>x &gt; ALL (subquery)</code></td>
+<td><code>x &gt; (SELECT MAX(...))</code> (but see the empty-set gotcha)</td>
+</tr>
+</tbody></table>
+<p><strong>Gotchas</strong></p>
+<ul>
+<li><code>ALL</code> over an <strong>empty</strong> subquery is <strong>true</strong> for every row: <code>WHERE Salary &gt; ALL (SELECT Salary FROM Employees WHERE DeptId = 5)</code> returns all 9 employees (Legal has nobody). <code>&gt; (SELECT MAX(...))</code> would return none, because MAX of nothing is NULL.</li>
+<li><code>ALL</code> over a list containing <strong>NULL</strong> is never true (same trap as <code>NOT IN</code>).</li>
+<li><code>x &lt;&gt; ANY (...)</code> means &quot;differs from at least one value&quot;, which is almost always true. People usually mean <code>&lt;&gt; ALL</code> / <code>NOT IN</code>.</li>
+</ul>
+<p>Most developers write <code>MIN</code>/<code>MAX</code> or <code>EXISTS</code> instead of <code>ANY</code>/<code>ALL</code>; know them for interviews and for reading old code.</p>
+<h2>4. Correlated Subqueries</h2>
+<p>A correlated subquery refers to a column of the outer query, so logically it is evaluated <strong>once per outer row</strong>.</p>
+<pre><code class="language-sql">-- Employees who earn more than their own department&#39;s average
+SELECT e.Name, e.DeptId, e.Salary
+FROM Employees e
+WHERE e.Salary &gt; (SELECT AVG(e2.Salary)
+                  FROM Employees e2
+                  WHERE e2.DeptId = e.DeptId)      -- correlation
+ORDER BY e.EmpId;
+-- Anita  1  150000.00   (IT avg 105,000)
+-- Kabir  4   55000.00   (Claims avg 51,500)
+</code></pre>
+<p>Sahil is excluded: for him the subquery filters on <code>e2.DeptId = NULL</code>, finds nothing, and returns NULL.</p>
+<pre><code class="language-sql">-- Top earner(s) in each department (ties included)
+SELECT e.Name, e.DeptId, e.Salary
+FROM Employees e
+WHERE e.Salary = (SELECT MAX(e2.Salary) FROM Employees e2 WHERE e2.DeptId = e.DeptId)
+ORDER BY e.EmpId;
+-- Anita 1 | Priya 2 | Neha 3 | Kabir 4 | Pooja 3      (Neha and Pooja tie at 82,000)
+</code></pre>
+<pre><code class="language-sql">-- Latest claim per policy
+SELECT c.PolicyId, c.ClaimId, c.ClaimDate
+FROM Claims c
+WHERE c.ClaimDate = (SELECT MAX(c2.ClaimDate) FROM Claims c2 WHERE c2.PolicyId = c.PolicyId)
+ORDER BY c.PolicyId;
+-- 1 1002 2025-09-02 | 2 1004 2025-12-01 | 3 1006 2024-08-11 | 4 1007 2025-11-05
+</code></pre>
+<pre><code class="language-sql">-- Policies where claims exceed 30% of the sum insured
+SELECT p.PolicyNo, p.SumInsured
+FROM Policies p
+WHERE (SELECT SUM(c.Amount) FROM Claims c WHERE c.PolicyId = p.PolicyId) &gt; 0.30 * p.SumInsured;
+-- POL-1001 (165,000 of 500,000 = 33%)
+-- POL-1002 (115,000 of 300,000 = 38.3%)
+-- POL-1003 (310,000 of 1,000,000 = 31%)       POL-1004 is 7.5%
+</code></pre>
+<p><strong>Performance:</strong> &quot;runs once per row&quot; is the logical model. SQL Server usually transforms correlated subqueries into joins or semi-joins, so they are often as fast as the equivalent join. Check the execution plan; problems appear mainly with correlated subqueries in the <code>SELECT</code> list that cannot be decorrelated, or with non-sargable correlation predicates. Window functions (<code>AVG(Salary) OVER (PARTITION BY DeptId)</code>) often replace &quot;compare to group aggregate&quot; subqueries with a single pass.</p>
+<h2>5. EXISTS vs IN</h2>
+<p><code>EXISTS (subquery)</code> is true if the subquery returns at least one row. The select list inside does not matter (<code>SELECT 1</code>, <code>SELECT *</code> and <code>SELECT NULL</code> behave the same); SQL Server stops at the first match.</p>
+<pre><code class="language-sql">-- Patients with at least one pending claim
+SELECT pt.Name
+FROM Patients pt
+WHERE EXISTS (SELECT 1
+              FROM Policies p
+              JOIN Claims c ON c.PolicyId = p.PolicyId
+              WHERE p.PatientId = pt.PatientId
+                AND c.Status = &#39;Pending&#39;);
+-- Ravi Kumar (1002), Kavya Nair (1007)
+
+-- Departments that have someone earning over 80,000
+SELECT d.Name
+FROM Departments d
+WHERE EXISTS (SELECT 1 FROM Employees e WHERE e.DeptId = d.DeptId AND e.Salary &gt; 80000);
+-- IT, Finance
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>IN (subquery)</code></th>
+<th><code>EXISTS (subquery)</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Checks</td>
+<td>Value is in the returned list</td>
+<td>Any row is returned</td>
+</tr>
+<tr>
+<td>Usually</td>
+<td>Self-contained</td>
+<td>Correlated</td>
+</tr>
+<tr>
+<td>Multiple columns</td>
+<td>No (one column only)</td>
+<td>Yes, any correlation condition</td>
+</tr>
+<tr>
+<td>NULLs in list</td>
+<td><code>IN</code>: harmless. <code>NOT IN</code>: breaks everything</td>
+<td><code>NOT EXISTS</code>: safe</td>
+</tr>
+<tr>
+<td>Duplicates in outer result</td>
+<td>Never</td>
+<td>Never</td>
+</tr>
+<tr>
+<td>Performance in SQL Server</td>
+<td>Usually same plan as EXISTS</td>
+<td>Usually same plan as IN</td>
+</tr>
+</tbody></table>
+<p><strong>Rule of thumb:</strong> <code>IN</code> reads well for a short list or a simple key lookup; <code>EXISTS</code> for correlated or multi-column conditions; and <strong>always <code>NOT EXISTS</code> instead of <code>NOT IN</code></strong> unless the column is guaranteed NOT NULL.</p>
+<h2>6. The NOT IN NULL Trap vs NOT EXISTS</h2>
+<p><strong>Find employees who manage nobody.</strong></p>
+<pre><code class="language-sql">SELECT Name
+FROM Employees
+WHERE EmpId NOT IN (SELECT ManagerId FROM Employees);
+-- (no rows!)
+</code></pre>
+<p>The subquery returns <code>NULL, 1, 2, 1, 1, 1, 6, 1, 5</code> (Anita&#39;s ManagerId is NULL). For Amit (EmpId 3):</p>
+<pre><code class="language-text">3 NOT IN (NULL, 1, 2, 6, 5)
+= 3 &lt;&gt; NULL AND 3 &lt;&gt; 1 AND 3 &lt;&gt; 2 AND 3 &lt;&gt; 6 AND 3 &lt;&gt; 5
+= UNKNOWN   AND TRUE   AND TRUE   AND TRUE   AND TRUE
+= UNKNOWN          -&gt; WHERE keeps only TRUE, so the row is dropped
+</code></pre>
+<p>Every row ends up UNKNOWN or FALSE, so nothing is returned. No error, no warning.</p>
+<p><strong>Fixes</strong></p>
+<pre><code class="language-sql">-- 1) NOT EXISTS (preferred)
+SELECT e.Name
+FROM Employees e
+WHERE NOT EXISTS (SELECT 1 FROM Employees r WHERE r.ManagerId = e.EmpId)
+ORDER BY e.EmpId;
+-- Amit, Priya, Meera, Sahil, Pooja
+
+-- 2) Filter the NULLs out of the list
+SELECT Name FROM Employees
+WHERE EmpId NOT IN (SELECT ManagerId FROM Employees WHERE ManagerId IS NOT NULL);
+-- same 5 rows
+
+-- 3) LEFT JOIN anti-join
+SELECT e.Name
+FROM Employees e
+LEFT JOIN Employees r ON r.ManagerId = e.EmpId
+WHERE r.EmpId IS NULL;
+-- same 5 rows
+</code></pre>
+<p>The same trap: <code>SELECT Name FROM Departments WHERE DeptId NOT IN (SELECT DeptId FROM Employees)</code> returns nothing because of Sahil&#39;s NULL, while the <code>NOT EXISTS</code> version returns <strong>Legal</strong>.</p>
+<p><code>NOT IN</code> is safe when the subquery column is declared <code>NOT NULL</code>, e.g. <code>Policies.PatientId</code>:</p>
+<pre><code class="language-sql">SELECT Name FROM Patients
+WHERE PatientId NOT IN (SELECT PatientId FROM Policies);   -- Imran Khan
+</code></pre>
+<p>Even then, <code>NOT EXISTS</code> protects you if someone later makes the column nullable.</p>
+<table>
+<thead>
+<tr>
+<th>Outer value / list</th>
+<th><code>IN</code></th>
+<th><code>NOT IN</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Value in list</td>
+<td>TRUE</td>
+<td>FALSE</td>
+</tr>
+<tr>
+<td>Value not in list, no NULLs</td>
+<td>FALSE</td>
+<td>TRUE</td>
+</tr>
+<tr>
+<td>Value not in list, list has NULL</td>
+<td>UNKNOWN</td>
+<td><strong>UNKNOWN (row lost)</strong></td>
+</tr>
+<tr>
+<td>Outer value is NULL</td>
+<td>UNKNOWN</td>
+<td>UNKNOWN</td>
+</tr>
+<tr>
+<td>Empty list</td>
+<td>FALSE</td>
+<td>TRUE</td>
+</tr>
+</tbody></table>
+<h2>7. Subqueries in SELECT, FROM, WHERE and HAVING</h2>
+<h3>In SELECT (correlated scalar)</h3>
+<pre><code class="language-sql">SELECT d.Name,
+       (SELECT COUNT(*)    FROM Employees e WHERE e.DeptId = d.DeptId) AS Headcount,
+       (SELECT MAX(Salary) FROM Employees e WHERE e.DeptId = d.DeptId) AS TopSalary
+FROM Departments d
+ORDER BY d.DeptId;
+</code></pre>
+<pre><code class="language-text">Name     Headcount  TopSalary
+-------  ---------  ---------
+IT       3          150000.00
+HR       1          60000.00
+Finance  2          82000.00
+Claims   2          55000.00
+Legal    0          NULL
+</code></pre>
+<p>Fine for one or two values; for many columns, a <code>LEFT JOIN</code> to a grouped derived table or <code>OUTER APPLY</code> is cleaner and avoids repeating the correlation.</p>
+<h3>In FROM: derived tables</h3>
+<p>A derived table is a subquery in <code>FROM</code>. It <strong>must have an alias</strong>, and every column must have a name.</p>
+<pre><code class="language-sql">SELECT t.DeptId, t.Headcount, t.AvgSalary
+FROM (
+    SELECT DeptId, COUNT(*) AS Headcount, AVG(Salary) AS AvgSalary
+    FROM Employees
+    WHERE DeptId IS NOT NULL
+    GROUP BY DeptId
+) AS t
+WHERE t.AvgSalary &gt; 80000
+ORDER BY t.DeptId;
+-- 1  3  105000.000000
+-- 3  2   82000.000000
+</code></pre>
+<pre><code class="language-sql">SELECT * FROM (SELECT DeptId, COUNT(*) FROM Employees GROUP BY DeptId);
+-- Msg 102 / Msg 8155: a derived table needs an alias, and
+-- &quot;No column name was specified for column 2 of &#39;t&#39;.&quot; if a column has no name
+</code></pre>
+<p>Derived tables let you use column aliases in the outer <code>WHERE</code>, filter on window-function results, and aggregate before joining (to avoid join fan-out). The outer query cannot see the derived table&#39;s <code>ORDER BY</code>; <code>ORDER BY</code> inside it is not allowed without <code>TOP</code>/<code>OFFSET</code>. For readability, a CTE is the same thing with the subquery moved to the top (see <strong>CTEs &amp; Recursive Queries</strong>).</p>
+<h3>In WHERE</h3>
+<p>Covered above: scalar comparison, <code>IN</code>, <code>ANY</code>/<code>ALL</code>, <code>EXISTS</code>.</p>
+<h3>In HAVING</h3>
+<pre><code class="language-sql">-- Departments whose average salary is above the company average
+SELECT d.Name, AVG(e.Salary) AS AvgSalary
+FROM Employees e
+JOIN Departments d ON d.DeptId = e.DeptId
+GROUP BY d.Name
+HAVING AVG(e.Salary) &gt; (SELECT AVG(Salary) FROM Employees)
+ORDER BY AvgSalary DESC;
+-- IT       105000.000000
+-- Finance   82000.000000
+</code></pre>
+<h3>Subqueries in other statements</h3>
+<pre><code class="language-sql">-- UPDATE with a correlated subquery (inside a transaction so you can roll back)
+BEGIN TRAN;
+UPDATE p
+SET    p.SumInsured = p.SumInsured * 1.10
+FROM   Policies p
+WHERE  EXISTS (SELECT 1 FROM Claims c WHERE c.PolicyId = p.PolicyId AND c.Status = &#39;Pending&#39;);
+-- 2 rows affected (policies 1 and 4)
+ROLLBACK;
+
+-- INSERT ... SELECT is also a &quot;subquery&quot; use
+-- INSERT INTO Archive (ClaimId) SELECT ClaimId FROM Claims WHERE YEAR(ClaimDate) = 2024;
+</code></pre>
+<h2>8. UNION and UNION ALL</h2>
+<p>Set operators combine the results of two queries <strong>vertically</strong> (rows), unlike joins which combine <strong>horizontally</strong> (columns).</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[Query 1 rows] --&gt; U{Set operator}
+    B[Query 2 rows] --&gt; U
+    U --&gt;|UNION ALL| R1[All rows, duplicates kept]
+    U --&gt;|UNION| R2[Distinct rows]
+    U --&gt;|INTERSECT| R3[Rows in both]
+    U --&gt;|EXCEPT| R4[Rows in first, not in second]
+</code></pre>
+<pre><code class="language-sql">SELECT City FROM Patients        -- Pune, Mumbai, Delhi, Pune, Mumbai
+UNION
+SELECT City FROM Hospitals       -- Pune, Mumbai, Delhi, Pune
+ORDER BY City;
+-- Delhi, Mumbai, Pune                        -&gt; 3 rows (duplicates removed)
+
+SELECT City FROM Patients
+UNION ALL
+SELECT City FROM Hospitals;
+-- 5 + 4 = 9 rows, duplicates kept
+</code></pre>
+<p><strong>A combined directory</strong></p>
+<pre><code class="language-sql">SELECT Name, &#39;Employee&#39; AS Kind FROM Employees
+UNION ALL
+SELECT Name, &#39;Patient&#39;          FROM Patients
+ORDER BY Kind, Name;
+-- 9 employees + 5 patients = 14 rows; column names come from the first query
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>UNION</th>
+<th>UNION ALL</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Duplicates</td>
+<td>Removed (across both inputs and within each)</td>
+<td>Kept</td>
+</tr>
+<tr>
+<td>Extra work</td>
+<td>Sort or hash to deduplicate</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Slower</td>
+<td>Faster</td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>You need distinct rows</td>
+<td>Inputs cannot overlap, or duplicates are meaningful</td>
+</tr>
+</tbody></table>
+<p>Default to <code>UNION ALL</code>; use <code>UNION</code> only when you really need de-duplication. Many &quot;slow UNION&quot; problems disappear with <code>UNION ALL</code>.</p>
+<pre><code class="language-sql">-- Hospitals with pending OR settled claims
+SELECT HospitalId FROM Claims WHERE Status = &#39;Pending&#39;    -- 2, 1
+UNION
+SELECT HospitalId FROM Claims WHERE Status = &#39;Settled&#39;;   -- 1, 3, 3
+-- 1, 2, 3                (UNION ALL would give 5 rows: 2, 1, 1, 3, 3)
+</code></pre>
+<h2>9. INTERSECT and EXCEPT</h2>
+<p><code>INTERSECT</code> returns distinct rows that appear in <strong>both</strong> results. <code>EXCEPT</code> returns distinct rows from the <strong>first</strong> result that do not appear in the second (Oracle calls it <code>MINUS</code>; SQL Server does not support that keyword).</p>
+<pre><code class="language-sql">-- Hospitals with both a Settled and a Pending claim
+SELECT HospitalId FROM Claims WHERE Status = &#39;Settled&#39;    -- {1, 3}
+INTERSECT
+SELECT HospitalId FROM Claims WHERE Status = &#39;Pending&#39;;   -- {1, 2}
+-- 1 (City Care)
+
+-- Settled but never Pending
+SELECT HospitalId FROM Claims WHERE Status = &#39;Settled&#39;
+EXCEPT
+SELECT HospitalId FROM Claims WHERE Status = &#39;Pending&#39;;
+-- 3 (Apollo Plus)
+
+-- Pending but never Settled: EXCEPT is not symmetric
+SELECT HospitalId FROM Claims WHERE Status = &#39;Pending&#39;
+EXCEPT
+SELECT HospitalId FROM Claims WHERE Status = &#39;Settled&#39;;
+-- 2 (Lifeline)
+</code></pre>
+<p><strong>Anti-join on keys with EXCEPT</strong></p>
+<pre><code class="language-sql">SELECT HospitalId FROM Hospitals EXCEPT SELECT HospitalId FROM Claims;   -- 4 (Sunrise)
+SELECT PatientId  FROM Patients  EXCEPT SELECT PatientId  FROM Policies; -- 105 (Imran Khan)
+SELECT DeptId     FROM Departments EXCEPT SELECT DeptId FROM Employees;  -- 5 (Legal)
+</code></pre>
+<p>The last one works even though Employees contains a NULL DeptId, because <strong>set operators treat NULLs as equal</strong> (unlike <code>=</code> and <code>NOT IN</code>). The reverse shows it too:</p>
+<pre><code class="language-sql">SELECT DeptId FROM Employees EXCEPT SELECT DeptId FROM Departments;   -- NULL (Sahil&#39;s)
+</code></pre>
+<p><strong>Compare two result sets</strong> (e.g. before/after a change, or two environments): <code>(A EXCEPT B)</code> and <code>(B EXCEPT A)</code> both empty means the sets are identical (ignoring duplicates).</p>
+<p><strong>Limitation:</strong> <code>EXCEPT</code> and <code>INTERSECT</code> return only the compared columns. To get the full rows back, join to the result or use <code>EXISTS</code> / <code>NOT EXISTS</code> with all the columns, which also lets you return duplicates.</p>
+<h2>10. Set Operator Rules</h2>
+<ol>
+<li>Every query must have the <strong>same number of columns</strong>.</li>
+<li>Corresponding columns must have <strong>compatible types</strong>; the result uses the type with higher precedence, which can cause conversion errors:</li>
+</ol>
+<pre><code class="language-sql">SELECT EmpId FROM Employees
+UNION
+SELECT Name FROM Employees;
+-- Msg 245: Conversion failed when converting the varchar value &#39;Anita&#39; to data type int.
+</code></pre>
+<ol start="3">
+<li><strong>Column names come from the first query.</strong> Aliases in later queries are ignored.</li>
+<li><strong><code>ORDER BY</code> only once, at the very end</strong>, applying to the whole result. It may use column names/aliases from the first query.</li>
+<li>Duplicate detection treats <strong>NULLs as equal</strong>.</li>
+<li><strong>Precedence:</strong> <code>INTERSECT</code> binds tighter than <code>UNION</code> and <code>EXCEPT</code>; <code>UNION</code> and <code>EXCEPT</code> are evaluated left to right. Use parentheses to be explicit:</li>
+</ol>
+<pre><code class="language-sql">SELECT HospitalId FROM Hospitals                              -- {1,2,3,4}
+EXCEPT
+SELECT HospitalId FROM Claims WHERE Status = &#39;Pending&#39;        -- {1,2}
+INTERSECT
+SELECT HospitalId FROM Claims WHERE Status = &#39;Settled&#39;;       -- {1,3}
+-- INTERSECT first: {1,2} ∩ {1,3} = {1};  then {1,2,3,4} EXCEPT {1}  -&gt;  2, 3, 4
+
+(SELECT HospitalId FROM Hospitals
+ EXCEPT
+ SELECT HospitalId FROM Claims WHERE Status = &#39;Pending&#39;)
+INTERSECT
+SELECT HospitalId FROM Claims WHERE Status = &#39;Settled&#39;;
+-- {3,4} ∩ {1,3}  -&gt;  3
+</code></pre>
+<ol start="7">
+<li><code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code> remove duplicates; only <code>UNION ALL</code> keeps them. SQL Server has no <code>INTERSECT ALL</code> / <code>EXCEPT ALL</code>.</li>
+<li><code>TEXT</code>, <code>NTEXT</code>, <code>IMAGE</code>, <code>XML</code> columns cannot be compared by <code>UNION</code> / <code>INTERSECT</code> / <code>EXCEPT</code> (they cannot be de-duplicated); <code>UNION ALL</code> works.</li>
+<li><code>SELECT ... INTO NewTable</code> goes in the <strong>first</strong> query.</li>
+</ol>
+<h2>11. Joins vs Subqueries: Which to Use</h2>
+<p>Most subqueries can be written as joins and vice versa, and SQL Server often produces the same plan. Choose for <strong>clarity and correctness</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Best tool</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Columns from both tables</td>
+<td>JOIN</td>
+<td>Subqueries in WHERE cannot return columns</td>
+</tr>
+<tr>
+<td>&quot;Has at least one&quot;</td>
+<td><code>EXISTS</code> / <code>IN</code></td>
+<td>No duplicate outer rows</td>
+</tr>
+<tr>
+<td>&quot;Has none&quot;</td>
+<td><code>NOT EXISTS</code></td>
+<td>NULL-safe</td>
+</tr>
+<tr>
+<td>Compare to an aggregate</td>
+<td>Scalar subquery or window function</td>
+<td>Clear intent</td>
+</tr>
+<tr>
+<td>Aggregate then join</td>
+<td>Derived table / CTE</td>
+<td>Avoids fan-out double counting</td>
+</tr>
+<tr>
+<td>Per-row TOP N</td>
+<td><code>CROSS APPLY</code> / <code>OUTER APPLY</code></td>
+<td>Correlated table expression</td>
+</tr>
+<tr>
+<td>Stack two similar results</td>
+<td><code>UNION ALL</code></td>
+<td>Vertical combination</td>
+</tr>
+<tr>
+<td>Compare whole rows between sets</td>
+<td><code>EXCEPT</code> / <code>INTERSECT</code></td>
+<td>NULL-equal, concise</td>
+</tr>
+</tbody></table>
+<p><strong>Same result, three ways: departments with no employees</strong></p>
+<pre><code class="language-sql">SELECT d.Name FROM Departments d
+WHERE NOT EXISTS (SELECT 1 FROM Employees e WHERE e.DeptId = d.DeptId);   -- Legal
+
+SELECT d.Name FROM Departments d
+LEFT JOIN Employees e ON e.DeptId = d.DeptId
+WHERE e.EmpId IS NULL;                                                     -- Legal
+
+SELECT d.Name FROM Departments d
+WHERE d.DeptId IN (SELECT DeptId FROM Departments
+                   EXCEPT SELECT DeptId FROM Employees);                   -- Legal
+</code></pre>
+<p><strong>Watch out</strong></p>
+<ul>
+<li>A join to a one-to-many table repeats outer rows; <code>EXISTS</code>/<code>IN</code> never do.</li>
+<li>A scalar subquery that unexpectedly returns several rows throws error 512 at run time.</li>
+<li>Deeply nested subqueries are hard to read; flatten them with CTEs.</li>
+</ul>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>A scalar subquery must return at most one row (error 512 otherwise); zero rows gives NULL.</li>
+<li><code>IN</code> = <code>= ANY</code>; <code>NOT IN</code> = <code>&lt;&gt; ALL</code>.</li>
+<li><code>ALL</code> over an empty set is true; over a set containing NULL it is never true.</li>
+<li>Correlated subqueries reference the outer query; logically once per row, but often optimized into joins.</li>
+<li><code>EXISTS</code> stops at the first match; the select list inside is ignored.</li>
+<li><strong><code>NOT IN</code> returns no rows if the subquery contains a NULL.</strong> Use <code>NOT EXISTS</code>.</li>
+<li>Derived tables need an alias and named columns; no <code>ORDER BY</code> inside without <code>TOP</code>/<code>OFFSET</code>.</li>
+<li><code>UNION</code> removes duplicates (cost: sort/hash); <code>UNION ALL</code> keeps them (faster).</li>
+<li><code>INTERSECT</code> = in both; <code>EXCEPT</code> = in first but not second; not symmetric.</li>
+<li>Set operators: same column count, compatible types, names from the first query, one <code>ORDER BY</code> at the end, NULLs treated as equal, <code>INTERSECT</code> has higher precedence.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Scalar
+WHERE Salary &gt; (SELECT AVG(Salary) FROM Employees)
+
+-- Multi-row
+WHERE DeptId IN (SELECT DeptId FROM Departments WHERE City = &#39;Pune&#39;)
+WHERE Salary &gt; ALL (SELECT Salary FROM Employees WHERE DeptId = 1)
+WHERE Salary &gt; ANY (SELECT Salary FROM Employees WHERE DeptId = 1)
+
+-- Correlated
+WHERE e.Salary &gt; (SELECT AVG(e2.Salary) FROM Employees e2 WHERE e2.DeptId = e.DeptId)
+
+-- Existence (semi / anti)
+WHERE EXISTS     (SELECT 1 FROM Claims c WHERE c.HospitalId = h.HospitalId)
+WHERE NOT EXISTS (SELECT 1 FROM Claims c WHERE c.HospitalId = h.HospitalId)
+
+-- Derived table
+SELECT t.* FROM (SELECT DeptId, AVG(Salary) AS AvgSal FROM Employees GROUP BY DeptId) AS t
+WHERE t.AvgSal &gt; 80000;
+
+-- Set operators
+q1 UNION q2        -- distinct
+q1 UNION ALL q2    -- keep duplicates
+q1 INTERSECT q2    -- in both
+q1 EXCEPT q2       -- in q1 only
+-- ORDER BY once, at the end
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write a scalar subquery and explain error 512</li>
+<li><input disabled="" type="checkbox"> Use IN, ANY and ALL and state their MIN/MAX equivalents</li>
+<li><input disabled="" type="checkbox"> Find employees above their department average with a correlated subquery</li>
+<li><input disabled="" type="checkbox"> Explain why <code>EmpId NOT IN (SELECT ManagerId FROM Employees)</code> returns nothing, and fix it</li>
+<li><input disabled="" type="checkbox"> Rewrite an anti-join three ways (NOT EXISTS, LEFT JOIN IS NULL, EXCEPT)</li>
+<li><input disabled="" type="checkbox"> Use a derived table to filter on an aggregate alias</li>
+<li><input disabled="" type="checkbox"> Explain UNION vs UNION ALL and when each is right</li>
+<li><input disabled="" type="checkbox"> Use INTERSECT and EXCEPT and explain operator precedence</li>
+<li><input disabled="" type="checkbox"> List the rules every set operation must follow</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a subquery?</strong> A SELECT nested inside another statement, used as a value, list, table or existence test.</li>
+<li><strong>Correlated vs non-correlated subquery?</strong> A correlated subquery references outer-query columns and is logically run per outer row; a non-correlated one runs independently once.</li>
+<li><strong>What happens if a scalar subquery returns two rows?</strong> Run-time error 512.</li>
+<li><strong>EXISTS vs IN?</strong> IN checks membership in a value list; EXISTS checks whether any row is returned. Performance is usually the same in SQL Server; NOT EXISTS is NULL-safe while NOT IN is not.</li>
+<li><strong>Why can NOT IN return no rows?</strong> If the list contains NULL, <code>x &lt;&gt; NULL</code> is UNKNOWN, so the whole NOT IN is never TRUE.</li>
+<li><strong>What does SELECT 1 inside EXISTS mean?</strong> Nothing special; EXISTS ignores the select list and only checks whether rows exist.</li>
+<li><strong>What is a derived table?</strong> A subquery in the FROM clause; it must be aliased and its columns named.</li>
+<li><strong>UNION vs UNION ALL?</strong> UNION removes duplicates (extra sort/hash); UNION ALL keeps all rows and is faster.</li>
+<li><strong>UNION vs JOIN?</strong> UNION stacks rows from similar queries; JOIN combines columns from related tables.</li>
+<li><strong>What do INTERSECT and EXCEPT do?</strong> INTERSECT returns distinct rows in both queries; EXCEPT returns distinct rows in the first but not the second.</li>
+<li><strong>Rules for set operators?</strong> Same number of columns, compatible types, names from the first query, ORDER BY only at the end.</li>
+<li><strong>How do set operators treat NULL?</strong> As equal to each other when removing duplicates or comparing rows.</li>
+<li><strong>What is the precedence of set operators?</strong> INTERSECT first, then UNION and EXCEPT left to right.</li>
+<li><strong>What does <code>&gt; ALL</code> return for an empty subquery?</strong> TRUE for every row.</li>
+<li><strong>When would you choose a subquery over a join?</strong> For existence checks (no duplicates), NULL-safe anti-joins, and comparisons with an aggregate; use joins when you need columns from both tables.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/joins/"><small>← Previous</small>Joins</a>
+          <a class="next" href="../../sql/ctes-and-recursive-queries/"><small>Next →</small>CTEs &amp; Recursive Queries</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

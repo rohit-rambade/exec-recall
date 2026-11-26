@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SELECT, Filtering &amp; Sorting · SQL Server · Exec Recall</title>
+  <meta name="description" content="The everyday query: choosing columns and expressions, filtering rows with WHERE (comparison and logical operators, BETWEEN, IN, LIKE, NULL handling), removing…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/select-filtering-and-sorting/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="SELECT, Filtering &amp; Sorting · SQL Server · Exec Recall">
+  <meta property="og:description" content="The everyday query: choosing columns and expressions, filtering rows with WHERE (comparison and logical operators, BETWEEN, IN, LIKE, NULL handling), removing…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/select-filtering-and-sorting/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SELECT, Filtering &amp; Sorting · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="The everyday query: choosing columns and expressions, filtering rows with WHERE (comparison and logical operators, BETWEEN, IN, LIKE, NULL handling), removing…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"SELECT, Filtering & Sorting","item":"https://execrecall.vercel.app/sql/select-filtering-and-sorting/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"SELECT, Filtering & Sorting","description":"The everyday query: choosing columns and expressions, filtering rows with WHERE (comparison and logical operators, BETWEEN, IN, LIKE, NULL handling), removing…","url":"https://execrecall.vercel.app/sql/select-filtering-and-sorting/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/" class="active"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>SELECT, Filtering &amp; Sorting</span></div>
+          <article class="md" id="md"><h1>SELECT, Filtering &amp; Sorting</h1>
+<p>The everyday query: choosing columns and expressions, filtering rows with WHERE (comparison and logical operators, BETWEEN, IN, LIKE, NULL handling), removing duplicates, sorting with ORDER BY, limiting rows with TOP and OFFSET-FETCH, and using CASE to compute or sort. All examples use the sample database (see &quot;Sample Database&quot;).</p>
+<h2>1. SELECT Basics</h2>
+<pre><code class="language-sql">SELECT EmpId, Name, Salary
+FROM dbo.Employees;                 -- 9 rows, in no guaranteed order
+</code></pre>
+<p><strong>Without ORDER BY, row order is not guaranteed.</strong> It often looks like primary key order, but it can change with parallelism, indexes or data changes. If order matters, say so.</p>
+<h3>Aliases</h3>
+<pre><code class="language-sql">SELECT  e.Name             AS EmployeeName,       -- column alias with AS (recommended)
+        e.Salary * 12      AS AnnualSalary,
+        e.HireDate         [Hire Date],           -- AS is optional; brackets for spaces
+        &#39;Active&#39;           AS Status              -- a literal column
+FROM dbo.Employees AS e                           -- table alias
+WHERE e.DeptId = 1;
+-- EmployeeName  AnnualSalary  Hire Date   Status
+-- Anita         1800000.00    2015-06-01  Active
+-- Rohit         1080000.00    2019-04-15  Active
+-- Amit           900000.00    2021-01-10  Active
+</code></pre>
+<p>Avoid the old <code>AnnualSalary = Salary * 12</code> alias form and string-literal aliases (<code>&#39;Annual&#39;</code>); <code>AS name</code> is clearest. Once a table has an alias, refer to it by the alias.</p>
+<h3>Expressions</h3>
+<pre><code class="language-sql">SELECT Name + &#39; (&#39; + City + &#39;)&#39; AS Label FROM dbo.Departments WHERE DeptId &lt;= 2;
+-- IT (Pune)
+-- HR (Mumbai)
+
+SELECT ClaimId, Amount, ApprovedAmount, Amount - ApprovedAmount AS Shortfall
+FROM dbo.Claims
+WHERE ClaimId IN (1001, 1002);
+-- 1001  45000.00   40000.00  5000.00
+-- 1002  120000.00  NULL      NULL      (any arithmetic with NULL gives NULL)
+</code></pre>
+<p><code>+</code> with a NULL string also gives NULL; <code>CONCAT</code> treats NULL as empty (see &quot;Built-in Functions&quot;).</p>
+<h3>SELECT without FROM</h3>
+<pre><code class="language-sql">SELECT 2 + 3 AS Five, GETDATE() AS Now, DB_NAME() AS CurrentDb;
+</code></pre>
+<h3>Why avoid SELECT *</h3>
+<ul>
+<li><strong>Performance:</strong> reads and sends every column, including wide ones; prevents covering indexes, so the engine does extra key lookups.</li>
+<li><strong>Fragility:</strong> adding, removing or reordering columns changes the result shape and can break code (<code>INSERT ... SELECT *</code>, positional readers, views that were created with <code>*</code> keep the old column list until refreshed).</li>
+<li><strong>Clarity:</strong> an explicit column list documents what the code needs.</li>
+</ul>
+<p><code>SELECT *</code> is fine for ad hoc exploring and inside <code>EXISTS (SELECT * ...)</code>, where no columns are actually read.</p>
+<h2>2. WHERE: Comparison and Logical Operators</h2>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>=</code></td>
+<td>Equal</td>
+</tr>
+<tr>
+<td><code>&lt;&gt;</code> or <code>!=</code></td>
+<td>Not equal (<code>&lt;&gt;</code> is ANSI)</td>
+</tr>
+<tr>
+<td><code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td>
+<td>Greater / less than</td>
+</tr>
+<tr>
+<td><code>AND</code>, <code>OR</code>, <code>NOT</code></td>
+<td>Logical operators</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">SELECT Name, Salary
+FROM dbo.Employees
+WHERE Salary &gt;= 80000;
+-- Anita  150000.00
+-- Rohit   90000.00
+-- Neha    82000.00
+-- Pooja   82000.00
+</code></pre>
+<p>String comparisons follow the collation: with the default case-insensitive collation, <code>WHERE Name = &#39;neha&#39;</code> matches Neha. Trailing spaces are ignored in <code>=</code>.</p>
+<h3>Operator precedence</h3>
+<p><code>NOT</code> is evaluated first, then <code>AND</code>, then <code>OR</code>. Mixing <code>AND</code> and <code>OR</code> without parentheses is a common bug.</p>
+<pre><code class="language-sql">-- Intended: IT or Finance employees earning over 85,000
+SELECT Name, DeptId, Salary
+FROM dbo.Employees
+WHERE DeptId = 1 OR DeptId = 3 AND Salary &gt; 85000;
+-- Read as: DeptId = 1 OR (DeptId = 3 AND Salary &gt; 85000)
+-- Anita  1  150000.00
+-- Rohit  1   90000.00
+-- Amit   1   75000.00     &lt;- wrong: Amit earns less than 85,000
+
+SELECT Name, DeptId, Salary
+FROM dbo.Employees
+WHERE (DeptId = 1 OR DeptId = 3) AND Salary &gt; 85000;
+-- Anita  1  150000.00
+-- Rohit  1   90000.00
+</code></pre>
+<p><strong>Rule:</strong> whenever a WHERE mixes AND and OR, add parentheses.</p>
+<p>Arithmetic precedence: <code>*</code>, <code>/</code>, <code>%</code> before <code>+</code>, <code>-</code>; comparison operators after arithmetic.</p>
+<h3>Sargable predicates</h3>
+<p>A predicate is <strong>sargable</strong> (Search ARGument ABLE) when SQL Server can use an index seek for it. Keep the column bare on one side:</p>
+<table>
+<thead>
+<tr>
+<th>Not sargable</th>
+<th>Sargable rewrite</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>WHERE YEAR(HireDate) = 2021</code></td>
+<td><code>WHERE HireDate &gt;= &#39;2021-01-01&#39; AND HireDate &lt; &#39;2022-01-01&#39;</code></td>
+</tr>
+<tr>
+<td><code>WHERE Salary * 12 &gt; 1000000</code></td>
+<td><code>WHERE Salary &gt; 1000000 / 12.0</code></td>
+</tr>
+<tr>
+<td><code>WHERE LEFT(Name, 1) = &#39;A&#39;</code></td>
+<td><code>WHERE Name LIKE &#39;A%&#39;</code></td>
+</tr>
+<tr>
+<td><code>WHERE ISNULL(DeptId, 0) = 1</code></td>
+<td><code>WHERE DeptId = 1</code></td>
+</tr>
+</tbody></table>
+<p>Both forms of the first row return Amit and Pooja (hired in 2021); only the second can seek an index on <code>HireDate</code>.</p>
+<h2>3. BETWEEN and IN</h2>
+<h3>BETWEEN (inclusive at both ends)</h3>
+<pre><code class="language-sql">SELECT Name, Salary
+FROM dbo.Employees
+WHERE Salary BETWEEN 55000 AND 82000          -- same as &gt;= 55000 AND &lt;= 82000
+ORDER BY Salary;
+-- Kabir   55000.00
+-- Priya   60000.00
+-- Amit    75000.00
+-- Neha    82000.00
+-- Pooja   82000.00
+
+SELECT Name, HireDate
+FROM dbo.Employees
+WHERE HireDate BETWEEN &#39;2019-01-01&#39; AND &#39;2020-12-31&#39;
+ORDER BY HireDate;
+-- Rohit  2019-04-15
+-- Neha   2019-11-20
+-- Priya  2020-07-01
+</code></pre>
+<ul>
+<li>The low value must come first: <code>BETWEEN 82000 AND 55000</code> returns nothing.</li>
+<li><code>NOT BETWEEN</code> excludes both ends.</li>
+<li><strong>Dates with times:</strong> <code>BETWEEN &#39;2025-01-01&#39; AND &#39;2025-01-31&#39;</code> on a <code>DATETIME</code> column misses everything after midnight on the 31st. Prefer half-open ranges: <code>&gt;= &#39;2025-01-01&#39; AND &lt; &#39;2025-02-01&#39;</code>. (It is safe here only because <code>HireDate</code> is <code>DATE</code>.)</li>
+</ul>
+<h3>IN and NOT IN</h3>
+<pre><code class="language-sql">SELECT Name, DeptId FROM dbo.Employees WHERE DeptId IN (2, 4);
+-- Priya  2
+-- Kabir  4
+-- Meera  4
+
+SELECT Name, DeptId FROM dbo.Employees WHERE DeptId NOT IN (1, 3);
+-- Priya  2
+-- Kabir  4
+-- Meera  4
+-- (Sahil is missing: NULL NOT IN (1, 3) is UNKNOWN, not TRUE)
+</code></pre>
+<p><code>IN</code> also takes a subquery:</p>
+<pre><code class="language-sql">SELECT Name FROM dbo.Patients
+WHERE PatientId IN (SELECT PatientId FROM dbo.Policies);
+-- Ravi Kumar, Sunita Shah, Arjun Mehta, Kavya Nair (Imran Khan has no policy)
+</code></pre>
+<p><strong>The NOT IN + NULL trap.</strong> If the subquery returns even one NULL, <code>NOT IN</code> returns <strong>no rows</strong>.</p>
+<pre><code class="language-sql">-- Employees who manage nobody
+SELECT Name FROM dbo.Employees
+WHERE EmpId NOT IN (SELECT ManagerId FROM dbo.Employees);
+-- (0 rows)  because Anita&#39;s ManagerId is NULL, so every test becomes UNKNOWN
+
+-- Fix 1: exclude NULLs
+SELECT Name FROM dbo.Employees
+WHERE EmpId NOT IN (SELECT ManagerId FROM dbo.Employees WHERE ManagerId IS NOT NULL);
+
+-- Fix 2 (preferred): NOT EXISTS, which is NULL-safe
+SELECT e.Name FROM dbo.Employees AS e
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Employees AS m WHERE m.ManagerId = e.EmpId);
+-- Amit, Priya, Meera, Sahil, Pooja
+</code></pre>
+<p>Why: <code>x NOT IN (1, 2, NULL)</code> means <code>x &lt;&gt; 1 AND x &lt;&gt; 2 AND x &lt;&gt; NULL</code>, and <code>x &lt;&gt; NULL</code> is UNKNOWN, so the whole AND can never be TRUE.</p>
+<h2>4. LIKE and Wildcards</h2>
+<p><code>LIKE</code> matches a string against a pattern. Case sensitivity follows the collation.</p>
+<table>
+<thead>
+<tr>
+<th>Wildcard</th>
+<th>Matches</th>
+<th>Example</th>
+<th>Matches in Employees</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>%</code></td>
+<td>Any string of zero or more characters</td>
+<td><code>&#39;A%&#39;</code></td>
+<td>Anita, Amit</td>
+</tr>
+<tr>
+<td><code>_</code></td>
+<td>Exactly one character</td>
+<td><code>&#39;_a%&#39;</code></td>
+<td>Kabir, Sahil</td>
+</tr>
+<tr>
+<td><code>[ ]</code></td>
+<td>One character in the set or range</td>
+<td><code>&#39;[AP]%&#39;</code></td>
+<td>Anita, Amit, Priya, Pooja</td>
+</tr>
+<tr>
+<td><code>[^ ]</code></td>
+<td>One character <strong>not</strong> in the set or range</td>
+<td><code>&#39;[^A-M]%&#39;</code></td>
+<td>Rohit, Priya, Neha, Sahil, Pooja</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">SELECT Name FROM dbo.Employees WHERE Name LIKE &#39;%a&#39; ORDER BY Name;
+-- Anita, Meera, Neha, Pooja, Priya   (ends with a)
+
+SELECT Name FROM dbo.Employees WHERE Name LIKE &#39;%it%&#39; ORDER BY Name;
+-- Amit, Anita, Rohit                 (contains &quot;it&quot;)
+
+SELECT Name FROM dbo.Patients WHERE Name LIKE &#39;% K%&#39;;
+-- Ravi Kumar, Imran Khan             (a word starting with K after a space)
+
+SELECT PolicyNo FROM dbo.Policies WHERE PolicyNo LIKE &#39;POL-100[1-2]&#39;;
+-- POL-1001, POL-1002
+
+SELECT Name FROM dbo.Employees WHERE Email NOT LIKE &#39;%@example.com&#39;;
+-- (0 rows)  Sahil&#39;s NULL email is neither LIKE nor NOT LIKE
+</code></pre>
+<h3>Matching the wildcard characters themselves</h3>
+<p>Put the character in brackets, or define an <code>ESCAPE</code> character.</p>
+<pre><code class="language-sql">DECLARE @Codes TABLE (Code VARCHAR(20));
+INSERT INTO @Codes VALUES (&#39;50%_OFF&#39;), (&#39;50_OFF&#39;), (&#39;500FF&#39;), (&#39;5%&#39;);
+
+SELECT Code FROM @Codes WHERE Code LIKE &#39;%[%]%&#39;;          -- contains a literal %
+-- 50%_OFF, 5%
+
+SELECT Code FROM @Codes WHERE Code LIKE &#39;%!_%&#39; ESCAPE &#39;!&#39;; -- contains a literal _
+-- 50%_OFF, 50_OFF
+
+SELECT Code FROM @Codes WHERE Code LIKE &#39;50_OFF&#39;;          -- _ is a wildcard: any ONE character
+-- 50_OFF    (&#39;50%_OFF&#39; has 7 characters and &#39;500FF&#39; has 5, so neither matches)
+</code></pre>
+<p><strong>Performance:</strong> <code>LIKE &#39;abc%&#39;</code> (fixed prefix) can seek an index. <code>LIKE &#39;%abc&#39;</code> or <code>&#39;%abc%&#39;</code> (leading wildcard) must scan. For heavy text search consider full-text search.</p>
+<h2>5. NULL and Three-Valued Logic</h2>
+<p><code>NULL</code> means unknown or missing. Any comparison with NULL gives <strong>UNKNOWN</strong>, not TRUE or FALSE. <code>WHERE</code> keeps only rows where the condition is TRUE.</p>
+<pre><code class="language-sql">SELECT Name FROM dbo.Employees WHERE Email = NULL;    -- 0 rows (always UNKNOWN)
+SELECT Name FROM dbo.Employees WHERE Email IS NULL;   -- Sahil
+SELECT Name FROM dbo.Employees WHERE ManagerId IS NULL;   -- Anita
+SELECT COUNT(*) FROM dbo.Employees WHERE DeptId IS NOT NULL;   -- 8
+</code></pre>
+<p><strong>Truth tables</strong></p>
+<table>
+<thead>
+<tr>
+<th>AND</th>
+<th>TRUE</th>
+<th>FALSE</th>
+<th>UNKNOWN</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>TRUE</strong></td>
+<td>TRUE</td>
+<td>FALSE</td>
+<td>UNKNOWN</td>
+</tr>
+<tr>
+<td><strong>FALSE</strong></td>
+<td>FALSE</td>
+<td>FALSE</td>
+<td>FALSE</td>
+</tr>
+<tr>
+<td><strong>UNKNOWN</strong></td>
+<td>UNKNOWN</td>
+<td>FALSE</td>
+<td>UNKNOWN</td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th>OR</th>
+<th>TRUE</th>
+<th>FALSE</th>
+<th>UNKNOWN</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>TRUE</strong></td>
+<td>TRUE</td>
+<td>TRUE</td>
+<td>TRUE</td>
+</tr>
+<tr>
+<td><strong>FALSE</strong></td>
+<td>TRUE</td>
+<td>FALSE</td>
+<td>UNKNOWN</td>
+</tr>
+<tr>
+<td><strong>UNKNOWN</strong></td>
+<td>TRUE</td>
+<td>UNKNOWN</td>
+<td>UNKNOWN</td>
+</tr>
+</tbody></table>
+<p><code>NOT UNKNOWN</code> is still UNKNOWN.</p>
+<p><strong>Filters silently drop NULLs</strong></p>
+<pre><code class="language-sql">-- Claims whose approved amount is not zero
+SELECT ClaimId, ApprovedAmount FROM dbo.Claims WHERE ApprovedAmount &lt;&gt; 0;
+-- 1001  40000.00
+-- 1003  30000.00
+-- 1005  230000.00
+-- 1006  60000.00
+-- (pending claims 1002 and 1007 with NULL are missing)
+
+-- Include the NULLs explicitly
+SELECT ClaimId, ApprovedAmount FROM dbo.Claims
+WHERE ApprovedAmount &lt;&gt; 0 OR ApprovedAmount IS NULL;     -- 6 rows (only 1004 excluded)
+
+-- SQL Server 2022+: NULL-aware comparison
+SELECT ClaimId FROM dbo.Claims WHERE ApprovedAmount IS DISTINCT FROM 0;   -- same 6 rows
+</code></pre>
+<p>Where NULL behaves differently:</p>
+<table>
+<thead>
+<tr>
+<th>Place</th>
+<th>NULL treatment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>WHERE</code>, <code>ON</code>, <code>HAVING</code></td>
+<td>UNKNOWN is treated as FALSE (row dropped)</td>
+</tr>
+<tr>
+<td><code>CHECK</code> constraint</td>
+<td>UNKNOWN is treated as TRUE (row accepted)</td>
+</tr>
+<tr>
+<td><code>GROUP BY</code>, <code>DISTINCT</code>, <code>UNION</code></td>
+<td>All NULLs form one group / one value</td>
+</tr>
+<tr>
+<td><code>ORDER BY</code></td>
+<td>NULLs sort first in ASC</td>
+</tr>
+<tr>
+<td>Aggregates (<code>SUM</code>, <code>AVG</code>, <code>COUNT(col)</code>)</td>
+<td>NULLs ignored; <code>COUNT(*)</code> counts rows</td>
+</tr>
+<tr>
+<td>UNIQUE constraint</td>
+<td>One NULL allowed</td>
+</tr>
+</tbody></table>
+<p><code>SET ANSI_NULLS OFF</code> (which makes <code>= NULL</code> work) is deprecated; never rely on it.</p>
+<h2>6. DISTINCT</h2>
+<p><code>DISTINCT</code> removes duplicate <strong>rows</strong> from the result (all selected columns together).</p>
+<pre><code class="language-sql">SELECT DISTINCT City FROM dbo.Departments ORDER BY City;
+-- Delhi
+-- Mumbai
+-- Pune
+
+SELECT DISTINCT DeptId FROM dbo.Employees;
+-- NULL, 1, 2, 3, 4      (5 rows: NULLs are treated as one value)
+
+SELECT DISTINCT DeptId, Salary FROM dbo.Employees WHERE DeptId = 3;
+-- 3  82000.00          (Neha and Pooja collapse into one row)
+
+SELECT COUNT(DISTINCT DeptId) FROM dbo.Employees;   -- 4 (NULL ignored by COUNT)
+</code></pre>
+<ul>
+<li><code>DISTINCT</code> applies to the whole select list, not to the first column: <code>SELECT DISTINCT A, B</code> is unique on (A, B).</li>
+<li>With <code>DISTINCT</code>, every <code>ORDER BY</code> column must appear in the select list.</li>
+<li>Reaching for <code>DISTINCT</code> to hide duplicates from a bad join is a code smell; fix the join (or use <code>EXISTS</code>).</li>
+<li><code>DISTINCT</code> needs a sort or hash: costly on large results.</li>
+</ul>
+<h2>7. ORDER BY</h2>
+<pre><code class="language-sql">SELECT Name, DeptId, Salary
+FROM dbo.Employees
+ORDER BY DeptId ASC, Salary DESC, Name;      -- ASC is the default
+-- Sahil  NULL   40000.00     &lt;- NULLs sort first in ascending order
+-- Anita  1     150000.00
+-- Rohit  1      90000.00
+-- Amit   1      75000.00
+-- Priya  2      60000.00
+-- Neha   3      82000.00     &lt;- tie on Salary broken by Name
+-- Pooja  3      82000.00
+-- Kabir  4      55000.00
+-- Meera  4      48000.00
+</code></pre>
+<p><strong>Ways to refer to sort columns</strong></p>
+<pre><code class="language-sql">SELECT Name, Salary * 12 AS Annual FROM dbo.Employees ORDER BY Annual DESC;   -- by alias (OK: ORDER BY runs after SELECT)
+SELECT Name, Salary FROM dbo.Employees ORDER BY HireDate;                       -- by a column not in the list (OK without DISTINCT)
+SELECT Name, Salary FROM dbo.Employees ORDER BY 2 DESC;                         -- by position: works but fragile, avoid
+</code></pre>
+<p><strong>NULLs last.</strong> SQL Server has no <code>NULLS LAST</code> keyword; sort by a flag first.</p>
+<pre><code class="language-sql">SELECT Name, DeptId
+FROM dbo.Employees
+ORDER BY CASE WHEN DeptId IS NULL THEN 1 ELSE 0 END, DeptId, Name;
+-- Amit 1, Anita 1, Rohit 1, Priya 2, Neha 3, Pooja 3, Kabir 4, Meera 4, Sahil NULL
+</code></pre>
+<p><strong>Deterministic ordering:</strong> if the ORDER BY columns have ties (Neha and Pooja both earn 82,000), the order between them can change between runs. Add a unique tiebreaker (<code>EmpId</code>) whenever results are paged or compared.</p>
+<p><strong>Notes</strong></p>
+<ul>
+<li><code>ORDER BY</code> is not allowed in views, inline functions, derived tables or subqueries unless <code>TOP</code>, <code>OFFSET</code> or <code>FOR XML/JSON</code> is also used, and even then the outer query&#39;s order is not guaranteed. Only the outermost <code>ORDER BY</code> guarantees presentation order.</li>
+<li>Sorting follows the collation for strings (<code>&#39;a&#39;</code> and <code>&#39;A&#39;</code> sort together in a CI collation).</li>
+</ul>
+<h2>8. TOP</h2>
+<p><code>TOP (n)</code> limits the number of rows returned. Without <code>ORDER BY</code>, which rows you get is arbitrary.</p>
+<pre><code class="language-sql">SELECT TOP (3) Name, Salary
+FROM dbo.Employees
+ORDER BY Salary DESC;
+-- Anita  150000.00
+-- Rohit   90000.00
+-- Neha or Pooja (82000.00): one of the tied rows, not guaranteed which
+</code></pre>
+<h3>TOP WITH TIES</h3>
+<p>Includes all rows that tie with the last row on the ORDER BY columns (ORDER BY is required).</p>
+<pre><code class="language-sql">SELECT TOP (3) WITH TIES Name, Salary
+FROM dbo.Employees
+ORDER BY Salary DESC;
+-- Anita  150000.00
+-- Rohit   90000.00
+-- Neha    82000.00
+-- Pooja   82000.00      &lt;- 4 rows: the tie is kept
+</code></pre>
+<h3>TOP PERCENT</h3>
+<pre><code class="language-sql">SELECT TOP (25) PERCENT Name, Salary
+FROM dbo.Employees
+ORDER BY Salary DESC;
+-- 9 rows x 25% = 2.25, rounded UP to 3 rows: Anita, Rohit, and one of Neha/Pooja
+</code></pre>
+<p><strong>Other TOP facts</strong></p>
+<ul>
+<li>Always use parentheses: <code>TOP (3)</code>. They are required for variables: <code>TOP (@n)</code>.</li>
+<li><code>TOP</code> also works with <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> (picking arbitrary rows; see the DML page for batching).</li>
+<li><code>SET ROWCOUNT n</code> is the deprecated older way; do not use it for DML.</li>
+</ul>
+<h2>9. OFFSET ... FETCH (Paging)</h2>
+<p>SQL Server 2012+ supports ANSI paging. It requires <code>ORDER BY</code>.</p>
+<pre><code class="language-sql">DECLARE @PageNumber INT = 2, @PageSize INT = 3;
+
+SELECT EmpId, Name
+FROM dbo.Employees
+ORDER BY EmpId
+OFFSET (@PageNumber - 1) * @PageSize ROWS
+FETCH NEXT @PageSize ROWS ONLY;
+-- 4  Priya
+-- 5  Neha
+-- 6  Kabir
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>OFFSET</th>
+<th>Rows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>0</td>
+<td>Anita, Rohit, Amit</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3</td>
+<td>Priya, Neha, Kabir</td>
+</tr>
+<tr>
+<td>3</td>
+<td>6</td>
+<td>Meera, Sahil, Pooja</td>
+</tr>
+<tr>
+<td>4</td>
+<td>9</td>
+<td>(empty)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">SELECT Name FROM dbo.Employees ORDER BY EmpId OFFSET 7 ROWS;     -- skip only: Sahil, Pooja
+-- FETCH FIRST and FETCH NEXT, ROW and ROWS are interchangeable
+</code></pre>
+<p><strong>Paging tips</strong></p>
+<ul>
+<li>The ORDER BY must be <strong>unique</strong> (add a key as tiebreaker), otherwise rows can repeat or vanish between pages.</li>
+<li>Return the total with <code>COUNT(*) OVER ()</code> in the same query if the UI needs it.</li>
+<li>Deep pages are slow: <code>OFFSET 1000000</code> still reads and discards a million rows. For large tables use <strong>keyset (seek) paging</strong>: <code>WHERE EmpId &gt; @LastSeenId ORDER BY EmpId</code> with <code>TOP (@PageSize)</code>.</li>
+<li><code>TOP</code> and <code>OFFSET</code> cannot be used in the same query.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>TOP</th>
+<th>OFFSET-FETCH</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Standard</td>
+<td>T-SQL only</td>
+<td>ANSI</td>
+</tr>
+<tr>
+<td>Skip rows</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>WITH TIES</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>PERCENT</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>ORDER BY required</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>In UPDATE/DELETE</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<h2>10. CASE Expressions</h2>
+<p><code>CASE</code> returns a value based on conditions. It is an <strong>expression</strong>, so it can be used anywhere a value can: <code>SELECT</code>, <code>WHERE</code>, <code>ORDER BY</code>, <code>GROUP BY</code>, inside aggregates, <code>UPDATE SET</code>.</p>
+<p><strong>Searched CASE</strong> (any condition; first TRUE branch wins)</p>
+<pre><code class="language-sql">SELECT Name, Salary,
+       CASE
+           WHEN Salary &gt;= 100000 THEN &#39;High&#39;
+           WHEN Salary &gt;=  70000 THEN &#39;Medium&#39;
+           ELSE &#39;Low&#39;
+       END AS Band
+FROM dbo.Employees
+ORDER BY EmpId;
+-- Anita  150000.00  High
+-- Rohit   90000.00  Medium
+-- Amit    75000.00  Medium
+-- Priya   60000.00  Low
+-- Neha    82000.00  Medium
+-- Kabir   55000.00  Low
+-- Meera   48000.00  Low
+-- Sahil   40000.00  Low
+-- Pooja   82000.00  Medium
+</code></pre>
+<p><strong>Simple CASE</strong> (compare one expression to values with <code>=</code>)</p>
+<pre><code class="language-sql">SELECT Name,
+       CASE Gender WHEN &#39;M&#39; THEN &#39;Male&#39; WHEN &#39;F&#39; THEN &#39;Female&#39; ELSE &#39;Unknown&#39; END AS GenderText
+FROM dbo.Patients
+WHERE City = &#39;Pune&#39;;
+-- Ravi Kumar  Male
+-- Kavya Nair  Female
+</code></pre>
+<p>Simple CASE cannot test NULL (<code>CASE Col WHEN NULL</code> never matches); use <code>CASE WHEN Col IS NULL THEN ...</code>.</p>
+<p><strong>No ELSE means ELSE NULL.</strong> Branches are checked in order, so put the most specific condition first. All branches must return compatible types (the result uses the highest-precedence type).</p>
+<p><strong>CASE in ORDER BY: custom sort order</strong></p>
+<pre><code class="language-sql">SELECT ClaimId, Status
+FROM dbo.Claims
+ORDER BY CASE Status
+             WHEN &#39;Pending&#39;  THEN 1
+             WHEN &#39;Approved&#39; THEN 2
+             WHEN &#39;Settled&#39;  THEN 3
+             ELSE 4
+         END,
+         ClaimId;
+-- 1002  Pending
+-- 1007  Pending
+-- 1003  Approved
+-- 1001  Settled
+-- 1005  Settled
+-- 1006  Settled
+-- 1004  Rejected
+</code></pre>
+<p><strong>CASE inside aggregates: conditional counts (pivot-style)</strong></p>
+<pre><code class="language-sql">SELECT COUNT(*)                                             AS TotalClaims,
+       SUM(CASE WHEN Status = &#39;Pending&#39; THEN 1 ELSE 0 END)  AS PendingClaims,
+       SUM(CASE WHEN Status = &#39;Settled&#39; THEN Amount END)    AS SettledAmount
+FROM dbo.Claims;
+-- 7  2  355000.00     (45000 + 250000 + 60000)
+</code></pre>
+<p><strong>CASE in WHERE</strong> works but usually hurts sargability; prefer plain <code>AND</code>/<code>OR</code> logic. <code>IIF(cond, a, b)</code> is shorthand for a two-branch CASE.</p>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>No <code>ORDER BY</code> = no guaranteed order. Add a unique tiebreaker for stable results.</li>
+<li>Avoid <code>SELECT *</code> in application code: list the columns.</li>
+<li>Precedence: NOT, AND, OR. Use parentheses when mixing AND and OR.</li>
+<li><code>BETWEEN</code> is inclusive on both ends; use half-open ranges for date-times.</li>
+<li><code>NOT IN</code> with a NULL in the list returns no rows; prefer <code>NOT EXISTS</code>.</li>
+<li><code>LIKE</code>: <code>%</code> any string, <code>_</code> one char, <code>[]</code> set, <code>[^]</code> not in set; <code>[%]</code> or <code>ESCAPE</code> for literals. Leading <code>%</code> prevents index seeks.</li>
+<li>Compare with NULL using <code>IS NULL</code> / <code>IS NOT NULL</code> (or <code>IS DISTINCT FROM</code> in 2022+). WHERE drops UNKNOWN rows.</li>
+<li><code>DISTINCT</code> works on the whole row; NULLs count as one value.</li>
+<li>NULLs sort first ascending; use a CASE in ORDER BY for NULLs last.</li>
+<li><code>TOP (n) WITH TIES</code> keeps ties; <code>TOP PERCENT</code> rounds up.</li>
+<li><code>OFFSET ... FETCH</code> needs ORDER BY; use keyset paging for deep pages.</li>
+<li>CASE is an expression; without ELSE it returns NULL.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">SELECT [DISTINCT] [TOP (n) [PERCENT] [WITH TIES]] col AS alias, expr AS alias
+FROM dbo.T AS t
+WHERE (a = 1 OR a = 2) AND b &lt;&gt; &#39;x&#39;
+  AND c BETWEEN 10 AND 20             -- inclusive
+  AND d IN (1, 2, 3)
+  AND e LIKE &#39;A%&#39;                     -- % _ [abc] [^abc] [a-z]
+  AND f IS NULL
+  AND dt &gt;= &#39;20250101&#39; AND dt &lt; &#39;20260101&#39;
+ORDER BY col1 ASC, col2 DESC, Id      -- unique tiebreaker
+OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY;
+
+-- NULLs last
+ORDER BY CASE WHEN c IS NULL THEN 1 ELSE 0 END, c;
+
+-- CASE
+CASE WHEN x &gt;= 100 THEN &#39;High&#39; WHEN x &gt;= 50 THEN &#39;Mid&#39; ELSE &#39;Low&#39; END
+CASE Status WHEN &#39;P&#39; THEN 1 WHEN &#39;A&#39; THEN 2 ELSE 9 END
+
+-- NULL-safe anti-filter
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Other o WHERE o.Id = t.Id)
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Select columns with aliases and computed expressions</li>
+<li><input disabled="" type="checkbox"> Explain three reasons to avoid SELECT *</li>
+<li><input disabled="" type="checkbox"> Fix an AND/OR precedence bug with parentheses</li>
+<li><input disabled="" type="checkbox"> Use BETWEEN, IN and LIKE with all four wildcard forms and ESCAPE</li>
+<li><input disabled="" type="checkbox"> Explain why <code>NOT IN</code> returns nothing when the list has a NULL, and rewrite with NOT EXISTS</li>
+<li><input disabled="" type="checkbox"> Filter NULLs correctly and explain three-valued logic</li>
+<li><input disabled="" type="checkbox"> Sort by several columns, by alias, and with NULLs last</li>
+<li><input disabled="" type="checkbox"> Use TOP, TOP WITH TIES and TOP PERCENT and predict the row counts</li>
+<li><input disabled="" type="checkbox"> Page with OFFSET-FETCH and explain keyset paging</li>
+<li><input disabled="" type="checkbox"> Write CASE in SELECT, ORDER BY and inside SUM</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Is the order of rows guaranteed without ORDER BY?</strong> No; only an outer ORDER BY guarantees order.</li>
+<li>*<em>Why avoid SELECT <em>?</em></em> It reads unnecessary columns, defeats covering indexes, and breaks when the table changes.</li>
+<li><strong>What is the precedence of AND and OR?</strong> AND binds tighter than OR; NOT binds tightest.</li>
+<li><strong>Is BETWEEN inclusive?</strong> Yes, both ends.</li>
+<li><strong>Why does <code>WHERE Col = NULL</code> return nothing?</strong> Comparisons with NULL are UNKNOWN; use <code>IS NULL</code>.</li>
+<li><strong>What is three-valued logic?</strong> SQL conditions evaluate to TRUE, FALSE or UNKNOWN; WHERE keeps only TRUE.</li>
+<li><strong>Why can NOT IN return no rows?</strong> If the list contains NULL, <code>x &lt;&gt; NULL</code> is UNKNOWN, so the condition is never TRUE; use NOT EXISTS.</li>
+<li><strong>What do <code>%</code> and <code>_</code> mean in LIKE?</strong> <code>%</code> is any sequence of characters (including none); <code>_</code> is exactly one character.</li>
+<li><strong>How do you search for a literal % or _?</strong> Wrap it in brackets (<code>[%]</code>) or use an ESCAPE character.</li>
+<li><strong>Where do NULLs sort?</strong> First in ascending order, last in descending order.</li>
+<li><strong>TOP vs TOP WITH TIES?</strong> WITH TIES also returns rows that tie with the last row on the ORDER BY columns.</li>
+<li><strong>How do you implement paging?</strong> <code>ORDER BY &lt;unique key&gt; OFFSET (@page - 1) * @size ROWS FETCH NEXT @size ROWS ONLY</code>, or keyset paging for large offsets.</li>
+<li><strong>Can you use a column alias in WHERE? In ORDER BY?</strong> Not in WHERE (evaluated before SELECT); yes in ORDER BY.</li>
+<li><strong>Simple vs searched CASE?</strong> Simple compares one expression to values with equality; searched evaluates arbitrary Boolean conditions in order.</li>
+<li><strong>What is a sargable predicate?</strong> One that lets SQL Server use an index seek, typically with the column not wrapped in a function or expression.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/insert-update-delete/"><small>← Previous</small>Inserting, Updating &amp; Deleting Data (DML)</a>
+          <a class="next" href="../../sql/built-in-functions/"><small>Next →</small>Built-in Functions</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Garbage Collection &amp; IDisposable · C# &amp; .NET · Exec Recall</title>
+  <meta name="description" content="How .NET frees memory automatically, and how you release everything it can&#39;t: destructors, IDisposable and using.">
+  <link rel="canonical" href="https://execrecall.vercel.app/csharp/garbage-collection-idisposable/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Garbage Collection &amp; IDisposable · C# &amp; .NET · Exec Recall">
+  <meta property="og:description" content="How .NET frees memory automatically, and how you release everything it can&#39;t: destructors, IDisposable and using.">
+  <meta property="og:url" content="https://execrecall.vercel.app/csharp/garbage-collection-idisposable/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Garbage Collection &amp; IDisposable · C# &amp; .NET · Exec Recall">
+  <meta name="twitter:description" content="How .NET frees memory automatically, and how you release everything it can&#39;t: destructors, IDisposable and using.">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-20">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"C# & .NET","item":"https://execrecall.vercel.app/csharp/"},{"@type":"ListItem","position":3,"name":"Garbage Collection & IDisposable","item":"https://execrecall.vercel.app/csharp/garbage-collection-idisposable/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Garbage Collection & IDisposable","description":"How .NET frees memory automatically, and how you release everything it can't: destructors, IDisposable and using.","url":"https://execrecall.vercel.app/csharp/garbage-collection-idisposable/","dateModified":"2026-11-20","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab active" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">C#</span><span><h3>C# &amp; .NET</h3></span></div>
+      <ul class="side-list"><li><a href="../../csharp/fundamentals/"><span>C# &amp; .NET Fundamentals</span></a></li><li><a href="../../csharp/basics-and-control-flow/"><span>Basics &amp; Control Flow</span></a></li><li><a href="../../csharp/oop-classes-and-objects/"><span>OOP, Classes &amp; Objects</span></a></li><li><a href="../../csharp/methods-encapsulation/"><span>Methods &amp; Encapsulation</span></a></li><li><a href="../../csharp/type-conversion/"><span>Type Conversion</span></a></li><li><a href="../../csharp/constructors-properties-indexers/"><span>Constructors, Properties &amp; Indexers</span></a></li><li><a href="../../csharp/inheritance/"><span>Inheritance</span></a></li><li><a href="../../csharp/abstraction-interfaces/"><span>Abstraction &amp; Interfaces</span></a></li><li><a href="../../csharp/namespaces/"><span>Namespaces</span></a></li><li><a href="../../csharp/structures/"><span>Structures</span></a></li><li><a href="../../csharp/system-object-boxing-unboxing/"><span>System.Object, Boxing &amp; Unboxing</span></a></li><li><a href="../../csharp/generics/"><span>Generics</span></a></li><li><a href="../../csharp/nullable-types-null-operators/"><span>Nullable Types &amp; Null Operators</span></a></li><li><a href="../../csharp/extension-methods-var-dynamic-inner-classes/"><span>Extension Methods, var, dynamic &amp; Inner Classes</span></a></li><li><a href="../../csharp/garbage-collection-idisposable/" class="active"><span>Garbage Collection &amp; IDisposable</span></a></li><li><a href="../../csharp/delegates-events-lambdas/"><span>Delegates, Events &amp; Lambdas</span></a></li><li><a href="../../csharp/arrays/"><span>Arrays</span></a></li><li><a href="../../csharp/collection-interfaces-custom-collections-variance/"><span>Collection Interfaces, Custom Collections &amp; Variance</span></a></li><li><a href="../../csharp/anonymous-types/"><span>Anonymous Types</span></a></li><li><a href="../../csharp/tuples-deconstruction-discards/"><span>Tuples, Deconstruction &amp; Discards</span></a></li><li><a href="../../csharp/linq/"><span>LINQ</span></a></li><li><a href="../../csharp/strings-stringbuilder/"><span>Strings &amp; StringBuilder</span></a></li><li><a href="../../csharp/datetime-math-regex/"><span>DateTime, Math &amp; Regular Expressions</span></a></li><li><a href="../../csharp/number-systems-encoding/"><span>Number Systems &amp; Character Encoding</span></a></li><li><a href="../../csharp/file-i-o-serialization/"><span>File I/O &amp; Serialization</span></a></li><li><a href="../../csharp/exception-handling/"><span>Exception Handling</span></a></li><li><a href="../../csharp/modern-csharp-features-8-10/"><span>Modern C# Features (C# 8, 9, 10)</span></a></li><li><a href="../../csharp/pattern-matching-immutability-records/"><span>Pattern Matching, Immutability &amp; Records</span></a></li><li><a href="../../csharp/multithreading-threads/"><span>Multithreading: Threads</span></a></li><li><a href="../../csharp/thread-synchronization-concurrent-collections/"><span>Thread Synchronization &amp; Concurrent Collections</span></a></li><li><a href="../../csharp/tasks-tpl/"><span>Tasks &amp; the Task Parallel Library (TPL)</span></a></li><li><a href="../../csharp/csharp-11-features/"><span>C# 11 Features</span></a></li><li><a href="../../csharp/csharp-12-features/"><span>C# 12 Features</span></a></li><li><a href="../../csharp/csharp-13-features/"><span>C# 13 Features</span></a></li><li><a href="../../csharp/csharp-14-features/"><span>C# 14 Features</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../csharp/">C# &amp; .NET</a><span>/</span><span>Garbage Collection &amp; IDisposable</span></div>
+          <article class="md" id="md"><h1>Garbage Collection &amp; IDisposable</h1>
+<p>How .NET frees memory automatically, and how you release everything it can&#39;t: destructors, <code>IDisposable</code> and <code>using</code>.</p>
+<h2>1. Garbage Collection and Generations</h2>
+<p>The garbage collector (GC) is the part of the CLR that automatically frees heap memory used by objects that nothing references any more. You never call <code>delete</code> or <code>free</code> in C#.</p>
+<p><strong>How a collection works</strong></p>
+<ol>
+<li><strong>Mark:</strong> starting from the &quot;roots&quot; (local variables, static fields, CPU registers), the GC finds every object still reachable.</li>
+<li><strong>Sweep:</strong> everything not reached is garbage, and its memory is reclaimed.</li>
+<li><strong>Compact:</strong> surviving objects are moved together to remove gaps, and references are updated.</li>
+</ol>
+<p><strong>When it runs:</strong> when Gen 0&#39;s budget fills up, when the system is low on memory, or when you call <code>GC.Collect()</code> (almost never do this).</p>
+<p>&#91;embedded content: GC generations]</p>
+<p>Survivors are promoted one generation each time they live through a collection. Because most objects (temporary strings, LINQ results, DTOs) die in Gen 0, most collections are fast and touch little memory.</p>
+<table>
+<thead>
+<tr>
+<th>Generation</th>
+<th>Holds</th>
+<th>Collected</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Gen 0</td>
+<td>Newly created objects</td>
+<td>Very often, very fast</td>
+</tr>
+<tr>
+<td>Gen 1</td>
+<td>Objects that survived one GC</td>
+<td>Less often</td>
+</tr>
+<tr>
+<td>Gen 2</td>
+<td>Long-lived objects (caches, singletons, static data)</td>
+<td>Rarely: a &quot;full&quot; GC, slowest</td>
+</tr>
+<tr>
+<td>LOH</td>
+<td>Objects of 85,000 bytes or more (big arrays)</td>
+<td>With Gen 2; not compacted by default</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">var temp = new byte[100];
+Console.WriteLine(GC.GetGeneration(temp));   // 0
+GC.Collect();                                 // for demos only
+Console.WriteLine(GC.GetGeneration(temp));   // 1 (survived, so promoted)
+Console.WriteLine(GC.GetGeneration(new byte[100_000]));  // 2 (LOH)
+Console.WriteLine(GC.GetTotalMemory(false)); // bytes currently allocated
+</code></pre>
+<p><strong>Managed vs unmanaged resources:</strong> the GC handles <strong>managed memory</strong> only. It does <strong>not</strong> close files, database connections, network sockets, or OS handles promptly. Those are <strong>unmanaged resources</strong>, and you release them yourself with <code>Dispose</code> (sections 3 and 4).</p>
+<p><strong>Tips:</strong> avoid needless allocations in hot loops, don&#39;t keep references longer than needed (static lists that grow forever leak memory), and don&#39;t call <code>GC.Collect()</code> in production code.</p>
+<h2>2. Destructors (Finalizers)</h2>
+<p>A destructor <code>~ClassName()</code> is a method the GC calls <strong>some time before</strong> reclaiming an object, as a last chance to release unmanaged resources. You can&#39;t call it yourself, and you can&#39;t predict when (or on app exit, whether) it will run.</p>
+<pre><code class="language-csharp">public class TempFile
+{
+    private readonly string _path;
+    public TempFile(string path) { _path = path; File.WriteAllText(path, &quot;&quot;); }
+
+    ~TempFile()                         // destructor: tilde + class name
+    {
+        Console.WriteLine(&quot;Finalizer running&quot;);
+        try { File.Delete(_path); } catch { }   // never throw from a finalizer
+    }
+}
+</code></pre>
+<p>The compiler turns it into an override of <code>Object.Finalize()</code> that also calls the base finalizer.</p>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Only in <strong>classes</strong> (not structs); one per class; <strong>no parameters, no access modifier, no return type</strong>; can&#39;t be overloaded, inherited or called directly.</li>
+<li>Runs on a separate <strong>finalizer thread</strong>, at a time chosen by the GC.</li>
+<li>Objects with finalizers live longer: they survive one extra collection (they&#39;re put on a finalization queue), so they get promoted and cost more.</li>
+<li>Don&#39;t touch other managed objects inside it: they may already be finalized.</li>
+</ul>
+<p><strong>Bottom line:</strong> you almost never write a finalizer. Use <code>IDisposable</code> for deterministic cleanup, and wrap raw OS handles in <code>SafeHandle</code>, which already has a correct finalizer. Add a finalizer only as a safety net when your class directly owns an unmanaged resource.</p>
+<h2>3. IDisposable and the Dispose Pattern</h2>
+<p><code>IDisposable</code> has one method, <code>Dispose()</code>, that releases resources <strong>right now</strong> instead of waiting for the GC. Any class that owns a file, stream, database connection, socket, timer or another <code>IDisposable</code> should implement it, and callers must call <code>Dispose</code> when finished (usually via <code>using</code>).</p>
+<p><strong>Simple version (class owns only managed disposables; most common)</strong></p>
+<pre><code class="language-csharp">public sealed class ClaimExporter : IDisposable
+{
+    private readonly StreamWriter _writer;
+    private bool _disposed;
+
+    public ClaimExporter(string path) =&gt; _writer = new StreamWriter(path);
+
+    public void Write(string line)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);   // .NET 7+
+        _writer.WriteLine(line);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;          // safe to call more than once
+        _writer.Dispose();              // release what we own
+        _disposed = true;
+    }
+}
+</code></pre>
+<p><strong>Full dispose pattern (class may be inherited or owns unmanaged resources)</strong></p>
+<pre><code class="language-csharp">public class ResourceHolder : IDisposable
+{
+    private IntPtr _handle;                       // unmanaged resource
+    private readonly MemoryStream _stream = new(); // managed disposable
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);                // finalizer no longer needed
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+        if (disposing)
+        {
+            _stream.Dispose();                    // managed: only when called from Dispose()
+        }
+        // unmanaged: always
+        if (_handle != IntPtr.Zero) { /* CloseHandle(_handle); */ _handle = IntPtr.Zero; }
+        _disposed = true;
+    }
+
+    ~ResourceHolder() =&gt; Dispose(false);          // safety net if Dispose was forgotten
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Finalizer (<code>~Class</code>)</th>
+<th><code>Dispose()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Called by</td>
+<td>The GC, at an unknown time</td>
+<td>Your code (or <code>using</code>), immediately</td>
+</tr>
+<tr>
+<td>Deterministic</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Cleans up</td>
+<td>Unmanaged resources only</td>
+<td>Managed and unmanaged</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Delays collection, extra GC work</td>
+<td>Cheap</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Safety net</td>
+<td>Normal cleanup</td>
+</tr>
+</tbody></table>
+<p><strong>Rules:</strong> make <code>Dispose</code> safe to call many times; throw <code>ObjectDisposedException</code> if the object is used after disposal; don&#39;t throw from <code>Dispose</code>; call <code>GC.SuppressFinalize(this)</code> only if a finalizer exists (or may exist in a subclass). For async cleanup there is <code>IAsyncDisposable</code> with <code>DisposeAsync()</code> and <code>await using</code>.</p>
+<h2>4. using Statement and using Declaration</h2>
+<p><code>using</code> guarantees <code>Dispose()</code> is called when you&#39;re done, <strong>even if an exception is thrown</strong>. The using <strong>declaration</strong> (C# 8) is a shorter form that disposes at the end of the enclosing scope.</p>
+<p><strong>What you&#39;d have to write by hand</strong></p>
+<pre><code class="language-csharp">var reader = new StreamReader(&quot;claims.csv&quot;);
+try
+{
+    Console.WriteLine(reader.ReadLine());
+}
+finally
+{
+    reader?.Dispose();      // always runs
+}
+</code></pre>
+<p><strong>using statement (block form)</strong></p>
+<pre><code class="language-csharp">using (var reader = new StreamReader(&quot;claims.csv&quot;))
+{
+    Console.WriteLine(reader.ReadLine());
+}   // reader.Dispose() called here
+
+using (var conn = new SqlConnection(cs))
+using (var cmd = new SqlCommand(sql, conn))   // stacked usings
+{
+    conn.Open();
+    cmd.ExecuteNonQuery();
+}   // disposed in reverse order: cmd, then conn
+</code></pre>
+<p><strong>using declaration (C# 8): no braces</strong></p>
+<pre><code class="language-csharp">void ExportClaims(string path)
+{
+    using var writer = new StreamWriter(path);   // disposed when the method ends
+    using var exporter = new ClaimExporter(path + &quot;.bak&quot;);
+
+    writer.WriteLine(&quot;id,amount&quot;);
+    exporter.Write(&quot;backup&quot;);
+}   // exporter.Dispose(), then writer.Dispose(): reverse order of declaration
+</code></pre>
+<p><strong>Async version</strong></p>
+<pre><code class="language-csharp">await using var stream = File.OpenWrite(&quot;report.json&quot;);   // calls DisposeAsync()
+await JsonSerializer.SerializeAsync(stream, data);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>using statement</th>
+<th>using declaration</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Syntax</td>
+<td><code>using (var x = ...) { ... }</code></td>
+<td><code>using var x = ...;</code></td>
+</tr>
+<tr>
+<td>Disposed</td>
+<td>At the end of its own block</td>
+<td>At the end of the enclosing scope (method, block)</td>
+</tr>
+<tr>
+<td>Nesting</td>
+<td>Indents each level</td>
+<td>Flat</td>
+</tr>
+<tr>
+<td>Best when</td>
+<td>You want to release early, mid-method</td>
+<td>The resource is needed until the method ends</td>
+</tr>
+</tbody></table>
+<p><strong>Rules:</strong> the type must implement <code>IDisposable</code> (or <code>IAsyncDisposable</code> for <code>await using</code>); the variable is read-only inside the scope; if the expression is <code>null</code>, <code>Dispose</code> is simply skipped. Don&#39;t confuse this with the <code>using</code> <strong>directive</strong> that imports namespaces.</p>
+<h2>5. Cheat Sheet, Checklist and Interview Questions</h2>
+<pre><code class="language-csharp">// GC info
+int gen = GC.GetGeneration(obj);
+long bytes = GC.GetTotalMemory(false);
+
+// Destructor (rarely needed)
+class Native { ~Native() { /* free unmanaged */ } }
+
+// IDisposable
+sealed class Exporter : IDisposable
+{
+    private readonly StreamWriter _w = new(&quot;out.txt&quot;);
+    private bool _done;
+    public void Dispose() { if (_done) return; _w.Dispose(); _done = true; }
+}
+
+// using: always disposes, even on exceptions
+using (var e1 = new Exporter()) { }       // statement
+using var e2 = new Exporter();            // declaration: end of scope
+await using var s = File.OpenRead(&quot;a&quot;);   // async
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain mark, sweep and compact</li>
+<li><input disabled="" type="checkbox"> Draw the three generations and the LOH</li>
+<li><input disabled="" type="checkbox"> Show an object being promoted with <code>GC.GetGeneration</code></li>
+<li><input disabled="" type="checkbox"> Write a destructor and list its restrictions</li>
+<li><input disabled="" type="checkbox"> Implement <code>IDisposable</code> (simple and full pattern)</li>
+<li><input disabled="" type="checkbox"> Explain finalizer vs Dispose</li>
+<li><input disabled="" type="checkbox"> Rewrite try/finally as a using statement and as a using declaration</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is garbage collection?</strong> Automatic reclamation of heap memory used by objects that are no longer reachable.</li>
+<li><strong>What are generations?</strong> Gen 0 (new), Gen 1 (survived once), Gen 2 (long-lived); younger generations are collected more often.</li>
+<li><strong>Why generations?</strong> Most objects die young, so scanning only Gen 0 most of the time is fast.</li>
+<li><strong>What is the Large Object Heap?</strong> A heap for objects of 85,000 bytes or more, collected with Gen 2.</li>
+<li><strong>Should you call <code>GC.Collect()</code>?</strong> Almost never; the GC tunes itself.</li>
+<li><strong>What is a destructor/finalizer?</strong> <code>~ClassName()</code>, called by the GC before reclaiming the object; non-deterministic.</li>
+<li><strong>Can you call a destructor or overload it?</strong> No to both.</li>
+<li><strong>What is <code>IDisposable</code>?</strong> An interface with <code>Dispose()</code> for deterministic release of resources.</li>
+<li><strong>Finalize vs Dispose?</strong> Finalize: GC-called, unpredictable, unmanaged only. Dispose: you call it, immediate, everything.</li>
+<li><strong>What does <code>GC.SuppressFinalize</code> do?</strong> Tells the GC not to run the finalizer because cleanup is already done.</li>
+<li><strong>What does <code>using</code> do?</strong> Calls <code>Dispose()</code> automatically at the end of its scope, even if an exception occurs.</li>
+<li><strong>using statement vs using declaration?</strong> The statement disposes at the end of its own block; the declaration (C# 8) at the end of the enclosing scope.</li>
+<li><strong>Managed vs unmanaged resources?</strong> Managed: memory the GC tracks. Unmanaged: OS resources like file handles and connections the GC can&#39;t release promptly.</li>
+<li><strong>What is a memory leak in .NET?</strong> Objects kept reachable unintentionally (static lists, unremoved event handlers), so the GC can&#39;t free them.</li>
+</ol>
+</article>
+          <p class="credit-line">Based on C# 14 - Ultimate Guide - Beginner to Advanced | Master class by Harsha Vardhan · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../csharp/extension-methods-var-dynamic-inner-classes/"><small>← Previous</small>Extension Methods, var, dynamic &amp; Inner Classes</a>
+          <a class="next" href="../../csharp/delegates-events-lambdas/"><small>Next →</small>Delegates, Events &amp; Lambdas</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

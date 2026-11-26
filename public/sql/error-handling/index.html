@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Error Handling · SQL Server · Exec Recall</title>
+  <meta name="description" content="How SQL Server reports errors and how to handle them in T-SQL: severity and state, the old @@ERROR style, TRY...CATCH and the ERROR() functions, THROW vs…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/error-handling/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Error Handling · SQL Server · Exec Recall">
+  <meta property="og:description" content="How SQL Server reports errors and how to handle them in T-SQL: severity and state, the old @@ERROR style, TRY...CATCH and the ERROR() functions, THROW vs…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/error-handling/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Error Handling · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="How SQL Server reports errors and how to handle them in T-SQL: severity and state, the old @@ERROR style, TRY...CATCH and the ERROR() functions, THROW vs…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Error Handling","item":"https://execrecall.vercel.app/sql/error-handling/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Error Handling","description":"How SQL Server reports errors and how to handle them in T-SQL: severity and state, the old @@ERROR style, TRY...CATCH and the ERROR() functions, THROW vs…","url":"https://execrecall.vercel.app/sql/error-handling/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/" class="active"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Error Handling</span></div>
+          <article class="md" id="md"><h1>Error Handling</h1>
+<p>How SQL Server reports errors and how to handle them in T-SQL: severity and state, the old <code>@@ERROR</code> style, <code>TRY...CATCH</code> and the <code>ERROR_*()</code> functions, <code>THROW</code> vs <code>RAISERROR</code>, custom messages, what <code>TRY...CATCH</code> can&#39;t catch, an error-logging pattern, transactions with <code>XACT_STATE()</code>, and retrying deadlocks.</p>
+<p>All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page.</p>
+<h2>1. Anatomy of a SQL Server Error</h2>
+<p>Every error has the same parts:</p>
+<pre><code class="language-text">Msg 547, Level 16, State 0, Line 1
+The UPDATE statement conflicted with the CHECK constraint &quot;CK__Employees__Salar__3B75D760&quot;.
+The conflict occurred in database &quot;TechNotesDb&quot;, table &quot;dbo.Employees&quot;, column &#39;Salary&#39;.
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Example</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Number</strong> (<code>Msg</code>)</td>
+<td>547</td>
+<td>Identifies the error; system messages live in <code>sys.messages</code></td>
+</tr>
+<tr>
+<td><strong>Severity</strong> (<code>Level</code>)</td>
+<td>16</td>
+<td>How serious (0-25)</td>
+</tr>
+<tr>
+<td><strong>State</strong></td>
+<td>0</td>
+<td>Extra code (0-255) to tell apart places that raise the same error</td>
+</tr>
+<tr>
+<td><strong>Line</strong></td>
+<td>1</td>
+<td>Line number in the batch or procedure</td>
+</tr>
+<tr>
+<td><strong>Procedure</strong></td>
+<td><code>usp_SettleClaim</code></td>
+<td>Shown when the error happened inside a module</td>
+</tr>
+<tr>
+<td><strong>Message</strong></td>
+<td>&quot;The UPDATE statement conflicted...&quot;</td>
+<td>Text, with placeholders filled in</td>
+</tr>
+</tbody></table>
+<p>That error comes from:</p>
+<pre><code class="language-sql">UPDATE Employees SET Salary = 0 WHERE EmpId = 2;   -- CHECK (Salary &gt; 0) fails
+</code></pre>
+<p>(The constraint name has a random suffix because the sample script didn&#39;t name it.)</p>
+<h3>Severity levels</h3>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Meaning</th>
+<th>Caught by <code>TRY...CATCH</code>?</th>
+<th>Connection</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0-10</td>
+<td>Informational messages / warnings</td>
+<td>No (they&#39;re just messages)</td>
+<td>Stays open</td>
+</tr>
+<tr>
+<td>11-16</td>
+<td><strong>User-correctable errors</strong>: constraint violations, bad syntax, conversion, divide by zero, deadlock (13), custom errors (16)</td>
+<td>Yes</td>
+<td>Stays open</td>
+</tr>
+<tr>
+<td>17-19</td>
+<td>Resource or software problems (out of memory, lock limit, internal limits)</td>
+<td>Yes</td>
+<td>Stays open; tell the DBA</td>
+</tr>
+<tr>
+<td>20-25</td>
+<td><strong>Fatal</strong> errors (hardware, corruption)</td>
+<td>No, when they end the session</td>
+<td>Usually <strong>closed</strong></td>
+</tr>
+</tbody></table>
+<p>Raising severity 19+ yourself requires <code>sysadmin</code> and <code>WITH LOG</code>.</p>
+<h3>Common error numbers</h3>
+<table>
+<thead>
+<tr>
+<th>Number</th>
+<th>Error</th>
+<th>Seed-data way to cause it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>208</td>
+<td>Invalid object name</td>
+<td><code>SELECT * FROM Claim;</code> (missing &quot;s&quot;)</td>
+</tr>
+<tr>
+<td>245</td>
+<td>Conversion failed (varchar to int)</td>
+<td><code>SELECT CAST(&#39;abc&#39; AS INT);</code></td>
+</tr>
+<tr>
+<td>515</td>
+<td>Cannot insert NULL</td>
+<td>Insert an employee with no <code>Name</code></td>
+</tr>
+<tr>
+<td>547</td>
+<td>Constraint conflict (FK/CHECK)</td>
+<td>Claim with <code>Status = &#39;Closed&#39;</code>, or <code>PolicyId = 99</code></td>
+</tr>
+<tr>
+<td>2627</td>
+<td>Primary key / unique <strong>constraint</strong> violation</td>
+<td>Insert <code>EmpId = 1</code> again</td>
+</tr>
+<tr>
+<td>2601</td>
+<td>Duplicate key in unique <strong>index</strong></td>
+<td>Duplicate value in a unique index</td>
+</tr>
+<tr>
+<td>8134</td>
+<td>Divide by zero</td>
+<td><code>SELECT Amount / ApprovedAmount FROM Claims</code> (claim 1004 has 0)</td>
+</tr>
+<tr>
+<td>1205</td>
+<td>Deadlock victim</td>
+<td>Two sessions updating in opposite order</td>
+</tr>
+<tr>
+<td>1222</td>
+<td>Lock request timeout</td>
+<td><code>SET LOCK_TIMEOUT</code> exceeded</td>
+</tr>
+<tr>
+<td>3960</td>
+<td>Snapshot update conflict</td>
+<td>Two SNAPSHOT transactions update the same row</td>
+</tr>
+<tr>
+<td>50000+</td>
+<td>User-defined</td>
+<td><code>THROW 50001, &#39;...&#39;, 1;</code></td>
+</tr>
+</tbody></table>
+<h2>2. The Old Way: @@ERROR</h2>
+<p>Before SQL Server 2005 the only option was <code>@@ERROR</code>, which returns the error number of the <strong>last statement</strong> (0 if it succeeded). It is reset by <strong>every</strong> statement, including <code>IF</code> and <code>PRINT</code>, so you must capture it immediately.</p>
+<pre><code class="language-sql">DECLARE @err INT, @rows INT;
+
+BEGIN TRAN;
+
+UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;
+SELECT @err = @@ERROR, @rows = @@ROWCOUNT;      -- capture both in ONE statement
+
+IF @err &lt;&gt; 0 OR @rows = 0
+BEGIN
+    ROLLBACK;
+    RETURN;
+END;
+
+UPDATE Claims SET Status = &#39;Closed&#39; WHERE ClaimId = 1003;   -- Msg 547: &#39;Closed&#39; fails CHECK
+IF @@ERROR &lt;&gt; 0                                             -- 547
+BEGIN
+    ROLLBACK;
+    PRINT &#39;Rolled back&#39;;
+    RETURN;
+END;
+
+COMMIT;
+</code></pre>
+<p><strong>Problems with <code>@@ERROR</code></strong></p>
+<ul>
+<li>You need a check after every statement; easy to forget one.</li>
+<li><code>IF @@ERROR &lt;&gt; 0 PRINT @@ERROR</code> prints 0: the <code>IF</code> itself reset it.</li>
+<li>Batch-aborting errors skip your checks entirely.</li>
+</ul>
+<p>You&#39;ll still see this in legacy procedures. In new code use <code>TRY...CATCH</code>.</p>
+<h2>3. TRY...CATCH</h2>
+<p>Available since SQL Server 2005. If any statement in the <code>TRY</code> block raises an error with severity 11-19, control jumps to the <code>CATCH</code> block. If no error happens, the <code>CATCH</code> block is skipped.</p>
+<pre><code class="language-sql">BEGIN TRY
+    SELECT ClaimId, Amount / ApprovedAmount AS Ratio
+    FROM   Claims
+    WHERE  ClaimId IN (1003, 1004);           -- 1003 ok (1.0), 1004 has ApprovedAmount 0
+    PRINT &#39;Not reached&#39;;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER()    AS Num,          -- 8134
+           ERROR_SEVERITY()  AS Sev,          -- 16
+           ERROR_STATE()     AS St,           -- 1
+           ERROR_LINE()      AS Line,         -- 2
+           ERROR_PROCEDURE() AS Proc,         -- NULL (ad hoc batch)
+           ERROR_MESSAGE()   AS Msg;          -- Divide by zero error encountered.
+END CATCH;
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li><code>BEGIN TRY ... END TRY</code> must be <strong>immediately</strong> followed by <code>BEGIN CATCH ... END CATCH</code>.</li>
+<li>A TRY/CATCH can&#39;t span batches (no <code>GO</code> inside) and can&#39;t span blocks (<code>IF</code> must wrap the whole construct).</li>
+<li>TRY/CATCH blocks can be <strong>nested</strong>; an error inside a <code>CATCH</code> goes to the outer <code>CATCH</code>.</li>
+<li>An error in a called procedure, trigger or dynamic SQL is caught by the caller&#39;s <code>CATCH</code>.</li>
+<li><strong>Not allowed inside user-defined functions</strong> (no <code>TRY...CATCH</code>, no <code>THROW</code>, no <code>RAISERROR</code>).</li>
+<li>After the <code>CATCH</code> block finishes, execution continues with the statement after <code>END CATCH</code>; the error is <strong>swallowed</strong> unless you rethrow it.</li>
+<li>The client sees no error if you swallow it. Always rethrow or log deliberately.</li>
+</ul>
+<p><strong>Fixing the divide-by-zero properly</strong></p>
+<pre><code class="language-sql">SELECT ClaimId, Amount / NULLIF(ApprovedAmount, 0) AS Ratio
+FROM   Claims;
+-- 1001 1.125  | 1002 NULL | 1003 1.000 | 1004 NULL | 1005 1.0869... | 1006 1.000 | 1007 NULL
+</code></pre>
+<p>Prevent predictable errors with code (<code>NULLIF</code>, <code>TRY_CAST</code>, <code>IF EXISTS</code> checks); use <code>TRY...CATCH</code> for the unpredictable ones.</p>
+<h2>4. The ERROR_*() Functions</h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+<th>Outside <code>CATCH</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ERROR_NUMBER()</code></td>
+<td>Error number</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td><code>ERROR_MESSAGE()</code></td>
+<td>Full message text with placeholders filled</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td><code>ERROR_SEVERITY()</code></td>
+<td>Severity</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td><code>ERROR_STATE()</code></td>
+<td>State</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td><code>ERROR_LINE()</code></td>
+<td>Line number inside the batch/procedure where the error occurred</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td><code>ERROR_PROCEDURE()</code></td>
+<td>Name of the procedure or trigger, or NULL for ad hoc SQL</td>
+<td>NULL</td>
+</tr>
+</tbody></table>
+<p><strong>Points</strong></p>
+<ul>
+<li>They work anywhere in the scope of the <code>CATCH</code> block, including in a procedure <strong>called from</strong> the <code>CATCH</code> block. That is what makes a reusable <code>usp_LogError</code> possible.</li>
+<li>In nested <code>CATCH</code> blocks they return the error of the <strong>innermost</strong> <code>CATCH</code> currently running.</li>
+<li>Unlike <code>@@ERROR</code>, they don&#39;t reset after each statement inside <code>CATCH</code>.</li>
+</ul>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_PrintError
+AS
+    PRINT CONCAT(&#39;Error &#39;, ERROR_NUMBER(), &#39; (sev &#39;, ERROR_SEVERITY(), &#39;) at line &#39;,
+                 ERROR_LINE(), &#39; in &#39;, ISNULL(ERROR_PROCEDURE(), &#39;batch&#39;), &#39;: &#39;, ERROR_MESSAGE());
+GO
+
+BEGIN TRY
+    INSERT INTO Employees (EmpId, Name, DeptId, ManagerId, Salary, HireDate)
+    VALUES (1, &#39;Duplicate&#39;, 1, NULL, 50000, &#39;2025-01-01&#39;);   -- EmpId 1 = Anita already
+END TRY
+BEGIN CATCH
+    EXEC dbo.usp_PrintError;
+    -- Error 2627 (sev 14) at line 2 in batch: Violation of PRIMARY KEY constraint &#39;PK__Employee__...&#39;.
+    -- Cannot insert duplicate key in object &#39;dbo.Employees&#39;. The duplicate key value is (1).
+END CATCH;
+</code></pre>
+<h2>5. Raising Errors: THROW vs RAISERROR</h2>
+<h3>THROW (SQL Server 2012+)</h3>
+<pre><code class="language-sql">-- THROW error_number (&gt;= 50000), message, state (0-255)
+IF NOT EXISTS (SELECT 1 FROM Claims WHERE ClaimId = 2000)
+    THROW 50001, &#39;Claim 2000 does not exist.&#39;, 1;
+-- Msg 50001, Level 16, State 1, Line 2
+-- Claim 2000 does not exist.
+</code></pre>
+<ul>
+<li>Severity is always <strong>16</strong>.</li>
+<li>The statement before <code>THROW</code> must end with a <strong>semicolon</strong> (otherwise <code>THROW</code> is parsed as an alias).</li>
+<li>No <code>printf</code>-style placeholders; build the message first with <code>CONCAT</code> or <code>FORMATMESSAGE</code> (ad hoc format strings in <code>FORMATMESSAGE</code> need SQL Server 2016+).</li>
+</ul>
+<pre><code class="language-sql">DECLARE @ClaimId INT = 1002, @Status VARCHAR(10);
+SELECT @Status = Status FROM Claims WHERE ClaimId = @ClaimId;     -- Pending
+
+IF @Status &lt;&gt; &#39;Approved&#39;
+BEGIN
+    DECLARE @msg NVARCHAR(2048) =
+        FORMATMESSAGE(N&#39;Claim %d is %s; only Approved claims can be settled.&#39;, @ClaimId, @Status);
+    THROW 50002, @msg, 1;
+    -- Msg 50002: Claim 1002 is Pending; only Approved claims can be settled.
+END;
+</code></pre>
+<h3>RAISERROR (older, still supported)</h3>
+<pre><code class="language-sql">-- RAISERROR (message | msg_id, severity, state [, args...]) [WITH LOG | NOWAIT | SETERROR]
+RAISERROR (N&#39;Claim %d is %s.&#39;, 16, 1, 1002, &#39;Pending&#39;);
+-- Msg 50000, Level 16, State 1: Claim 1002 is Pending.
+
+-- Severity 0-10 = message only: great for progress output in long scripts
+RAISERROR (N&#39;Processed batch %d&#39;, 0, 1, 5) WITH NOWAIT;   -- shows immediately, unlike PRINT
+</code></pre>
+<p>Note the spelling: one <strong>E</strong> in the middle (<code>RAISERROR</code>), a classic typo trap.</p>
+<h3>THROW vs RAISERROR</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>THROW</code></th>
+<th><code>RAISERROR</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Introduced</td>
+<td>SQL Server 2012</td>
+<td>Old (still supported)</td>
+</tr>
+<tr>
+<td>Error number</td>
+<td>Any number &gt;= 50000, <strong>no need</strong> to exist in <code>sys.messages</code></td>
+<td>Ad hoc text uses 50000; a <code>msg_id</code> must exist in <code>sys.messages</code></td>
+</tr>
+<tr>
+<td>Severity</td>
+<td>Always 16</td>
+<td>You choose 0-25</td>
+</tr>
+<tr>
+<td>Message formatting</td>
+<td>None (use <code>FORMATMESSAGE</code>/<code>CONCAT</code>)</td>
+<td><code>printf</code> style: <code>%s</code>, <code>%d</code></td>
+</tr>
+<tr>
+<td>Rethrow original error</td>
+<td><code>THROW;</code> rethrows exactly (number, message, severity, state, line)</td>
+<td>Can&#39;t rethrow; you raise a <strong>new</strong> 50000 error with the old text</td>
+</tr>
+<tr>
+<td>Effect on the batch (outside TRY)</td>
+<td><strong>Ends the batch</strong></td>
+<td>Execution <strong>continues</strong> with the next statement</td>
+</tr>
+<tr>
+<td>Honours <code>XACT_ABORT ON</code></td>
+<td>Yes (dooms/rolls back the transaction)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>WITH NOWAIT</code>, <code>WITH LOG</code></td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Preceding semicolon required</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Recommended for new code</td>
+<td><strong>Yes</strong></td>
+<td>For progress messages (severity 0-10, <code>NOWAIT</code>) and <code>WITH LOG</code></td>
+</tr>
+</tbody></table>
+<h3>Rethrowing with THROW;</h3>
+<p>Inside a <code>CATCH</code> block, <code>THROW;</code> with no arguments rethrows the <strong>original</strong> error, including system errors like 547 or 2627. The caller (and your .NET code) sees the real error number.</p>
+<pre><code class="language-sql">BEGIN TRY
+    INSERT INTO Claims (ClaimId, PolicyId, HospitalId, ClaimDate, Amount, Status)
+    VALUES (1008, 99, 1, &#39;2025-12-15&#39;, 10000, &#39;Pending&#39;);      -- PolicyId 99 doesn&#39;t exist
+END TRY
+BEGIN CATCH
+    PRINT &#39;Logging the failure...&#39;;
+    THROW;      -- Msg 547: The INSERT statement conflicted with the FOREIGN KEY constraint ...
+END CATCH;
+</code></pre>
+<p>With <code>RAISERROR(ERROR_MESSAGE(), 16, 1)</code> instead, the caller would get error <strong>50000</strong>, and code that checks for 547 would break.</p>
+<h2>6. Custom Error Messages (sp_addmessage)</h2>
+<p>You can store reusable messages in <code>sys.messages</code> (server-wide, in <code>master</code>). Numbers must be <strong>50001 or higher</strong>.</p>
+<pre><code class="language-sql">EXEC sp_addmessage
+     @msgnum   = 50010,
+     @severity = 16,
+     @msgtext  = N&#39;Claim %d cannot be settled because its status is %s.&#39;,
+     @lang     = &#39;us_english&#39;;         -- English must exist before other languages
+
+-- Use with RAISERROR directly
+RAISERROR (50010, 16, 1, 1002, &#39;Pending&#39;);
+-- Msg 50010, Level 16, State 1: Claim 1002 cannot be settled because its status is Pending.
+
+-- Use with THROW through FORMATMESSAGE
+DECLARE @m NVARCHAR(2048) = FORMATMESSAGE(50010, 1004, &#39;Rejected&#39;);
+THROW 50010, @m, 1;
+
+-- View, change, remove
+SELECT message_id, severity, text FROM sys.messages WHERE message_id = 50010;
+EXEC sp_addmessage 50010, 16, N&#39;New text %d %s&#39;, @replace = &#39;replace&#39;;
+EXEC sp_dropmessage 50010;
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li><code>sys.messages</code> is per <strong>instance</strong>, not per database. Deploy messages with your database scripts, or the procedures fail on a new server.</li>
+<li>Supports multiple languages for the same number.</li>
+<li><code>sp_addmessage</code> is <strong>not available in Azure SQL Database</strong>. Many teams skip it and just use <code>THROW</code> with numbers from a documented range plus a lookup table.</li>
+</ul>
+<h2>7. What TRY...CATCH Cannot Catch</h2>
+<table>
+<thead>
+<tr>
+<th>Not caught</th>
+<th>Why / what to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Compile (syntax) errors</strong> in the same batch</td>
+<td>The batch never starts running</td>
+</tr>
+<tr>
+<td><strong>Name-resolution errors</strong> at the same level (e.g. table doesn&#39;t exist, deferred name resolution)</td>
+<td>The statement fails to recompile at run time in the same scope. Caught if moved into a procedure or dynamic SQL called from <code>TRY</code></td>
+</tr>
+<tr>
+<td>Severity 0-10 (warnings, <code>PRINT</code>)</td>
+<td>Not errors</td>
+</tr>
+<tr>
+<td>Severity 20+ that ends the connection</td>
+<td>The session is gone</td>
+</tr>
+<tr>
+<td><strong>Attention events</strong>: client timeout, cancel, <code>KILL</code></td>
+<td>The batch is stopped from outside; no <code>CATCH</code> runs. Use <code>SET XACT_ABORT ON</code> so the transaction is still rolled back</td>
+</tr>
+</tbody></table>
+<p><strong>Name resolution example</strong></p>
+<pre><code class="language-sql">BEGIN TRY
+    SELECT * FROM ClaimsArchive2019;        -- table doesn&#39;t exist
+END TRY
+BEGIN CATCH
+    PRINT &#39;Caught&#39;;                         -- never printed
+END CATCH;
+-- Msg 208, Level 16: Invalid object name &#39;ClaimsArchive2019&#39;.
+
+-- Same thing one level down IS caught
+BEGIN TRY
+    EXEC sp_executesql N&#39;SELECT * FROM ClaimsArchive2019;&#39;;
+END TRY
+BEGIN CATCH
+    PRINT CONCAT(&#39;Caught &#39;, ERROR_NUMBER());   -- Caught 208
+END CATCH;
+</code></pre>
+<p><strong>Syntax error example</strong></p>
+<pre><code class="language-sql">BEGIN TRY
+    SELEC * FROM Claims;                    -- typo
+END TRY
+BEGIN CATCH
+    PRINT &#39;Caught&#39;;
+END CATCH;
+-- Msg 102: Incorrect syntax near ... The whole batch is rejected; nothing runs, not even CATCH.
+</code></pre>
+<h2>8. Error Logging Table Pattern</h2>
+<p>Log errors to a table so you can investigate later. Log <strong>after</strong> rolling back, otherwise the rollback removes the log row too.</p>
+<pre><code class="language-sql">CREATE TABLE dbo.ErrorLog (
+    ErrorLogId     INT IDENTITY(1,1) PRIMARY KEY,
+    LoggedAt       DATETIME2(3)   NOT NULL DEFAULT SYSDATETIME(),
+    LoginName      SYSNAME        NOT NULL DEFAULT SUSER_SNAME(),
+    ErrorNumber    INT            NULL,
+    ErrorSeverity  INT            NULL,
+    ErrorState     INT            NULL,
+    ErrorProcedure NVARCHAR(128)  NULL,
+    ErrorLine      INT            NULL,
+    ErrorMessage   NVARCHAR(4000) NULL,
+    ExtraInfo      NVARCHAR(4000) NULL
+);
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_LogError
+    @ExtraInfo NVARCHAR(4000) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- Caller must have rolled back a doomed transaction first
+    IF XACT_STATE() = -1 RETURN;
+
+    INSERT INTO dbo.ErrorLog (ErrorNumber, ErrorSeverity, ErrorState,
+                              ErrorProcedure, ErrorLine, ErrorMessage, ExtraInfo)
+    VALUES (ERROR_NUMBER(), ERROR_SEVERITY(), ERROR_STATE(),
+            ERROR_PROCEDURE(), ERROR_LINE(), ERROR_MESSAGE(), @ExtraInfo);
+END;
+GO
+</code></pre>
+<p><strong>Keeping details across a rollback</strong></p>
+<p>A table variable is not affected by <code>ROLLBACK</code>, so it can hold diagnostic data collected <strong>inside</strong> the transaction:</p>
+<pre><code class="language-sql">DECLARE @Trace TABLE (Step VARCHAR(50), At DATETIME2 DEFAULT SYSDATETIME());
+
+BEGIN TRY
+    BEGIN TRAN;
+        INSERT @Trace (Step) VALUES (&#39;Settling claim 1004&#39;);
+        UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1004;
+        INSERT @Trace (Step) VALUES (&#39;Updating policy&#39;);
+        UPDATE Policies SET EndDate = StartDate WHERE PolicyId = 2;   -- CK_Policies_Dates fails (547)
+    COMMIT;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() &lt;&gt; 0 ROLLBACK;
+    DECLARE @steps NVARCHAR(4000) = (SELECT STRING_AGG(Step, &#39; &gt; &#39;) FROM @Trace);
+    EXEC dbo.usp_LogError @ExtraInfo = @steps;     -- &#39;Settling claim 1004 &gt; Updating policy&#39;
+    THROW;
+END CATCH;
+</code></pre>
+<h2>9. Error Handling with Transactions</h2>
+<p>The standard template for any procedure that changes data:</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_ApproveClaim
+    @ClaimId        INT,
+    @ApprovedAmount DECIMAL(12,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;                         -- any error dooms and rolls back the transaction
+
+    BEGIN TRY
+        -- Validate before starting the transaction
+        IF NOT EXISTS (SELECT 1 FROM Claims WHERE ClaimId = @ClaimId AND Status = &#39;Pending&#39;)
+            THROW 50020, &#39;Claim not found or not pending.&#39;, 1;
+
+        IF @ApprovedAmount &gt; (SELECT Amount FROM Claims WHERE ClaimId = @ClaimId)
+            THROW 50021, &#39;Approved amount cannot exceed claimed amount.&#39;, 1;
+
+        BEGIN TRAN;
+            UPDATE Claims
+            SET    Status = &#39;Approved&#39;, ApprovedAmount = @ApprovedAmount
+            WHERE  ClaimId = @ClaimId;
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() &lt;&gt; 0 ROLLBACK;         -- 1 or -1: an open transaction exists
+        EXEC dbo.usp_LogError @ExtraInfo = N&#39;usp_ApproveClaim&#39;;
+        THROW;                                 -- let the caller know
+    END CATCH;
+END;
+GO
+
+EXEC dbo.usp_ApproveClaim 1007, 15000;   -- OK: 1007 Approved, 15000
+EXEC dbo.usp_ApproveClaim 1002, 150000;  -- Msg 50021 (1002 claimed 120000)
+EXEC dbo.usp_ApproveClaim 1003, 10000;   -- Msg 50020 (1003 is Approved, not Pending)
+</code></pre>
+<p><strong>XACT_STATE() in CATCH</strong></p>
+<table>
+<thead>
+<tr>
+<th><code>XACT_STATE()</code></th>
+<th>Situation</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Transaction open and committable</td>
+<td><code>ROLLBACK</code> (or <code>COMMIT</code> if you deliberately want partial work)</td>
+</tr>
+<tr>
+<td>0</td>
+<td>No transaction</td>
+<td>Don&#39;t roll back (error 3903)</td>
+</tr>
+<tr>
+<td>-1</td>
+<td>Doomed (uncommittable)</td>
+<td><code>ROLLBACK</code> only; no writes allowed until you do (error 3930)</td>
+</tr>
+</tbody></table>
+<p><strong>Why both <code>XACT_ABORT ON</code> and <code>TRY...CATCH</code>?</strong> <code>TRY...CATCH</code> handles errors you can catch; <code>XACT_ABORT ON</code> covers the ones you can&#39;t (client timeout/cancel), making sure the transaction is never left open with locks held.</p>
+<p><strong>Return codes:</strong> procedures can also <code>RETURN</code> an integer (0 = success by convention). Use them for expected outcomes (&quot;not found&quot;), and errors for failures. Don&#39;t use both for the same thing.</p>
+<h2>10. Retry Pattern for Deadlocks</h2>
+<p>Some errors are <strong>transient</strong>: running the same work again usually succeeds. The main ones are 1205 (deadlock victim), 1222 (lock timeout) and 3960 (snapshot conflict).</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_SettleClaimWithRetry
+    @ClaimId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @Attempt INT = 1, @MaxAttempts INT = 3;
+
+    WHILE @Attempt &lt;= @MaxAttempts
+    BEGIN
+        BEGIN TRY
+            BEGIN TRAN;
+                UPDATE Claims SET Status = &#39;Settled&#39;
+                WHERE  ClaimId = @ClaimId AND Status = &#39;Approved&#39;;
+
+                IF @@ROWCOUNT = 0
+                    THROW 50030, &#39;Claim is not Approved.&#39;, 1;
+            COMMIT;
+            RETURN 0;                                   -- success
+        END TRY
+        BEGIN CATCH
+            IF XACT_STATE() &lt;&gt; 0 ROLLBACK;
+
+            IF ERROR_NUMBER() IN (1205, 1222, 3960) AND @Attempt &lt; @MaxAttempts
+            BEGIN
+                SET @Attempt += 1;
+                WAITFOR DELAY &#39;00:00:00.250&#39;;           -- back off a little
+            END
+            ELSE
+            BEGIN
+                EXEC dbo.usp_LogError @ExtraInfo = N&#39;usp_SettleClaimWithRetry&#39;;
+                THROW;                                  -- not transient, or out of attempts
+            END;
+        END CATCH;
+    END;
+END;
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li>Retry the <strong>whole transaction</strong>, never just the failed statement: the victim&#39;s work was already rolled back.</li>
+<li>Limit attempts and back off (ideally with some randomness).</li>
+<li>Retrying hides symptoms; still fix the root cause (access order, indexes).</li>
+<li>On the .NET side, <code>SqlException.Number</code> gives the error number; EF Core&#39;s <code>EnableRetryOnFailure()</code> and Polly policies can do the same retry in application code.</li>
+</ul>
+<pre><code class="language-csharp">catch (SqlException ex) when (ex.Number is 1205 or 1222)
+{
+    // retry the unit of work
+}
+</code></pre>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Errors have a number, severity, state, line, procedure and message.</li>
+<li>Severity 11-16 = user errors (caught); 0-10 = messages; 20+ = fatal, usually closes the connection.</li>
+<li><code>@@ERROR</code> resets after every statement; capture it immediately (old style).</li>
+<li><code>TRY...CATCH</code> catches severity 11-19 errors that don&#39;t close the connection.</li>
+<li>It can&#39;t catch compile errors or same-scope name-resolution errors, and attentions (timeouts) skip <code>CATCH</code>.</li>
+<li><code>ERROR_*()</code> functions work only in the scope of a <code>CATCH</code> block (including procedures called from it).</li>
+<li>Prefer <code>THROW</code> in new code; <code>THROW;</code> rethrows the original error unchanged.</li>
+<li><code>RAISERROR</code> is still handy for severity 0-10 progress messages <code>WITH NOWAIT</code>.</li>
+<li>In <code>CATCH</code>: roll back if <code>XACT_STATE() &lt;&gt; 0</code>, log, then <code>THROW;</code>.</li>
+<li>Use <code>SET XACT_ABORT ON</code> in every data-changing procedure.</li>
+<li>Retry transient errors (1205, 1222, 3960) by re-running the whole transaction.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Old style
+UPDATE T SET ...;  SELECT @err = @@ERROR, @rows = @@ROWCOUNT;
+
+-- Standard template
+SET XACT_ABORT ON;
+BEGIN TRY
+    BEGIN TRAN;
+        -- work
+    COMMIT;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() &lt;&gt; 0 ROLLBACK;
+    EXEC dbo.usp_LogError;
+    THROW;
+END CATCH;
+
+-- Error info (inside CATCH)
+ERROR_NUMBER(), ERROR_MESSAGE(), ERROR_SEVERITY(), ERROR_STATE(), ERROR_LINE(), ERROR_PROCEDURE()
+
+-- Raise
+THROW 50001, N&#39;Message&#39;, 1;                                  -- severity 16, ends batch
+DECLARE @m NVARCHAR(2048) = FORMATMESSAGE(N&#39;Claim %d is %s&#39;, 1002, &#39;Pending&#39;);
+RAISERROR (N&#39;Claim %d is %s&#39;, 16, 1, 1002, &#39;Pending&#39;);      -- old style
+RAISERROR (N&#39;Step %d done&#39;, 0, 1, 3) WITH NOWAIT;           -- progress message
+
+-- Custom messages
+EXEC sp_addmessage 50010, 16, N&#39;Claim %d: %s&#39;, @lang = &#39;us_english&#39;;
+EXEC sp_dropmessage 50010;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Read an error message and name its number, severity, state and line</li>
+<li><input disabled="" type="checkbox"> Explain the severity ranges and which ones TRY...CATCH catches</li>
+<li><input disabled="" type="checkbox"> Rewrite an <code>@@ERROR</code> procedure using TRY...CATCH</li>
+<li><input disabled="" type="checkbox"> Use all six <code>ERROR_*()</code> functions in a logging procedure</li>
+<li><input disabled="" type="checkbox"> Compare THROW and RAISERROR and rethrow with <code>THROW;</code></li>
+<li><input disabled="" type="checkbox"> Add, use and drop a custom message with sp_addmessage</li>
+<li><input disabled="" type="checkbox"> Show an error that TRY...CATCH can&#39;t catch and how to work around it</li>
+<li><input disabled="" type="checkbox"> Write the transaction + XACT_STATE + log + rethrow template from memory</li>
+<li><input disabled="" type="checkbox"> Write a retry loop for deadlocks</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What does an error&#39;s severity tell you?</strong> How serious it is: 0-10 informational, 11-16 user errors, 17-19 resource/software errors, 20-25 fatal.</li>
+<li><strong>What is the error state for?</strong> A number (0-255) the raiser uses to tell apart different places that raise the same error.</li>
+<li><strong>Why is <code>@@ERROR</code> awkward?</strong> It&#39;s reset by every statement, so you must check it right after each one.</li>
+<li><strong>Which errors does TRY...CATCH catch?</strong> Severity above 10 that don&#39;t close the connection.</li>
+<li><strong>What can&#39;t TRY...CATCH catch?</strong> Compile/syntax errors, name-resolution errors in the same scope, severity 20+ errors that end the session, and attentions like client timeouts or KILL.</li>
+<li><strong>Can you use TRY...CATCH in a function?</strong> No. It isn&#39;t allowed in user-defined functions.</li>
+<li><strong>THROW vs RAISERROR?</strong> THROW (2012+) uses severity 16, ends the batch, honours XACT_ABORT and can rethrow the original error; RAISERROR supports custom severity, printf formatting, NOWAIT and LOG, but continues the batch.</li>
+<li><strong>How do you rethrow an error?</strong> <code>THROW;</code> with no arguments inside a CATCH block.</li>
+<li><strong>Why must the statement before THROW end with a semicolon?</strong> Otherwise THROW can be parsed as a column alias of the previous statement.</li>
+<li><strong>How do you create a reusable custom message?</strong> <code>sp_addmessage</code> with a number of 50001 or higher, then use it with RAISERROR or FORMATMESSAGE.</li>
+<li><strong>Where should you log errors when a transaction is open?</strong> After rolling back, otherwise the log insert is rolled back too (or isn&#39;t allowed if the transaction is doomed).</li>
+<li><strong>What does <code>XACT_STATE() = -1</code> mean?</strong> The transaction is doomed: you can only roll it back.</li>
+<li><strong>Why use <code>SET XACT_ABORT ON</code> if you already have TRY...CATCH?</strong> Because client timeouts skip CATCH; XACT_ABORT makes sure the transaction is rolled back anyway.</li>
+<li><strong>Which errors are worth retrying?</strong> Transient ones such as 1205 (deadlock), 1222 (lock timeout) and 3960 (snapshot conflict).</li>
+<li><strong>What is error 2627 vs 2601?</strong> 2627 is a duplicate key in a PRIMARY KEY or UNIQUE constraint; 2601 is a duplicate in a unique index.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/isolation-levels-locking-and-deadlocks/"><small>← Previous</small>Isolation Levels, Locking &amp; Deadlocks</a>
+          <a class="next" href="../../sql/query-performance-and-execution-plans/"><small>Next →</small>Query Performance &amp; Execution Plans</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Window Functions · SQL Server · Exec Recall</title>
+  <meta name="description" content="Calculations across a set of related rows without collapsing them: the OVER clause, ranking functions, aggregate windows for running totals and percentages…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/window-functions/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Window Functions · SQL Server · Exec Recall">
+  <meta property="og:description" content="Calculations across a set of related rows without collapsing them: the OVER clause, ranking functions, aggregate windows for running totals and percentages…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/window-functions/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Window Functions · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Calculations across a set of related rows without collapsing them: the OVER clause, ranking functions, aggregate windows for running totals and percentages…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Window Functions","item":"https://execrecall.vercel.app/sql/window-functions/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Window Functions","description":"Calculations across a set of related rows without collapsing them: the OVER clause, ranking functions, aggregate windows for running totals and percentages…","url":"https://execrecall.vercel.app/sql/window-functions/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/" class="active"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Window Functions</span></div>
+          <article class="md" id="md"><h1>Window Functions</h1>
+<p>Calculations across a set of related rows <strong>without collapsing them</strong>: the OVER clause, ranking functions, aggregate windows for running totals and percentages, window frames, LAG/LEAD, FIRST_VALUE/LAST_VALUE, distribution functions, top N per group and the 2022 WINDOW clause. All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page.</p>
+<h2>1. The OVER Clause</h2>
+<p>A window function computes a value for <strong>each row</strong> from a &quot;window&quot; of rows related to it. Unlike <code>GROUP BY</code>, every input row stays in the result.</p>
+<pre><code class="language-sql">function_name(args) OVER (
+    [PARTITION BY col, ...]          -- split rows into independent groups
+    [ORDER BY col [ASC|DESC], ...]   -- order inside each partition
+    [ROWS | RANGE frame]             -- which rows around the current row count
+)
+</code></pre>
+<pre><code class="language-sql">SELECT Name, DeptId, Salary,
+       COUNT(*)    OVER ()                    AS AllEmployees,   -- whole result is one window
+       SUM(Salary) OVER ()                    AS CompanyTotal,
+       AVG(Salary) OVER (PARTITION BY DeptId) AS DeptAvg         -- one window per department
+FROM Employees
+ORDER BY DeptId, EmpId;
+</code></pre>
+<pre><code class="language-text">Name   DeptId  Salary     AllEmployees  CompanyTotal  DeptAvg
+-----  ------  ---------  ------------  ------------  -------------
+Sahil  NULL    40000.00   9             682000.00     40000.000000
+Anita  1       150000.00  9             682000.00     105000.000000
+Rohit  1       90000.00   9             682000.00     105000.000000
+Amit   1       75000.00   9             682000.00     105000.000000
+Priya  2       60000.00   9             682000.00     60000.000000
+Neha   3       82000.00   9             682000.00     82000.000000
+Pooja  3       82000.00   9             682000.00     82000.000000
+Kabir  4       55000.00   9             682000.00     51500.000000
+Meera  4       48000.00   9             682000.00     51500.000000
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Does</th>
+<th>If omitted</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>PARTITION BY</code></td>
+<td>Restarts the calculation for each group (NULLs form one partition)</td>
+<td>Whole result set is one partition</td>
+</tr>
+<tr>
+<td><code>ORDER BY</code></td>
+<td>Defines row order inside the partition; required by ranking, LAG/LEAD</td>
+<td>No order; aggregates use the whole partition</td>
+</tr>
+<tr>
+<td>Frame (<code>ROWS</code>/<code>RANGE</code>)</td>
+<td>Limits the rows used by aggregates and FIRST/LAST_VALUE</td>
+<td>Default frame (see section 5)</td>
+</tr>
+</tbody></table>
+<p><strong>Where window functions are allowed</strong></p>
+<p>Only in the <code>SELECT</code> list and <code>ORDER BY</code>. They run <strong>after</strong> <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>, so they see only rows that survived the filters.</p>
+<pre><code class="language-sql">SELECT Name FROM Employees WHERE ROW_NUMBER() OVER (ORDER BY Salary DESC) &lt;= 3;
+-- Msg 4108: Windowed functions can only appear in the SELECT or ORDER BY clauses.
+</code></pre>
+<p>To filter on a window result, compute it in a CTE or derived table first (section 8).</p>
+<p><strong>Families of window functions</strong></p>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Functions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ranking</td>
+<td><code>ROW_NUMBER</code>, <code>RANK</code>, <code>DENSE_RANK</code>, <code>NTILE</code></td>
+</tr>
+<tr>
+<td>Aggregate</td>
+<td><code>SUM</code>, <code>AVG</code>, <code>COUNT</code>, <code>MIN</code>, <code>MAX</code>, <code>STDEV</code>, <code>VAR</code>... with <code>OVER</code></td>
+</tr>
+<tr>
+<td>Offset / value</td>
+<td><code>LAG</code>, <code>LEAD</code>, <code>FIRST_VALUE</code>, <code>LAST_VALUE</code></td>
+</tr>
+<tr>
+<td>Distribution</td>
+<td><code>PERCENT_RANK</code>, <code>CUME_DIST</code>, <code>PERCENTILE_CONT</code>, <code>PERCENTILE_DISC</code></td>
+</tr>
+</tbody></table>
+<h2>2. ROW_NUMBER vs RANK vs DENSE_RANK vs NTILE</h2>
+<p>All four need <code>ORDER BY</code> inside <code>OVER</code>. They differ only in how they handle <strong>ties</strong>. Neha and Pooja both earn 82,000.</p>
+<pre><code class="language-sql">SELECT Name, Salary,
+       ROW_NUMBER() OVER (ORDER BY Salary DESC, EmpId) AS RowNum,
+       RANK()       OVER (ORDER BY Salary DESC)        AS Rnk,
+       DENSE_RANK() OVER (ORDER BY Salary DESC)        AS DenseRnk,
+       NTILE(4)     OVER (ORDER BY Salary DESC, EmpId) AS Quartile
+FROM Employees
+ORDER BY Salary DESC, EmpId;
+</code></pre>
+<pre><code class="language-text">Name   Salary     RowNum  Rnk  DenseRnk  Quartile
+-----  ---------  ------  ---  --------  --------
+Anita  150000.00  1       1    1         1
+Rohit  90000.00   2       2    2         1
+Neha   82000.00   3       3    3         1
+Pooja  82000.00   4       3    3         2
+Amit   75000.00   5       5    4         2        &lt;- RANK skips 4, DENSE_RANK does not
+Priya  60000.00   6       6    5         3
+Kabir  55000.00   7       7    6         3
+Meera  48000.00   8       8    7         4
+Sahil  40000.00   9       9    8         4
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Ties get</th>
+<th>Gaps after ties</th>
+<th>Unique per partition</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ROW_NUMBER()</code></td>
+<td>Different numbers (arbitrary unless tie-broken)</td>
+<td>n/a</td>
+<td>Yes</td>
+<td>Dedupe, paging, &quot;pick exactly one&quot;</td>
+</tr>
+<tr>
+<td><code>RANK()</code></td>
+<td>Same number</td>
+<td>Yes (1, 2, 3, 3, <strong>5</strong>)</td>
+<td>No</td>
+<td>Competition ranking</td>
+</tr>
+<tr>
+<td><code>DENSE_RANK()</code></td>
+<td>Same number</td>
+<td>No (1, 2, 3, 3, <strong>4</strong>)</td>
+<td>No</td>
+<td>&quot;Nth highest distinct value&quot;</td>
+</tr>
+<tr>
+<td><code>NTILE(n)</code></td>
+<td>May split ties across buckets</td>
+<td>n/a</td>
+<td>No</td>
+<td>Quartiles, deciles, load splitting</td>
+</tr>
+</tbody></table>
+<p><strong>Notes</strong></p>
+<ul>
+<li><code>ROW_NUMBER</code> with ties is <strong>non-deterministic</strong>: without the <code>EmpId</code> tie-breaker, Neha and Pooja could swap between runs. Always add a unique column to the <code>ORDER BY</code> when you need a stable result.</li>
+<li><code>NTILE(4)</code> with 9 rows makes groups of 3, 2, 2, 2: when rows do not divide evenly, the <strong>first</strong> groups get one extra row.</li>
+<li><strong>Nth highest salary</strong> (classic interview question): <code>DENSE_RANK() = N</code>. The 3rd highest distinct salary is 82,000 (Neha and Pooja); the 4th is 75,000 (Amit).</li>
+</ul>
+<pre><code class="language-sql">WITH r AS (SELECT Name, Salary, DENSE_RANK() OVER (ORDER BY Salary DESC) AS dr FROM Employees)
+SELECT Name, Salary FROM r WHERE dr = 3;     -- Neha 82000.00, Pooja 82000.00
+</code></pre>
+<p><strong>With PARTITION BY: ranking inside each department</strong></p>
+<pre><code class="language-sql">SELECT DeptId, Name, Salary,
+       ROW_NUMBER() OVER (PARTITION BY DeptId ORDER BY Salary DESC, EmpId) AS RowInDept,
+       RANK()       OVER (PARTITION BY DeptId ORDER BY Salary DESC)        AS RankInDept
+FROM Employees
+ORDER BY DeptId, RowInDept;
+</code></pre>
+<pre><code class="language-text">DeptId  Name   Salary     RowInDept  RankInDept
+------  -----  ---------  ---------  ----------
+NULL    Sahil  40000.00   1          1
+1       Anita  150000.00  1          1
+1       Rohit  90000.00   2          2
+1       Amit   75000.00   3          3
+2       Priya  60000.00   1          1
+3       Neha   82000.00   1          1
+3       Pooja  82000.00   2          1
+4       Kabir  55000.00   1          1
+4       Meera  48000.00   2          2
+</code></pre>
+<p><strong>Paging:</strong> <code>ROW_NUMBER()</code> was the classic paging tool; since SQL Server 2012 prefer <code>ORDER BY ... OFFSET 10 ROWS FETCH NEXT 10 ROWS ONLY</code>.</p>
+<h2>3. Aggregate Window Functions</h2>
+<p>Any aggregate becomes a window function with <code>OVER</code>. Typical uses: totals and averages next to detail rows, and percentages.</p>
+<pre><code class="language-sql">SELECT Name, DeptId, Salary,
+       SUM(Salary) OVER (PARTITION BY DeptId) AS DeptTotal,
+       CAST(100.0 * Salary / SUM(Salary) OVER (PARTITION BY DeptId) AS DECIMAL(5,2)) AS PctOfDept,
+       CAST(100.0 * Salary / SUM(Salary) OVER ()                    AS DECIMAL(5,2)) AS PctOfCompany,
+       Salary - AVG(Salary) OVER (PARTITION BY DeptId)              AS DiffFromDeptAvg
+FROM Employees
+ORDER BY DeptId, Salary DESC;
+</code></pre>
+<pre><code class="language-text">Name   DeptId  Salary     DeptTotal  PctOfDept  PctOfCompany  DiffFromDeptAvg
+-----  ------  ---------  ---------  ---------  ------------  ---------------
+Sahil  NULL    40000.00   40000.00   100.00     5.87          0.000000
+Anita  1       150000.00  315000.00  47.62      21.99         45000.000000
+Rohit  1       90000.00   315000.00  28.57      13.20         -15000.000000
+Amit   1       75000.00   315000.00  23.81      11.00         -30000.000000
+Priya  2       60000.00   60000.00   100.00     8.80          0.000000
+Neha   3       82000.00   164000.00  50.00      12.02         0.000000
+Pooja  3       82000.00   164000.00  50.00      12.02         0.000000
+Kabir  4       55000.00   103000.00  53.40      8.06          3500.000000
+Meera  4       48000.00   103000.00  46.60      7.04          -3500.000000
+</code></pre>
+<p><code>PctOfCompany</code> adds up to 100.00. Compare with the <code>GROUP BY</code> approach, which would need a join back to the detail rows.</p>
+<p><strong>Running total of claims over time</strong></p>
+<pre><code class="language-sql">SELECT ClaimId, ClaimDate, Amount,
+       SUM(Amount) OVER (ORDER BY ClaimDate, ClaimId
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS RunningTotal,
+       SUM(Amount) OVER (PARTITION BY YEAR(ClaimDate)
+                         ORDER BY ClaimDate, ClaimId
+                         ROWS UNBOUNDED PRECEDING)                         AS YearToDate
+FROM Claims
+ORDER BY ClaimDate, ClaimId;
+</code></pre>
+<pre><code class="language-text">ClaimId  ClaimDate   Amount     RunningTotal  YearToDate
+-------  ----------  ---------  ------------  ----------
+1005     2024-03-20  250000.00  250000.00     250000.00
+1006     2024-08-11  60000.00   310000.00     310000.00
+1001     2025-05-10  45000.00   355000.00     45000.00    &lt;- YTD restarts in 2025
+1003     2025-07-15  30000.00   385000.00     75000.00
+1002     2025-09-02  120000.00  505000.00     195000.00
+1007     2025-11-05  15000.00   520000.00     210000.00
+1004     2025-12-01  85000.00   605000.00     295000.00
+</code></pre>
+<p><code>ROWS UNBOUNDED PRECEDING</code> is shorthand for <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>.</p>
+<p><strong>Combining with GROUP BY:</strong> window functions run after grouping, so you can window over aggregates. Each year&#39;s share of all claims:</p>
+<pre><code class="language-sql">SELECT YEAR(ClaimDate) AS Yr,
+       SUM(Amount) AS YearTotal,
+       CAST(100.0 * SUM(Amount) / SUM(SUM(Amount)) OVER () AS DECIMAL(5,2)) AS PctOfAll
+FROM Claims
+GROUP BY YEAR(ClaimDate);
+-- 2024  310000.00  51.24
+-- 2025  295000.00  48.76
+</code></pre>
+<p><code>SUM(SUM(Amount)) OVER ()</code> = window SUM of the grouped SUMs.</p>
+<p><code>COUNT(DISTINCT ...) OVER (...)</code> is <strong>not supported</strong>; a common workaround is <code>DENSE_RANK() OVER (PARTITION BY p ORDER BY x) + DENSE_RANK() OVER (PARTITION BY p ORDER BY x DESC) - 1</code> (works when <code>x</code> has no NULLs).</p>
+<h2>4. Window Frames: ROWS vs RANGE</h2>
+<p>A frame limits which rows of the partition an aggregate (or <code>FIRST_VALUE</code>/<code>LAST_VALUE</code>) uses, relative to the current row.</p>
+<pre><code class="language-sql">{ ROWS | RANGE } BETWEEN &lt;start&gt; AND &lt;end&gt;
+
+&lt;start&gt;/&lt;end&gt;:  UNBOUNDED PRECEDING | n PRECEDING | CURRENT ROW | n FOLLOWING | UNBOUNDED FOLLOWING
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></td>
+<td>Running total, physical rows</td>
+</tr>
+<tr>
+<td><code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code></td>
+<td>Current + 2 previous rows (3-row moving window)</td>
+</tr>
+<tr>
+<td><code>ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING</code></td>
+<td>Centred 3-row window</td>
+</tr>
+<tr>
+<td><code>ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING</code></td>
+<td>Running total backwards</td>
+</tr>
+<tr>
+<td><code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code></td>
+<td>Whole partition</td>
+</tr>
+<tr>
+<td><code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></td>
+<td>Up to and including all <strong>peers</strong> (ties) of the current row</td>
+</tr>
+</tbody></table>
+<p><strong>ROWS</strong> counts physical rows. <strong>RANGE</strong> works on values of the <code>ORDER BY</code> column, so all rows with the same value (peers) are treated together. SQL Server supports <code>RANGE</code> only with <code>UNBOUNDED</code> and <code>CURRENT ROW</code> (no <code>RANGE 2 PRECEDING</code> or interval ranges).</p>
+<p><strong>The difference shows up with ties</strong> (Neha and Pooja, 82,000):</p>
+<pre><code class="language-sql">SELECT Name, Salary,
+       SUM(Salary) OVER (ORDER BY Salary, EmpId
+                         ROWS  BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS RunRows,
+       SUM(Salary) OVER (ORDER BY Salary
+                         RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS RunRange
+FROM Employees
+ORDER BY Salary, EmpId;
+</code></pre>
+<pre><code class="language-text">Name   Salary     RunRows    RunRange
+-----  ---------  ---------  ---------
+Sahil  40000.00   40000.00   40000.00
+Meera  48000.00   88000.00   88000.00
+Kabir  55000.00   143000.00  143000.00
+Priya  60000.00   203000.00  203000.00
+Amit   75000.00   278000.00  278000.00
+Neha   82000.00   360000.00  442000.00   &lt;- RANGE includes Pooja (a peer)
+Pooja  82000.00   442000.00  442000.00
+Rohit  90000.00   532000.00  532000.00
+Anita  150000.00  682000.00  682000.00
+</code></pre>
+<p><strong>The default frame trap:</strong> if you write <code>ORDER BY</code> in <code>OVER</code> but no frame, SQL Server uses <strong><code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></strong>. So <code>SUM(Salary) OVER (ORDER BY Salary)</code> gives the <code>RunRange</code> column, not a row-by-row running total. Also, <code>RANGE</code> uses an on-disk worktable spool while <code>ROWS</code> can use a faster in-memory one. <strong>Always specify <code>ROWS</code> for running totals.</strong></p>
+<table>
+<thead>
+<tr>
+<th>You write</th>
+<th>Frame used</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>OVER ()</code> or <code>OVER (PARTITION BY x)</code></td>
+<td>Whole partition</td>
+</tr>
+<tr>
+<td><code>OVER (ORDER BY y)</code></td>
+<td><code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></td>
+</tr>
+<tr>
+<td><code>OVER (ORDER BY y ROWS ...)</code></td>
+<td>Exactly what you wrote</td>
+</tr>
+</tbody></table>
+<p><strong>Moving average: last three claims</strong></p>
+<pre><code class="language-sql">SELECT ClaimId, ClaimDate, Amount,
+       AVG(Amount) OVER (ORDER BY ClaimDate, ClaimId
+                         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS MovingAvg3,
+       COUNT(*)    OVER (ORDER BY ClaimDate, ClaimId
+                         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS RowsInFrame
+FROM Claims
+ORDER BY ClaimDate, ClaimId;
+</code></pre>
+<pre><code class="language-text">ClaimId  ClaimDate   Amount     MovingAvg3     RowsInFrame
+-------  ----------  ---------  -------------  -----------
+1005     2024-03-20  250000.00  250000.000000  1
+1006     2024-08-11  60000.00   155000.000000  2
+1001     2025-05-10  45000.00   118333.333333  3
+1003     2025-07-15  30000.00   45000.000000   3
+1002     2025-09-02  120000.00  65000.000000   3
+1007     2025-11-05  15000.00   55000.000000   3
+1004     2025-12-01  85000.00   73333.333333   3
+</code></pre>
+<p>The first rows average over fewer than three values; filter on <code>RowsInFrame = 3</code> if partial windows should be hidden. Frames count <strong>rows</strong>, not days; for &quot;last 90 days&quot; logic with gaps, use a calendar table or a correlated subquery on dates.</p>
+<h2>5. LAG and LEAD</h2>
+<p><code>LAG(col, offset, default)</code> reads a value from a <strong>previous</strong> row; <code>LEAD</code> from a <strong>following</strong> row, in the window&#39;s <code>ORDER BY</code>. Offset defaults to 1, default value to NULL. No frame is involved.</p>
+<pre><code class="language-sql">SELECT PolicyId, ClaimId, ClaimDate, Amount,
+       LAG(Amount)  OVER (PARTITION BY PolicyId ORDER BY ClaimDate) AS PrevAmount,
+       Amount - LAG(Amount) OVER (PARTITION BY PolicyId ORDER BY ClaimDate) AS Change,
+       DATEDIFF(day,
+                LAG(ClaimDate) OVER (PARTITION BY PolicyId ORDER BY ClaimDate),
+                ClaimDate) AS DaysSincePrev,
+       LEAD(ClaimId, 1, 0) OVER (PARTITION BY PolicyId ORDER BY ClaimDate) AS NextClaim
+FROM Claims
+ORDER BY PolicyId, ClaimDate;
+</code></pre>
+<pre><code class="language-text">PolicyId  ClaimId  ClaimDate   Amount     PrevAmount  Change      DaysSincePrev  NextClaim
+--------  -------  ----------  ---------  ----------  ----------  -------------  ---------
+1         1001     2025-05-10  45000.00   NULL        NULL        NULL           1002
+1         1002     2025-09-02  120000.00  45000.00    75000.00    115            0
+2         1003     2025-07-15  30000.00   NULL        NULL        NULL           1004
+2         1004     2025-12-01  85000.00   30000.00    55000.00    139            0
+3         1005     2024-03-20  250000.00  NULL        NULL        NULL           1006
+3         1006     2024-08-11  60000.00   250000.00   -190000.00  144            0
+4         1007     2025-11-05  15000.00   NULL        NULL        NULL           0
+</code></pre>
+<p><strong>Typical uses:</strong> change from previous period (month-over-month), gaps between events, detecting status changes (<code>WHERE Status &lt;&gt; LAG(Status) OVER (...)</code> via a CTE), &quot;next appointment&quot;.</p>
+<p><strong>Previous hire, company-wide</strong></p>
+<pre><code class="language-sql">SELECT Name, HireDate,
+       LAG(Name) OVER (ORDER BY HireDate) AS HiredBefore
+FROM Employees
+ORDER BY HireDate;
+-- Anita NULL | Rohit Anita | Neha Rohit | Priya Neha | Amit Priya | Pooja Amit
+-- Kabir Pooja | Meera Kabir | Sahil Meera
+</code></pre>
+<p>SQL Server 2022+ adds <code>IGNORE NULLS</code> / <code>RESPECT NULLS</code> to <code>LAG</code>, <code>LEAD</code>, <code>FIRST_VALUE</code> and <code>LAST_VALUE</code>, e.g. <code>LAG(ApprovedAmount) IGNORE NULLS OVER (ORDER BY ClaimDate)</code> to carry the last known value forward.</p>
+<h2>6. FIRST_VALUE and LAST_VALUE (the Frame Gotcha)</h2>
+<p><code>FIRST_VALUE(col)</code> returns the value from the first row of the <strong>frame</strong>; <code>LAST_VALUE(col)</code> from the last row of the frame. Because the default frame ends at the <strong>current row</strong>, <code>LAST_VALUE</code> usually returns the current row&#39;s own value.</p>
+<pre><code class="language-sql">SELECT DeptId, Name, Salary,
+       FIRST_VALUE(Name) OVER (PARTITION BY DeptId ORDER BY Salary DESC, EmpId) AS TopEarner,
+       LAST_VALUE(Name)  OVER (PARTITION BY DeptId ORDER BY Salary DESC, EmpId) AS LastWrong,
+       LAST_VALUE(Name)  OVER (PARTITION BY DeptId ORDER BY Salary DESC, EmpId
+                               ROWS BETWEEN UNBOUNDED PRECEDING
+                                        AND UNBOUNDED FOLLOWING)                 AS LowestEarner
+FROM Employees
+WHERE DeptId IN (1, 4)
+ORDER BY DeptId, Salary DESC;
+</code></pre>
+<pre><code class="language-text">DeptId  Name   Salary     TopEarner  LastWrong  LowestEarner
+------  -----  ---------  ---------  ---------  ------------
+1       Anita  150000.00  Anita      Anita      Amit
+1       Rohit  90000.00   Anita      Rohit      Amit
+1       Amit   75000.00   Anita      Amit       Amit
+4       Kabir  55000.00   Kabir      Kabir      Meera
+4       Meera  48000.00   Kabir      Meera      Meera
+</code></pre>
+<p><strong>Fixes for LAST_VALUE</strong></p>
+<ul>
+<li>Specify the full frame: <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code>.</li>
+<li>Or flip the order and use <code>FIRST_VALUE</code>: <code>FIRST_VALUE(Name) OVER (PARTITION BY DeptId ORDER BY Salary ASC, EmpId)</code>. Simpler and usually faster.</li>
+</ul>
+<p><code>FIRST_VALUE</code> is safe with the default frame because the frame always starts at the partition&#39;s first row.</p>
+<h2>7. PERCENT_RANK, CUME_DIST and Percentiles</h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Formula</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>PERCENT_RANK()</code></td>
+<td>(RANK - 1) / (rows in partition - 1)</td>
+<td>0 to 1</td>
+</tr>
+<tr>
+<td><code>CUME_DIST()</code></td>
+<td>rows with value ≤ current (including peers) / rows in partition</td>
+<td>&gt; 0 to 1</td>
+</tr>
+<tr>
+<td><code>PERCENTILE_CONT(p)</code></td>
+<td>Interpolated value at percentile p</td>
+<td>Any value in between (returns <code>float</code>)</td>
+</tr>
+<tr>
+<td><code>PERCENTILE_DISC(p)</code></td>
+<td>First actual value whose CUME_DIST ≥ p</td>
+<td>Existing value</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">SELECT Name, Salary,
+       CAST(PERCENT_RANK() OVER (ORDER BY Salary) AS DECIMAL(4,3)) AS PctRank,
+       CAST(CUME_DIST()    OVER (ORDER BY Salary) AS DECIMAL(4,3)) AS CumeDist
+FROM Employees
+ORDER BY Salary, EmpId;
+</code></pre>
+<pre><code class="language-text">Name   Salary     PctRank  CumeDist
+-----  ---------  -------  --------
+Sahil  40000.00   0.000    0.111
+Meera  48000.00   0.125    0.222
+Kabir  55000.00   0.250    0.333
+Priya  60000.00   0.375    0.444
+Amit   75000.00   0.500    0.556
+Neha   82000.00   0.625    0.778     &lt;- peers share values
+Pooja  82000.00   0.625    0.778
+Rohit  90000.00   0.875    0.889
+Anita  150000.00  1.000    1.000
+</code></pre>
+<p>Read <code>CumeDist</code> as &quot;this fraction of employees earn the same or less&quot;; 77.8% earn 82,000 or less.</p>
+<p><strong>Median salary</strong></p>
+<pre><code class="language-sql">SELECT DISTINCT
+       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY Salary) OVER () AS MedianCont,  -- 75000
+       PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY Salary) OVER () AS MedianDisc   -- 75000.00
+FROM Employees;
+</code></pre>
+<p>With 9 values the median is the 5th (Amit, 75,000). Per department, Claims shows the difference: <code>PERCENTILE_CONT</code> interpolates 51,500 between 48,000 and 55,000, while <code>PERCENTILE_DISC</code> returns the actual value 48,000. In SQL Server these two are only available as window functions (hence the <code>DISTINCT</code> and <code>OVER ()</code>); 2022+ also has <code>APPROX_PERCENTILE_CONT</code> / <code>APPROX_PERCENTILE_DISC</code> as normal aggregates.</p>
+<h2>8. Top N per Group</h2>
+<p>Compute a ranking in a CTE, then filter. This is the most common real-world use of window functions.</p>
+<pre><code class="language-sql">-- Two highest-paid employees per department
+WITH Ranked AS (
+    SELECT e.Name, d.Name AS Dept, e.Salary,
+           ROW_NUMBER() OVER (PARTITION BY e.DeptId ORDER BY e.Salary DESC, e.EmpId) AS rn
+    FROM Employees e
+    JOIN Departments d ON d.DeptId = e.DeptId
+)
+SELECT Dept, Name, Salary
+FROM Ranked
+WHERE rn &lt;= 2
+ORDER BY Dept, rn;
+-- Claims Kabir 55000 | Claims Meera 48000 | Finance Neha 82000 | Finance Pooja 82000
+-- HR Priya 60000 | IT Anita 150000 | IT Rohit 90000
+</code></pre>
+<p><strong>Choose the ranking function by how ties should behave</strong></p>
+<pre><code class="language-sql">-- Top earner per department, ties included
+WITH Ranked AS (
+    SELECT DeptId, Name, Salary,
+           RANK() OVER (PARTITION BY DeptId ORDER BY Salary DESC) AS rnk
+    FROM Employees
+    WHERE DeptId IS NOT NULL
+)
+SELECT DeptId, Name, Salary FROM Ranked WHERE rnk = 1 ORDER BY DeptId, Name;
+-- 1 Anita | 2 Priya | 3 Neha | 3 Pooja | 4 Kabir      (ROW_NUMBER would return only one of Neha/Pooja)
+</code></pre>
+<p><strong>Latest claim per patient</strong></p>
+<pre><code class="language-sql">WITH Latest AS (
+    SELECT pt.Name, c.ClaimId, c.ClaimDate, c.Status,
+           ROW_NUMBER() OVER (PARTITION BY pt.PatientId ORDER BY c.ClaimDate DESC, c.ClaimId DESC) AS rn
+    FROM Patients pt
+    JOIN Policies p ON p.PatientId = pt.PatientId
+    JOIN Claims   c ON c.PolicyId  = p.PolicyId
+)
+SELECT Name, ClaimId, ClaimDate, Status FROM Latest WHERE rn = 1 ORDER BY Name;
+-- Arjun Mehta  1006 2024-08-11 Settled
+-- Kavya Nair   1007 2025-11-05 Pending
+-- Ravi Kumar   1002 2025-09-02 Pending
+-- Sunita Shah  1004 2025-12-01 Rejected
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Good when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ROW_NUMBER</code> in CTE + <code>WHERE rn &lt;= N</code></td>
+<td>Scanning most of the table; simple and portable</td>
+</tr>
+<tr>
+<td><code>CROSS APPLY (SELECT TOP (N) ... ORDER BY ...)</code></td>
+<td>Few groups and an index on (group, order) columns (see <strong>Joins</strong>)</td>
+</tr>
+<tr>
+<td><code>TOP (1) WITH TIES ... ORDER BY ROW_NUMBER() OVER (...)</code></td>
+<td>One-liner trick for N = 1</td>
+</tr>
+</tbody></table>
+<h2>9. The WINDOW Clause (SQL Server 2022+)</h2>
+<p>When several functions share the same window, name it once with <code>WINDOW</code> (requires database compatibility level 160). It goes after <code>HAVING</code> and before <code>ORDER BY</code>.</p>
+<pre><code class="language-sql">SELECT Name, DeptId, Salary,
+       ROW_NUMBER() OVER w        AS RowInDept,
+       SUM(Salary)  OVER w        AS RunningDeptTotal,
+       AVG(Salary)  OVER wDept    AS DeptAvg
+FROM Employees
+WINDOW wDept AS (PARTITION BY DeptId),
+       w     AS (wDept ORDER BY Salary DESC, EmpId ROWS UNBOUNDED PRECEDING)   -- builds on wDept
+ORDER BY DeptId, RowInDept;
+-- IT rows: Anita 1 150000 105000 | Rohit 2 240000 105000 | Amit 3 315000 105000
+</code></pre>
+<p>A named window can extend another one (add <code>ORDER BY</code> or a frame) as long as it does not override what the base window already defines. This removes copy-paste errors when the same <code>PARTITION BY ... ORDER BY ...</code> appears five times.</p>
+<h2>10. Window Functions vs GROUP BY</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>GROUP BY</th>
+<th>Window function</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Rows returned</td>
+<td>One per group</td>
+<td>Every input row</td>
+</tr>
+<tr>
+<td>Detail columns alongside totals</td>
+<td>No (only grouped columns)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Running totals, ranks, previous row</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Filter on the result</td>
+<td><code>HAVING</code></td>
+<td>Wrap in CTE / derived table, then <code>WHERE</code></td>
+</tr>
+<tr>
+<td>Allowed in</td>
+<td>—</td>
+<td><code>SELECT</code> and <code>ORDER BY</code> only</td>
+</tr>
+<tr>
+<td>Evaluated</td>
+<td>Before <code>SELECT</code></td>
+<td>After <code>WHERE</code> / <code>GROUP BY</code> / <code>HAVING</code>, during <code>SELECT</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- GROUP BY: 5 rows (one per DeptId)
+SELECT DeptId, AVG(Salary) AS DeptAvg FROM Employees GROUP BY DeptId;
+
+-- Window: 9 rows, each with its department average
+SELECT Name, DeptId, Salary, AVG(Salary) OVER (PARTITION BY DeptId) AS DeptAvg FROM Employees;
+</code></pre>
+<p><strong>Performance tips</strong></p>
+<ul>
+<li>A supporting index on <code>(PARTITION BY columns, ORDER BY columns) INCLUDE (selected columns)</code> lets SQL Server avoid a sort (the &quot;POC&quot; index: Partition, Order, Covering).</li>
+<li>Specify <code>ROWS</code> frames instead of relying on the default <code>RANGE</code>.</li>
+<li>In SQL Server 2019+ on rowstore, batch mode can speed up window aggregates on large data (Window Aggregate operator).</li>
+<li>Every distinct <code>OVER</code> specification may need its own sort; reuse the same window where possible.</li>
+</ul>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Window functions keep every row; <code>GROUP BY</code> collapses rows.</li>
+<li><code>PARTITION BY</code> = independent groups; <code>ORDER BY</code> inside <code>OVER</code> = order within the window; frame = rows around the current row.</li>
+<li>They can be used only in <code>SELECT</code> and <code>ORDER BY</code>; to filter, wrap in a CTE.</li>
+<li>They run after <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>.</li>
+<li><code>ROW_NUMBER</code> always unique; <code>RANK</code> leaves gaps after ties; <code>DENSE_RANK</code> does not; <code>NTILE</code> splits into n buckets with larger buckets first.</li>
+<li>Add a unique tie-breaker to <code>ORDER BY</code> for deterministic <code>ROW_NUMBER</code>.</li>
+<li>Default frame with <code>ORDER BY</code> is <code>RANGE ... CURRENT ROW</code>: peers are included and it is slower. Use <code>ROWS</code> for running totals.</li>
+<li><code>LAST_VALUE</code> needs <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code> (or use <code>FIRST_VALUE</code> with reversed order).</li>
+<li><code>LAG</code>/<code>LEAD</code> read other rows by offset; third argument is the default.</li>
+<li>No <code>COUNT(DISTINCT) OVER</code>.</li>
+<li><code>WINDOW</code> clause and <code>IGNORE NULLS</code> are SQL Server 2022+.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">ROW_NUMBER() OVER (PARTITION BY DeptId ORDER BY Salary DESC, EmpId)
+RANK()       OVER (ORDER BY Salary DESC)
+DENSE_RANK() OVER (ORDER BY Salary DESC)
+NTILE(4)     OVER (ORDER BY Salary DESC)
+
+SUM(Salary) OVER ()                                   -- grand total on each row
+SUM(Salary) OVER (PARTITION BY DeptId)                -- group total on each row
+100.0 * Salary / SUM(Salary) OVER ()                  -- percent of total
+SUM(Amount) OVER (ORDER BY ClaimDate ROWS UNBOUNDED PRECEDING)            -- running total
+AVG(Amount) OVER (ORDER BY ClaimDate ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)  -- moving avg
+
+LAG(Amount, 1, 0)  OVER (PARTITION BY PolicyId ORDER BY ClaimDate)
+LEAD(ClaimDate)    OVER (PARTITION BY PolicyId ORDER BY ClaimDate)
+FIRST_VALUE(Name)  OVER (PARTITION BY DeptId ORDER BY Salary DESC)
+LAST_VALUE(Name)   OVER (PARTITION BY DeptId ORDER BY Salary DESC
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+
+PERCENT_RANK() OVER (ORDER BY Salary)
+CUME_DIST()    OVER (ORDER BY Salary)
+PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY Salary) OVER (PARTITION BY DeptId)
+
+-- Top N per group
+WITH r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY DeptId ORDER BY Salary DESC) AS rn
+           FROM Employees)
+SELECT * FROM r WHERE rn &lt;= 2;
+
+-- 2022+
+SELECT SUM(Salary) OVER w FROM Employees WINDOW w AS (PARTITION BY DeptId);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain PARTITION BY, ORDER BY and frame in the OVER clause</li>
+<li><input disabled="" type="checkbox"> Show ROW_NUMBER, RANK, DENSE_RANK and NTILE on the Neha/Pooja tie</li>
+<li><input disabled="" type="checkbox"> Find the Nth highest salary with DENSE_RANK</li>
+<li><input disabled="" type="checkbox"> Compute percent of department and company totals</li>
+<li><input disabled="" type="checkbox"> Write a running total and a year-to-date total with ROWS frames</li>
+<li><input disabled="" type="checkbox"> Explain why ROWS and RANGE differ for Neha and Pooja</li>
+<li><input disabled="" type="checkbox"> Use LAG to compute days since the previous claim</li>
+<li><input disabled="" type="checkbox"> Fix the LAST_VALUE default-frame bug</li>
+<li><input disabled="" type="checkbox"> Return the top 2 employees per department via a CTE</li>
+<li><input disabled="" type="checkbox"> Rewrite repeated OVER clauses with WINDOW (2022+)</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a window function?</strong> A function computed over a set of rows related to the current row, defined by OVER, that returns a value for every row without grouping them.</li>
+<li><strong>Window function vs GROUP BY?</strong> GROUP BY returns one row per group; window functions keep all rows and add the calculated value to each.</li>
+<li><strong>ROW_NUMBER vs RANK vs DENSE_RANK?</strong> ROW_NUMBER is always unique; RANK gives ties the same rank and skips numbers after; DENSE_RANK gives ties the same rank with no gaps.</li>
+<li><strong>How do you find the 2nd highest salary?</strong> <code>DENSE_RANK() OVER (ORDER BY Salary DESC) = 2</code> in a CTE (or <code>MAX</code> below the max, or <code>OFFSET 1 ROW FETCH NEXT 1 ROW ONLY</code> on distinct salaries).</li>
+<li><strong>Can you use a window function in WHERE?</strong> No (error 4108); compute it in a CTE or derived table and filter outside.</li>
+<li><strong>What does PARTITION BY do?</strong> Splits the rows into independent windows; the function restarts for each partition.</li>
+<li><strong>What is the default frame?</strong> With ORDER BY: RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. Without ORDER BY: the whole partition.</li>
+<li><strong>ROWS vs RANGE?</strong> ROWS counts physical rows; RANGE includes all peer rows with the same ORDER BY value. ROWS is also faster.</li>
+<li><strong>Why does LAST_VALUE return the current row?</strong> The default frame ends at the current row; extend it to UNBOUNDED FOLLOWING.</li>
+<li><strong>What do LAG and LEAD do?</strong> Return a value from a previous or following row at a given offset, with an optional default.</li>
+<li><strong>How do you calculate a running total?</strong> <code>SUM(x) OVER (ORDER BY d ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>.</li>
+<li><strong>How do you get the top N rows per group?</strong> ROW_NUMBER (or RANK for ties) partitioned by the group in a CTE, then <code>WHERE rn &lt;= N</code>; or CROSS APPLY with TOP.</li>
+<li><strong>What does NTILE do with uneven rows?</strong> Distributes rows into n groups; the first groups get one extra row each.</li>
+<li><strong>PERCENTILE_CONT vs PERCENTILE_DISC?</strong> CONT interpolates between values; DISC returns an actual value from the set.</li>
+<li><strong>What is the WINDOW clause?</strong> SQL Server 2022+ syntax to define a named window once and reuse it in several OVER clauses.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/ctes-and-recursive-queries/"><small>← Previous</small>CTEs &amp; Recursive Queries</a>
+          <a class="next" href="../../sql/views/"><small>Next →</small>Views</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

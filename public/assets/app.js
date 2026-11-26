@@ -6,6 +6,13 @@
   const $ = (s, el = document) => el.querySelector(s);
   const main = $("#main"), sidebar = $("#sidebar"), toc = $("#toc");
 
+  /* ---------- URLs: real paths on a web server (SEO + analytics), "#/" hashes when opened from disk ---------- */
+  const PATHS = /^https?:$/.test(location.protocol);
+  const ASSETS = ($('meta[name="er-root"]') || {}).content || "";   // relative path from this page to the site root
+  const ROOT_PATH = new URL(($('meta[name="er-root"]') || {}).content || "./", location.href).pathname;
+  const link = (p = "") => { p = p.replace(/^\/+|\/+$/g, ""); return PATHS ? ROOT_PATH + (p ? p + "/" : "") : "#/" + p; };
+  const headingLink = (tech, topic, id) => PATHS ? `${link(`${tech.id}/${topic.id}`)}#${id}` : `#/${tech.id}/${topic.id}?h=${id}`;
+
   /* ---------- small helpers ---------- */
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") || "section";
@@ -34,7 +41,7 @@
   const plain = (md) => md.replace(/```[\s\S]*?```/g, (m) => m.replace(/```\w*/g, " "))
     .replace(/^>\s?/gm, "").replace(/[#*_`|\[\]()\\-]+/g, " ").replace(/\s+/g, " ");
 
-  if (SITE.title) { $("#brandName").textContent = SITE.title; document.title = SITE.title; }
+  if (SITE.title) $("#brandName").textContent = SITE.title;
 
   if (window.marked) marked.setOptions({ gfm: true, breaks: false });
 
@@ -42,7 +49,7 @@
   const hl = $("#hljs-theme");
   function applyTheme(dark) {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    hl.href = `assets/vendor/hljs-${dark ? "dark" : "light"}.css`;
+    hl.href = `${ASSETS}assets/vendor/hljs-${dark ? "dark" : "light"}.css`;
   }
   applyTheme(document.documentElement.dataset.theme === "dark");
   $("#themeBtn").onclick = () => {
@@ -54,7 +61,7 @@
   /* ---------- top tabs ---------- */
   function renderTabs(activeId) {
     $("#techTabs").innerHTML = SITE.techs.map((t) =>
-      `<a class="tech-tab ${t.id === activeId ? "active" : ""}" href="#/${t.id}">${esc(t.title)}</a>`).join("");
+      `<a class="tech-tab ${t.id === activeId ? "active" : ""}" href="${link(t.id)}">${esc(t.title)}</a>`).join("");
   }
 
   /* ---------- sidebar ---------- */
@@ -62,14 +69,14 @@
     if (!tech) { sidebar.innerHTML = ""; return; }
     const pct = tech.topics.length ? Math.round((doneCount(tech) / tech.topics.length) * 100) : 0;
     sidebar.innerHTML = `
-      <a class="side-head" href="#/${tech.id}" style="--tech:${tech.color};color:inherit;text-decoration:none">
+      <a class="side-head" href="${link(tech.id)}" style="--tech:${tech.color};color:inherit;text-decoration:none">
         <span class="tech-icon">${esc(tech.icon)}</span>
         <span><h3>${esc(tech.title)}</h3><small>${doneCount(tech)}/${tech.topics.length} revised · ${pct}%</small></span>
       </a>
       <div class="progress"><i style="width:${pct}%"></i></div>
       <input class="side-filter" placeholder="Filter topics…" id="sideFilter">
       <ul class="side-list">${tech.topics.map((t) => `
-        <li data-title="${esc(t.title.toLowerCase())}"><a href="#/${tech.id}/${t.id}" class="${activeTopic && t.id === activeTopic.id ? "active" : ""}">
+        <li data-title="${esc(t.title.toLowerCase())}"><a href="${link(`${tech.id}/${t.id}`)}" class="${activeTopic && t.id === activeTopic.id ? "active" : ""}">
           <span>${esc(t.title)}</span>${done.has(key(tech, t)) ? '<span class="done-dot">✓</span>' : ""}
         </a></li>`).join("")}
       </ul>`;
@@ -102,7 +109,7 @@
       <section class="cards">
         ${SITE.techs.map((t) => {
           const pct = t.topics.length ? Math.round((doneCount(t) / t.topics.length) * 100) : 0;
-          return `<a class="card" href="#/${t.id}" style="--tech:${t.color}">
+          return `<a class="card" href="${link(t.id)}" style="--tech:${t.color}">
             <div class="card-top"><span class="tech-icon">${esc(t.icon)}</span><h2>${esc(t.title)}</h2></div>
             <p>${esc(t.description || "")}</p>
             <div class="progress"><i style="width:${pct}%"></i></div>
@@ -112,26 +119,26 @@
         <div class="card add"><div><b>Add a technology</b><br>Create <code>content/&lt;name&gt;/</code>, drop in .md files,<br>then run <code>node build.js</code></div></div>
       </section>
       ${recent.length ? `<section class="recent"><h3>Recently updated</h3><div class="chips">
-        ${recent.map(({ tech, t }) => `<a class="chip" href="#/${tech.id}/${t.id}">${esc(tech.title)} · ${esc(t.title)}</a>`).join("")}
+        ${recent.map(({ tech, t }) => `<a class="chip" href="${link(`${tech.id}/${t.id}`)}">${esc(tech.title)} · ${esc(t.title)}</a>`).join("")}
       </div></section>` : ""}`;
-    document.title = SITE.title || "Exec Recall";
+    document.title = SITE.seoTitle || SITE.title || "Exec Recall";
   }
 
   function viewTech(tech) {
     renderTabs(tech.id); renderSidebar(tech, null); toc.innerHTML = "";
     main.innerHTML = `
-      <div class="crumbs"><a href="#/">Home</a><span>/</span><span>${esc(tech.title)}</span></div>
+      <div class="crumbs"><a href="${link()}">Home</a><span>/</span><span>${esc(tech.title)}</span></div>
       <div class="overview-head" style="--tech:${tech.color}"><span class="tech-icon">${esc(tech.icon)}</span><h1>${esc(tech.title)}</h1></div>
       <p class="overview-desc">${esc(tech.description || "")}</p>
       ${creditBox(tech)}
       ${tech.topics.length ? `<div class="topic-grid">${tech.topics.map((t, i) => `
-        <a class="topic-card" href="#/${tech.id}/${t.id}">
+        <a class="topic-card" href="${link(`${tech.id}/${t.id}`)}">
           <span class="num">${String(i + 1).padStart(2, "0")}</span>
           <span><div class="t">${esc(t.title)}</div><div class="s">${Math.max(1, Math.round(t.md.split(/\s+/).length / 200))} min read</div></span>
           ${done.has(key(tech, t)) ? '<span class="ok">✓</span>' : ""}
         </a>`).join("")}</div>`
         : `<div class="empty-state"><p>No topics yet. Add Markdown files to <code>content/${esc(tech.id)}/</code> and run:</p><pre>node build.js</pre></div>`}`;
-    document.title = `${tech.title} · ${SITE.title || "Exec Recall"}`;
+    document.title = `${tech.title} Notes · ${SITE.title || "Exec Recall"}`;
   }
 
   function viewTopic(tech, topic, heading) {
@@ -144,12 +151,12 @@
 
     main.innerHTML = `
       <div class="article">
-        <div class="crumbs"><a href="#/">Home</a><span>/</span><a href="#/${tech.id}">${esc(tech.title)}</a><span>/</span><span>${esc(topic.title)}</span></div>
+        <div class="crumbs"><a href="${link()}">Home</a><span>/</span><a href="${link(tech.id)}">${esc(tech.title)}</a><span>/</span><span>${esc(topic.title)}</span></div>
         <article class="md" id="md">${html}</article>
-        ${creditsOf(tech).map((c) => `<p class="credit-line">${c.line ? esc(c.line) : `${c.generatedWith ? `Notes generated using ${esc(c.generatedWith)} from` : "Based on"} ${c.course ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.course)}</a> by ` : `the work of `}${esc(c.name)}${c.org ? `, ${esc(c.org)}` : ""}${c.platform ? ` (${esc(c.platform)})` : ""}${c.generatedWith ? ", for revision" : ""}`} · <a href="#/credits">Credits</a></p>`).join("")}
+        ${creditsOf(tech).map((c) => `<p class="credit-line">${c.line ? esc(c.line) : `${c.generatedWith ? `Notes generated using ${esc(c.generatedWith)} from` : "Based on"} ${c.course ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.course)}</a> by ` : `the work of `}${esc(c.name)}${c.org ? `, ${esc(c.org)}` : ""}${c.platform ? ` (${esc(c.platform)})` : ""}${c.generatedWith ? ", for revision" : ""}`} · <a href="${link("credits")}">Credits</a></p>`).join("")}
         <nav class="pager">
-          ${prev ? `<a class="prev" href="#/${tech.id}/${prev.id}"><small>← Previous</small>${esc(prev.title)}</a>` : ""}
-          ${next ? `<a class="next" href="#/${tech.id}/${next.id}"><small>Next →</small>${esc(next.title)}</a>` : ""}
+          ${prev ? `<a class="prev" href="${link(`${tech.id}/${prev.id}`)}"><small>← Previous</small>${esc(prev.title)}</a>` : ""}
+          ${next ? `<a class="next" href="${link(`${tech.id}/${next.id}`)}"><small>Next →</small>${esc(next.title)}</a>` : ""}
         </nav>
       </div>`;
 
@@ -169,7 +176,7 @@
 
     enhanceMarkdown(md, tech, topic);
     buildToc(md, tech, topic);
-    document.title = `${topic.title} · ${tech.title}`;
+    document.title = `${topic.title} · ${tech.title} · ${SITE.title || "Exec Recall"}`;
 
     if (heading) { const el = document.getElementById(heading); if (el) return el.scrollIntoView(); }
     window.scrollTo(0, 0);
@@ -185,14 +192,14 @@
       ["Inter & JetBrains Mono", "https://fonts.google.com/", "fonts, via Google Fonts"],
     ];
     main.innerHTML = `
-      <div class="crumbs"><a href="#/">Home</a><span>/</span><span>Credits</span></div>
+      <div class="crumbs"><a href="${link()}">Home</a><span>/</span><span>Credits</span></div>
       <div class="credits-page">
         <h1>Credits</h1>
         <p class="overview-desc">These notes were written while learning from other people's courses and work. This page thanks them.</p>
         <h2>Courses, creators and tools</h2>
         ${withCredits.length ? withCredits.map((t) => `
           <section class="credit-tech" style="--tech:${t.color}">
-            <a class="credit-tech-head" href="#/${t.id}"><span class="tech-icon">${esc(t.icon)}</span><h3>${esc(t.title)}</h3></a>
+            <a class="credit-tech-head" href="${link(t.id)}"><span class="tech-icon">${esc(t.icon)}</span><h3>${esc(t.title)}</h3></a>
             ${creditBox(t)}
           </section>`).join("")
           : `<p class="credit-empty">No course credits added yet. Add them under <code>"credits"</code> in a technology's <code>_meta.json</code> and run <code>node build.js</code>.</p>`}
@@ -206,7 +213,7 @@
   function viewNotFound() {
     renderTabs(null); renderSidebar(null); toc.innerHTML = "";
     main.innerHTML = SITE.techs.length
-      ? `<div class="empty-state"><h2>Page not found</h2><p><a href="#/">Go home</a></p></div>`
+      ? `<div class="empty-state"><h2>Page not found</h2><p><a href="${link()}">Go home</a></p></div>`
       : `<div class="empty-state"><h2>No notes yet</h2><p>Put Markdown files in <code>content/&lt;technology&gt;/</code> and build:</p><pre>node build.js</pre></div>`;
   }
 
@@ -221,7 +228,7 @@
       h.id = id;
       if (h.tagName !== "H1") {
         const a = document.createElement("a");
-        a.className = "anchor"; a.textContent = "#"; a.href = `#/${tech.id}/${topic.id}?h=${id}`;
+        a.className = "anchor"; a.textContent = "#"; a.href = headingLink(tech, topic, id);
         h.prepend(a);
       }
     });
@@ -267,7 +274,7 @@
     // in-page links like (#some-heading) → route-aware
     md.querySelectorAll('a[href^="#"]:not(.anchor)').forEach((a) => {
       const h = a.getAttribute("href").slice(1);
-      if (h && !h.startsWith("/")) a.href = `#/${tech.id}/${topic.id}?h=${h}`;
+      if (h && !h.startsWith("/")) a.href = headingLink(tech, topic, h);
     });
 
     // tables: wrap kept by CSS; mermaid lazy load
@@ -278,7 +285,7 @@
     const run = () => { mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "default" }); mermaid.run({ querySelector: ".mermaid" }); };
     if (window.mermaid) return run();
     const s = document.createElement("script");
-    s.src = "assets/vendor/mermaid.min.js";
+    s.src = ASSETS + "assets/vendor/mermaid.min.js";
     s.onload = run; document.head.appendChild(s);
   }
 
@@ -288,7 +295,7 @@
     const hs = [...md.querySelectorAll("h2, h3")];
     if (hs.length < 2) { toc.innerHTML = ""; return; }
     toc.innerHTML = `<h4>On this page</h4><ul>${hs.map((h) =>
-      `<li><a class="lvl${h.tagName[1]}" data-id="${h.id}" href="#/${tech.id}/${topic.id}?h=${h.id}">${esc(h.textContent.replace(/^#/, ""))}</a></li>`).join("")}</ul>`;
+      `<li><a class="lvl${h.tagName[1]}" data-id="${h.id}" href="${headingLink(tech, topic, h.id)}">${esc(h.textContent.replace(/^#/, ""))}</a></li>`).join("")}</ul>`;
     if (spy) spy.disconnect();
     const links = new Map([...toc.querySelectorAll("a")].map((a) => [a.dataset.id, a]));
     spy = new IntersectionObserver((entries) => {
@@ -303,37 +310,59 @@
   }
 
   /* ---------- router ---------- */
+  function currentRoute() {
+    if (PATHS || !location.hash.startsWith("#/")) {   // web, or a page file opened from disk with no "#/" route
+      const rel = decodeURIComponent(location.pathname.startsWith(ROOT_PATH) ? location.pathname.slice(ROOT_PATH.length) : location.pathname.replace(/^\/+/, ""));
+      const h = location.hash.slice(1);
+      return { parts: rel.replace(/(^|\/)index\.html$/, "").replace(/\.html$/, "").split("/").filter(Boolean), heading: h && !h.startsWith("/") ? decodeURIComponent(h) : null };
+    }
+    const [p, q] = location.hash.replace(/^#\/?/, "").split("?");
+    return { parts: p.split("/").filter(Boolean).map(decodeURIComponent), heading: new URLSearchParams(q || "").get("h") };
+  }
+
   function route() {
     document.body.classList.remove("nav-open");
-    const raw = location.hash.replace(/^#\/?/, "");
-    const [p, q] = raw.split("?");
-    const heading = new URLSearchParams(q || "").get("h");
-    const [techId, topicId] = p.split("/").filter(Boolean).map(decodeURIComponent);
+    // old "#/tech/topic?h=x" links still work on the web: move them to the real URL
+    if (PATHS && location.hash.startsWith("#/")) {
+      const [p, q] = location.hash.slice(2).split("?");
+      const h = new URLSearchParams(q || "").get("h");
+      return location.replace(link(p) + (h ? "#" + h : ""));
+    }
+    const { parts: [techId, topicId], heading } = currentRoute();
     if (!techId) return SITE.techs.length ? viewHome() : viewNotFound();
     if (techId === "credits" && !techById("credits")) return viewCredits();
+    if (techId === "404") return viewNotFound();
     const tech = techById(techId);
     if (!tech) return viewNotFound();
     if (!topicId) return viewTech(tech);
     const topic = tech.topics.find((t) => t.id === topicId);
     if (!topic) return viewNotFound();
-    store.set("tn-last", raw);
+    store.set("tn-last", `${tech.id}/${topic.id}`);
     viewTopic(tech, topic, heading);
   }
 
-  // Same-page heading clicks: just scroll, don't re-render
-  document.addEventListener("click", (e) => {
-    const a = e.target.closest('a[href*="?h="]');
-    if (!a) return;
-    const [path, q] = a.getAttribute("href").replace(/^#\/?/, "").split("?");
-    const cur = location.hash.replace(/^#\/?/, "").split("?")[0];
-    if (path === cur) {
-      e.preventDefault();
-      const el = document.getElementById(new URLSearchParams(q).get("h"));
-      if (el) { el.scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", a.getAttribute("href")); }
-    }
-  });
-
-  window.addEventListener("hashchange", route);
+  if (PATHS) {
+    // on the web each page is a real URL; heading links only change the #fragment, so just scroll
+    window.addEventListener("hashchange", () => {
+      if (location.hash.startsWith("#/")) return route();
+      const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    });
+  } else {
+    // opened from disk: hash routing; same-page heading clicks just scroll, don't re-render
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href*="?h="]');
+      if (!a) return;
+      const [path, q] = a.getAttribute("href").replace(/^#\/?/, "").split("?");
+      const cur = location.hash.replace(/^#\/?/, "").split("?")[0];
+      if (path === cur) {
+        e.preventDefault();
+        const el = document.getElementById(new URLSearchParams(q).get("h"));
+        if (el) { el.scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", a.getAttribute("href")); }
+      }
+    });
+    window.addEventListener("hashchange", route);
+  }
 
   /* ---------- search ---------- */
   const modal = $("#searchModal"), input = $("#searchInput"), results = $("#searchResults");
@@ -362,15 +391,15 @@
     if (!q) { results.innerHTML = `<div class="search-empty">Type to search ${index.length} topics across ${SITE.techs.length} technologies</div>`; return; }
     const out = [];
     for (const d of index) {
-      const href = `#/${d.tech.id}/${d.t.id}`;
+      const href = link(`${d.tech.id}/${d.t.id}`);
       if (d.titleL.includes(q)) out.push({ score: 3, href, title: hi(d.t.title, q), tech: d.tech.title, snip: "Topic" });
       for (const s of d.sections) {
-        if (s.heading && s.headL.includes(q)) out.push({ score: 2, href: href + "?h=" + slug(s.heading), title: hi(s.heading, q), tech: `${d.tech.title} · ${d.t.title}`, snip: s.plain.slice(0, 120) });
+        if (s.heading && s.headL.includes(q)) out.push({ score: 2, href: headingLink(d.tech, d.t, slug(s.heading)), title: hi(s.heading, q), tech: `${d.tech.title} · ${d.t.title}`, snip: s.plain.slice(0, 120) });
         else {
           const i = s.plain.toLowerCase().indexOf(q);
           if (i >= 0) {
             const start = Math.max(0, i - 40);
-            out.push({ score: 1, href: href + (s.heading ? "?h=" + slug(s.heading) : ""), title: esc(s.heading || d.t.title), tech: `${d.tech.title} · ${d.t.title}`,
+            out.push({ score: 1, href: s.heading ? headingLink(d.tech, d.t, slug(s.heading)) : href, title: esc(s.heading || d.t.title), tech: `${d.tech.title} · ${d.t.title}`,
               snip: (start ? "…" : "") + hi(s.plain.slice(start, i + q.length + 80), q) + "…", raw: true });
           }
         }
@@ -398,7 +427,7 @@
       items[sel].classList.remove("sel");
       sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
       items[sel].classList.add("sel"); items[sel].scrollIntoView({ block: "nearest" });
-    } else if (e.key === "Enter" && items[sel]) { location.hash = items[sel].getAttribute("href"); closeSearch(); }
+    } else if (e.key === "Enter" && items[sel]) { location.href = items[sel].href; closeSearch(); }
   };
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); modal.hidden ? openSearch() : closeSearch(); }
@@ -409,7 +438,7 @@
   /* ---------- mobile menu, back to top ---------- */
   $("#menuBtn").onclick = () => {
     if (!sidebar.innerHTML) { // on home: show tech list in drawer
-      sidebar.innerHTML = `<ul class="side-list">${SITE.techs.map((t) => `<li data-title=""><a href="#/${t.id}">${esc(t.title)}</a></li>`).join("")}</ul>`;
+      sidebar.innerHTML = `<ul class="side-list">${SITE.techs.map((t) => `<li data-title=""><a href="${link(t.id)}">${esc(t.title)}</a></li>`).join("")}</ul>`;
     }
     document.body.classList.toggle("nav-open");
   };

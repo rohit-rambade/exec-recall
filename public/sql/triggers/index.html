@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Triggers · SQL Server · Exec Recall</title>
+  <meta name="description" content="Code that runs automatically when data or schema changes: AFTER and INSTEAD OF DML triggers, the inserted and deleted tables, writing set-based triggers that…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/triggers/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Triggers · SQL Server · Exec Recall">
+  <meta property="og:description" content="Code that runs automatically when data or schema changes: AFTER and INSTEAD OF DML triggers, the inserted and deleted tables, writing set-based triggers that…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/triggers/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Triggers · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Code that runs automatically when data or schema changes: AFTER and INSTEAD OF DML triggers, the inserted and deleted tables, writing set-based triggers that…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Triggers","item":"https://execrecall.vercel.app/sql/triggers/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Triggers","description":"Code that runs automatically when data or schema changes: AFTER and INSTEAD OF DML triggers, the inserted and deleted tables, writing set-based triggers that…","url":"https://execrecall.vercel.app/sql/triggers/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/" class="active"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Triggers</span></div>
+          <article class="md" id="md"><h1>Triggers</h1>
+<p>Code that runs automatically when data or schema changes: AFTER and INSTEAD OF DML triggers, the <code>inserted</code> and <code>deleted</code> tables, writing set-based triggers that handle multi-row statements, an audit trail for claim status changes, <code>UPDATE()</code> and <code>COLUMNS_UPDATED()</code>, INSTEAD OF triggers on views, preventing deletes, nested and recursive triggers, DDL and logon triggers, managing triggers, and when not to use them.</p>
+<p>All examples use the <strong>Sample Database</strong> (TechNotesDb). Several examples change data; rerun the seed script afterwards to get back to the original values.</p>
+<h2>1. What a Trigger Is</h2>
+<p>A trigger is a special stored procedure attached to a table, view, database or server that <strong>fires automatically</strong> in response to an event. You never call it directly.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Fires on</th>
+<th>Attached to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DML trigger, <code>AFTER</code> (<code>FOR</code>)</td>
+<td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> after the change is made (and constraints pass)</td>
+<td>Table</td>
+</tr>
+<tr>
+<td>DML trigger, <code>INSTEAD OF</code></td>
+<td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> <strong>in place of</strong> the change</td>
+<td>Table or view</td>
+</tr>
+<tr>
+<td>DDL trigger</td>
+<td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>GRANT</code>...</td>
+<td>Database or server</td>
+</tr>
+<tr>
+<td>Logon trigger</td>
+<td>A user logging in</td>
+<td>Server</td>
+</tr>
+</tbody></table>
+<p><strong>Key facts about DML triggers</strong></p>
+<ul>
+<li>They fire <strong>once per statement</strong>, not once per row. An <code>UPDATE</code> touching 500 rows fires the trigger once; an <code>UPDATE</code> touching 0 rows <strong>still fires it</strong> once.</li>
+<li>They run <strong>inside the same transaction</strong> as the statement that fired them. If the trigger fails or rolls back, the original change is undone too.</li>
+<li><code>AFTER</code> triggers fire only after constraints (CHECK, FK, UNIQUE) have passed. If a constraint fails, the trigger never runs.</li>
+<li><code>FOR</code> is a synonym for <code>AFTER</code>.</li>
+<li>A table can have many <code>AFTER</code> triggers per action, but only <strong>one <code>INSTEAD OF</code> trigger</strong> per action.</li>
+<li><code>TRUNCATE TABLE</code> does <strong>not</strong> fire DELETE triggers. <code>BULK INSERT</code> and <code>bcp</code> skip triggers unless you specify <code>FIRE_TRIGGERS</code>.</li>
+</ul>
+<pre><code class="language-sql">CREATE TRIGGER dbo.trg_Claims_Hello
+ON dbo.Claims
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    PRINT &#39;Claims changed&#39;;
+END;
+GO
+
+UPDATE dbo.Claims SET Amount = Amount WHERE ClaimId = 9999;   -- 0 rows
+-- Claims changed            &lt;- fired anyway
+
+DROP TRIGGER dbo.trg_Claims_Hello;
+</code></pre>
+<h2>2. The inserted and deleted Pseudo-Tables</h2>
+<p>Inside a DML trigger, SQL Server provides two read-only virtual tables with the same columns as the target table:</p>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th><code>inserted</code> contains</th>
+<th><code>deleted</code> contains</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>INSERT</code></td>
+<td>The new rows</td>
+<td>Empty</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td>Empty</td>
+<td>The removed rows</td>
+</tr>
+<tr>
+<td><code>UPDATE</code></td>
+<td>Rows <strong>after</strong> the change</td>
+<td>Rows <strong>before</strong> the change</td>
+</tr>
+</tbody></table>
+<p>An <code>UPDATE</code> is treated as &quot;delete old version, insert new version&quot;, so you compare <code>deleted</code> (old) with <code>inserted</code> (new) by joining on the primary key.</p>
+<pre><code class="language-sql">-- Inside an AFTER UPDATE trigger on Claims:
+SELECT d.ClaimId, d.Status AS OldStatus, i.Status AS NewStatus
+FROM inserted i
+JOIN deleted  d ON d.ClaimId = i.ClaimId;
+</code></pre>
+<p>Detecting the action in a combined trigger:</p>
+<pre><code class="language-sql">DECLARE @Action CHAR(1) =
+    CASE WHEN EXISTS (SELECT 1 FROM inserted) AND EXISTS (SELECT 1 FROM deleted) THEN &#39;U&#39;
+         WHEN EXISTS (SELECT 1 FROM inserted) THEN &#39;I&#39;
+         WHEN EXISTS (SELECT 1 FROM deleted)  THEN &#39;D&#39;
+         ELSE &#39;N&#39; END;   -- N = statement affected no rows
+</code></pre>
+<p>These tables exist only inside triggers (and the similar <code>inserted</code>/<code>deleted</code> prefixes of the <code>OUTPUT</code> clause). Since SQL Server 2005 they are built from the row version store in tempdb, so large multi-row changes inside triggers add tempdb load.</p>
+<h2>3. The Classic Mistake: Assuming One Row</h2>
+<p>The most common trigger bug is writing it as if exactly one row changed.</p>
+<pre><code class="language-sql">-- WRONG: works in testing (one row at a time), loses data in production
+CREATE OR ALTER TRIGGER dbo.trg_Claims_StatusAudit
+ON dbo.Claims
+AFTER UPDATE
+AS
+BEGIN
+    DECLARE @ClaimId INT, @OldStatus VARCHAR(10), @NewStatus VARCHAR(10);
+
+    SELECT @ClaimId = i.ClaimId, @OldStatus = d.Status, @NewStatus = i.Status
+    FROM inserted i JOIN deleted d ON d.ClaimId = i.ClaimId;   -- keeps only ONE row&#39;s values
+
+    INSERT INTO dbo.ClaimStatusAudit (ClaimId, OldStatus, NewStatus)
+    VALUES (@ClaimId, @OldStatus, @NewStatus);                   -- always exactly one audit row
+END;
+</code></pre>
+<p>If one <code>UPDATE</code> changes two pending claims, the variables end up holding the values from whichever row was read last, and only <strong>one</strong> audit row is written. If the statement changes zero rows, a row of NULLs is written (or the insert fails on a NOT NULL column).</p>
+<p><strong>Rules for correct triggers</strong></p>
+<ul>
+<li>Treat <code>inserted</code> and <code>deleted</code> as <strong>tables</strong> with 0, 1 or many rows.</li>
+<li>Use set-based <code>INSERT ... SELECT</code>, <code>UPDATE ... FROM</code> and <code>EXISTS</code>, never scalar variables for row data.</li>
+<li>Exit early when nothing changed: <code>IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;</code></li>
+<li>Do not use cursors over <code>inserted</code>.</li>
+</ul>
+<h2>4. Audit Trail for Claim Status Changes (Set-Based)</h2>
+<p><strong>Audit table</strong> (an extra table just for this example):</p>
+<pre><code class="language-sql">CREATE TABLE dbo.ClaimStatusAudit (
+    AuditId           INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    ClaimId           INT           NOT NULL,
+    OldStatus         VARCHAR(10)   NULL,
+    NewStatus         VARCHAR(10)   NULL,
+    OldApprovedAmount DECIMAL(12,2) NULL,
+    NewApprovedAmount DECIMAL(12,2) NULL,
+    ChangedBy         SYSNAME       NOT NULL DEFAULT (SUSER_SNAME()),
+    ChangedAt         DATETIME2(0)  NOT NULL DEFAULT (SYSDATETIME())
+);
+</code></pre>
+<p><strong>Correct trigger</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER TRIGGER dbo.trg_Claims_StatusAudit
+ON dbo.Claims
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;      -- statement changed no rows
+    IF NOT UPDATE(Status) RETURN;                        -- Status not in the SET list
+
+    INSERT INTO dbo.ClaimStatusAudit
+        (ClaimId, OldStatus, NewStatus, OldApprovedAmount, NewApprovedAmount)
+    SELECT i.ClaimId, d.Status, i.Status, d.ApprovedAmount, i.ApprovedAmount
+    FROM inserted i
+    JOIN deleted  d ON d.ClaimId = i.ClaimId
+    WHERE i.Status &lt;&gt; d.Status;                          -- only real changes (Status is NOT NULL)
+END;
+GO
+</code></pre>
+<p><strong>Test with a multi-row update</strong></p>
+<pre><code class="language-sql">UPDATE dbo.Claims
+SET Status = &#39;Approved&#39;, ApprovedAmount = Amount
+WHERE Status = &#39;Pending&#39;;
+-- (2 rows affected)
+
+SELECT ClaimId, OldStatus, NewStatus, OldApprovedAmount, NewApprovedAmount
+FROM dbo.ClaimStatusAudit
+ORDER BY ClaimId;
+-- ClaimId  OldStatus  NewStatus  OldApprovedAmount  NewApprovedAmount
+-- 1002     Pending    Approved   NULL               120000.00
+-- 1007     Pending    Approved   NULL                15000.00
+</code></pre>
+<p>Both rows are audited. A status-neutral update writes nothing:</p>
+<pre><code class="language-sql">UPDATE dbo.Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1005;   -- already Settled
+-- trigger fires, UPDATE(Status) is true, but i.Status = d.Status -&gt; no audit row
+</code></pre>
+<p>If the column could be NULL, compare with a NULL-safe test: <code>WHERE i.Col &lt;&gt; d.Col OR (i.Col IS NULL AND d.Col IS NOT NULL) OR (i.Col IS NOT NULL AND d.Col IS NULL)</code>, or <code>WHERE EXISTS (SELECT i.Col EXCEPT SELECT d.Col)</code>. SQL Server 2022 adds <code>IS DISTINCT FROM</code>.</p>
+<p><strong>Watch out for <code>@@IDENTITY</code>:</strong> the trigger inserts into <code>ClaimStatusAudit</code>, which has an IDENTITY column. After an insert into a table with such a trigger, <code>@@IDENTITY</code> returns the audit table&#39;s identity, not yours. Always use <code>SCOPE_IDENTITY()</code> or the <code>OUTPUT</code> clause.</p>
+<h2>5. UPDATE() and COLUMNS_UPDATED()</h2>
+<p><strong><code>UPDATE(column)</code></strong> returns true if the column appears in the <code>SET</code> list of the <code>UPDATE</code> (or in an <code>INSERT</code>), <strong>even if the value did not actually change</strong>. It is a cheap first filter; compare <code>inserted</code> with <code>deleted</code> to know whether values really changed.</p>
+<pre><code class="language-sql">IF UPDATE(Status) OR UPDATE(ApprovedAmount)
+BEGIN
+    -- at least one of these columns was assigned
+END;
+</code></pre>
+<p><strong><code>COLUMNS_UPDATED()</code></strong> returns a <code>VARBINARY</code> bitmask, one bit per column by <code>column_id</code>. In Claims, <code>ApprovedAmount</code> is column 6 (bit value 32) and <code>Status</code> is column 7 (bit value 64):</p>
+<pre><code class="language-sql">-- ClaimId=1, PolicyId=2, HospitalId=3, ClaimDate=4, Amount=5, ApprovedAmount=6, Status=7
+IF (COLUMNS_UPDATED() &amp; 96) &gt; 0          -- 32 + 64: ApprovedAmount or Status
+    PRINT &#39;Decision columns touched&#39;;
+IF (COLUMNS_UPDATED() &amp; 96) = 96
+    PRINT &#39;Both decision columns touched&#39;;
+</code></pre>
+<p>The bitmask approach works only for the first 8 columns with simple <code>&amp;</code> and breaks silently if columns are reordered or dropped. Prefer <code>UPDATE()</code> in readable code.</p>
+<h2>6. INSTEAD OF Triggers (Including on a View)</h2>
+<p>An <code>INSTEAD OF</code> trigger <strong>replaces</strong> the statement: the original insert/update/delete does not happen unless the trigger does it itself. Main uses:</p>
+<ul>
+<li>Making <strong>multi-table views</strong> insertable or updatable.</li>
+<li>Validating or transforming data before it is written.</li>
+<li>Soft deletes (set <code>IsDeleted = 1</code> instead of deleting).</li>
+</ul>
+<p><strong>View joining three tables</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER VIEW dbo.vw_ClaimDetails
+AS
+SELECT c.ClaimId, p.PolicyNo, h.Name AS Hospital, c.ClaimDate, c.Amount, c.Status
+FROM dbo.Claims c
+JOIN dbo.Policies  p ON p.PolicyId   = c.PolicyId
+JOIN dbo.Hospitals h ON h.HospitalId = c.HospitalId;
+GO
+</code></pre>
+<p>Inserting through it fails, because the row would affect several base tables and the view has no <code>PolicyId</code>/<code>HospitalId</code>:</p>
+<pre><code class="language-sql">INSERT INTO dbo.vw_ClaimDetails (ClaimId, PolicyNo, Hospital, ClaimDate, Amount, Status)
+VALUES (1008, &#39;POL-1004&#39;, &#39;Sunrise&#39;, &#39;2025-12-15&#39;, 20000, &#39;Pending&#39;);
+-- Error 4405: View or function &#39;dbo.vw_ClaimDetails&#39; is not updatable
+--             because the modification affects multiple base tables.
+</code></pre>
+<p><strong>INSTEAD OF INSERT translates business keys to IDs</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER TRIGGER dbo.trg_vw_ClaimDetails_Insert
+ON dbo.vw_ClaimDetails
+INSTEAD OF INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM inserted i
+               WHERE NOT EXISTS (SELECT 1 FROM dbo.Policies  p WHERE p.PolicyNo = i.PolicyNo)
+                  OR NOT EXISTS (SELECT 1 FROM dbo.Hospitals h WHERE h.Name     = i.Hospital))
+        THROW 50030, &#39;Unknown policy number or hospital name.&#39;, 1;
+
+    INSERT INTO dbo.Claims (ClaimId, PolicyId, HospitalId, ClaimDate, Amount, ApprovedAmount, Status)
+    SELECT i.ClaimId, p.PolicyId, h.HospitalId, i.ClaimDate, i.Amount, NULL, i.Status
+    FROM inserted i
+    JOIN dbo.Policies  p ON p.PolicyNo = i.PolicyNo
+    JOIN dbo.Hospitals h ON h.Name     = i.Hospital;
+END;
+GO
+
+INSERT INTO dbo.vw_ClaimDetails (ClaimId, PolicyNo, Hospital, ClaimDate, Amount, Status)
+VALUES (1008, &#39;POL-1004&#39;, &#39;Sunrise&#39;, &#39;2025-12-15&#39;, 20000, &#39;Pending&#39;);
+
+SELECT * FROM dbo.vw_ClaimDetails WHERE ClaimId = 1008;
+-- ClaimId  PolicyNo  Hospital  ClaimDate   Amount  Status
+-- 1008     POL-1004  Sunrise   2025-12-15  20000   Pending
+</code></pre>
+<p>Inside an INSTEAD OF trigger on a view, <code>inserted</code> has the <strong>view&#39;s</strong> columns. The trigger is also set-based: a multi-row insert into the view works the same way.</p>
+<h2>7. Preventing Deletes</h2>
+<p><strong>Option A: AFTER DELETE with a rule.</strong> Settled claims must never be deleted:</p>
+<pre><code class="language-sql">CREATE OR ALTER TRIGGER dbo.trg_Claims_NoDeleteSettled
+ON dbo.Claims
+AFTER DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM deleted WHERE Status = &#39;Settled&#39;)
+        THROW 50040, &#39;Settled claims cannot be deleted.&#39;, 1;
+        -- XACT_ABORT is ON by default inside triggers, so the whole
+        -- statement (and its transaction) is rolled back
+END;
+GO
+
+DELETE FROM dbo.Claims WHERE PolicyId = 3;      -- 1005 and 1006 are Settled
+-- Msg 50040 ... Settled claims cannot be deleted.
+SELECT COUNT(*) FROM dbo.Claims WHERE PolicyId = 3;   -- 2 (nothing deleted)
+
+DELETE FROM dbo.Claims WHERE ClaimId = 1004;    -- Rejected: allowed
+-- (1 row affected)
+</code></pre>
+<p><strong>Option B: INSTEAD OF DELETE</strong> to block all deletes (or convert them to a soft delete):</p>
+<pre><code class="language-sql">CREATE OR ALTER TRIGGER dbo.trg_Hospitals_NoDelete
+ON dbo.Hospitals
+INSTEAD OF DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 50041, &#39;Hospitals cannot be deleted. Mark them inactive instead.&#39;, 1;
+END;
+GO
+</code></pre>
+<p>Compare with permissions: <code>DENY DELETE ON dbo.Hospitals TO AppRole;</code> is simpler when the rule is &quot;this role may never delete&quot;. Triggers are for conditional, data-dependent rules, and they also stop owners and admins (unless disabled).</p>
+<h2>8. Nested and Recursive Triggers</h2>
+<p><strong>Nested triggers:</strong> trigger A on Claims updates Policies, which fires trigger B on Policies, and so on.</p>
+<ul>
+<li>Controlled by the server option <code>nested triggers</code> (default <strong>ON</strong>).</li>
+<li>Maximum depth is <strong>32</strong> levels; going deeper fails and rolls back the whole chain.</li>
+</ul>
+<pre><code class="language-sql">EXEC sp_configure &#39;nested triggers&#39;, 0;   -- turn off (server-wide; rarely needed)
+RECONFIGURE;
+</code></pre>
+<p><strong>Recursive triggers:</strong></p>
+<ul>
+<li><strong>Direct recursion:</strong> a trigger on Claims updates Claims and fires itself again. Allowed only when the database option <code>RECURSIVE_TRIGGERS</code> is ON (default <strong>OFF</strong>).</li>
+<li><strong>Indirect recursion:</strong> Claims trigger updates Policies, whose trigger updates Claims. Controlled by <code>nested triggers</code>, not by <code>RECURSIVE_TRIGGERS</code>.</li>
+</ul>
+<pre><code class="language-sql">ALTER DATABASE TechNotesDb SET RECURSIVE_TRIGGERS OFF;   -- the default
+
+-- Inside a trigger, guard against re-entry
+IF TRIGGER_NESTLEVEL(@@PROCID) &gt; 1 RETURN;               -- this trigger is already running higher up
+</code></pre>
+<p><code>TRIGGER_NESTLEVEL()</code> with no argument returns the total nesting depth of all triggers; with an object ID it counts only that trigger.</p>
+<p>Long trigger chains are hard to debug and slow down every write. Keep triggers flat.</p>
+<h2>9. DDL Triggers and Logon Triggers</h2>
+<p><strong>DDL triggers</strong> fire on schema events (<code>CREATE_TABLE</code>, <code>ALTER_TABLE</code>, <code>DROP_TABLE</code>, <code>DDL_DATABASE_LEVEL_EVENTS</code>...) at <strong>database</strong> or <strong>server</strong> scope. They are always <code>AFTER</code> (<code>FOR</code>) triggers; there is no <code>INSTEAD OF</code> for DDL, but they can roll back. <code>EVENTDATA()</code> returns XML describing the event.</p>
+<p><strong>Prevent dropping or altering tables in the database</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER TRIGGER trg_PreventDropTable
+ON DATABASE
+FOR DROP_TABLE, ALTER_TABLE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @e XML = EVENTDATA();
+    DECLARE @msg NVARCHAR(400) =
+        N&#39;Blocked &#39; + @e.value(&#39;(/EVENT_INSTANCE/EventType)[1]&#39;,  &#39;NVARCHAR(100)&#39;)
+      + N&#39; on &#39;     + @e.value(&#39;(/EVENT_INSTANCE/ObjectName)[1]&#39;, &#39;NVARCHAR(128)&#39;)
+      + N&#39; by &#39;     + @e.value(&#39;(/EVENT_INSTANCE/LoginName)[1]&#39;,  &#39;NVARCHAR(128)&#39;);
+
+    PRINT @msg;
+    ROLLBACK;
+END;
+GO
+
+DROP TABLE dbo.ClaimStatusAudit;
+-- Blocked DROP_TABLE on ClaimStatusAudit by &lt;your login&gt;
+-- Msg 3609: The transaction ended in the trigger. The batch has been aborted.
+
+-- Manage it (note ON DATABASE)
+DISABLE TRIGGER trg_PreventDropTable ON DATABASE;
+ENABLE  TRIGGER trg_PreventDropTable ON DATABASE;
+DROP    TRIGGER trg_PreventDropTable ON DATABASE;
+</code></pre>
+<p>Typical uses: blocking accidental drops in production, logging all schema changes to an audit table (store the full <code>EVENTDATA()</code> XML), enforcing naming conventions.</p>
+<p>Server-scoped DDL triggers use <code>ON ALL SERVER</code> (e.g. <code>FOR CREATE_DATABASE</code>) and are listed in <code>sys.server_triggers</code>; database ones are in <code>sys.triggers</code> with <code>parent_class_desc = &#39;DATABASE&#39;</code>.</p>
+<p><strong>Logon triggers (brief)</strong> fire after authentication, before the session is established. Use them to restrict logins by time, host or number of sessions:</p>
+<pre><code class="language-sql">CREATE TRIGGER trg_LimitReportSessions
+ON ALL SERVER
+FOR LOGON
+AS
+BEGIN
+    IF ORIGINAL_LOGIN() = &#39;report_user&#39;
+       AND (SELECT COUNT(*) FROM sys.dm_exec_sessions
+            WHERE is_user_process = 1 AND original_login_name = &#39;report_user&#39;) &gt; 3
+        ROLLBACK;        -- refuses the login
+END;
+</code></pre>
+<p>Be careful: a buggy logon trigger can lock <strong>everyone</strong> out. The fix is to connect with the <strong>Dedicated Admin Connection</strong> (DAC, <code>ADMIN:servername</code>), which does not fire logon triggers, and drop or disable it.</p>
+<h2>10. Managing Triggers: Enable, Disable, Order, Inspect</h2>
+<pre><code class="language-sql">-- Disable / enable one trigger, or all on a table
+DISABLE TRIGGER dbo.trg_Claims_StatusAudit ON dbo.Claims;
+ENABLE  TRIGGER dbo.trg_Claims_StatusAudit ON dbo.Claims;
+ALTER TABLE dbo.Claims DISABLE TRIGGER ALL;
+ALTER TABLE dbo.Claims ENABLE  TRIGGER ALL;
+
+-- List triggers on a table
+SELECT t.name, t.is_disabled, t.is_instead_of_trigger, te.type_desc AS EventType
+FROM sys.triggers t
+JOIN sys.trigger_events te ON te.object_id = t.object_id
+WHERE t.parent_id = OBJECT_ID(&#39;dbo.Claims&#39;);
+-- trg_Claims_StatusAudit      0  0  UPDATE
+-- trg_Claims_NoDeleteSettled  0  0  DELETE
+
+-- Definition
+EXEC sp_helptext &#39;dbo.trg_Claims_StatusAudit&#39;;
+EXEC sp_helptrigger &#39;dbo.Claims&#39;;
+</code></pre>
+<p><strong>Firing order.</strong> With several <code>AFTER</code> triggers for the same action, the order is undefined except that you can mark one as <strong>First</strong> and one as <strong>Last</strong>:</p>
+<pre><code class="language-sql">EXEC sp_settriggerorder
+     @triggername = &#39;dbo.trg_Claims_StatusAudit&#39;,
+     @order       = &#39;First&#39;,          -- &#39;First&#39; | &#39;Last&#39; | &#39;None&#39;
+     @stmttype    = &#39;UPDATE&#39;;
+</code></pre>
+<ul>
+<li>Only for <code>AFTER</code> triggers (INSTEAD OF is one per action anyway).</li>
+<li><code>ALTER TRIGGER</code> resets the order to None; set it again after changing the trigger.</li>
+</ul>
+<p>Disabling triggers is common during bulk data loads, but remember the business rules they enforce are switched off too. Disabling is a DDL change and needs <code>ALTER</code> permission on the table.</p>
+<h2>11. When Not to Use Triggers</h2>
+<p>Triggers are <strong>hidden logic</strong>: a developer running a simple <code>UPDATE</code> does not see that it also writes audit rows, updates another table or throws errors. They make writes slower and debugging harder.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Better option</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Value must be in a list / range</td>
+<td><code>CHECK</code> constraint</td>
+</tr>
+<tr>
+<td>Row must reference a valid parent</td>
+<td><code>FOREIGN KEY</code> (with <code>ON DELETE CASCADE</code> if needed)</td>
+</tr>
+<tr>
+<td>Default value on insert</td>
+<td><code>DEFAULT</code> constraint</td>
+</tr>
+<tr>
+<td>Uniqueness</td>
+<td><code>UNIQUE</code> constraint / unique index</td>
+</tr>
+<tr>
+<td>Derived value</td>
+<td>Computed column</td>
+</tr>
+<tr>
+<td>Return or log changed rows from one statement</td>
+<td><code>OUTPUT</code> clause (<code>OUTPUT inserted.*, deleted.* INTO ...</code>)</td>
+</tr>
+<tr>
+<td>Full history of every row version</td>
+<td><strong>System-versioned temporal tables</strong> (SQL Server 2016+)</td>
+</tr>
+<tr>
+<td>Know which rows changed, for sync/ETL</td>
+<td><strong>Change Tracking</strong> or <strong>Change Data Capture (CDC)</strong></td>
+</tr>
+<tr>
+<td>Security / compliance audit of who did what</td>
+<td><strong>SQL Server Audit</strong></td>
+</tr>
+<tr>
+<td>Multi-step business operations</td>
+<td>Stored procedure</td>
+</tr>
+</tbody></table>
+<p><strong>Good uses of triggers:</strong> auditing when temporal tables or CDC are not an option, cross-table or conditional rules that constraints cannot express, INSTEAD OF triggers for updatable views, and DDL safety nets.</p>
+<p><strong>If you do write one</strong></p>
+<ul>
+<li>Keep it short, set-based and fast; it holds the caller&#39;s locks for its whole run.</li>
+<li>Start with <code>SET NOCOUNT ON</code> and an early <code>RETURN</code> when no rows changed.</li>
+<li>Never return result sets from a trigger (<code>disallow results from triggers</code> server option exists to block it).</li>
+<li>Avoid calling external systems, sending email or long work inside a trigger.</li>
+<li>Note: a table with an enabled trigger cannot be the target of an <code>OUTPUT</code> clause without <code>INTO</code> (error 334).</li>
+</ul>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>DML triggers fire once per statement, even for 0 rows; always handle 0, 1 and many rows.</li>
+<li><code>inserted</code> = new rows, <code>deleted</code> = old rows; an UPDATE fills both.</li>
+<li>AFTER triggers run after constraints pass, inside the same transaction; THROW or ROLLBACK undoes the statement.</li>
+<li>INSTEAD OF triggers replace the action; one per action per table/view; they make multi-table views writable.</li>
+<li><code>UPDATE(col)</code> means &quot;column was in the SET list&quot;, not &quot;value changed&quot;.</li>
+<li><code>TRUNCATE</code> does not fire DELETE triggers; bulk loads skip triggers unless FIRE_TRIGGERS.</li>
+<li><code>RECURSIVE_TRIGGERS</code> (db, default OFF) controls direct recursion; <code>nested triggers</code> (server, default ON) allows up to 32 levels.</li>
+<li>DDL triggers use <code>ON DATABASE</code> / <code>ON ALL SERVER</code> and <code>EVENTDATA()</code>.</li>
+<li>Use <code>SCOPE_IDENTITY()</code>, not <code>@@IDENTITY</code>, on tables with triggers.</li>
+<li>Prefer constraints, OUTPUT, temporal tables, CDC or Audit where they fit.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER TRIGGER dbo.trg_Table_Action
+ON dbo.TableName
+AFTER INSERT, UPDATE, DELETE          -- or INSTEAD OF ...
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted) RETURN;
+
+    INSERT INTO dbo.AuditTable (Id, OldVal, NewVal)
+    SELECT i.Id, d.Col, i.Col
+    FROM inserted i JOIN deleted d ON d.Id = i.Id
+    WHERE i.Col &lt;&gt; d.Col;
+END;
+GO
+
+-- DDL trigger
+CREATE TRIGGER trg_Ddl ON DATABASE FOR DROP_TABLE AS BEGIN ROLLBACK; END;
+
+-- Manage
+DISABLE TRIGGER dbo.trg_Table_Action ON dbo.TableName;
+ENABLE  TRIGGER dbo.trg_Table_Action ON dbo.TableName;
+ALTER TABLE dbo.TableName DISABLE TRIGGER ALL;
+DISABLE TRIGGER trg_Ddl ON DATABASE;
+EXEC sp_settriggerorder &#39;dbo.trg_Table_Action&#39;, &#39;First&#39;, &#39;UPDATE&#39;;
+DROP TRIGGER IF EXISTS dbo.trg_Table_Action;
+DROP TRIGGER trg_Ddl ON DATABASE;
+SELECT * FROM sys.triggers WHERE parent_id = OBJECT_ID(&#39;dbo.TableName&#39;);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain AFTER vs INSTEAD OF and when each fires</li>
+<li><input disabled="" type="checkbox"> State what <code>inserted</code> and <code>deleted</code> contain for INSERT, UPDATE, DELETE</li>
+<li><input disabled="" type="checkbox"> Spot the single-row bug and rewrite the trigger set-based</li>
+<li><input disabled="" type="checkbox"> Build the claim status audit trigger and test it with a multi-row UPDATE</li>
+<li><input disabled="" type="checkbox"> Use UPDATE() and explain why it is not &quot;value changed&quot;</li>
+<li><input disabled="" type="checkbox"> Make a multi-table view insertable with an INSTEAD OF trigger</li>
+<li><input disabled="" type="checkbox"> Block deletes of settled claims</li>
+<li><input disabled="" type="checkbox"> Write a DDL trigger that blocks DROP TABLE and disable it again</li>
+<li><input disabled="" type="checkbox"> Explain nested vs recursive triggers and their settings</li>
+<li><input disabled="" type="checkbox"> Name alternatives to triggers for auditing and change tracking</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a trigger?</strong> A special procedure that runs automatically when a DML, DDL or logon event occurs.</li>
+<li><strong>AFTER vs INSTEAD OF trigger?</strong> AFTER runs once the change has been made and constraints passed; INSTEAD OF runs in place of the change and must perform it itself if wanted.</li>
+<li><strong>What are the inserted and deleted tables?</strong> Virtual tables holding new and old row versions for the statement that fired the trigger.</li>
+<li><strong>How many times does a trigger fire for an UPDATE of 100 rows?</strong> Once; it must process all 100 rows set-based.</li>
+<li><strong>Does a trigger fire if no rows are affected?</strong> Yes, once, with empty inserted/deleted tables.</li>
+<li><strong>Can a view have a trigger?</strong> Yes, INSTEAD OF triggers only, commonly to make multi-table views updatable.</li>
+<li><strong>Does TRUNCATE fire a DELETE trigger?</strong> No.</li>
+<li><strong>What does UPDATE(column) tell you?</strong> That the column was assigned in the statement, not that its value changed.</li>
+<li><strong>How do you roll back from a trigger?</strong> THROW an error or ROLLBACK; both undo the triggering statement because the trigger runs in its transaction.</li>
+<li><strong>Nested vs recursive triggers?</strong> Nested: a trigger&#39;s action fires another trigger (server option, max 32). Recursive: a trigger fires itself, directly (RECURSIVE_TRIGGERS) or indirectly.</li>
+<li><strong>How do you control trigger order?</strong> sp_settriggerorder sets one First and one Last AFTER trigger per action; others run in undefined order.</li>
+<li><strong>What is a DDL trigger used for?</strong> Auditing or preventing schema changes, e.g. blocking DROP TABLE in production.</li>
+<li><strong>Why prefer SCOPE_IDENTITY() over @@IDENTITY?</strong> @@IDENTITY can return an identity generated by a trigger&#39;s insert into another table.</li>
+<li><strong>Why can triggers be a bad idea?</strong> Hidden logic, slower writes, longer locks, harder debugging, and surprises like the single-row bug.</li>
+<li><strong>What can replace a trigger for history tracking?</strong> System-versioned temporal tables (2016+), CDC or Change Tracking, or the OUTPUT clause.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/user-defined-functions/"><small>← Previous</small>User-Defined Functions</a>
+          <a class="next" href="../../sql/temp-tables-and-table-variables/"><small>Next →</small>Temp Tables, Table Variables &amp; TVPs</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

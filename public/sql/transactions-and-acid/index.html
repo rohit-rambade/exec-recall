@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transactions &amp; ACID · SQL Server · Exec Recall</title>
+  <meta name="description" content="A transaction groups several statements into one all-or-nothing unit of work. This page covers the ACID properties, the three transaction modes in SQL Server…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/transactions-and-acid/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Transactions &amp; ACID · SQL Server · Exec Recall">
+  <meta property="og:description" content="A transaction groups several statements into one all-or-nothing unit of work. This page covers the ACID properties, the three transaction modes in SQL Server…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/transactions-and-acid/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Transactions &amp; ACID · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="A transaction groups several statements into one all-or-nothing unit of work. This page covers the ACID properties, the three transaction modes in SQL Server…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Transactions & ACID","item":"https://execrecall.vercel.app/sql/transactions-and-acid/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Transactions & ACID","description":"A transaction groups several statements into one all-or-nothing unit of work. This page covers the ACID properties, the three transaction modes in SQL Server…","url":"https://execrecall.vercel.app/sql/transactions-and-acid/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/" class="active"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Transactions &amp; ACID</span></div>
+          <article class="md" id="md"><h1>Transactions &amp; ACID</h1>
+<p>A transaction groups several statements into one all-or-nothing unit of work. This page covers the ACID properties, the three transaction modes in SQL Server, <code>BEGIN</code>/<code>COMMIT</code>/<code>ROLLBACK</code>, <code>@@TRANCOUNT</code> and nesting, savepoints, <code>XACT_ABORT</code>, <code>TRY...CATCH</code> with <code>XACT_STATE()</code>, what a rollback does not undo, and distributed transactions.</p>
+<p>All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page. Where a page needs a payments table, it is created inline below.</p>
+<h2>1. What a Transaction Is</h2>
+<p>A <strong>transaction</strong> is a sequence of statements that SQL Server treats as a single unit: either every change is saved (<strong>commit</strong>) or none of them are (<strong>rollback</strong>).</p>
+<p>The classic example in our insurance data is <strong>settling a claim</strong>. Two things must happen together:</p>
+<ol>
+<li>Mark the claim as <code>Settled</code> in <code>Claims</code>.</li>
+<li>Insert a payment row recording the money paid to the hospital.</li>
+</ol>
+<p>If step 1 succeeds and step 2 fails, the claim looks settled but nobody was paid. A transaction prevents that half-done state.</p>
+<p><strong>Throwaway table used on this page</strong></p>
+<pre><code class="language-sql">CREATE TABLE ClaimPayments (
+    PaymentId   INT IDENTITY(1,1) PRIMARY KEY,
+    ClaimId     INT           NOT NULL REFERENCES Claims(ClaimId),
+    PaidAmount  DECIMAL(12,2) NOT NULL CHECK (PaidAmount &gt; 0),
+    PaidOn      DATE          NOT NULL DEFAULT (CAST(GETDATE() AS DATE))
+);
+</code></pre>
+<p><strong>Settling claim 1003 (Sunita Shah, Approved, 30,000)</strong></p>
+<pre><code class="language-sql">BEGIN TRANSACTION;
+
+    UPDATE Claims
+    SET    Status = &#39;Settled&#39;
+    WHERE  ClaimId = 1003 AND Status = &#39;Approved&#39;;          -- (1 row affected)
+
+    INSERT INTO ClaimPayments (ClaimId, PaidAmount)
+    VALUES (1003, 30000);                                   -- (1 row affected)
+
+COMMIT TRANSACTION;                                         -- both changes saved together
+</code></pre>
+<p>If anything goes wrong before <code>COMMIT</code>, a <code>ROLLBACK TRANSACTION</code> undoes both statements.</p>
+<h2>2. ACID Properties</h2>
+<p>ACID is the set of guarantees a relational database gives for each transaction.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Meaning</th>
+<th>How SQL Server provides it</th>
+<th>Claim example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Atomicity</strong></td>
+<td>All or nothing</td>
+<td>Transaction log records every change; rollback replays it backwards</td>
+<td>Claim update and payment insert both happen or neither does</td>
+</tr>
+<tr>
+<td><strong>Consistency</strong></td>
+<td>The database moves from one valid state to another</td>
+<td>Constraints (PK, FK, CHECK, UNIQUE), triggers, your business rules</td>
+<td>A payment can&#39;t reference a missing claim (FK); <code>PaidAmount &gt; 0</code> (CHECK)</td>
+</tr>
+<tr>
+<td><strong>Isolation</strong></td>
+<td>Concurrent transactions don&#39;t see each other&#39;s half-done work</td>
+<td>Locks and row versioning, controlled by isolation levels</td>
+<td>Another session doesn&#39;t see claim 1003 as Settled before the payment exists</td>
+</tr>
+<tr>
+<td><strong>Durability</strong></td>
+<td>Once committed, the change survives a crash or power loss</td>
+<td>Write-ahead logging: the log record is hardened to disk before <code>COMMIT</code> returns</td>
+<td>After <code>COMMIT</code>, a server restart still shows the settlement</td>
+</tr>
+</tbody></table>
+<p><strong>Write-ahead logging (WAL) in one paragraph</strong></p>
+<p>Every change is first written to the <strong>transaction log</strong> (<code>.ldf</code>). Data pages in memory are changed and written to the data file (<code>.mdf</code>) later, by checkpoints. On restart, SQL Server runs <strong>crash recovery</strong>: it redoes committed transactions whose pages never reached disk and undoes uncommitted ones. That is why committed work is durable and uncommitted work disappears.</p>
+<p><strong>Note:</strong> consistency is partly your job. SQL Server enforces the constraints you declare; it can&#39;t enforce rules you only keep in your head (for example &quot;a settled claim must have a payment&quot;). Put such rules in constraints, procedures or triggers.</p>
+<p>Isolation is a big topic on its own; see <strong>Isolation Levels, Locking &amp; Deadlocks</strong>.</p>
+<h2>3. Transaction Modes: Autocommit, Explicit, Implicit</h2>
+<p>SQL Server has three ways a transaction can start.</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>How it starts</th>
+<th>How it ends</th>
+<th>Default?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Autocommit</strong></td>
+<td>Every statement is its own transaction</td>
+<td>Commits automatically if the statement succeeds, rolls back if it fails</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>Explicit</strong></td>
+<td>You write <code>BEGIN TRANSACTION</code></td>
+<td>You write <code>COMMIT</code> or <code>ROLLBACK</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>Implicit</strong></td>
+<td><code>SET IMPLICIT_TRANSACTIONS ON</code>; the next qualifying statement starts one</td>
+<td>You must write <code>COMMIT</code> or <code>ROLLBACK</code></td>
+<td>No (Oracle-style behaviour)</td>
+</tr>
+</tbody></table>
+<h3>Autocommit</h3>
+<pre><code class="language-sql">UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;   -- committed immediately
+INSERT INTO ClaimPayments (ClaimId, PaidAmount) VALUES (1003, -5);
+-- Msg 547: CHECK constraint violated. Only this INSERT fails;
+-- the UPDATE above is already committed. Not atomic as a pair.
+</code></pre>
+<p>A single statement is always atomic: an <code>UPDATE</code> that touches 1,000 rows either changes all of them or none. But two statements in autocommit mode are two separate transactions.</p>
+<h3>Explicit</h3>
+<pre><code class="language-sql">BEGIN TRAN;                                  -- TRAN and TRANSACTION are the same keyword
+    UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;
+    INSERT INTO ClaimPayments (ClaimId, PaidAmount) VALUES (1003, 30000);
+COMMIT;                                      -- COMMIT, COMMIT TRAN, COMMIT WORK all work
+</code></pre>
+<h3>Implicit</h3>
+<pre><code class="language-sql">SET IMPLICIT_TRANSACTIONS ON;
+
+UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;   -- silently starts a transaction
+SELECT @@TRANCOUNT;                                          -- 1
+INSERT INTO ClaimPayments (ClaimId, PaidAmount) VALUES (1003, 30000);
+COMMIT;                                                      -- required, or locks are held
+
+SET IMPLICIT_TRANSACTIONS OFF;
+</code></pre>
+<p>Statements that open an implicit transaction include <code>SELECT ... FROM table</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code>, <code>TRUNCATE TABLE</code>, <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>OPEN</code>, <code>FETCH</code>, <code>GRANT</code>, <code>REVOKE</code>.</p>
+<p><strong>Gotcha:</strong> some client libraries and older JDBC/ODBC settings turn implicit transactions on. A forgotten <code>COMMIT</code> then leaves locks held until the connection closes, which shows up as mysterious blocking.</p>
+<h2>4. BEGIN, COMMIT and ROLLBACK</h2>
+<pre><code class="language-sql">BEGIN TRAN SettleClaim;                      -- optional name (max 32 chars)
+
+    UPDATE Claims
+    SET    Status = &#39;Settled&#39;
+    WHERE  ClaimId = 1003;
+
+    IF @@ROWCOUNT = 0                        -- nothing updated? undo and stop
+    BEGIN
+        ROLLBACK TRAN SettleClaim;
+        RETURN;
+    END;
+
+    INSERT INTO ClaimPayments (ClaimId, PaidAmount) VALUES (1003, 30000);
+
+COMMIT TRAN SettleClaim;
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li><code>BEGIN TRAN</code> starts a transaction and increments <code>@@TRANCOUNT</code> by 1.</li>
+<li><code>COMMIT</code> decrements <code>@@TRANCOUNT</code> by 1. Work is only saved when it reaches <strong>0</strong>.</li>
+<li><code>ROLLBACK</code> (without a savepoint name) undoes <strong>everything</strong> back to the outermost <code>BEGIN TRAN</code> and sets <code>@@TRANCOUNT</code> to <strong>0</strong>.</li>
+<li><code>COMMIT</code> or <code>ROLLBACK</code> with no open transaction raises error 3902 / 3903 (&quot;The COMMIT/ROLLBACK TRANSACTION request has no corresponding BEGIN TRANSACTION&quot;).</li>
+<li>Transaction names are only labels for readability; SQL Server only checks the outermost name on <code>ROLLBACK</code>.</li>
+</ul>
+<p><strong>Seeing the rollback</strong></p>
+<pre><code class="language-sql">BEGIN TRAN;
+    UPDATE Claims SET ApprovedAmount = 0, Status = &#39;Rejected&#39; WHERE ClaimId = 1002;
+    SELECT Status FROM Claims WHERE ClaimId = 1002;   -- Rejected (inside the transaction)
+ROLLBACK;
+SELECT Status, ApprovedAmount FROM Claims WHERE ClaimId = 1002;   -- Pending, NULL (back to seed)
+</code></pre>
+<h2>5. @@TRANCOUNT and Nested Transactions</h2>
+<p>SQL Server does <strong>not</strong> have true nested transactions. A <code>BEGIN TRAN</code> inside another only bumps a counter.</p>
+<pre><code class="language-sql">SELECT @@TRANCOUNT;              -- 0
+
+BEGIN TRAN Outer1;
+SELECT @@TRANCOUNT;              -- 1
+    UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;
+
+    BEGIN TRAN Inner1;
+    SELECT @@TRANCOUNT;          -- 2
+        INSERT INTO ClaimPayments (ClaimId, PaidAmount) VALUES (1003, 30000);
+    COMMIT TRAN Inner1;          -- does NOT save anything, just 2 -&gt; 1
+    SELECT @@TRANCOUNT;          -- 1
+
+ROLLBACK TRAN;                   -- undoes the UPDATE *and* the &quot;committed&quot; INSERT
+SELECT @@TRANCOUNT;              -- 0
+SELECT Status FROM Claims WHERE ClaimId = 1003;          -- Approved
+SELECT COUNT(*) FROM ClaimPayments WHERE ClaimId = 1003; -- 0 (assuming the table was empty)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Effect on <code>@@TRANCOUNT</code></th>
+<th>Saves work?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BEGIN TRAN</code></td>
+<td>+1</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Inner <code>COMMIT</code> (count &gt; 1)</td>
+<td>-1</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Outer <code>COMMIT</code> (count = 1)</td>
+<td>1 -&gt; 0</td>
+<td>Yes, everything</td>
+</tr>
+<tr>
+<td><code>ROLLBACK</code></td>
+<td>-&gt; 0</td>
+<td>Undoes everything</td>
+</tr>
+<tr>
+<td><code>ROLLBACK TRAN savepoint</code></td>
+<td>unchanged</td>
+<td>Undoes back to savepoint</td>
+</tr>
+</tbody></table>
+<p><strong>Why this matters: procedures that call procedures</strong></p>
+<p>If procedure A starts a transaction and calls procedure B, which also does <code>BEGIN TRAN ... ROLLBACK</code>, B&#39;s rollback kills A&#39;s transaction too. When B returns, SQL Server raises:</p>
+<pre><code class="language-text">Msg 266: Transaction count after EXECUTE indicates a mismatching number of
+BEGIN and COMMIT statements. Previous count = 1, current count = 0.
+</code></pre>
+<p><strong>Common pattern: only start a transaction if the caller didn&#39;t</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_SettleClaim
+    @ClaimId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @OwnTran BIT = 0;
+    IF @@TRANCOUNT = 0
+    BEGIN
+        BEGIN TRAN;
+        SET @OwnTran = 1;
+    END;
+
+    UPDATE Claims SET Status = &#39;Settled&#39;
+    WHERE  ClaimId = @ClaimId AND Status = &#39;Approved&#39;;
+
+    INSERT INTO ClaimPayments (ClaimId, PaidAmount)
+    SELECT ClaimId, ApprovedAmount FROM Claims WHERE ClaimId = @ClaimId;
+
+    IF @OwnTran = 1 COMMIT;      -- the caller commits its own transaction
+END;
+</code></pre>
+<h2>6. SAVE TRANSACTION (Savepoints)</h2>
+<p>A <strong>savepoint</strong> marks a point inside a transaction you can roll back to without abandoning the whole transaction.</p>
+<pre><code class="language-sql">BEGIN TRAN;
+
+    UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;          -- keep this
+
+    SAVE TRAN BeforeBonus;                                              -- savepoint
+
+        UPDATE Employees SET Salary = Salary + 5000 WHERE DeptId = 4;   -- Kabir, Meera
+        -- business check fails: undo just the bonus
+
+    ROLLBACK TRAN BeforeBonus;                                          -- @@TRANCOUNT still 1
+
+    INSERT INTO ClaimPayments (ClaimId, PaidAmount) VALUES (1003, 30000);
+
+COMMIT;
+-- Result: claim 1003 Settled + payment inserted; Kabir 55000 and Meera 48000 unchanged
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li><code>ROLLBACK TRAN savepointName</code> does not change <code>@@TRANCOUNT</code>; you still must <code>COMMIT</code> or <code>ROLLBACK</code>.</li>
+<li>Locks taken after the savepoint are <strong>not</strong> released by rolling back to it; they are kept until the transaction ends.</li>
+<li>Savepoints can&#39;t be used if the transaction is uncommittable (<code>XACT_STATE() = -1</code>), and are not allowed in distributed transactions.</li>
+<li>Use them for &quot;try this optional step, undo it if it fails&quot; logic, or in a called procedure that wants to undo only its own work.</li>
+</ul>
+<p><strong>Procedure-level savepoint pattern</strong></p>
+<pre><code class="language-sql">-- Inside a nested procedure: undo only my own work on error, if possible
+DECLARE @tc INT = @@TRANCOUNT;
+IF @tc = 0 BEGIN TRAN; ELSE SAVE TRAN MyProc;
+BEGIN TRY
+    -- work
+    IF @tc = 0 COMMIT;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() = -1 ROLLBACK;                       -- doomed: must roll back all
+    ELSE IF XACT_STATE() = 1 AND @tc = 0 ROLLBACK;       -- my own transaction
+    ELSE IF XACT_STATE() = 1 ROLLBACK TRAN MyProc;       -- caller&#39;s transaction: undo mine only
+    THROW;
+END CATCH;
+</code></pre>
+<h2>7. SET XACT_ABORT ON</h2>
+<p>By default (<code>XACT_ABORT OFF</code>), many run-time errors only abort the <strong>failing statement</strong>. The transaction stays open and the next statement keeps running. That surprises most developers.</p>
+<p><strong>Default behaviour (XACT_ABORT OFF)</strong></p>
+<pre><code class="language-sql">SET XACT_ABORT OFF;
+BEGIN TRAN;
+    UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;              -- OK
+    INSERT INTO ClaimPayments (ClaimId, PaidAmount) VALUES (1003, -30000);  -- Msg 547, CHECK fails
+COMMIT;                                                                     -- still runs!
+-- Result: claim 1003 is Settled but there is NO payment. Atomicity lost.
+</code></pre>
+<p><strong>With XACT_ABORT ON</strong></p>
+<pre><code class="language-sql">SET XACT_ABORT ON;
+BEGIN TRAN;
+    UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;
+    INSERT INTO ClaimPayments (ClaimId, PaidAmount) VALUES (1003, -30000);  -- Msg 547
+COMMIT;                                                                     -- never reached
+-- The error rolls back the whole transaction and aborts the batch.
+-- Claim 1003 is still Approved.
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Constraint / conversion / most run-time errors</th>
+<th>Batch continues?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>XACT_ABORT OFF</code> (default)</td>
+<td>Only the failing statement is rolled back</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>XACT_ABORT ON</code></td>
+<td>Whole transaction rolled back</td>
+<td>No, batch aborted</td>
+</tr>
+</tbody></table>
+<p><strong>Recommendations</strong></p>
+<ul>
+<li>Put <code>SET XACT_ABORT ON;</code> at the top of every procedure that modifies data inside a transaction.</li>
+<li>It also matters for <strong>client timeouts</strong>: when a .NET command times out, the client sends an &quot;attention&quot; signal that stops the batch but does <strong>not</strong> roll back the open transaction. With <code>XACT_ABORT ON</code>, the transaction is rolled back; without it, locks can stay held on a pooled connection.</li>
+<li>It is required for most distributed transaction statements over linked servers.</li>
+<li>Errors raised by <code>RAISERROR</code> are <strong>not</strong> affected by <code>XACT_ABORT</code>; <code>THROW</code> is (it aborts the transaction when <code>XACT_ABORT</code> is ON).</li>
+</ul>
+<h2>8. Transactions with TRY...CATCH and XACT_STATE()</h2>
+<p>The standard, safe template combines <code>XACT_ABORT ON</code>, <code>TRY...CATCH</code> and a check before rolling back.</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_SettleClaimSafe
+    @ClaimId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+            DECLARE @Amount DECIMAL(12,2);
+
+            UPDATE Claims
+            SET    Status  = &#39;Settled&#39;,
+                   @Amount = ApprovedAmount
+            WHERE  ClaimId = @ClaimId AND Status = &#39;Approved&#39;;
+
+            IF @@ROWCOUNT = 0
+                THROW 50001, &#39;Claim not found or not in Approved status.&#39;, 1;
+
+            INSERT INTO ClaimPayments (ClaimId, PaidAmount)
+            VALUES (@ClaimId, @Amount);
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() &lt;&gt; 0 ROLLBACK;      -- or: IF @@TRANCOUNT &gt; 0 ROLLBACK;
+        THROW;                              -- rethrow the original error to the caller
+    END CATCH;
+END;
+GO
+
+EXEC dbo.usp_SettleClaimSafe @ClaimId = 1003;   -- OK: claim Settled, payment 30000 inserted
+EXEC dbo.usp_SettleClaimSafe @ClaimId = 1002;   -- Msg 50001: 1002 is Pending, nothing changed
+</code></pre>
+<p><strong>XACT_STATE() values</strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+<th>What you can do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>1</code></td>
+<td>Active, <strong>committable</strong> transaction</td>
+<td><code>COMMIT</code> or <code>ROLLBACK</code></td>
+</tr>
+<tr>
+<td><code>0</code></td>
+<td>No transaction</td>
+<td>Nothing to do (<code>ROLLBACK</code> would error)</td>
+</tr>
+<tr>
+<td><code>-1</code></td>
+<td>Active but <strong>uncommittable</strong> (&quot;doomed&quot;)</td>
+<td>Only <code>ROLLBACK</code>; any write or <code>COMMIT</code> raises error 3930</td>
+</tr>
+</tbody></table>
+<p><strong><code>@@TRANCOUNT</code> vs <code>XACT_STATE()</code></strong></p>
+<ul>
+<li><code>@@TRANCOUNT</code> tells you <strong>how many</strong> <code>BEGIN TRAN</code>s are open, not whether you can commit.</li>
+<li><code>XACT_STATE()</code> tells you <strong>whether</strong> the transaction can be committed.</li>
+<li>With <code>XACT_ABORT ON</code>, an error inside <code>TRY</code> always makes the transaction doomed (-1), so in <code>CATCH</code> the only correct action is <code>ROLLBACK</code>.</li>
+</ul>
+<p>More on <code>THROW</code>, <code>ERROR_MESSAGE()</code> and logging is on the <strong>Error Handling</strong> page.</p>
+<h2>9. What Is and Isn&#39;t Rolled Back</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Undone by <code>ROLLBACK</code>?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Rows in normal tables</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Rows in <strong>temp tables</strong> (<code>#t</code>, <code>##t</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Rows in <strong>table variables</strong> (<code>@t</code>)</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Variable assignments (<code>@x = ...</code>)</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td><strong>IDENTITY</strong> values consumed</td>
+<td><strong>No</strong> (gaps appear)</td>
+</tr>
+<tr>
+<td><strong>SEQUENCE</strong> values consumed (<code>NEXT VALUE FOR</code>)</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>DDL (<code>CREATE TABLE</code>, <code>ALTER TABLE</code>) inside the transaction</td>
+<td>Yes (SQL Server DDL is transactional)</td>
+</tr>
+<tr>
+<td><code>TRUNCATE TABLE</code> inside the transaction</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Messages already sent (<code>PRINT</code>), emails (Database Mail), files written by external code</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p><strong>Table variables survive a rollback</strong></p>
+<pre><code class="language-sql">DECLARE @Audit TABLE (Msg VARCHAR(100));
+CREATE TABLE #Work (Msg VARCHAR(100));
+
+BEGIN TRAN;
+    INSERT INTO @Audit VALUES (&#39;Tried to settle 1003&#39;);
+    INSERT INTO #Work  VALUES (&#39;Tried to settle 1003&#39;);
+    UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;
+ROLLBACK;
+
+SELECT COUNT(*) FROM @Audit;    -- 1  (kept)
+SELECT COUNT(*) FROM #Work;     -- 0  (rolled back)
+SELECT Status FROM Claims WHERE ClaimId = 1003;   -- Approved
+</code></pre>
+<p>This makes table variables useful for <strong>capturing error details inside a transaction</strong> and writing them to a log table after the rollback.</p>
+<p><strong>Identity values are not given back</strong></p>
+<pre><code class="language-sql">CREATE TABLE #IdDemo (Id INT IDENTITY(1,1), Note VARCHAR(20));
+
+INSERT INTO #IdDemo (Note) VALUES (&#39;first&#39;);           -- Id 1
+
+BEGIN TRAN;
+    INSERT INTO #IdDemo (Note) VALUES (&#39;rolled back&#39;); -- Id 2 consumed
+ROLLBACK;
+
+INSERT INTO #IdDemo (Note) VALUES (&#39;third&#39;);           -- Id 3, not 2
+SELECT Id, Note FROM #IdDemo;
+-- Id  Note
+-- 1   first
+-- 3   third
+</code></pre>
+<p>So never rely on identity columns being gap-free (invoice numbers that must be continuous need a different design).</p>
+<h2>10. Keep Transactions Short</h2>
+<p>While a transaction is open it holds locks (or version-store rows), and other sessions wait. Long transactions cause blocking, deadlocks, and a transaction log that can&#39;t be truncated.</p>
+<p><strong>Do</strong></p>
+<ul>
+<li>Do all reads, validation and calculations <strong>before</strong> <code>BEGIN TRAN</code> where it&#39;s safe.</li>
+<li>Touch only the rows you need, through indexes, so fewer locks are taken.</li>
+<li>Access tables in the <strong>same order</strong> in every procedure (reduces deadlocks).</li>
+<li>Commit as soon as the unit of work is complete.</li>
+</ul>
+<p><strong>Don&#39;t</strong></p>
+<ul>
+<li>Wait for user input inside a transaction (&quot;are you sure?&quot; dialogs).</li>
+<li>Call web services, send emails or do file I/O inside a transaction.</li>
+<li>Loop over thousands of rows one at a time in one big transaction; batch instead.</li>
+</ul>
+<p><strong>Batching a large update</strong></p>
+<pre><code class="language-sql">-- Archive old claims in chunks of 5,000 so each transaction stays short
+WHILE 1 = 1
+BEGIN
+    BEGIN TRAN;
+        DELETE TOP (5000) FROM Claims
+        OUTPUT deleted.* INTO ClaimsArchive        -- assumes an archive table with the same columns
+        WHERE ClaimDate &lt; &#39;2024-01-01&#39;;
+        DECLARE @n INT = @@ROWCOUNT;
+    COMMIT;
+    IF @n &lt; 5000 BREAK;
+END;
+</code></pre>
+<p><strong>Finding long-running open transactions</strong></p>
+<pre><code class="language-sql">DBCC OPENTRAN;                                    -- oldest active transaction in the current DB
+
+SELECT s.session_id, s.login_name, t.transaction_begin_time,
+       DATEDIFF(SECOND, t.transaction_begin_time, SYSDATETIME()) AS open_seconds
+FROM   sys.dm_tran_active_transactions t
+JOIN   sys.dm_tran_session_transactions st ON st.transaction_id = t.transaction_id
+JOIN   sys.dm_exec_sessions s              ON s.session_id     = st.session_id
+ORDER BY t.transaction_begin_time;
+</code></pre>
+<h2>11. Distributed Transactions (Briefly)</h2>
+<p>A <strong>distributed transaction</strong> spans more than one resource manager: two SQL Server instances, SQL Server plus a message queue, and so on. It uses <strong>two-phase commit (2PC)</strong>, coordinated by <strong>MSDTC</strong> (Microsoft Distributed Transaction Coordinator).</p>
+<ol>
+<li><strong>Prepare phase:</strong> the coordinator asks each participant &quot;can you commit?&quot;. Each writes its changes durably and votes yes or no.</li>
+<li><strong>Commit phase:</strong> if all voted yes, everyone commits; otherwise everyone rolls back.</li>
+</ol>
+<pre><code class="language-sql">SET XACT_ABORT ON;
+BEGIN DISTRIBUTED TRANSACTION;
+    UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003;
+    INSERT INTO [PaymentsServer].PaymentsDb.dbo.Payments (ClaimId, Amount)  -- linked server
+    VALUES (1003, 30000);
+COMMIT;
+</code></pre>
+<p><strong>From .NET</strong>, <code>System.Transactions.TransactionScope</code> escalates to a distributed transaction when a second connection/resource joins. Distributed transactions are supported in .NET 7+ on <strong>Windows only</strong>.</p>
+<pre><code class="language-csharp">using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+// open connection 1, do work; open connection 2 (different server), do work
+scope.Complete();      // commit both, or both roll back on Dispose without Complete
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li>Slower and more fragile than local transactions (network, MSDTC configuration, firewall ports).</li>
+<li>Not supported for Azure SQL Database with MSDTC; Azure SQL Managed Instance and elastic database transactions have their own options.</li>
+<li>In modern microservice designs, prefer local transactions plus patterns like the <strong>outbox</strong> or <strong>saga</strong> instead of 2PC.</li>
+</ul>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>A transaction is all-or-nothing; ACID = Atomicity, Consistency, Isolation, Durability.</li>
+<li>SQL Server defaults to <strong>autocommit</strong>: each statement is its own transaction.</li>
+<li><code>BEGIN TRAN</code> increments <code>@@TRANCOUNT</code>; inner <code>COMMIT</code>s only decrement it; work is saved when the count reaches 0.</li>
+<li><code>ROLLBACK</code> without a savepoint undoes everything and sets <code>@@TRANCOUNT</code> to 0.</li>
+<li>There are no real nested transactions; savepoints (<code>SAVE TRAN</code>) give partial rollback.</li>
+<li>Without <code>XACT_ABORT ON</code>, many errors fail only one statement and the transaction continues.</li>
+<li>In <code>CATCH</code>, check <code>XACT_STATE()</code> (or <code>@@TRANCOUNT</code>) before <code>ROLLBACK</code>, then <code>THROW;</code>.</li>
+<li>Table variables, variables, identity and sequence values are not rolled back.</li>
+<li>Durability comes from write-ahead logging to the transaction log.</li>
+<li>Keep transactions short; never wait for users or external systems inside one.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Modes
+SET IMPLICIT_TRANSACTIONS ON | OFF;
+
+-- Explicit transaction
+BEGIN TRAN [name];
+COMMIT [TRAN [name]];
+ROLLBACK [TRAN [name | savepoint]];
+SAVE TRAN savepointName;
+
+-- State
+SELECT @@TRANCOUNT;          -- open BEGIN TRAN count
+SELECT XACT_STATE();         -- 1 committable, 0 none, -1 doomed
+
+-- Safe template
+SET XACT_ABORT ON;
+BEGIN TRY
+    BEGIN TRAN;
+        -- work
+    COMMIT;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() &lt;&gt; 0 ROLLBACK;
+    THROW;
+END CATCH;
+
+-- Diagnostics
+DBCC OPENTRAN;
+SELECT * FROM sys.dm_tran_active_transactions;
+
+-- Distributed
+BEGIN DISTRIBUTED TRANSACTION;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain each ACID property with the claim-settlement example</li>
+<li><input disabled="" type="checkbox"> Describe autocommit, explicit and implicit transaction modes</li>
+<li><input disabled="" type="checkbox"> Predict <code>@@TRANCOUNT</code> through nested <code>BEGIN</code>/<code>COMMIT</code>/<code>ROLLBACK</code></li>
+<li><input disabled="" type="checkbox"> Use <code>SAVE TRAN</code> to roll back part of a transaction</li>
+<li><input disabled="" type="checkbox"> Show what changes when <code>XACT_ABORT</code> is ON vs OFF</li>
+<li><input disabled="" type="checkbox"> Write the <code>TRY...CATCH</code> + <code>XACT_STATE()</code> + <code>THROW</code> template from memory</li>
+<li><input disabled="" type="checkbox"> Prove that table variables and identity values survive a rollback</li>
+<li><input disabled="" type="checkbox"> List ways to keep transactions short and find long-open ones</li>
+<li><input disabled="" type="checkbox"> Explain two-phase commit and when MSDTC is needed</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a transaction?</strong> A unit of work of one or more statements that either all commit or all roll back.</li>
+<li><strong>What does ACID stand for?</strong> Atomicity, Consistency, Isolation, Durability.</li>
+<li><strong>How does SQL Server guarantee durability?</strong> Write-ahead logging: log records are hardened to disk before <code>COMMIT</code> returns; crash recovery redoes/undoes from the log.</li>
+<li><strong>What is the default transaction mode?</strong> Autocommit: each statement commits on its own.</li>
+<li><strong>What are implicit transactions?</strong> With <code>IMPLICIT_TRANSACTIONS ON</code>, a data statement automatically starts a transaction that you must commit or roll back yourself.</li>
+<li><strong>Does SQL Server support nested transactions?</strong> Not really. Inner <code>BEGIN TRAN</code> only increments <code>@@TRANCOUNT</code>; inner <code>COMMIT</code> saves nothing; any <code>ROLLBACK</code> undoes everything.</li>
+<li><strong>What does <code>@@TRANCOUNT</code> return?</strong> The number of open <code>BEGIN TRAN</code> statements on the current session.</li>
+<li><strong>What is a savepoint?</strong> A named point set with <code>SAVE TRAN</code>; <code>ROLLBACK TRAN name</code> undoes work after it without ending the transaction.</li>
+<li><strong>What does <code>SET XACT_ABORT ON</code> do?</strong> Makes most run-time errors roll back the whole transaction and abort the batch, instead of just failing one statement.</li>
+<li><strong>What is <code>XACT_STATE()</code>?</strong> Returns 1 (committable), 0 (no transaction) or -1 (doomed, can only roll back).</li>
+<li><strong>Difference between <code>@@TRANCOUNT</code> and <code>XACT_STATE()</code>?</strong> <code>@@TRANCOUNT</code> counts open transactions; <code>XACT_STATE()</code> says whether the current one can be committed.</li>
+<li><strong>Are table variables affected by rollback?</strong> No. Temp tables are rolled back; table variables and scalar variables are not.</li>
+<li><strong>Are identity values reused after a rollback?</strong> No, the consumed values are lost, leaving gaps.</li>
+<li><strong>What causes error 266?</strong> A procedure exits with a different <code>@@TRANCOUNT</code> than it started with, usually because an inner <code>ROLLBACK</code> ended the caller&#39;s transaction.</li>
+<li><strong>What is a distributed transaction?</strong> A transaction across multiple resource managers, committed with two-phase commit coordinated by MSDTC.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/temp-tables-and-table-variables/"><small>← Previous</small>Temp Tables, Table Variables &amp; TVPs</a>
+          <a class="next" href="../../sql/isolation-levels-locking-and-deadlocks/"><small>Next →</small>Isolation Levels, Locking &amp; Deadlocks</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

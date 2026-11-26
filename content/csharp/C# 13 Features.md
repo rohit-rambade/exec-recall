@@ -1,3 +1,7 @@
+---
+description: C# 13 (.NET 9) features explained with examples: params collections, partial properties and indexers, the field keyword preview and implicit index access, plus interview questions.
+---
+
 # C# 13 Features
 
 C# 13 shipped with .NET 9 in November 2024.

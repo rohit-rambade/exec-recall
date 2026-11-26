@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isolation Levels, Locking &amp; Deadlocks · SQL Server · Exec Recall</title>
+  <meta name="description" content="What happens when two sessions touch the same rows at the same time: the classic concurrency problems, the six isolation levels SQL Server offers, how locks…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/isolation-levels-locking-and-deadlocks/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Isolation Levels, Locking &amp; Deadlocks · SQL Server · Exec Recall">
+  <meta property="og:description" content="What happens when two sessions touch the same rows at the same time: the classic concurrency problems, the six isolation levels SQL Server offers, how locks…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/isolation-levels-locking-and-deadlocks/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Isolation Levels, Locking &amp; Deadlocks · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="What happens when two sessions touch the same rows at the same time: the classic concurrency problems, the six isolation levels SQL Server offers, how locks…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Isolation Levels, Locking & Deadlocks","item":"https://execrecall.vercel.app/sql/isolation-levels-locking-and-deadlocks/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Isolation Levels, Locking & Deadlocks","description":"What happens when two sessions touch the same rows at the same time: the classic concurrency problems, the six isolation levels SQL Server offers, how locks…","url":"https://execrecall.vercel.app/sql/isolation-levels-locking-and-deadlocks/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/" class="active"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Isolation Levels, Locking &amp; Deadlocks</span></div>
+          <article class="md" id="md"><h1>Isolation Levels, Locking &amp; Deadlocks</h1>
+<p>What happens when two sessions touch the same rows at the same time: the classic concurrency problems, the six isolation levels SQL Server offers, how locks work (types, granularity, escalation), blocking vs deadlocks, and how to find and prevent them.</p>
+<p>All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page. &quot;Session A&quot; and &quot;Session B&quot; mean two separate query windows (two connections) in SSMS. Run the steps in the numbered order shown.</p>
+<h2>1. Why Isolation Matters</h2>
+<p>Isolation is the &quot;I&quot; in ACID. Perfect isolation would make every transaction behave as if it ran alone, but that means lots of waiting. Isolation levels let you trade <strong>correctness</strong> for <strong>concurrency</strong>:</p>
+<ul>
+<li><strong>Lower isolation:</strong> fewer locks, less waiting, but you may read data that is wrong or changing.</li>
+<li><strong>Higher isolation:</strong> more locks held for longer (or more row versions), more blocking and deadlocks, but consistent reads.</li>
+</ul>
+<p>SQL Server implements isolation in two ways:</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Used by</th>
+<th>Idea</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Pessimistic (locking)</strong></td>
+<td>READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE</td>
+<td>Readers take shared locks; writers take exclusive locks; conflicting requests wait</td>
+</tr>
+<tr>
+<td><strong>Optimistic (row versioning)</strong></td>
+<td>SNAPSHOT, READ COMMITTED SNAPSHOT (RCSI)</td>
+<td>Writers keep old row versions; readers read a version and don&#39;t block writers</td>
+</tr>
+</tbody></table>
+<h2>2. The Concurrency Problems</h2>
+<h3>Dirty read</h3>
+<p>Reading data another transaction has changed but <strong>not committed</strong>. If that transaction rolls back, you used a value that never existed.</p>
+<pre><code class="language-sql">-- Session A
+BEGIN TRAN;                                                        -- (1)
+UPDATE Employees SET Salary = 120000 WHERE EmpId = 2;              -- (1) Rohit, not committed
+
+-- Session B
+SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;                  -- (2)
+SELECT Salary FROM Employees WHERE EmpId = 2;                      -- (2) 120000  &lt;- dirty
+
+-- Session A
+ROLLBACK;                                                          -- (3) Rohit is 90000 again
+-- Session B reported a salary that never existed.
+</code></pre>
+<p>Under the default READ COMMITTED, step (2) would <strong>wait</strong> until A commits or rolls back, then return 90000.</p>
+<h3>Non-repeatable read</h3>
+<p>Reading the same row twice in one transaction and getting <strong>different values</strong>, because another transaction updated and committed it in between.</p>
+<pre><code class="language-sql">-- Session B
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;                    -- (1)
+BEGIN TRAN;
+SELECT Salary FROM Employees WHERE EmpId = 2;                      -- (1) 90000
+
+-- Session A (autocommit)
+UPDATE Employees SET Salary = 95000 WHERE EmpId = 2;               -- (2) not blocked: B&#39;s S lock was released
+
+-- Session B
+SELECT Salary FROM Employees WHERE EmpId = 2;                      -- (3) 95000  &lt;- changed
+COMMIT;
+</code></pre>
+<h3>Phantom read</h3>
+<p>Running the same <strong>range</strong> query twice and getting <strong>new rows</strong> (phantoms), because another transaction inserted rows that match the filter.</p>
+<pre><code class="language-sql">-- Session B
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;                   -- (1)
+BEGIN TRAN;
+SELECT COUNT(*) FROM Employees WHERE DeptId = 1;                   -- (1) 3 (Anita, Rohit, Amit)
+
+-- Session A
+INSERT INTO Employees (EmpId, Name, DeptId, ManagerId, Salary, HireDate, Email)
+VALUES (10, &#39;Vikram&#39;, 1, 2, 70000, &#39;2025-01-06&#39;, &#39;vikram@example.com&#39;);   -- (2) succeeds
+
+-- Session B
+SELECT COUNT(*) FROM Employees WHERE DeptId = 1;                   -- (3) 4  &lt;- phantom row
+COMMIT;
+
+-- Clean up
+DELETE FROM Employees WHERE EmpId = 10;
+</code></pre>
+<p>REPEATABLE READ locks the rows it <strong>read</strong>, so they can&#39;t change, but it doesn&#39;t lock the <strong>gaps</strong> where new rows could be inserted. SERIALIZABLE does.</p>
+<h3>Lost update</h3>
+<p>Two transactions read the same value, both compute a new value from it, and both write. The second write silently overwrites the first.</p>
+<pre><code class="language-sql">-- Both sessions run this &quot;read, then update in app code&quot; pattern for Kabir (55000)
+
+-- Session A
+DECLARE @s DECIMAL(10,2) = (SELECT Salary FROM Employees WHERE EmpId = 6);  -- (1) 55000
+-- Session B
+DECLARE @s DECIMAL(10,2) = (SELECT Salary FROM Employees WHERE EmpId = 6);  -- (2) 55000
+
+-- Session A: +5000 raise
+UPDATE Employees SET Salary = @s + 5000 WHERE EmpId = 6;                    -- (3) 60000
+-- Session B: +3000 raise
+UPDATE Employees SET Salary = @s + 3000 WHERE EmpId = 6;                    -- (4) 58000
+
+-- Final: 58000. Session A&#39;s raise is lost (should have been 63000).
+-- Reset: UPDATE Employees SET Salary = 55000 WHERE EmpId = 6;
+</code></pre>
+<p><strong>Fixes for lost updates</strong></p>
+<pre><code class="language-sql">-- 1. Do the arithmetic in one atomic statement (best when possible)
+UPDATE Employees SET Salary = Salary + 5000 WHERE EmpId = 6;
+
+-- 2. Pessimistic: lock the row for update when you read it
+BEGIN TRAN;
+SELECT Salary FROM Employees WITH (UPDLOCK, HOLDLOCK) WHERE EmpId = 6;    -- other readers-for-update wait
+UPDATE Employees SET Salary = Salary + 5000 WHERE EmpId = 6;
+COMMIT;
+
+-- 3. Optimistic: check the value (or a rowversion column) hasn&#39;t changed
+UPDATE Employees SET Salary = 60000
+WHERE  EmpId = 6 AND Salary = 55000;          -- 0 rows affected =&gt; someone else changed it; reload and retry
+</code></pre>
+<p>The <code>rowversion</code> column approach (option 3 with a version column) is what EF Core concurrency tokens use.</p>
+<h3>Summary</h3>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What goes wrong</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dirty read</td>
+<td>You read uncommitted data that may be rolled back</td>
+</tr>
+<tr>
+<td>Non-repeatable read</td>
+<td>Re-reading a row gives a different value</td>
+</tr>
+<tr>
+<td>Phantom read</td>
+<td>Re-running a range query returns extra (or missing) rows</td>
+</tr>
+<tr>
+<td>Lost update</td>
+<td>Two read-modify-write cycles overlap; one write is overwritten</td>
+</tr>
+</tbody></table>
+<h2>3. The Isolation Levels</h2>
+<p>Set the level per session (it stays until changed or the connection is reset):</p>
+<pre><code class="language-sql">SET TRANSACTION ISOLATION LEVEL READ COMMITTED;   -- the default
+DBCC USEROPTIONS;                                 -- shows the current &quot;isolation level&quot;
+</code></pre>
+<h3>READ UNCOMMITTED</h3>
+<ul>
+<li>Readers take <strong>no shared locks</strong> and ignore other sessions&#39; exclusive locks.</li>
+<li>Allows dirty reads. Same as the <code>NOLOCK</code> hint on every table.</li>
+<li>Writers still take exclusive locks (you can&#39;t dirty-write).</li>
+</ul>
+<h3>READ COMMITTED (default)</h3>
+<ul>
+<li>Readers take a <strong>shared (S) lock</strong> on each row/page as they read it and <strong>release it right after</strong> reading (not at the end of the transaction).</li>
+<li>Prevents dirty reads only.</li>
+<li>Readers wait for writers, and writers wait for readers.</li>
+</ul>
+<h3>REPEATABLE READ</h3>
+<ul>
+<li>Shared locks on rows <strong>read</strong> are held <strong>until the transaction ends</strong>.</li>
+<li>Prevents dirty and non-repeatable reads; phantoms still possible.</li>
+<li>More blocking; read-then-update patterns tend to <strong>deadlock</strong> (both hold S, both want X).</li>
+</ul>
+<h3>SERIALIZABLE</h3>
+<ul>
+<li>Like REPEATABLE READ plus <strong>key-range locks</strong> that cover the gaps in the range you read, so no one can insert a matching row.</li>
+<li>Prevents all the read anomalies. Most blocking, most deadlocks.</li>
+<li>Range locks need an index on the filtered column; without one SQL Server may lock the whole table.</li>
+<li>The <code>HOLDLOCK</code> hint means SERIALIZABLE for that table.</li>
+</ul>
+<h3>SNAPSHOT</h3>
+<ul>
+<li>Uses row versioning. Every read sees the data <strong>as it was when the transaction first read data</strong>, for the whole transaction.</li>
+<li>Readers don&#39;t take S locks, so readers never block writers and writers never block readers.</li>
+<li>If two snapshot transactions update the same row, the second one to write fails with <strong>error 3960 (update conflict)</strong> and its transaction is rolled back. This prevents lost updates.</li>
+<li>Must be enabled per database:</li>
+</ul>
+<pre><code class="language-sql">ALTER DATABASE TechNotesDb SET ALLOW_SNAPSHOT_ISOLATION ON;
+
+SET TRANSACTION ISOLATION LEVEL SNAPSHOT;
+BEGIN TRAN;
+    SELECT SUM(Amount) FROM Claims;     -- 605000, stays 605000 for this transaction
+    -- even if another session inserts claims now
+COMMIT;
+</code></pre>
+<h3>READ COMMITTED SNAPSHOT (RCSI)</h3>
+<ul>
+<li>Not a separate <code>SET</code> level: it is a <strong>database option</strong> that changes how READ COMMITTED behaves.</li>
+<li>Each <strong>statement</strong> sees data as of the moment the statement started (statement-level consistency), using row versions instead of S locks.</li>
+<li>Readers don&#39;t block writers and vice versa. Writers still block writers.</li>
+<li>No update conflict errors (unlike SNAPSHOT); lost updates are still possible.</li>
+<li><strong>Default ON in Azure SQL Database.</strong> Off by default in on-premises SQL Server.</li>
+</ul>
+<pre><code class="language-sql">ALTER DATABASE TechNotesDb SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;  -- needs exclusive access
+</code></pre>
+<p><strong>Row versions</strong> are stored in the <strong>version store</strong> in <code>tempdb</code> (or, with Accelerated Database Recovery in SQL Server 2019+, in the database&#39;s persistent version store). Long-running transactions keep old versions alive, so watch tempdb size. Each versioned row also gets a 14-byte overhead.</p>
+<h3>Which problems each level prevents</h3>
+<table>
+<thead>
+<tr>
+<th>Isolation level</th>
+<th>Dirty read</th>
+<th>Non-repeatable read</th>
+<th>Phantom</th>
+<th>Lost update</th>
+<th>Mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>READ UNCOMMITTED</td>
+<td>Possible</td>
+<td>Possible</td>
+<td>Possible</td>
+<td>Possible</td>
+<td>No S locks</td>
+</tr>
+<tr>
+<td>READ COMMITTED</td>
+<td><strong>Prevented</strong></td>
+<td>Possible</td>
+<td>Possible</td>
+<td>Possible</td>
+<td>S locks released after each read</td>
+</tr>
+<tr>
+<td>READ COMMITTED SNAPSHOT</td>
+<td><strong>Prevented</strong></td>
+<td>Possible</td>
+<td>Possible</td>
+<td>Possible</td>
+<td>Statement-level versions</td>
+</tr>
+<tr>
+<td>REPEATABLE READ</td>
+<td><strong>Prevented</strong></td>
+<td><strong>Prevented</strong></td>
+<td>Possible</td>
+<td><strong>Prevented</strong> (one session deadlocks)</td>
+<td>S locks held to end</td>
+</tr>
+<tr>
+<td>SNAPSHOT</td>
+<td><strong>Prevented</strong></td>
+<td><strong>Prevented</strong></td>
+<td><strong>Prevented</strong></td>
+<td><strong>Prevented</strong> (error 3960)</td>
+<td>Transaction-level versions</td>
+</tr>
+<tr>
+<td>SERIALIZABLE</td>
+<td><strong>Prevented</strong></td>
+<td><strong>Prevented</strong></td>
+<td><strong>Prevented</strong></td>
+<td><strong>Prevented</strong></td>
+<td>Key-range locks</td>
+</tr>
+</tbody></table>
+<p><strong>SNAPSHOT vs SERIALIZABLE:</strong> both avoid phantoms, but SNAPSHOT can allow <strong>write skew</strong> (two transactions each read data, make decisions based on it, and update <em>different</em> rows, breaking a rule that spans both). Only SERIALIZABLE fully prevents that.</p>
+<p><strong>Practical choice:</strong> most OLTP systems run READ COMMITTED with <strong>RCSI on</strong>, and use targeted hints (<code>UPDLOCK</code>) or SERIALIZABLE only for the few transactions that need it.</p>
+<h2>4. NOLOCK and Its Risks</h2>
+<p><code>WITH (NOLOCK)</code> is the same as READ UNCOMMITTED for one table. It is very common in legacy code &quot;to make queries faster&quot;, but the results can be wrong.</p>
+<pre><code class="language-sql">SELECT Status, COUNT(*) FROM Claims WITH (NOLOCK) GROUP BY Status;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Explanation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dirty reads</td>
+<td>Rows from transactions that later roll back</td>
+</tr>
+<tr>
+<td><strong>Missing rows</strong></td>
+<td>A row moved by a page split behind your scan is skipped</td>
+</tr>
+<tr>
+<td><strong>Duplicate rows</strong></td>
+<td>A row moved ahead of your scan is read twice</td>
+</tr>
+<tr>
+<td>Torn reads of LOB data</td>
+<td>Inconsistent large values</td>
+</tr>
+<tr>
+<td>Error 601</td>
+<td>&quot;Could not continue scan with NOLOCK due to data movement&quot;</td>
+</tr>
+<tr>
+<td>Not truly lock-free</td>
+<td>Still takes schema-stability (Sch-S) locks, so it waits on <code>ALTER TABLE</code></td>
+</tr>
+</tbody></table>
+<p><strong>Better alternative:</strong> turn on RCSI. Readers stop blocking writers, and they read <strong>committed</strong> data.</p>
+<p>NOLOCK is acceptable only for rough monitoring queries where an approximate answer is fine. Never for money, claims or anything that drives decisions.</p>
+<h2>5. Lock Types (Modes)</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Name</th>
+<th>Taken by</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S</strong></td>
+<td>Shared</td>
+<td><code>SELECT</code> (under locking levels)</td>
+<td>Many readers at once; blocks writers</td>
+</tr>
+<tr>
+<td><strong>X</strong></td>
+<td>Exclusive</td>
+<td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td>
+<td>Only one writer; blocks everyone (except NOLOCK readers)</td>
+</tr>
+<tr>
+<td><strong>U</strong></td>
+<td>Update</td>
+<td><code>UPDATE</code> while searching for rows; <code>UPDLOCK</code> hint</td>
+<td>&quot;I&#39;ll probably write this&quot;: compatible with S but not with another U. Converts to X when the row is changed. Prevents the classic conversion deadlock</td>
+</tr>
+<tr>
+<td><strong>IS</strong></td>
+<td>Intent shared</td>
+<td>Placed on page/table above S locks</td>
+<td>Tells others &quot;someone has S locks below&quot;</td>
+</tr>
+<tr>
+<td><strong>IX</strong></td>
+<td>Intent exclusive</td>
+<td>Placed on page/table above X locks</td>
+<td>&quot;Someone has X locks below&quot;</td>
+</tr>
+<tr>
+<td><strong>SIX</strong></td>
+<td>Shared with intent exclusive</td>
+<td>Reading a whole table while updating some rows</td>
+<td>S on the table + IX</td>
+</tr>
+<tr>
+<td><strong>Sch-S</strong></td>
+<td>Schema stability</td>
+<td>Every query during compile/execute</td>
+<td>Prevents the table being altered while in use</td>
+</tr>
+<tr>
+<td><strong>Sch-M</strong></td>
+<td>Schema modification</td>
+<td><code>ALTER TABLE</code>, <code>DROP</code>, index rebuild (offline)</td>
+<td>Blocks everything, including NOLOCK reads</td>
+</tr>
+<tr>
+<td><strong>Key-range</strong></td>
+<td>RangeS-S, RangeI-N, ...</td>
+<td>SERIALIZABLE</td>
+<td>Lock gaps between keys to stop phantoms</td>
+</tr>
+</tbody></table>
+<p><strong>Why intent locks exist:</strong> if Session A holds an X lock on one row in <code>Claims</code>, Session B asking for a table-level S lock would otherwise have to scan all row locks to find conflicts. The IX lock on the table lets SQL Server see the conflict immediately.</p>
+<p><strong>Compatibility matrix</strong> (Y = both can be held at once)</p>
+<table>
+<thead>
+<tr>
+<th>Requested \ Held</th>
+<th>IS</th>
+<th>S</th>
+<th>U</th>
+<th>IX</th>
+<th>SIX</th>
+<th>X</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>IS</strong></td>
+<td>Y</td>
+<td>Y</td>
+<td>Y</td>
+<td>Y</td>
+<td>Y</td>
+<td>N</td>
+</tr>
+<tr>
+<td><strong>S</strong></td>
+<td>Y</td>
+<td>Y</td>
+<td>Y</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+</tr>
+<tr>
+<td><strong>U</strong></td>
+<td>Y</td>
+<td>Y</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+</tr>
+<tr>
+<td><strong>IX</strong></td>
+<td>Y</td>
+<td>N</td>
+<td>N</td>
+<td>Y</td>
+<td>N</td>
+<td>N</td>
+</tr>
+<tr>
+<td><strong>SIX</strong></td>
+<td>Y</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+</tr>
+<tr>
+<td><strong>X</strong></td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+</tr>
+</tbody></table>
+<p><strong>What an <code>UPDATE</code> of one claim typically holds</strong></p>
+<pre><code class="language-text">Database  TechNotesDb   S    (every connection holds a DB-level S lock)
+Object    Claims        IX
+Page      1:312         IX
+Key       (ClaimId 1003) X
+</code></pre>
+<h2>6. Lock Granularity and Escalation</h2>
+<p>SQL Server can lock at different levels:</p>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Example</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>RID</code></td>
+<td>One row in a heap</td>
+<td>Tables without a clustered index</td>
+</tr>
+<tr>
+<td><code>KEY</code></td>
+<td>One row in an index</td>
+<td>Most common for indexed tables</td>
+</tr>
+<tr>
+<td><code>PAGE</code></td>
+<td>One 8 KB page</td>
+<td>Many rows at once</td>
+</tr>
+<tr>
+<td><code>EXTENT</code></td>
+<td>8 pages</td>
+<td>Allocation</td>
+</tr>
+<tr>
+<td><code>HOBT</code> / partition</td>
+<td>One partition</td>
+<td>With partition-level escalation</td>
+</tr>
+<tr>
+<td><code>OBJECT</code></td>
+<td>Whole table</td>
+<td>Table lock</td>
+</tr>
+<tr>
+<td><code>DATABASE</code></td>
+<td>Whole database</td>
+<td>Shared lock held by every connection</td>
+</tr>
+</tbody></table>
+<p>Fine-grained locks (row) give the best concurrency but cost memory (about 96 bytes each). Coarse locks (table) are cheap but block more.</p>
+<p><strong>Lock escalation</strong></p>
+<p>When one statement holds <strong>about 5,000 locks on a single table</strong> (or index/partition), or lock memory gets too high, SQL Server tries to replace them with one <strong>table</strong> lock (or partition lock). If a conflicting lock exists, it keeps trying as more locks are taken.</p>
+<pre><code class="language-sql">-- A big update may escalate to an X table lock and block all readers of Claims
+UPDATE Claims SET Status = &#39;Settled&#39; WHERE Status = &#39;Approved&#39;;
+
+-- Control escalation per table
+ALTER TABLE Claims SET (LOCK_ESCALATION = AUTO);     -- partition level if partitioned
+ALTER TABLE Claims SET (LOCK_ESCALATION = TABLE);    -- default
+ALTER TABLE Claims SET (LOCK_ESCALATION = DISABLE);  -- avoid escalation in most cases
+</code></pre>
+<p><strong>Avoid escalation problems</strong> by updating in batches (<code>TOP (4000)</code>), indexing so fewer rows are touched, and keeping transactions short.</p>
+<p><strong>Common lock hints</strong></p>
+<table>
+<thead>
+<tr>
+<th>Hint</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>NOLOCK</code> / <code>READUNCOMMITTED</code></td>
+<td>No S locks (dirty reads)</td>
+</tr>
+<tr>
+<td><code>HOLDLOCK</code> / <code>SERIALIZABLE</code></td>
+<td>Hold locks to the end with range locks</td>
+</tr>
+<tr>
+<td><code>UPDLOCK</code></td>
+<td>Take U locks instead of S; hold to end of transaction</td>
+</tr>
+<tr>
+<td><code>ROWLOCK</code> / <code>PAGLOCK</code> / <code>TABLOCK</code></td>
+<td>Request granularity (SQL Server may still escalate)</td>
+</tr>
+<tr>
+<td><code>TABLOCKX</code></td>
+<td>Exclusive table lock</td>
+</tr>
+<tr>
+<td><code>READPAST</code></td>
+<td>Skip locked rows (queue-processing pattern)</td>
+</tr>
+<tr>
+<td><code>NOWAIT</code></td>
+<td>Fail immediately instead of waiting</td>
+</tr>
+</tbody></table>
+<p><strong>Queue pattern with READPAST</strong></p>
+<pre><code class="language-sql">-- Several workers pick the next pending claim without blocking each other
+BEGIN TRAN;
+SELECT TOP (1) ClaimId
+FROM   Claims WITH (UPDLOCK, READPAST, ROWLOCK)
+WHERE  Status = &#39;Pending&#39;
+ORDER BY ClaimDate;          -- worker 1 gets 1002 (2025-09-02); worker 2 skips it and gets 1007
+-- process it...
+COMMIT;
+</code></pre>
+<p><strong>SQL Server 2025 / Azure SQL:</strong> <em>optimized locking</em> (requires Accelerated Database Recovery) uses transaction-ID locking and &quot;lock after qualification&quot;, so updates hold far fewer row locks for less time and lock escalation is much rarer.</p>
+<h2>7. Blocking vs Deadlock</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Blocking</th>
+<th>Deadlock</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What</td>
+<td>Session B waits for a lock Session A holds</td>
+<td>A waits for B <strong>and</strong> B waits for A (a cycle)</td>
+</tr>
+<tr>
+<td>Resolves itself?</td>
+<td>Yes, when A commits/rolls back</td>
+<td>No, never; SQL Server must kill one</td>
+</tr>
+<tr>
+<td>Normal?</td>
+<td>Yes, short blocking is normal</td>
+<td>Should be rare; a design problem if frequent</td>
+</tr>
+<tr>
+<td>Error</td>
+<td>None (or 1222 lock timeout if <code>LOCK_TIMEOUT</code> set)</td>
+<td><strong>1205</strong> for the victim</td>
+</tr>
+</tbody></table>
+<p><strong>Lock timeout</strong></p>
+<pre><code class="language-sql">SET LOCK_TIMEOUT 5000;     -- wait at most 5 s for a lock (-1 = forever, the default; 0 = don&#39;t wait)
+SELECT * FROM Claims WHERE ClaimId = 1003;
+-- Msg 1222: Lock request time out period exceeded.
+</code></pre>
+<p>Note that error 1222 does <strong>not</strong> roll back the transaction; handle it yourself.</p>
+<h2>8. A Deadlock Example</h2>
+<p>Two procedures update <code>Claims</code> and <code>Policies</code> in <strong>opposite order</strong>.</p>
+<pre><code class="language-sql">-- Session A: settle claim, then reduce policy&#39;s remaining cover
+BEGIN TRAN;
+UPDATE Claims   SET Status = &#39;Settled&#39;                  WHERE ClaimId  = 1003;  -- (1) X lock on claim 1003
+                                                                                 -- ...
+UPDATE Policies SET SumInsured = SumInsured - 30000     WHERE PolicyId = 2;     -- (3) waits for B
+
+-- Session B: adjust the policy, then touch the claim
+BEGIN TRAN;
+UPDATE Policies SET SumInsured = SumInsured + 50000     WHERE PolicyId = 2;     -- (2) X lock on policy 2
+UPDATE Claims   SET ApprovedAmount = 30000              WHERE ClaimId  = 1003;  -- (4) waits for A -&gt; cycle
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;Session A&lt;br/&gt;holds X on Claims 1003&quot;] -- &quot;wants X on Policies 2&quot; --&gt; P[(Policies 2)]
+    B[&quot;Session B&lt;br/&gt;holds X on Policies 2&quot;] -- &quot;wants X on Claims 1003&quot; --&gt; C[(Claims 1003)]
+    P -. held by .-&gt; B
+    C -. held by .-&gt; A
+</code></pre>
+<p>After a few seconds one session gets:</p>
+<pre><code class="language-text">Msg 1205, Level 13, State 51, Line 3
+Transaction (Process ID 57) was deadlocked on lock resources with another process
+and has been chosen as the deadlock victim. Rerun the transaction.
+</code></pre>
+<p>The victim&#39;s whole transaction is <strong>rolled back</strong>; the other session continues and can commit.</p>
+<p><strong>How SQL Server picks the victim</strong></p>
+<ol>
+<li>A background <strong>lock monitor</strong> thread checks for cycles every 5 seconds (more often when deadlocks are being found, down to about 100 ms).</li>
+<li>It compares <strong><code>DEADLOCK_PRIORITY</code></strong>: the session with the <strong>lower</strong> priority is the victim.</li>
+<li>If priorities are equal, it picks the transaction that is <strong>cheapest to roll back</strong> (least log used).</li>
+<li>If still equal, it chooses randomly.</li>
+</ol>
+<pre><code class="language-sql">SET DEADLOCK_PRIORITY LOW;      -- LOW (-5), NORMAL (0, default), HIGH (5), or -10..10
+-- use LOW for reports / background jobs so user transactions win
+</code></pre>
+<h2>9. Preventing Deadlocks</h2>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Why it helps</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Access objects in the same order</strong> everywhere (e.g. always <code>Policies</code> then <code>Claims</code>)</td>
+<td>No cycle can form</td>
+</tr>
+<tr>
+<td><strong>Keep transactions short</strong></td>
+<td>Locks are held for less time</td>
+</tr>
+<tr>
+<td><strong>Good indexes</strong></td>
+<td>Statements touch and lock fewer rows; no scans that lock everything</td>
+</tr>
+<tr>
+<td><strong>Use <code>UPDLOCK</code> on read-then-update</strong></td>
+<td>Prevents the S-to-X conversion deadlock</td>
+</tr>
+<tr>
+<td><strong>Use RCSI / SNAPSHOT</strong></td>
+<td>Readers stop taking S locks, removing reader-writer deadlocks</td>
+</tr>
+<tr>
+<td>Avoid user interaction inside transactions</td>
+<td>Same as short transactions</td>
+</tr>
+<tr>
+<td>Lower isolation where safe</td>
+<td>REPEATABLE READ / SERIALIZABLE deadlock much more</td>
+</tr>
+<tr>
+<td><strong>Retry logic</strong></td>
+<td>Deadlocks can&#39;t be eliminated completely; retry the victim</td>
+</tr>
+</tbody></table>
+<p><strong>The conversion deadlock (read then update)</strong></p>
+<pre><code class="language-sql">-- Both sessions run this at the same time under REPEATABLE READ
+BEGIN TRAN;
+SELECT Salary FROM Employees WHERE EmpId = 6;             -- both get S on Kabir
+UPDATE Employees SET Salary = Salary + 1000 WHERE EmpId = 6;  -- both want X, both wait -&gt; 1205
+COMMIT;
+
+-- Fix: take a U lock at read time; the second session waits at the SELECT instead
+SELECT Salary FROM Employees WITH (UPDLOCK) WHERE EmpId = 6;
+</code></pre>
+<p><strong>Retry on deadlock in T-SQL</strong></p>
+<pre><code class="language-sql">DECLARE @Retry INT = 3;
+WHILE @Retry &gt; 0
+BEGIN
+    BEGIN TRY
+        BEGIN TRAN;
+            UPDATE Policies SET SumInsured = SumInsured - 30000 WHERE PolicyId = 2;
+            UPDATE Claims   SET Status = &#39;Settled&#39;              WHERE ClaimId  = 1003;
+        COMMIT;
+        BREAK;                                         -- success
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() &lt;&gt; 0 ROLLBACK;
+        IF ERROR_NUMBER() = 1205 AND @Retry &gt; 1
+        BEGIN
+            SET @Retry -= 1;
+            WAITFOR DELAY &#39;00:00:00.200&#39;;              -- small back-off
+        END
+        ELSE
+            THROW;                                     -- other error, or out of retries
+    END CATCH;
+END;
+</code></pre>
+<p>In .NET, use a retry policy (for example Polly, or EF Core&#39;s <code>EnableRetryOnFailure</code>, which treats 1205 as transient) and retry the <strong>whole</strong> unit of work, not just the failed statement.</p>
+<h2>10. Finding Locks, Blocking and Deadlocks</h2>
+<p><strong>Current locks: sys.dm_tran_locks</strong></p>
+<pre><code class="language-sql">SELECT  l.request_session_id   AS spid,
+        l.resource_type,                        -- KEY, PAGE, OBJECT, DATABASE...
+        OBJECT_NAME(p.object_id) AS table_name,
+        l.request_mode,                         -- S, X, U, IX...
+        l.request_status                        -- GRANT, WAIT, CONVERT
+FROM    sys.dm_tran_locks l
+LEFT JOIN sys.partitions p ON p.hobt_id = l.resource_associated_entity_id
+WHERE   l.resource_database_id = DB_ID(&#39;TechNotesDb&#39;)
+ORDER BY spid;
+</code></pre>
+<p><strong>Who is blocking whom</strong></p>
+<pre><code class="language-sql">EXEC sp_who2;                     -- look at the BlkBy column
+
+SELECT r.session_id, r.blocking_session_id, r.wait_type, r.wait_time, t.text
+FROM   sys.dm_exec_requests r
+CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t
+WHERE  r.blocking_session_id &lt;&gt; 0;
+</code></pre>
+<p>The session at the head of the chain (blocking others but not blocked itself) is the one to look at. <code>KILL &lt;spid&gt;</code> ends it and rolls back its transaction (use with care).</p>
+<p><strong>Deadlock graphs from the system_health Extended Events session</strong></p>
+<p><code>system_health</code> runs by default and captures every <code>xml_deadlock_report</code>.</p>
+<pre><code class="language-sql">SELECT  x.value(&#39;@timestamp&#39;, &#39;datetime2&#39;)      AS deadlock_time_utc,
+        x.query(&#39;(data/value/deadlock)[1]&#39;)      AS deadlock_graph
+FROM (
+    SELECT CAST(event_data AS XML) AS ed
+    FROM   sys.fn_xe_file_target_read_file(&#39;system_health*.xel&#39;, NULL, NULL, NULL)
+    WHERE  object_name = &#39;xml_deadlock_report&#39;
+) AS f
+CROSS APPLY f.ed.nodes(&#39;/event&#39;) AS e(x)
+ORDER BY deadlock_time_utc DESC;
+</code></pre>
+<p>Save the graph as a <code>.xdl</code> file and open it in SSMS to see the processes, the resources, and which one was the victim. Other options: trace flag 1222 (writes deadlocks to the error log), a custom Extended Events session, or the <strong>Blocked Process Report</strong> (<code>sp_configure &#39;blocked process threshold&#39;</code>) for long blocking.</p>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Concurrency problems: dirty read, non-repeatable read, phantom, lost update.</li>
+<li>Default level is READ COMMITTED; S locks are released after each read.</li>
+<li>REPEATABLE READ holds S locks to the end; SERIALIZABLE adds key-range locks.</li>
+<li>SNAPSHOT and RCSI use row versioning: readers don&#39;t block writers. SNAPSHOT is transaction-level, RCSI is statement-level.</li>
+<li>SNAPSHOT raises error 3960 on update conflicts; RCSI is the default in Azure SQL Database.</li>
+<li>NOLOCK can return uncommitted, missing or duplicate rows. Prefer RCSI.</li>
+<li>Lock modes: S, X, U, intent (IS/IX/SIX), schema (Sch-S/Sch-M). U prevents conversion deadlocks.</li>
+<li>Escalation happens at about 5,000 locks on one object; batch large changes.</li>
+<li>Blocking is waiting; a deadlock is a cycle. SQL Server kills the victim with error 1205 based on <code>DEADLOCK_PRIORITY</code>, then rollback cost.</li>
+<li>Prevent deadlocks with consistent access order, short transactions, indexes, <code>UPDLOCK</code>, versioning, and retry logic.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED | READ COMMITTED
+                              | REPEATABLE READ | SNAPSHOT | SERIALIZABLE;
+ALTER DATABASE TechNotesDb SET ALLOW_SNAPSHOT_ISOLATION ON;
+ALTER DATABASE TechNotesDb SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;
+DBCC USEROPTIONS;                                   -- current isolation level
+
+SELECT ... FROM T WITH (NOLOCK);                    -- dirty reads
+SELECT ... FROM T WITH (UPDLOCK, HOLDLOCK);         -- lock for later update
+SELECT TOP (1) ... WITH (UPDLOCK, READPAST, ROWLOCK);  -- queue
+ALTER TABLE T SET (LOCK_ESCALATION = AUTO | TABLE | DISABLE);
+
+SET LOCK_TIMEOUT 5000;                              -- error 1222 after 5 s
+SET DEADLOCK_PRIORITY LOW;                          -- prefer me as the victim
+
+SELECT * FROM sys.dm_tran_locks;
+SELECT session_id, blocking_session_id FROM sys.dm_exec_requests WHERE blocking_session_id &lt;&gt; 0;
+EXEC sp_who2;
+-- system_health: object_name = &#39;xml_deadlock_report&#39;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Reproduce a dirty read, non-repeatable read and phantom with two sessions</li>
+<li><input disabled="" type="checkbox"> Explain and fix a lost update three ways (atomic update, UPDLOCK, optimistic check)</li>
+<li><input disabled="" type="checkbox"> Fill in the isolation-level vs problem table from memory</li>
+<li><input disabled="" type="checkbox"> Explain SNAPSHOT vs RCSI and how to enable each</li>
+<li><input disabled="" type="checkbox"> List at least four risks of NOLOCK</li>
+<li><input disabled="" type="checkbox"> Explain S, X, U and intent locks and the compatibility rules</li>
+<li><input disabled="" type="checkbox"> Describe lock escalation and how to avoid it</li>
+<li><input disabled="" type="checkbox"> Create a deadlock, read the 1205 error and find the graph in system_health</li>
+<li><input disabled="" type="checkbox"> Write a deadlock retry loop in T-SQL</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the default isolation level in SQL Server?</strong> READ COMMITTED (with RCSI on by default in Azure SQL Database).</li>
+<li><strong>What is a dirty read?</strong> Reading another transaction&#39;s uncommitted change, which may later be rolled back.</li>
+<li><strong>Non-repeatable read vs phantom read?</strong> Non-repeatable: an existing row&#39;s value changes between reads. Phantom: new rows appear in a repeated range query.</li>
+<li><strong>Which level prevents phantoms with locking?</strong> SERIALIZABLE, using key-range locks.</li>
+<li><strong>SNAPSHOT vs READ COMMITTED SNAPSHOT?</strong> SNAPSHOT gives a consistent view for the whole transaction and raises update-conflict errors; RCSI gives a consistent view per statement and has no update conflicts.</li>
+<li><strong>Where are row versions stored?</strong> In the tempdb version store (or the persistent version store when Accelerated Database Recovery is on).</li>
+<li><strong>Why is NOLOCK dangerous?</strong> It can return uncommitted, missing or duplicated rows and can fail with error 601.</li>
+<li><strong>What is an update (U) lock for?</strong> It marks a row you intend to change; only one session can hold U, which prevents two readers from deadlocking when both convert to X.</li>
+<li><strong>What are intent locks?</strong> Locks on higher levels (page/table) that signal locks below, so table-level lock checks are fast.</li>
+<li><strong>What is lock escalation?</strong> Converting many row/page locks (about 5,000 on one object) into a single table or partition lock to save memory.</li>
+<li><strong>Blocking vs deadlock?</strong> Blocking is one session waiting on another and resolves itself; a deadlock is a cycle that SQL Server resolves by killing a victim.</li>
+<li><strong>How is a deadlock victim chosen?</strong> Lowest <code>DEADLOCK_PRIORITY</code> first; if equal, the transaction cheapest to roll back.</li>
+<li><strong>What error does the victim get?</strong> 1205, and its transaction is rolled back.</li>
+<li><strong>How do you prevent deadlocks?</strong> Same object access order, short transactions, proper indexes, UPDLOCK for read-then-write, row versioning, and retry on 1205.</li>
+<li><strong>How do you find past deadlocks?</strong> Query the <code>xml_deadlock_report</code> events in the system_health Extended Events session.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/transactions-and-acid/"><small>← Previous</small>Transactions &amp; ACID</a>
+          <a class="next" href="../../sql/error-handling/"><small>Next →</small>Error Handling</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

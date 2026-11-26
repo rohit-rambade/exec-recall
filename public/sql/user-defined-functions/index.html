@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User-Defined Functions · SQL Server · Exec Recall</title>
+  <meta name="description" content="Reusable logic you can call inside a query: scalar functions (and scalar UDF inlining in SQL Server 2019+), inline and multi-statement table-valued functions…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/user-defined-functions/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="User-Defined Functions · SQL Server · Exec Recall">
+  <meta property="og:description" content="Reusable logic you can call inside a query: scalar functions (and scalar UDF inlining in SQL Server 2019+), inline and multi-statement table-valued functions…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/user-defined-functions/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="User-Defined Functions · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Reusable logic you can call inside a query: scalar functions (and scalar UDF inlining in SQL Server 2019+), inline and multi-statement table-valued functions…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"User-Defined Functions","item":"https://execrecall.vercel.app/sql/user-defined-functions/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"User-Defined Functions","description":"Reusable logic you can call inside a query: scalar functions (and scalar UDF inlining in SQL Server 2019+), inline and multi-statement table-valued functions…","url":"https://execrecall.vercel.app/sql/user-defined-functions/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/" class="active"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>User-Defined Functions</span></div>
+          <article class="md" id="md"><h1>User-Defined Functions</h1>
+<p>Reusable logic you can call inside a query: scalar functions (and scalar UDF inlining in SQL Server 2019+), inline and multi-statement table-valued functions, using TVFs with CROSS APPLY, SCHEMABINDING, determinism, the restrictions on functions, performance, and how functions compare with stored procedures.</p>
+<p>All examples use the <strong>Sample Database</strong> (TechNotesDb).</p>
+<h2>1. Built-in vs User-Defined Functions</h2>
+<p>SQL Server ships with hundreds of <strong>built-in</strong> functions; you write <strong>user-defined functions (UDFs)</strong> for logic of your own.</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Built-in scalar</td>
+<td><code>LEN</code>, <code>UPPER</code>, <code>ISNULL</code>, <code>COALESCE</code>, <code>DATEADD</code>, <code>DATEDIFF</code>, <code>GETDATE</code>, <code>CAST</code>, <code>ROUND</code>, <code>IIF</code></td>
+</tr>
+<tr>
+<td>Built-in aggregate</td>
+<td><code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>STRING_AGG</code></td>
+</tr>
+<tr>
+<td>Built-in window / ranking</td>
+<td><code>ROW_NUMBER</code>, <code>RANK</code>, <code>LAG</code>, <code>LEAD</code></td>
+</tr>
+<tr>
+<td>Built-in table-valued</td>
+<td><code>STRING_SPLIT</code> (2016+), <code>OPENJSON</code> (2016+), <code>GENERATE_SERIES</code> (2022+)</td>
+</tr>
+<tr>
+<td>System / metadata</td>
+<td><code>OBJECT_ID</code>, <code>DB_NAME</code>, <code>@@ROWCOUNT</code>, <code>SCOPE_IDENTITY()</code></td>
+</tr>
+</tbody></table>
+<p><strong>User-defined function types</strong></p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Returns</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Scalar function</td>
+<td>One value (<code>INT</code>, <code>DECIMAL</code>, <code>VARCHAR</code>...)</td>
+<td><code>BEGIN ... RETURN value; END</code></td>
+</tr>
+<tr>
+<td>Inline table-valued function (iTVF)</td>
+<td>A table</td>
+<td>A single <code>RETURN (SELECT ...)</code></td>
+</tr>
+<tr>
+<td>Multi-statement table-valued function (MSTVF)</td>
+<td>A declared table variable</td>
+<td><code>BEGIN ... INSERT @t ...; RETURN; END</code></td>
+</tr>
+</tbody></table>
+<p>(CLR functions written in .NET also exist, but are rarely used.)</p>
+<h2>2. Scalar Functions</h2>
+<p>A scalar function takes parameters and returns a single value. You call it with its <strong>schema name</strong> (<code>dbo.</code>), which is required for scalar UDFs.</p>
+<p><strong>Approval percentage of a claim</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER FUNCTION dbo.fn_ApprovalPercent
+(
+    @Amount         DECIMAL(12,2),
+    @ApprovedAmount DECIMAL(12,2)
+)
+RETURNS DECIMAL(5,2)
+AS
+BEGIN
+    IF @ApprovedAmount IS NULL OR @Amount = 0
+        RETURN NULL;                               -- pending: no decision yet
+
+    RETURN CAST(@ApprovedAmount * 100.0 / @Amount AS DECIMAL(5,2));
+END;
+GO
+
+SELECT ClaimId, Amount, ApprovedAmount,
+       dbo.fn_ApprovalPercent(Amount, ApprovedAmount) AS ApprovalPct
+FROM dbo.Claims;
+-- ClaimId  Amount  ApprovedAmount  ApprovalPct
+-- 1001      45000   40000           88.89
+-- 1002     120000    NULL            NULL
+-- 1003      30000   30000          100.00
+-- 1004      85000       0            0.00
+-- 1005     250000  230000           92.00
+-- 1006      60000   60000          100.00
+-- 1007      15000    NULL            NULL
+</code></pre>
+<p><strong>Age on a given date</strong> (the classic <code>DATEDIFF(YEAR, ...)</code> trap: it counts year boundaries crossed, not birthdays)</p>
+<pre><code class="language-sql">SELECT DATEDIFF(YEAR, &#39;1985-03-12&#39;, &#39;2025-01-01&#39;);   -- 40, but Ravi is still 39 on that date
+
+CREATE OR ALTER FUNCTION dbo.fn_AgeOn (@DOB DATE, @AsOf DATE)
+RETURNS INT
+AS
+BEGIN
+    RETURN DATEDIFF(YEAR, @DOB, @AsOf)
+         - CASE WHEN DATEADD(YEAR, DATEDIFF(YEAR, @DOB, @AsOf), @DOB) &gt; @AsOf
+                THEN 1 ELSE 0 END;                   -- birthday not reached yet this year
+END;
+GO
+
+SELECT dbo.fn_AgeOn(&#39;1985-03-12&#39;, &#39;2025-01-01&#39;);    -- 39
+
+SELECT Name, DOB, dbo.fn_AgeOn(DOB, &#39;2025-12-31&#39;) AS Age
+FROM dbo.Patients;
+-- Ravi Kumar   1985-03-12  40
+-- Sunita Shah  1990-07-25  35
+-- Arjun Mehta  1978-11-02  47
+-- Kavya Nair   2001-01-18  24
+-- Imran Khan   1995-05-30  30
+</code></pre>
+<p><strong>Where scalar functions can be used:</strong> <code>SELECT</code> list, <code>WHERE</code>, <code>ORDER BY</code>, <code>GROUP BY</code>, <code>CHECK</code> and <code>DEFAULT</code> constraints, computed columns, and assigned to variables (<code>SET @x = dbo.fn_...</code>). They can also be run with <code>EXEC</code>, but that is unusual.</p>
+<p><strong>Default parameter values</strong> must be requested with the <code>DEFAULT</code> keyword; you cannot just leave them out:</p>
+<pre><code class="language-sql">CREATE OR ALTER FUNCTION dbo.fn_ClaimBand (@Amount DECIMAL(12,2), @Threshold DECIMAL(12,2) = 100000)
+RETURNS VARCHAR(5)
+AS
+BEGIN
+    RETURN CASE WHEN @Amount &gt;= @Threshold THEN &#39;High&#39; ELSE &#39;Low&#39; END;
+END;
+GO
+
+SELECT dbo.fn_ClaimBand(120000, DEFAULT);   -- High
+SELECT dbo.fn_ClaimBand(45000, DEFAULT);    -- Low
+-- SELECT dbo.fn_ClaimBand(45000);          -- ERROR: insufficient number of arguments
+</code></pre>
+<h2>3. Scalar UDF Performance and Inlining (SQL Server 2019+)</h2>
+<p>Before SQL Server 2019, scalar UDFs are a well-known performance trap:</p>
+<ul>
+<li>They run <strong>once per row</strong>, like a hidden loop (RBAR: row by agonizing row), with call overhead each time.</li>
+<li>A query that calls a T-SQL scalar UDF cannot use a <strong>parallel plan</strong>.</li>
+<li>Their cost is <strong>hidden</strong>: the plan shows a cheap Compute Scalar, and <code>SET STATISTICS IO</code> does not report reads done inside the function.</li>
+<li>If the function reads tables, it runs a query per row, like a correlated subquery that the optimizer cannot rewrite into a join.</li>
+</ul>
+<p><strong>Scalar UDF inlining (Froid)</strong>, SQL Server 2019+ at database compatibility level 150 or higher, automatically rewrites many scalar UDFs into relational expressions inside the calling query, so they behave like inline code: set-based, parallel-capable, and properly costed.</p>
+<pre><code class="language-sql">-- Is a function inlineable?
+SELECT OBJECT_NAME(object_id) AS FunctionName, is_inlineable
+FROM sys.sql_modules
+WHERE OBJECT_NAME(object_id) IN (&#39;fn_ApprovalPercent&#39;, &#39;fn_AgeOn&#39;);
+-- fn_ApprovalPercent  1
+-- fn_AgeOn            1
+
+-- Turn inlining off for one function (sys.sql_modules.inline_type shows 0 = off, 1 = on) ...
+CREATE OR ALTER FUNCTION dbo.fn_YearsBetween (@From DATE, @To DATE)
+RETURNS INT
+WITH INLINE = OFF
+AS
+BEGIN
+    RETURN DATEDIFF(YEAR, @From, @To);
+END;
+GO
+
+-- ... or for the whole database
+
+ALTER DATABASE SCOPED CONFIGURATION SET TSQL_SCALAR_UDF_INLINING = OFF;   -- default is ON
+
+-- Or for one query
+SELECT dbo.fn_AgeOn(DOB, &#39;2025-12-31&#39;) FROM dbo.Patients
+OPTION (USE HINT (&#39;DISABLE_TSQL_SCALAR_UDF_INLINING&#39;));
+</code></pre>
+<p><strong>Things that prevent inlining</strong> (main ones): calling time-dependent or side-effecting built-ins such as <code>GETDATE()</code>, using table variables or TVPs, <code>EXECUTE AS</code> other than CALLER, CLR or user-defined types, the function being used in a computed column or CHECK constraint, or being called from a <code>GROUP BY</code> clause. Microsoft has added further exclusions in cumulative updates, so always check <code>is_inlineable</code>.</p>
+<p>So prefer passing the date in (<code>@AsOf</code>) over calling <code>GETDATE()</code> inside the function: it is testable, deterministic and inlineable.</p>
+<h2>4. Inline Table-Valued Functions (iTVF)</h2>
+<p>An inline TVF is a single <code>SELECT</code> with parameters: a <strong>parameterized view</strong>. The optimizer expands it into the calling query exactly like a view, so it gets proper estimates, indexes and parallelism. It is the best-performing kind of UDF.</p>
+<pre><code class="language-sql">CREATE OR ALTER FUNCTION dbo.fn_ClaimsByHospital (@HospitalId INT)
+RETURNS TABLE
+AS
+RETURN
+(
+    SELECT ClaimId, PolicyId, ClaimDate, Amount, Status
+    FROM dbo.Claims
+    WHERE HospitalId = @HospitalId
+);
+GO
+
+SELECT * FROM dbo.fn_ClaimsByHospital(2);
+-- ClaimId  PolicyId  ClaimDate   Amount  Status
+-- 1002     1         2025-09-02  120000  Pending
+-- 1003     2         2025-07-15   30000  Approved
+
+-- Use it like any table: filter, join, aggregate
+SELECT Status, SUM(Amount) AS Total
+FROM dbo.fn_ClaimsByHospital(1)
+GROUP BY Status;
+-- Pending   15000
+-- Rejected  85000
+-- Settled   45000
+</code></pre>
+<p>Points:</p>
+<ul>
+<li>No <code>BEGIN ... END</code>, no variables, just <code>RETURN (SELECT ...)</code>. CTEs are allowed inside.</li>
+<li><code>ORDER BY</code> inside is not allowed unless with <code>TOP</code>/<code>OFFSET</code>, and even then order the final result in the outer query.</li>
+<li>Simple inline TVFs are <strong>updatable</strong>, like simple views: <code>UPDATE dbo.fn_ClaimsByHospital(2) SET ...</code> works, though it is rarely used.</li>
+<li>Parameter defaults also need <code>DEFAULT</code> in the call.</li>
+</ul>
+<h2>5. Multi-Statement Table-Valued Functions (MSTVF)</h2>
+<p>An MSTVF declares a return table variable, fills it with any number of statements (loops, IFs, several inserts), and returns it. Use it only when the logic genuinely cannot be one <code>SELECT</code>.</p>
+<pre><code class="language-sql">-- Walk up the manager chain of an employee
+CREATE OR ALTER FUNCTION dbo.fn_ManagerChain (@EmpId INT)
+RETURNS @Chain TABLE
+(
+    Lvl   INT          NOT NULL,
+    EmpId INT          NOT NULL,
+    Name  VARCHAR(50)  NOT NULL
+)
+AS
+BEGIN
+    DECLARE @Lvl INT = 0, @Cur INT = @EmpId;
+
+    WHILE @Cur IS NOT NULL AND @Lvl &lt; 100            -- guard against cycles
+    BEGIN
+        INSERT INTO @Chain (Lvl, EmpId, Name)
+        SELECT @Lvl, EmpId, Name FROM dbo.Employees WHERE EmpId = @Cur;
+
+        SET @Cur = (SELECT ManagerId FROM dbo.Employees WHERE EmpId = @Cur);  -- NULL if none
+        SET @Lvl += 1;
+    END;
+
+    RETURN;                                           -- returns @Chain
+END;
+GO
+
+SELECT * FROM dbo.fn_ManagerChain(3);
+-- Lvl  EmpId  Name
+-- 0    3      Amit
+-- 1    2      Rohit
+-- 2    1      Anita
+
+SELECT * FROM dbo.fn_ManagerChain(9);
+-- 0    9      Pooja
+-- 1    5      Neha
+-- 2    1      Anita
+</code></pre>
+<p>(This particular example can also be an inline TVF wrapping a recursive CTE, which would perform better. The loop is shown to illustrate the MSTVF syntax.)</p>
+<p><strong>Why MSTVFs are often slow</strong></p>
+<ul>
+<li>The result is a <strong>table variable</strong> with no statistics. The optimizer guesses its row count: <strong>1 row</strong> under the legacy cardinality estimator, <strong>100 rows</strong> with the 2014+ estimator.</li>
+<li><strong>Interleaved execution</strong> (SQL Server 2017+, compatibility level 140+) pauses optimization, runs the MSTVF, and uses the actual row count for the rest of the plan. This improves things but does not make MSTVFs as good as inline TVFs.</li>
+<li>The body runs as a separate unit; the optimizer cannot push filters from the outer query into it.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Inline TVF</th>
+<th>Multi-statement TVF</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Body</td>
+<td>One <code>SELECT</code></td>
+<td>Any statements, <code>BEGIN ... END</code></td>
+</tr>
+<tr>
+<td>Returns</td>
+<td>Result of the SELECT</td>
+<td>A declared table variable</td>
+</tr>
+<tr>
+<td>Optimizer sees inside</td>
+<td>Yes, expanded like a view</td>
+<td>No, treated as a black box</td>
+</tr>
+<tr>
+<td>Row estimate</td>
+<td>Real statistics</td>
+<td>Fixed guess (1 or 100), or actual with interleaved execution (2017+)</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Best</td>
+<td>Often poor for large results</td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>Almost always</td>
+<td>Logic truly needs loops or several steps</td>
+</tr>
+</tbody></table>
+<h2>6. Using TVFs with CROSS APPLY and OUTER APPLY</h2>
+<p><code>APPLY</code> calls a table-valued function <strong>once per row</strong> of the left table, passing columns from that row. This is something a plain <code>JOIN</code> cannot do, because a joined function cannot see columns from the other table.</p>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Behaves like</th>
+<th>Left rows with no function rows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CROSS APPLY</code></td>
+<td>Inner join</td>
+<td>Removed</td>
+</tr>
+<tr>
+<td><code>OUTER APPLY</code></td>
+<td>Left join</td>
+<td>Kept, function columns NULL</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">SELECT h.Name AS Hospital, c.ClaimId, c.Amount
+FROM dbo.Hospitals h
+CROSS APPLY dbo.fn_ClaimsByHospital(h.HospitalId) c
+ORDER BY h.HospitalId, c.ClaimId;
+-- City Care    1001   45000
+-- City Care    1004   85000
+-- City Care    1007   15000
+-- Lifeline     1002  120000
+-- Lifeline     1003   30000
+-- Apollo Plus  1005  250000
+-- Apollo Plus  1006   60000
+-- (7 rows: Sunrise has no claims and is dropped)
+
+SELECT h.Name AS Hospital, c.ClaimId, c.Amount
+FROM dbo.Hospitals h
+OUTER APPLY dbo.fn_ClaimsByHospital(h.HospitalId) c
+ORDER BY h.HospitalId, c.ClaimId;
+-- ... same 7 rows, plus:
+-- Sunrise      NULL    NULL
+-- (8 rows)
+</code></pre>
+<p><strong>Top-N per group</strong> with an inline TVF:</p>
+<pre><code class="language-sql">CREATE OR ALTER FUNCTION dbo.fn_TopClaimsForPolicy (@PolicyId INT, @N INT)
+RETURNS TABLE
+AS
+RETURN
+(
+    SELECT TOP (@N) ClaimId, Amount, Status
+    FROM dbo.Claims
+    WHERE PolicyId = @PolicyId
+    ORDER BY Amount DESC
+);
+GO
+
+SELECT p.PolicyNo, pt.Name, t.ClaimId, t.Amount
+FROM dbo.Policies p
+JOIN dbo.Patients pt ON pt.PatientId = p.PatientId
+CROSS APPLY dbo.fn_TopClaimsForPolicy(p.PolicyId, 1) t
+ORDER BY p.PolicyNo;
+-- POL-1001  Ravi Kumar   1002  120000
+-- POL-1002  Sunita Shah  1004   85000
+-- POL-1003  Arjun Mehta  1005  250000
+-- POL-1004  Kavya Nair   1007   15000
+</code></pre>
+<p><strong>Replacing a scalar UDF with an inline TVF + CROSS APPLY</strong> is a classic tuning trick for pre-2019 servers (or functions that cannot be inlined):</p>
+<pre><code class="language-sql">CREATE OR ALTER FUNCTION dbo.itvf_ApprovalPercent (@Amount DECIMAL(12,2), @ApprovedAmount DECIMAL(12,2))
+RETURNS TABLE
+AS
+RETURN
+(
+    SELECT CASE WHEN @ApprovedAmount IS NULL OR @Amount = 0 THEN NULL
+                ELSE CAST(@ApprovedAmount * 100.0 / @Amount AS DECIMAL(5,2))
+           END AS ApprovalPct
+);
+GO
+
+SELECT c.ClaimId, a.ApprovalPct
+FROM dbo.Claims c
+CROSS APPLY dbo.itvf_ApprovalPercent(c.Amount, c.ApprovedAmount) a;
+-- Same values as fn_ApprovalPercent, but expanded inline: set-based and parallel-capable.
+</code></pre>
+<h2>7. SCHEMABINDING</h2>
+<p><code>WITH SCHEMABINDING</code> binds the function to the objects it references, so those objects cannot be dropped or altered in a way that would break it.</p>
+<pre><code class="language-sql">CREATE OR ALTER FUNCTION dbo.fn_PolicyClaimTotal (@PolicyId INT)
+RETURNS DECIMAL(12,2)
+WITH SCHEMABINDING
+AS
+BEGIN
+    RETURN (SELECT ISNULL(SUM(Amount), 0)
+            FROM dbo.Claims                     -- two-part names are required
+            WHERE PolicyId = @PolicyId);
+END;
+GO
+
+SELECT dbo.fn_PolicyClaimTotal(3);   -- 310000.00
+SELECT dbo.fn_PolicyClaimTotal(4);   --  15000.00
+
+ALTER TABLE dbo.Claims DROP COLUMN Amount;
+-- ERROR: the object &#39;fn_PolicyClaimTotal&#39; is dependent on column &#39;Amount&#39;.
+</code></pre>
+<p><strong>Rules and benefits</strong></p>
+<ul>
+<li>All referenced objects must use <strong>two-part names</strong> (<code>dbo.Claims</code>), and <code>SELECT *</code> is not allowed.</li>
+<li>Referenced objects cannot be dropped, and referenced columns cannot be altered or dropped, until the function is changed or dropped.</li>
+<li>Required for a function to be marked <strong>deterministic</strong>, and therefore for use in <strong>indexed views</strong> and <strong>persisted, indexed computed columns</strong>.</li>
+<li>For scalar UDFs that do <strong>not</strong> access data, schemabinding lets SQL Server know they don&#39;t touch tables, which can remove unnecessary &quot;Halloween protection&quot; spools in update plans. A good default for pure calculation functions.</li>
+</ul>
+<h2>8. Deterministic vs Non-Deterministic</h2>
+<p>A function is <strong>deterministic</strong> if it always returns the same result for the same inputs (and same database state). Non-deterministic functions can return different results each call.</p>
+<table>
+<thead>
+<tr>
+<th>Deterministic</th>
+<th>Non-deterministic</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ABS</code>, <code>ROUND</code>, <code>ISNULL</code>, <code>COALESCE</code>, <code>DATEADD</code>, <code>DATEDIFF</code>, <code>LEN</code>, <code>UPPER</code></td>
+<td><code>GETDATE</code>, <code>SYSDATETIME</code>, <code>NEWID</code>, <code>RAND</code>, <code>@@ROWCOUNT</code></td>
+</tr>
+<tr>
+<td><code>dbo.fn_ApprovalPercent</code> (if schema-bound)</td>
+<td>Any UDF calling <code>GETDATE()</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">CREATE OR ALTER FUNCTION dbo.fn_ApprovalPercent (@Amount DECIMAL(12,2), @ApprovedAmount DECIMAL(12,2))
+RETURNS DECIMAL(5,2)
+WITH SCHEMABINDING
+AS
+BEGIN
+    IF @ApprovedAmount IS NULL OR @Amount = 0 RETURN NULL;
+    RETURN CAST(@ApprovedAmount * 100.0 / @Amount AS DECIMAL(5,2));
+END;
+GO
+
+SELECT OBJECTPROPERTY(OBJECT_ID(&#39;dbo.fn_ApprovalPercent&#39;), &#39;IsDeterministic&#39;);  -- 1
+-- Without SCHEMABINDING the same function reports 0.
+</code></pre>
+<p><strong>Why it matters</strong></p>
+<ul>
+<li>Only deterministic functions can be used in <strong>indexed views</strong> and in <strong>computed columns that are PERSISTED or indexed</strong>.</li>
+<li><code>NEWID()</code> and <code>RAND()</code> are side-effecting and <strong>cannot be used inside a UDF at all</strong>. <code>GETDATE()</code> is allowed (SQL Server 2005+), but makes the function non-deterministic and blocks scalar inlining.</li>
+</ul>
+<pre><code class="language-sql">-- Deterministic + schema-bound -&gt; can be persisted and indexed
+ALTER TABLE dbo.Claims
+ADD ApprovalPct AS dbo.fn_ApprovalPercent(Amount, ApprovedAmount) PERSISTED;
+
+ALTER TABLE dbo.Claims DROP COLUMN ApprovalPct;   -- remove it again to keep the sample data unchanged
+</code></pre>
+<h2>9. Restrictions on Functions</h2>
+<p>Functions must not change the state of the database. SQL Server enforces this:</p>
+<table>
+<thead>
+<tr>
+<th>Not allowed in a UDF</th>
+<th>Error / alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> on tables</td>
+<td>Only on the function&#39;s own table variables; use a procedure</td>
+</tr>
+<tr>
+<td><code>TRY ... CATCH</code></td>
+<td>Not allowed; validate inputs with <code>IF</code> and return NULL</td>
+</tr>
+<tr>
+<td><code>THROW</code>, <code>RAISERROR</code></td>
+<td>Not allowed; a common trick is <code>CAST(&#39;error text&#39; AS INT)</code> to force a conversion error, but prefer returning NULL</td>
+</tr>
+<tr>
+<td>Temporary tables (<code>#t</code>)</td>
+<td>Use table variables (<code>DECLARE @t TABLE</code>)</td>
+</tr>
+<tr>
+<td>Dynamic SQL (<code>EXEC (@sql)</code>, <code>sp_executesql</code>)</td>
+<td>Not allowed; use a procedure</td>
+</tr>
+<tr>
+<td>Calling stored procedures</td>
+<td>Only extended stored procedures</td>
+</tr>
+<tr>
+<td><code>NEWID()</code>, <code>RAND()</code>, <code>PRINT</code></td>
+<td>&quot;Invalid use of a side-effecting operator&quot;</td>
+</tr>
+<tr>
+<td><code>BEGIN TRAN</code>, <code>COMMIT</code>, <code>SET</code> options</td>
+<td>Not allowed</td>
+</tr>
+<tr>
+<td><code>OUTPUT</code> parameters</td>
+<td>Not supported; return a table instead</td>
+</tr>
+<tr>
+<td>More than one result set</td>
+<td>Exactly one return value or table</td>
+</tr>
+</tbody></table>
+<p>Also: scalar UDFs called with <code>dbo.</code> (schema required), maximum 1,024 parameters, and nesting limited to 32 levels.</p>
+<h2>10. Performance Comparison</h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How it runs</th>
+<th>Estimates</th>
+<th>Parallel plans</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Inline expression in the query</td>
+<td>Set-based</td>
+<td>Accurate</td>
+<td>Yes</td>
+<td>Fastest, but logic is repeated</td>
+</tr>
+<tr>
+<td>Inline TVF (+ CROSS APPLY)</td>
+<td>Expanded like a view</td>
+<td>Accurate</td>
+<td>Yes</td>
+<td>Best reusable option</td>
+</tr>
+<tr>
+<td>Scalar UDF, inlined (2019+)</td>
+<td>Rewritten as an expression</td>
+<td>Accurate</td>
+<td>Yes</td>
+<td>Good, if <code>is_inlineable = 1</code></td>
+</tr>
+<tr>
+<td>Scalar UDF, not inlined</td>
+<td>Once per row</td>
+<td>Hidden cost</td>
+<td>No (whole query serial)</td>
+<td>Avoid on large row counts</td>
+</tr>
+<tr>
+<td>Multi-statement TVF</td>
+<td>Fills a table variable</td>
+<td>Guess (1/100) or interleaved (2017+)</td>
+<td>Limited</td>
+<td>Use only when needed</td>
+</tr>
+<tr>
+<td>Scalar UDF that reads tables, not inlined</td>
+<td>A query per row</td>
+<td>Hidden</td>
+<td>No</td>
+<td>Worst; rewrite as a join or iTVF</td>
+</tr>
+</tbody></table>
+<p>Quick test pattern:</p>
+<pre><code class="language-sql">SET STATISTICS TIME, IO ON;
+SELECT ClaimId, dbo.fn_ApprovalPercent(Amount, ApprovedAmount) FROM dbo.Claims;
+SELECT c.ClaimId, a.ApprovalPct FROM dbo.Claims c
+CROSS APPLY dbo.itvf_ApprovalPercent(c.Amount, c.ApprovedAmount) a;
+SET STATISTICS TIME, IO OFF;
+-- On 7 rows both are instant; compare on a large table, and compare actual plans.
+</code></pre>
+<h2>11. Function vs Stored Procedure</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>User-defined function</th>
+<th>Stored procedure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Purpose</td>
+<td>Compute and return a value or table</td>
+<td>Perform an operation (often changing data)</td>
+</tr>
+<tr>
+<td>Return</td>
+<td>Exactly one scalar or one table</td>
+<td>0..n result sets, OUTPUT params, INT return code</td>
+</tr>
+<tr>
+<td>Use in <code>SELECT</code>, <code>WHERE</code>, <code>JOIN</code>, <code>APPLY</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Called with <code>EXEC</code></td>
+<td>Possible for scalar, rarely used</td>
+<td>Yes, the normal way</td>
+</tr>
+<tr>
+<td>Modify table data</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>TRY/CATCH, THROW</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Temp tables</td>
+<td>No (table variables only)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Dynamic SQL</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Call the other kind</td>
+<td>Can call functions only</td>
+<td>Can call functions and procedures</td>
+</tr>
+<tr>
+<td>Parameter defaults</td>
+<td>Need <code>DEFAULT</code> keyword in the call</td>
+<td>Can be omitted</td>
+</tr>
+<tr>
+<td>Plan caching</td>
+<td>Inline TVFs/inlined scalars become part of the caller&#39;s plan</td>
+<td>Own cached plan</td>
+</tr>
+</tbody></table>
+<p>Rule of thumb: <strong>function for a reusable expression or parameterized view inside a query; procedure for actions and business operations.</strong></p>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Three UDF types: scalar, inline TVF, multi-statement TVF. Inline TVFs perform best.</li>
+<li>Scalar UDFs must be called with the schema name and need <code>DEFAULT</code> for defaulted parameters.</li>
+<li>Before 2019 (or when not inlineable), scalar UDFs run per row, block parallelism and hide their cost.</li>
+<li>Scalar UDF inlining needs SQL Server 2019+ and compatibility level 150+; check <code>sys.sql_modules.is_inlineable</code>.</li>
+<li>MSTVFs return table variables with poor estimates; interleaved execution (2017+) helps.</li>
+<li>Use <code>CROSS APPLY</code> to call a TVF per row; <code>OUTER APPLY</code> keeps rows with no results.</li>
+<li><code>SCHEMABINDING</code> protects dependencies and is required for determinism, indexed views and persisted computed columns.</li>
+<li>Functions cannot change data, use TRY/CATCH, temp tables, dynamic SQL, <code>NEWID()</code> or <code>RAND()</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Scalar
+CREATE OR ALTER FUNCTION dbo.fn_X (@a INT, @b INT = 0)
+RETURNS INT
+WITH SCHEMABINDING            -- optional; INLINE = ON | OFF (2019+)
+AS
+BEGIN
+    RETURN @a + @b;
+END;
+GO
+SELECT dbo.fn_X(1, DEFAULT);
+
+-- Inline TVF
+CREATE OR ALTER FUNCTION dbo.fn_T (@HospitalId INT)
+RETURNS TABLE
+AS
+RETURN (SELECT ClaimId, Amount FROM dbo.Claims WHERE HospitalId = @HospitalId);
+GO
+
+-- Multi-statement TVF
+CREATE OR ALTER FUNCTION dbo.fn_M (@x INT)
+RETURNS @r TABLE (Id INT)
+AS
+BEGIN
+    INSERT @r VALUES (@x);
+    RETURN;
+END;
+GO
+
+SELECT h.Name, t.* FROM dbo.Hospitals h CROSS APPLY dbo.fn_T(h.HospitalId) t;
+SELECT h.Name, t.* FROM dbo.Hospitals h OUTER APPLY dbo.fn_T(h.HospitalId) t;
+
+SELECT OBJECT_NAME(object_id), is_inlineable FROM sys.sql_modules WHERE is_inlineable IS NOT NULL;
+SELECT OBJECTPROPERTY(OBJECT_ID(&#39;dbo.fn_X&#39;), &#39;IsDeterministic&#39;);
+DROP FUNCTION IF EXISTS dbo.fn_X;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write a scalar function and call it with a DEFAULT parameter</li>
+<li><input disabled="" type="checkbox"> Explain why scalar UDFs were slow before 2019 and what inlining changes</li>
+<li><input disabled="" type="checkbox"> Check whether a function is inlineable</li>
+<li><input disabled="" type="checkbox"> Write an inline TVF and use it with CROSS APPLY and OUTER APPLY</li>
+<li><input disabled="" type="checkbox"> Write a multi-statement TVF and explain its estimate problem</li>
+<li><input disabled="" type="checkbox"> Rewrite a scalar UDF as an inline TVF</li>
+<li><input disabled="" type="checkbox"> Make a function schema-bound and deterministic, and use it in a persisted computed column</li>
+<li><input disabled="" type="checkbox"> List what is not allowed inside a function</li>
+<li><input disabled="" type="checkbox"> Compare functions with stored procedures</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What types of UDFs exist in SQL Server?</strong> Scalar functions, inline table-valued functions and multi-statement table-valued functions (plus CLR functions).</li>
+<li><strong>Inline vs multi-statement TVF?</strong> Inline is a single SELECT expanded into the caller&#39;s plan with real estimates; multi-statement fills a table variable and is a black box with poor estimates.</li>
+<li><strong>Why were scalar UDFs slow?</strong> They execute once per row, prevent parallel plans and hide their real cost from the optimizer and statistics output.</li>
+<li><strong>What is scalar UDF inlining?</strong> A SQL Server 2019+ feature (compat level 150) that rewrites eligible scalar UDFs into expressions inside the calling query.</li>
+<li><strong>Can a function modify table data?</strong> No, only its own table variables. Use a stored procedure.</li>
+<li><strong>Can you use TRY/CATCH in a function?</strong> No.</li>
+<li><strong>Can you use temp tables in a function?</strong> No; use table variables.</li>
+<li><strong>Can you call a stored procedure from a function?</strong> No (except extended stored procedures).</li>
+<li><strong>What does CROSS APPLY do?</strong> Evaluates a table expression for each row of the left input and returns matching combinations, like an inner join.</li>
+<li><strong>CROSS APPLY vs OUTER APPLY?</strong> OUTER APPLY keeps left rows with no function results, returning NULLs, like a left join.</li>
+<li><strong>What does SCHEMABINDING do?</strong> Prevents referenced objects and columns from being dropped or altered while the function depends on them; needed for determinism and indexed views.</li>
+<li><strong>What is a deterministic function?</strong> One that always returns the same result for the same input, e.g. ABS; GETDATE is non-deterministic.</li>
+<li><strong>Why can&#39;t you use NEWID() in a function?</strong> It is a side-effecting operator, which is not allowed inside UDFs.</li>
+<li><strong>Why must you write DEFAULT when calling a function?</strong> Function parameters with defaults cannot be omitted; the DEFAULT keyword must be passed explicitly.</li>
+<li><strong>Function or stored procedure for &quot;approve a claim&quot;?</strong> Stored procedure: it changes data and needs a transaction and error handling.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/stored-procedures/"><small>← Previous</small>Stored Procedures</a>
+          <a class="next" href="../../sql/triggers/"><small>Next →</small>Triggers</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

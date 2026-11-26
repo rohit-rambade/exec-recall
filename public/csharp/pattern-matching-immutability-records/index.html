@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pattern Matching, Immutability &amp; Records · C# &amp; .NET · Exec Recall</title>
+  <meta name="description" content="Testing the shape of data concisely with patterns, designing objects that can&#39;t change, and records: the C# type built for immutable data.">
+  <link rel="canonical" href="https://execrecall.vercel.app/csharp/pattern-matching-immutability-records/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Pattern Matching, Immutability &amp; Records · C# &amp; .NET · Exec Recall">
+  <meta property="og:description" content="Testing the shape of data concisely with patterns, designing objects that can&#39;t change, and records: the C# type built for immutable data.">
+  <meta property="og:url" content="https://execrecall.vercel.app/csharp/pattern-matching-immutability-records/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Pattern Matching, Immutability &amp; Records · C# &amp; .NET · Exec Recall">
+  <meta name="twitter:description" content="Testing the shape of data concisely with patterns, designing objects that can&#39;t change, and records: the C# type built for immutable data.">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-20">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"C# & .NET","item":"https://execrecall.vercel.app/csharp/"},{"@type":"ListItem","position":3,"name":"Pattern Matching, Immutability & Records","item":"https://execrecall.vercel.app/csharp/pattern-matching-immutability-records/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Pattern Matching, Immutability & Records","description":"Testing the shape of data concisely with patterns, designing objects that can't change, and records: the C# type built for immutable data.","url":"https://execrecall.vercel.app/csharp/pattern-matching-immutability-records/","dateModified":"2026-11-20","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab active" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">C#</span><span><h3>C# &amp; .NET</h3></span></div>
+      <ul class="side-list"><li><a href="../../csharp/fundamentals/"><span>C# &amp; .NET Fundamentals</span></a></li><li><a href="../../csharp/basics-and-control-flow/"><span>Basics &amp; Control Flow</span></a></li><li><a href="../../csharp/oop-classes-and-objects/"><span>OOP, Classes &amp; Objects</span></a></li><li><a href="../../csharp/methods-encapsulation/"><span>Methods &amp; Encapsulation</span></a></li><li><a href="../../csharp/type-conversion/"><span>Type Conversion</span></a></li><li><a href="../../csharp/constructors-properties-indexers/"><span>Constructors, Properties &amp; Indexers</span></a></li><li><a href="../../csharp/inheritance/"><span>Inheritance</span></a></li><li><a href="../../csharp/abstraction-interfaces/"><span>Abstraction &amp; Interfaces</span></a></li><li><a href="../../csharp/namespaces/"><span>Namespaces</span></a></li><li><a href="../../csharp/structures/"><span>Structures</span></a></li><li><a href="../../csharp/system-object-boxing-unboxing/"><span>System.Object, Boxing &amp; Unboxing</span></a></li><li><a href="../../csharp/generics/"><span>Generics</span></a></li><li><a href="../../csharp/nullable-types-null-operators/"><span>Nullable Types &amp; Null Operators</span></a></li><li><a href="../../csharp/extension-methods-var-dynamic-inner-classes/"><span>Extension Methods, var, dynamic &amp; Inner Classes</span></a></li><li><a href="../../csharp/garbage-collection-idisposable/"><span>Garbage Collection &amp; IDisposable</span></a></li><li><a href="../../csharp/delegates-events-lambdas/"><span>Delegates, Events &amp; Lambdas</span></a></li><li><a href="../../csharp/arrays/"><span>Arrays</span></a></li><li><a href="../../csharp/collection-interfaces-custom-collections-variance/"><span>Collection Interfaces, Custom Collections &amp; Variance</span></a></li><li><a href="../../csharp/anonymous-types/"><span>Anonymous Types</span></a></li><li><a href="../../csharp/tuples-deconstruction-discards/"><span>Tuples, Deconstruction &amp; Discards</span></a></li><li><a href="../../csharp/linq/"><span>LINQ</span></a></li><li><a href="../../csharp/strings-stringbuilder/"><span>Strings &amp; StringBuilder</span></a></li><li><a href="../../csharp/datetime-math-regex/"><span>DateTime, Math &amp; Regular Expressions</span></a></li><li><a href="../../csharp/number-systems-encoding/"><span>Number Systems &amp; Character Encoding</span></a></li><li><a href="../../csharp/file-i-o-serialization/"><span>File I/O &amp; Serialization</span></a></li><li><a href="../../csharp/exception-handling/"><span>Exception Handling</span></a></li><li><a href="../../csharp/modern-csharp-features-8-10/"><span>Modern C# Features (C# 8, 9, 10)</span></a></li><li><a href="../../csharp/pattern-matching-immutability-records/" class="active"><span>Pattern Matching, Immutability &amp; Records</span></a></li><li><a href="../../csharp/multithreading-threads/"><span>Multithreading: Threads</span></a></li><li><a href="../../csharp/thread-synchronization-concurrent-collections/"><span>Thread Synchronization &amp; Concurrent Collections</span></a></li><li><a href="../../csharp/tasks-tpl/"><span>Tasks &amp; the Task Parallel Library (TPL)</span></a></li><li><a href="../../csharp/csharp-11-features/"><span>C# 11 Features</span></a></li><li><a href="../../csharp/csharp-12-features/"><span>C# 12 Features</span></a></li><li><a href="../../csharp/csharp-13-features/"><span>C# 13 Features</span></a></li><li><a href="../../csharp/csharp-14-features/"><span>C# 14 Features</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../csharp/">C# &amp; .NET</a><span>/</span><span>Pattern Matching, Immutability &amp; Records</span></div>
+          <article class="md" id="md"><h1>Pattern Matching, Immutability &amp; Records</h1>
+<p>Testing the shape of data concisely with patterns, designing objects that can&#39;t change, and records: the C# type built for immutable data.</p>
+<h2>1. Why Pattern Matching; Type, Switch-Case and When Patterns</h2>
+<p>Pattern matching lets you <strong>test a value&#39;s type, shape or contents and extract parts of it in one expression</strong>, replacing chains of <code>is</code> + cast + <code>if</code> with short, declarative code. The compiler also checks that patterns are reachable and (for switch expressions) exhaustive.</p>
+<p><strong>Without patterns (old style)</strong></p>
+<pre><code class="language-csharp">if (shape is Circle)
+{
+    Circle c = (Circle)shape;                 // test, then cast separately
+    if (c.Radius &gt; 10) Console.WriteLine(&quot;Big circle&quot;);
+}
+else if (shape is Rectangle) { var r = (Rectangle)shape; /* ... */ }
+</code></pre>
+<p><strong>With patterns</strong></p>
+<pre><code class="language-csharp">if (shape is Circle { Radius: &gt; 10 } c) Console.WriteLine($&quot;Big circle {c.Radius}&quot;);
+</code></pre>
+<p>Sample types used below:</p>
+<pre><code class="language-csharp">public abstract record Shape;
+public record Circle(double Radius) : Shape;
+public record Rectangle(double Width, double Height) : Shape;
+public record Triangle(double Base, double Height) : Shape;
+</code></pre>
+<h3>Type pattern (with declaration)</h3>
+<pre><code class="language-csharp">object o = 42;
+if (o is int n) Console.WriteLine(n + 1);        // test + cast + new variable n
+if (o is not string) Console.WriteLine(&quot;Not text&quot;);
+if (o is null) { }                                 // null check that can&#39;t be fooled by an overloaded ==
+if (shape is Circle or Rectangle) { }              // C# 9: combine types
+</code></pre>
+<p>The variable (<code>n</code>) is only definitely assigned where the pattern matched.</p>
+<h3>Switch-case pattern (switch statement with patterns)</h3>
+<pre><code class="language-csharp">switch (shape)
+{
+    case Circle c:
+        Console.WriteLine($&quot;Circle area {Math.PI * c.Radius * c.Radius:F1}&quot;);
+        break;
+    case Rectangle r:
+        Console.WriteLine($&quot;Rectangle area {r.Width * r.Height}&quot;);
+        break;
+    case null:
+        Console.WriteLine(&quot;No shape&quot;);
+        break;
+    default:
+        Console.WriteLine(&quot;Unknown shape&quot;);
+        break;
+}
+</code></pre>
+<p>Cases are tested <strong>in order</strong>; the compiler errors if a case can never match because an earlier one covers it.</p>
+<h3>When pattern (case guards)</h3>
+<pre><code class="language-csharp">switch (shape)
+{
+    case Rectangle r when r.Width == r.Height:
+        Console.WriteLine(&quot;Square&quot;);
+        break;
+    case Rectangle r:
+        Console.WriteLine(&quot;Rectangle&quot;);
+        break;
+    case Circle c when c.Radius == 0:
+        Console.WriteLine(&quot;Just a point&quot;);
+        break;
+}
+</code></pre>
+<p><code>when</code> adds any boolean condition after the pattern matches; put guarded cases before the general case of the same type.</p>
+<h2>2. Switch Expression, Relational/Logical, Property, Extended Property, Tuple and Positional Patterns</h2>
+<h3>Switch expression pattern (C# 8)</h3>
+<p>A <code>switch</code> that <strong>returns a value</strong>, with <code>pattern =&gt; result</code> arms and <code>_</code> as the catch-all.</p>
+<pre><code class="language-csharp">double Area(Shape s) =&gt; s switch
+{
+    Circle c    =&gt; Math.PI * c.Radius * c.Radius,
+    Rectangle r =&gt; r.Width * r.Height,
+    Triangle t  =&gt; 0.5 * t.Base * t.Height,
+    null        =&gt; throw new ArgumentNullException(nameof(s)),
+    _           =&gt; throw new NotSupportedException()
+};
+</code></pre>
+<p>If no arm matches at run time, it throws <code>SwitchExpressionException</code>; the compiler warns when arms aren&#39;t exhaustive.</p>
+<h3>Relational and logical patterns (C# 9)</h3>
+<p>Relational: <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> against constants. Logical: <code>and</code>, <code>or</code>, <code>not</code>, plus parentheses.</p>
+<pre><code class="language-csharp">string AgeGroup(int age) =&gt; age switch
+{
+    &lt; 0               =&gt; throw new ArgumentOutOfRangeException(nameof(age)),
+    &lt; 18              =&gt; &quot;Minor&quot;,
+    &gt;= 18 and &lt; 60    =&gt; &quot;Adult&quot;,
+    _                 =&gt; &quot;Senior&quot;
+};
+
+bool IsLetter(char c) =&gt; c is (&gt;= &#39;a&#39; and &lt;= &#39;z&#39;) or (&gt;= &#39;A&#39; and &lt;= &#39;Z&#39;);
+bool valid = input is not null and not &quot;&quot;;
+if (score is &gt; 90 or 100) { }
+</code></pre>
+<h3>Property pattern (C# 8)</h3>
+<p>Match on an object&#39;s properties with <code>{ Property: pattern }</code>. It also implies a <strong>non-null</strong> check.</p>
+<pre><code class="language-csharp">public record Claim(string Id, decimal Amount, string Status, Patient Patient);
+public record Patient(string Name, int Age, Address Address);
+public record Address(string City, string State);
+
+decimal CoPay(Claim c) =&gt; c switch
+{
+    { Status: &quot;Rejected&quot; }                 =&gt; 0m,
+    { Amount: &gt; 100_000, Patient: { Age: &gt;= 60 } } =&gt; 0.05m,   // nested property pattern
+    { Amount: &gt; 100_000 }                  =&gt; 0.10m,
+    { }                                    =&gt; 0.20m,           // any non-null claim
+    null                                   =&gt; throw new ArgumentNullException(nameof(c))
+};
+
+if (claim is { Status: &quot;Pending&quot;, Amount: &gt; 50_000 } big) Console.WriteLine(big.Id);
+</code></pre>
+<h3>Extended property pattern (C# 10)</h3>
+<p>Reach nested properties with dots instead of nested braces:</p>
+<pre><code class="language-csharp">// C# 8/9
+if (claim is { Patient: { Address: { City: &quot;Pune&quot; } } }) { }
+// C# 10
+if (claim is { Patient.Address.City: &quot;Pune&quot; }) { }
+
+string Region(Claim c) =&gt; c switch
+{
+    { Patient.Address.State: &quot;MH&quot; or &quot;GA&quot; } =&gt; &quot;West&quot;,
+    { Patient.Address.State: &quot;DL&quot; }         =&gt; &quot;North&quot;,
+    _                                       =&gt; &quot;Other&quot;
+};
+</code></pre>
+<h3>Tuple pattern (C# 8)</h3>
+<p>Switch on <strong>several values at once</strong> by putting them in a tuple.</p>
+<pre><code class="language-csharp">string RockPaperScissors(string a, string b) =&gt; (a, b) switch
+{
+    (&quot;rock&quot;, &quot;scissors&quot;) or (&quot;scissors&quot;, &quot;paper&quot;) or (&quot;paper&quot;, &quot;rock&quot;) =&gt; &quot;Player A wins&quot;,
+    var (x, y) when x == y =&gt; &quot;Draw&quot;,
+    _ =&gt; &quot;Player B wins&quot;
+};
+
+string Discount(bool isMember, int qty) =&gt; (isMember, qty) switch
+{
+    (true, &gt;= 10) =&gt; &quot;20%&quot;,
+    (true, _)     =&gt; &quot;10%&quot;,
+    (false, &gt;= 10) =&gt; &quot;5%&quot;,
+    _             =&gt; &quot;0%&quot;
+};
+</code></pre>
+<h3>Positional pattern (C# 8)</h3>
+<p>Uses a type&#39;s <code>Deconstruct</code> method (records have one automatically) to match by position.</p>
+<pre><code class="language-csharp">string Classify(Shape s) =&gt; s switch
+{
+    Circle(0)                    =&gt; &quot;Point&quot;,
+    Circle(&gt; 100)                =&gt; &quot;Huge circle&quot;,
+    Rectangle(var w, var h) when w == h =&gt; $&quot;Square {w}&quot;,
+    Rectangle(_, 0) or Rectangle(0, _)  =&gt; &quot;Line&quot;,
+    Rectangle(var w, var h)      =&gt; $&quot;Rectangle {w}x{h}&quot;,
+    _                            =&gt; &quot;Other&quot;
+};
+
+public record Point(int X, int Y);
+string Quadrant(Point p) =&gt; p switch
+{
+    (0, 0)           =&gt; &quot;Origin&quot;,
+    ( &gt; 0, &gt; 0)      =&gt; &quot;Q1&quot;,
+    ( &lt; 0, &gt; 0)      =&gt; &quot;Q2&quot;,
+    ( &lt; 0, &lt; 0)      =&gt; &quot;Q3&quot;,
+    ( &gt; 0, &lt; 0)      =&gt; &quot;Q4&quot;,
+    _                =&gt; &quot;On an axis&quot;
+};
+</code></pre>
+<h3>All patterns at a glance</h3>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Syntax example</th>
+<th>Since</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Constant</td>
+<td><code>x is 0</code>, <code>case &quot;Pune&quot;:</code>, <code>null</code></td>
+<td>C# 7</td>
+</tr>
+<tr>
+<td>Type / declaration</td>
+<td><code>o is int n</code>, <code>case Circle c:</code></td>
+<td>C# 7</td>
+</tr>
+<tr>
+<td><code>var</code></td>
+<td><code>case var x when x &gt; 5:</code></td>
+<td>C# 7</td>
+</tr>
+<tr>
+<td>Discard</td>
+<td><code>_</code></td>
+<td>C# 8</td>
+</tr>
+<tr>
+<td>Switch expression</td>
+<td><code>x switch { ... =&gt; ..., _ =&gt; ... }</code></td>
+<td>C# 8</td>
+</tr>
+<tr>
+<td>Property</td>
+<td><code>{ Amount: &gt; 1000 }</code></td>
+<td>C# 8</td>
+</tr>
+<tr>
+<td>Tuple</td>
+<td><code>(a, b) switch { (1, 2) =&gt; ... }</code></td>
+<td>C# 8</td>
+</tr>
+<tr>
+<td>Positional</td>
+<td><code>Point(0, _)</code></td>
+<td>C# 8</td>
+</tr>
+<tr>
+<td>Relational</td>
+<td><code>&lt; 18</code>, <code>&gt;= 60</code></td>
+<td>C# 9</td>
+</tr>
+<tr>
+<td>Logical</td>
+<td><code>and</code>, <code>or</code>, <code>not</code></td>
+<td>C# 9</td>
+</tr>
+<tr>
+<td>Extended property</td>
+<td><code>{ Patient.Address.City: &quot;Pune&quot; }</code></td>
+<td>C# 10</td>
+</tr>
+<tr>
+<td>List</td>
+<td><code>[1, 2, ..]</code>, <code>[var first, ..]</code></td>
+<td>C# 11</td>
+</tr>
+</tbody></table>
+<h2>3. Immutability</h2>
+<p>An <strong>immutable</strong> object can&#39;t change after it&#39;s created; to &quot;change&quot; it you make a new object. <code>string</code>, <code>DateTime</code> and records are immutable.</p>
+<h3>Need of immutability</h3>
+<pre><code class="language-csharp">public class Policy { public decimal Premium { get; set; } }
+
+var p = new Policy { Premium = 5000 };
+var cache = new Dictionary&lt;string, Policy&gt; { [&quot;P1&quot;] = p };
+ApplyDiscount(p);                           // some method quietly sets p.Premium = 0
+// every holder of p (the cache, other threads, UI) now sees 0, and nobody knows who changed it
+</code></pre>
+<p><strong>Benefits:</strong> thread-safe sharing without locks; safe as dictionary keys and in hash sets; easier reasoning and debugging (state can&#39;t drift); validation happens once in the constructor; no defensive copies needed; natural fit for value objects (Money, Address, DateRange) and DTOs.</p>
+<h3>Immutable classes (classic way)</h3>
+<pre><code class="language-csharp">public sealed class Money
+{
+    public decimal Amount { get; }               // get-only: set only in the constructor
+    public string Currency { get; }
+    private readonly List&lt;string&gt; _notes;        // even private state must not change
+
+    public Money(decimal amount, string currency)
+    {
+        if (amount &lt; 0) throw new ArgumentOutOfRangeException(nameof(amount));
+        Amount = amount; Currency = currency;
+        _notes = new List&lt;string&gt;();
+    }
+
+    public Money Add(Money other) =&gt; new(Amount + other.Amount, Currency);   // returns NEW object
+    public IReadOnlyList&lt;string&gt; Notes =&gt; _notes.AsReadOnly();              // never expose the mutable list
+}
+</code></pre>
+<p><strong>Recipe:</strong> get-only or <code>init</code> properties; <code>readonly</code> fields; validate in the constructor; methods return new instances; don&#39;t expose mutable collections (use <code>IReadOnlyList&lt;T&gt;</code> or <code>ImmutableList&lt;T&gt;</code>); <code>sealed</code> stops a subclass adding mutable state.</p>
+<h3>Init-only properties (C# 9)</h3>
+<p><code>init</code> allows setting a property <strong>in an object initializer or constructor</strong>, then locks it. Immutable objects no longer need a big constructor.</p>
+<pre><code class="language-csharp">public class Patient
+{
+    public string Uhid { get; init; } = &quot;&quot;;
+    public string Name { get; init; } = &quot;&quot;;
+    public required DateOnly Dob { get; init; }      // C# 11: must be set
+}
+
+var p = new Patient { Uhid = &quot;U1&quot;, Name = &quot;Rohit&quot;, Dob = new(1996, 3, 15) };
+// p.Name = &quot;X&quot;;                                    // ERROR CS8852: init-only
+</code></pre>
+<h3>Readonly structs (C# 7.2)</h3>
+<pre><code class="language-csharp">public readonly struct Coordinate
+{
+    public double Lat { get; }
+    public double Lng { get; }
+    public Coordinate(double lat, double lng) =&gt; (Lat, Lng) = (lat, lng);
+    public Coordinate WithLat(double lat) =&gt; new(lat, Lng);
+}
+</code></pre>
+<p>The compiler enforces that all fields are <code>readonly</code>, and it can skip defensive copies when passing with <code>in</code>. (More in the Structures tab.)</p>
+<h3>Parameterless struct constructors (C# 10)</h3>
+<p>Structs can now declare their own parameterless constructor and field initializers:</p>
+<pre><code class="language-csharp">public struct Pager
+{
+    public int PageSize { get; init; } = 20;          // field/property initializer (C# 10)
+    public int Page { get; init; }
+    public Pager() { Page = 1; }                      // custom parameterless constructor
+}
+
+var a = new Pager();          // PageSize 20, Page 1: constructor runs
+var b = default(Pager);       // PageSize 0,  Page 0: default NEVER runs constructors
+var arr = new Pager[3];       // all elements are default (0, 0)
+</code></pre>
+<p>It must be <code>public</code>; remember <code>default</code> and arrays bypass it.</p>
+<h2>4. Records</h2>
+<p>A <strong>record</strong> (C# 9) is a class designed for immutable data. In one line the compiler generates properties, a constructor, value-based equality, <code>ToString</code>, <code>Deconstruct</code> and support for <code>with</code> expressions.</p>
+<h3>Basics</h3>
+<pre><code class="language-csharp">public record Patient(string Uhid, string Name, int Age);   // positional record: that&#39;s the whole type
+
+var p = new Patient(&quot;U1&quot;, &quot;Rohit&quot;, 30);
+Console.WriteLine(p.Name);           // Rohit: public init-only properties were generated
+Console.WriteLine(p);                // Patient { Uhid = U1, Name = Rohit, Age = 30 }
+
+// Nominal (non-positional) record: write properties yourself
+public record Address
+{
+    public string City { get; init; } = &quot;&quot;;
+    public string Pin { get; init; } = &quot;&quot;;
+}
+</code></pre>
+<p><strong>What the compiler generates for a positional record:</strong> a primary constructor, public <code>init</code> properties, <code>Equals</code>/<code>GetHashCode</code>/<code>==</code>/<code>!=</code> (value-based), <code>ToString</code>, <code>Deconstruct</code>, a copy constructor + clone method for <code>with</code>, and <code>PrintMembers</code>.</p>
+<h3>Nested records</h3>
+<pre><code class="language-csharp">public record Hospital(string Name, Address Address);
+public record Claim(string Id, Patient Patient, Hospital Hospital, decimal Amount);
+
+var claim = new Claim(&quot;C1&quot;, p, new Hospital(&quot;City Care&quot;, new Address { City = &quot;Pune&quot; }), 25000m);
+Console.WriteLine(claim.Hospital.Address.City);   // Pune
+Console.WriteLine(claim);   // nested ToString: Claim { Id = C1, Patient = Patient { ... }, Hospital = ... }
+</code></pre>
+<h3>Immutability</h3>
+<pre><code class="language-csharp">// p.Name = &quot;X&quot;;        // ERROR: init-only property
+</code></pre>
+<p>Records are <strong>shallowly</strong> immutable: a <code>List&lt;string&gt;</code> property can&#39;t be replaced, but its contents can still change. Use <code>IReadOnlyList&lt;T&gt;</code>/immutable collections for full immutability. You can also add mutable <code>{ get; set; }</code> properties to a record, but that defeats the purpose.</p>
+<h3>Equality</h3>
+<pre><code class="language-csharp">var a = new Patient(&quot;U1&quot;, &quot;Rohit&quot;, 30);
+var b = new Patient(&quot;U1&quot;, &quot;Rohit&quot;, 30);
+
+Console.WriteLine(a == b);                    // True: compares all property VALUES
+Console.WriteLine(a.Equals(b));               // True
+Console.WriteLine(ReferenceEquals(a, b));     // False: still two objects
+int count = new HashSet&lt;Patient&gt; { a, b }.Count;   // 1
+</code></pre>
+<p>Equality also requires the <strong>same runtime type</strong> (via a generated <code>EqualityContract</code>), so a <code>Patient</code> never equals a subclass instance with the same values. Collections inside records compare by reference.</p>
+<h3>with expression (non-destructive mutation)</h3>
+<pre><code class="language-csharp">var older = a with { Age = 31 };              // copy of a, Age changed; a is untouched
+var moved = claim with { Hospital = claim.Hospital with { Name = &quot;Ruby Hall&quot; } };   // nested change
+var clone = a with { };                       // shallow copy
+</code></pre>
+<p><code>with</code> works on records, record structs, structs and anonymous types (C# 10). It copies, then runs the <code>init</code> setters you list.</p>
+<h3>Deconstruct</h3>
+<pre><code class="language-csharp">var (uhid, name, age) = a;                    // generated Deconstruct for positional records
+if (a is (&quot;U1&quot;, _, &gt;= 18)) Console.WriteLine(&quot;Adult U1&quot;);   // positional pattern
+</code></pre>
+<h3>ToString</h3>
+<pre><code class="language-csharp">Console.WriteLine(a);    // Patient { Uhid = U1, Name = Rohit, Age = 30 }
+
+public record Card(string Number)
+{
+    public override string ToString() =&gt; $&quot;Card ****{Number[^4..]}&quot;;        // replace completely
+}
+public record Member(string Name, string Pan)
+{
+    protected virtual bool PrintMembers(StringBuilder sb)                   // control which members print
+    {
+        sb.Append($&quot;Name = {Name}&quot;);                                         // hide Pan
+        return true;
+    }
+}
+</code></pre>
+<h3>Constructors</h3>
+<pre><code class="language-csharp">public record Policy(string Number, decimal Premium)
+{
+    // validate the positional parameters
+    public decimal Premium { get; init; } = Premium &gt;= 0 ? Premium : throw new ArgumentOutOfRangeException(nameof(Premium));
+
+    public string Plan { get; init; } = &quot;Basic&quot;;             // extra property
+
+    public Policy(string number) : this(number, 1000m) { }  // extra constructor MUST chain to the primary one
+}
+
+var p1 = new Policy(&quot;P1&quot;, 5000m) { Plan = &quot;Gold&quot; };
+var p2 = new Policy(&quot;P2&quot;);                                  // Premium 1000
+</code></pre>
+<p>Additional constructors must call the primary constructor with <code>: this(...)</code>. You can redeclare a generated property (as with <code>Premium</code> above) to add validation or change its accessor.</p>
+<h2>5. Record Inheritance, Sealed ToString and Record Structs</h2>
+<h3>Inheritance</h3>
+<p>A record can inherit from another record (not from a class, and a class can&#39;t inherit from a record).</p>
+<pre><code class="language-csharp">public abstract record Person(string Name);
+public record Doctor(string Name, string Speciality) : Person(Name);
+public record Nurse(string Name, string Ward) : Person(Name);
+
+Person d = new Doctor(&quot;Neha&quot;, &quot;Cardiology&quot;);
+Console.WriteLine(d);                            // Doctor { Name = Neha, Speciality = Cardiology }: real type printed
+
+var d2 = d with { Name = &quot;Neha S&quot; };             // still a Doctor: with keeps the runtime type
+Console.WriteLine(d2 is Doctor);                 // True
+
+Person n = new Nurse(&quot;Neha&quot;, &quot;ICU&quot;);
+Console.WriteLine(d == n);                       // False: different runtime types, even if Name matches
+</code></pre>
+<p>Equality, <code>ToString</code> and <code>with</code> all respect the <strong>runtime</strong> type, which is why records use a hidden <code>EqualityContract</code> and virtual clone method.</p>
+<h3>sealed ToString (C# 10)</h3>
+<p>If a base record overrides <code>ToString</code>, every derived record would normally regenerate its own and hide yours. Mark it <code>sealed</code> to force all derived records to use the base version:</p>
+<pre><code class="language-csharp">public abstract record Entity(Guid Id)
+{
+    public sealed override string ToString() =&gt; $&quot;{GetType().Name}#{Id.ToString()[..8]}&quot;;
+}
+public record Invoice(Guid Id, decimal Total) : Entity(Id);
+
+Console.WriteLine(new Invoice(Guid.NewGuid(), 500m));   // Invoice#3f2a9c1e: base format used
+</code></pre>
+<h3>Record structs (C# 10)</h3>
+<pre><code class="language-csharp">public record struct Point(int X, int Y);             // value type, properties are { get; set; } (mutable!)
+public readonly record struct Money(decimal Amount, string Currency);   // value type, immutable
+
+var p = new Point(1, 2);
+p.X = 5;                                              // allowed: record struct is mutable by default
+var m = new Money(100, &quot;INR&quot;);
+// m.Amount = 5;                                      // ERROR: readonly record struct
+var m2 = m with { Amount = 200 };
+Console.WriteLine(m == new Money(100, &quot;INR&quot;));        // True: value equality
+</code></pre>
+<p><code>record</code> alone (or <code>record class</code>, C# 10) is a reference type.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>record</code> / <code>record class</code></th>
+<th><code>record struct</code></th>
+<th><code>readonly record struct</code></th>
+<th>Plain <code>class</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kind</td>
+<td>Reference</td>
+<td>Value</td>
+<td>Value</td>
+<td>Reference</td>
+</tr>
+<tr>
+<td>Positional properties</td>
+<td><code>init</code> (immutable)</td>
+<td><code>get; set;</code> (mutable)</td>
+<td><code>init</code> (immutable)</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>==</code> compares</td>
+<td>Values</td>
+<td>Values</td>
+<td>Values</td>
+<td>References</td>
+</tr>
+<tr>
+<td><code>with</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Inheritance</td>
+<td>Records only</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Null allowed</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>DTOs, domain values, API models</td>
+<td>Small mutable value data</td>
+<td>Small immutable values (Money, Point)</td>
+<td>Entities with identity and behaviour</td>
+</tr>
+</tbody></table>
+<p><strong>Record vs class:</strong> use a record when two objects with the same data should be equal and the data shouldn&#39;t change; use a class when identity matters (two patients named Rohit are different people) or the object has rich mutable behaviour.</p>
+<h2>6. Cheat Sheet and Interview Questions</h2>
+<pre><code class="language-csharp">// Patterns
+if (o is int n) { }    if (x is not null) { }    if (c is { Status: &quot;Pending&quot;, Amount: &gt; 5000 }) { }
+var label = age switch { &lt; 18 =&gt; &quot;Minor&quot;, &gt;= 60 =&gt; &quot;Senior&quot;, _ =&gt; &quot;Adult&quot; };
+var r = (a, b) switch { (true, true) =&gt; 1, (true, _) =&gt; 2, _ =&gt; 0 };
+if (claim is { Patient.Address.City: &quot;Pune&quot; }) { }
+switch (shape) { case Circle c when c.Radius &gt; 10: break; }
+
+// Immutability
+public class Money { public decimal Amount { get; init; } }
+public readonly struct Point { public int X { get; } }
+
+// Records
+public record Patient(string Name, int Age);
+var p2 = p1 with { Age = 31 };  var (name, age) = p1;  bool same = p1 == p2;
+public record Doctor(string Name, string Dept) : Person(Name);
+public readonly record struct Pin(string Code);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Rewrite an is-cast-if chain using a type pattern</li>
+<li><input disabled="" type="checkbox"> Write a switch statement with when guards and a switch expression</li>
+<li><input disabled="" type="checkbox"> Use relational, logical, property, extended property, tuple and positional patterns</li>
+<li><input disabled="" type="checkbox"> Explain why immutability helps; build an immutable class with init</li>
+<li><input disabled="" type="checkbox"> Show that default/arrays skip a struct&#39;s parameterless constructor</li>
+<li><input disabled="" type="checkbox"> Create a positional record and use equality, with, Deconstruct and ToString</li>
+<li><input disabled="" type="checkbox"> Add validation and a second constructor to a record</li>
+<li><input disabled="" type="checkbox"> Build a record hierarchy and explain sealed ToString</li>
+<li><input disabled="" type="checkbox"> Compare record, record struct and readonly record struct</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is pattern matching?</strong> Testing a value&#39;s type/shape/contents and extracting data in one expression.</li>
+<li><strong>Switch statement vs switch expression?</strong> The expression returns a value, uses <code>=&gt;</code> arms and <code>_</code>, and must be exhaustive.</li>
+<li><strong>What is a property pattern?</strong> <code>{ Prop: pattern }</code>, matching on property values (implies not null).</li>
+<li><strong>What is an extended property pattern?</strong> <code>{ A.B.C: value }</code>, dotted access to nested properties (C# 10).</li>
+<li><strong>What are relational and logical patterns?</strong> <code>&lt; &gt; &lt;= &gt;=</code> comparisons combined with <code>and</code>, <code>or</code>, <code>not</code> (C# 9).</li>
+<li><strong>What does a positional pattern need?</strong> A <code>Deconstruct</code> method (records have one).</li>
+<li><strong>Why prefer immutable objects?</strong> Thread safety, predictable state, safe sharing and hashing.</li>
+<li><strong>What is an init-only property?</strong> Settable only during construction/object initialization (C# 9).</li>
+<li><strong>What is a record?</strong> A reference type with value-based equality, immutability by default, <code>with</code>, <code>ToString</code> and <code>Deconstruct</code> generated.</li>
+<li><strong>Record vs class equality?</strong> Records compare values; classes compare references by default.</li>
+<li><strong>What does <code>with</code> do?</strong> Creates a copy with some properties changed (non-destructive mutation).</li>
+<li><strong>Are records fully immutable?</strong> Shallowly: referenced collections/objects can still change.</li>
+<li><strong>Can records inherit?</strong> Yes, from other records only; equality also checks the runtime type.</li>
+<li><strong>What is sealed ToString in records?</strong> Stops derived records regenerating ToString, so the base format is used (C# 10).</li>
+<li><strong>record struct vs readonly record struct?</strong> Both value types; record struct properties are mutable, readonly record struct is immutable.</li>
+</ol>
+</article>
+          <p class="credit-line">Based on C# 14 - Ultimate Guide - Beginner to Advanced | Master class by Harsha Vardhan · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../csharp/modern-csharp-features-8-10/"><small>← Previous</small>Modern C# Features (C# 8, 9, 10)</a>
+          <a class="next" href="../../csharp/multithreading-threads/"><small>Next →</small>Multithreading: Threads</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

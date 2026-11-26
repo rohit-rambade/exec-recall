@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stored Procedures · SQL Server · Exec Recall</title>
+  <meta name="description" content="Named, saved T-SQL batches that run on the server: creating and changing them, parameters (input, defaults, OUTPUT), return codes, result sets, transactions…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/stored-procedures/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Stored Procedures · SQL Server · Exec Recall">
+  <meta property="og:description" content="Named, saved T-SQL batches that run on the server: creating and changing them, parameters (input, defaults, OUTPUT), return codes, result sets, transactions…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/stored-procedures/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Stored Procedures · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="Named, saved T-SQL batches that run on the server: creating and changing them, parameters (input, defaults, OUTPUT), return codes, result sets, transactions…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Stored Procedures","item":"https://execrecall.vercel.app/sql/stored-procedures/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Stored Procedures","description":"Named, saved T-SQL batches that run on the server: creating and changing them, parameters (input, defaults, OUTPUT), return codes, result sets, transactions…","url":"https://execrecall.vercel.app/sql/stored-procedures/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/" class="active"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Stored Procedures</span></div>
+          <article class="md" id="md"><h1>Stored Procedures</h1>
+<p>Named, saved T-SQL batches that run on the server: creating and changing them, parameters (input, defaults, OUTPUT), return codes, result sets, transactions with TRY/CATCH, safe dynamic SQL, SQL injection, plan caching and parameter sniffing, procedure options, and how procedures compare with functions.</p>
+<p>All examples use the <strong>Sample Database</strong> (TechNotesDb). Some examples change data; rerun the seed script afterwards to get back to the original values.</p>
+<h2>1. Creating, Altering and Dropping Procedures</h2>
+<p>A stored procedure is a compiled, named set of statements stored in the database. Callers run it by name, with parameters.</p>
+<pre><code class="language-sql">CREATE PROCEDURE dbo.usp_GetPendingClaims
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT ClaimId, PolicyId, ClaimDate, Amount
+    FROM dbo.Claims
+    WHERE Status = &#39;Pending&#39;
+    ORDER BY ClaimDate;
+END;
+GO
+
+EXEC dbo.usp_GetPendingClaims;
+-- ClaimId  PolicyId  ClaimDate   Amount
+-- 1002     1         2025-09-02  120000
+-- 1007     4         2025-11-05   15000
+</code></pre>
+<p><strong>Changing and removing</strong></p>
+<pre><code class="language-sql">ALTER PROCEDURE dbo.usp_GetPendingClaims AS ...;          -- must already exist; keeps permissions
+CREATE OR ALTER PROCEDURE dbo.usp_GetPendingClaims AS ...; -- SQL Server 2016 SP1+: create or replace
+DROP PROCEDURE dbo.usp_GetPendingClaims;
+DROP PROCEDURE IF EXISTS dbo.usp_GetPendingClaims;         -- SQL Server 2016+
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>If it exists</th>
+<th>If it does not exist</th>
+<th>Permissions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CREATE</code></td>
+<td>Error</td>
+<td>Creates</td>
+<td>New</td>
+</tr>
+<tr>
+<td><code>ALTER</code></td>
+<td>Replaces</td>
+<td>Error</td>
+<td>Kept</td>
+</tr>
+<tr>
+<td><code>CREATE OR ALTER</code></td>
+<td>Replaces</td>
+<td>Creates</td>
+<td>Kept</td>
+</tr>
+<tr>
+<td><code>DROP</code> + <code>CREATE</code></td>
+<td>Recreates</td>
+<td>Creates</td>
+<td><strong>Lost</strong> (must re-grant)</td>
+</tr>
+</tbody></table>
+<p><strong>Rules to remember</strong></p>
+<ul>
+<li><code>CREATE PROCEDURE</code> must be the <strong>first statement in its batch</strong>: put <code>GO</code> before it in scripts.</li>
+<li><code>PROC</code> is accepted as short for <code>PROCEDURE</code>.</li>
+<li>Always use the schema name (<code>dbo.</code>) when creating and calling.</li>
+<li>Do <strong>not</strong> name procedures <code>sp_...</code>: SQL Server checks <code>master</code> first. Use <code>usp_</code> or a verb-noun name.</li>
+<li>View the definition: <code>EXEC sp_helptext &#39;dbo.usp_GetPendingClaims&#39;;</code> or <code>OBJECT_DEFINITION(OBJECT_ID(&#39;dbo.usp_GetPendingClaims&#39;))</code>.</li>
+</ul>
+<h2>2. Input Parameters, Defaults and Calling Styles</h2>
+<p>Parameters start with <code>@</code> and have a type. Give a default to make a parameter optional.</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_GetClaimsByStatus
+    @Status    VARCHAR(10),
+    @MinAmount DECIMAL(12,2) = 0          -- optional, default 0
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT ClaimId, Amount, Status
+    FROM dbo.Claims
+    WHERE Status = @Status
+      AND Amount &gt;= @MinAmount
+    ORDER BY ClaimId;
+END;
+GO
+</code></pre>
+<p><strong>Positional vs named</strong></p>
+<pre><code class="language-sql">EXEC dbo.usp_GetClaimsByStatus &#39;Settled&#39;;                 -- positional, default used
+-- 1001   45000  Settled
+-- 1005  250000  Settled
+-- 1006   60000  Settled
+
+EXEC dbo.usp_GetClaimsByStatus &#39;Settled&#39;, 50000;          -- positional
+-- 1005  250000  Settled
+-- 1006   60000  Settled
+
+EXEC dbo.usp_GetClaimsByStatus @MinAmount = 50000, @Status = &#39;Settled&#39;;   -- named, any order
+-- same 2 rows
+
+EXEC dbo.usp_GetClaimsByStatus &#39;Settled&#39;, @MinAmount = DEFAULT;  -- explicit DEFAULT keyword
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Style</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Positional</td>
+<td>Short</td>
+<td>Breaks silently if parameters are reordered</td>
+</tr>
+<tr>
+<td>Named</td>
+<td>Self-documenting, order-free, can skip optional params</td>
+<td>Longer</td>
+</tr>
+</tbody></table>
+<p>Rules: once you use a named parameter, all following ones must be named. A parameter without a default is required (error 201 if missing). Defaults must be constants or <code>NULL</code>, not expressions like <code>GETDATE()</code>.</p>
+<p><strong>The optional-filter pattern</strong> uses <code>NULL</code> defaults:</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_FindClaims
+    @HospitalId INT         = NULL,
+    @Status     VARCHAR(10) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT ClaimId, HospitalId, Status
+    FROM dbo.Claims
+    WHERE (@HospitalId IS NULL OR HospitalId = @HospitalId)
+      AND (@Status     IS NULL OR Status     = @Status)
+    OPTION (RECOMPILE);       -- see section 9: avoids one bad plan for every combination
+END;
+GO
+
+EXEC dbo.usp_FindClaims @HospitalId = 1;
+-- 1001  1  Settled
+-- 1004  1  Rejected
+-- 1007  1  Pending
+
+EXEC dbo.usp_FindClaims @HospitalId = 2, @Status = &#39;Pending&#39;;
+-- 1002  2  Pending
+</code></pre>
+<h2>3. OUTPUT Parameters</h2>
+<p>An <code>OUTPUT</code> parameter passes a value back to the caller. It must be marked <code>OUTPUT</code> in <strong>both</strong> the definition and the call; otherwise the caller&#39;s variable is not updated (no error).</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_GetPolicyClaimTotals
+    @PolicyId    INT,
+    @ClaimCount  INT           OUTPUT,
+    @TotalAmount DECIMAL(12,2) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT @ClaimCount  = COUNT(*),
+           @TotalAmount = ISNULL(SUM(Amount), 0)
+    FROM dbo.Claims
+    WHERE PolicyId = @PolicyId;
+END;
+GO
+
+DECLARE @Cnt INT, @Total DECIMAL(12,2);
+
+EXEC dbo.usp_GetPolicyClaimTotals
+     @PolicyId    = 1,
+     @ClaimCount  = @Cnt   OUTPUT,
+     @TotalAmount = @Total OUTPUT;
+
+SELECT @Cnt AS ClaimCount, @Total AS TotalAmount;
+-- ClaimCount  TotalAmount
+-- 2           165000.00
+</code></pre>
+<p>For PolicyId 3 you get <code>2, 310000.00</code>; for a policy with no claims, <code>0, 0.00</code> thanks to <code>ISNULL</code>.</p>
+<ul>
+<li>OUTPUT parameters can also take input (they are really in/out).</li>
+<li>Use them for a few scalar values. For sets of rows, return a result set.</li>
+<li>In ADO.NET: <code>SqlParameter</code> with <code>Direction = ParameterDirection.Output</code>, read after <code>ExecuteNonQuery</code>.</li>
+</ul>
+<h2>4. RETURN Codes</h2>
+<p><code>RETURN</code> exits the procedure immediately and can return an <strong>integer</strong> status code. By convention <code>0</code> means success; non-zero means a specific failure. Without an explicit value, <code>RETURN</code> (or reaching the end) returns 0.</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_CheckClaimApprovable
+    @ClaimId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Claims WHERE ClaimId = @ClaimId)
+        RETURN 1;                                   -- not found
+
+    IF EXISTS (SELECT 1 FROM dbo.Claims WHERE ClaimId = @ClaimId AND Status &lt;&gt; &#39;Pending&#39;)
+        RETURN 2;                                   -- not pending
+
+    RETURN 0;                                       -- OK
+END;
+GO
+
+DECLARE @rc INT;
+EXEC @rc = dbo.usp_CheckClaimApprovable @ClaimId = 1007;  SELECT @rc;  -- 0 (Pending)
+EXEC @rc = dbo.usp_CheckClaimApprovable @ClaimId = 1001;  SELECT @rc;  -- 2 (Settled)
+EXEC @rc = dbo.usp_CheckClaimApprovable @ClaimId = 9999;  SELECT @rc;  -- 1 (not found)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Type</th>
+<th>Count</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Result set (<code>SELECT</code>)</td>
+<td>Any rows/columns</td>
+<td>Zero or more sets</td>
+<td>Data</td>
+</tr>
+<tr>
+<td>OUTPUT parameter</td>
+<td>Any scalar type</td>
+<td>Many</td>
+<td>A few computed values, new IDs</td>
+</tr>
+<tr>
+<td>RETURN</td>
+<td><code>INT</code> only</td>
+<td>One</td>
+<td>Status / success code</td>
+</tr>
+<tr>
+<td><code>THROW</code> / <code>RAISERROR</code></td>
+<td>Error</td>
+<td>-</td>
+<td>Real errors the caller must handle</td>
+</tr>
+</tbody></table>
+<p>Don&#39;t use RETURN for data (like a total amount): it is integer-only and meant for status.</p>
+<h2>5. Returning Result Sets and SET NOCOUNT ON</h2>
+<p>Every <code>SELECT</code> that is not assigning to variables sends a result set to the client. A procedure can return several:</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_GetPolicyStatement
+    @PolicyNo VARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Result set 1: header
+    SELECT p.PolicyNo, pt.Name AS Patient, p.SumInsured
+    FROM dbo.Policies p
+    JOIN dbo.Patients pt ON pt.PatientId = p.PatientId
+    WHERE p.PolicyNo = @PolicyNo;
+
+    -- Result set 2: claims
+    SELECT c.ClaimId, h.Name AS Hospital, c.Amount, c.Status
+    FROM dbo.Claims c
+    JOIN dbo.Policies  p ON p.PolicyId   = c.PolicyId
+    JOIN dbo.Hospitals h ON h.HospitalId = c.HospitalId
+    WHERE p.PolicyNo = @PolicyNo
+    ORDER BY c.ClaimId;
+END;
+GO
+
+EXEC dbo.usp_GetPolicyStatement &#39;POL-1002&#39;;
+-- Set 1:  POL-1002  Sunita Shah  300000.00
+-- Set 2:  1003  Lifeline   30000.00  Approved
+--         1004  City Care  85000.00  Rejected
+</code></pre>
+<p>In C#, read multiple sets with <code>SqlDataReader.NextResult()</code>, or Dapper&#39;s <code>QueryMultiple</code>.</p>
+<p><strong>Capturing a procedure&#39;s result set in a table:</strong></p>
+<pre><code class="language-sql">CREATE TABLE #Pending (ClaimId INT, PolicyId INT, ClaimDate DATE, Amount DECIMAL(12,2));
+INSERT INTO #Pending EXEC dbo.usp_GetPendingClaims;    -- columns must match exactly
+SELECT COUNT(*) FROM #Pending;                         -- 2
+</code></pre>
+<p><strong>SET NOCOUNT ON</strong> stops the &quot;(n rows affected)&quot; message being sent after each statement. Put it first in every procedure:</p>
+<ul>
+<li>Less network traffic, especially in procedures with loops or many statements.</li>
+<li>Some client libraries treat those messages as extra results and get confused.</li>
+<li>It does <strong>not</strong> change <code>@@ROWCOUNT</code>, which still works.</li>
+</ul>
+<h2>6. Transactions and TRY/CATCH in Procedures</h2>
+<p>A procedure that changes several rows or tables should be all-or-nothing. The standard template:</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_ApproveClaim
+    @ClaimId        INT,
+    @ApprovedAmount DECIMAL(12,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;          -- any runtime error dooms and rolls back the transaction
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @Amount DECIMAL(12,2), @Status VARCHAR(10);
+
+        SELECT @Amount = Amount, @Status = Status
+        FROM dbo.Claims WITH (UPDLOCK, HOLDLOCK)     -- lock the row we are about to change
+        WHERE ClaimId = @ClaimId;
+
+        IF @Amount IS NULL
+            THROW 50001, &#39;Claim not found.&#39;, 1;
+        IF @Status &lt;&gt; &#39;Pending&#39;
+            THROW 50002, &#39;Only pending claims can be approved.&#39;, 1;
+        IF @ApprovedAmount &lt; 0 OR @ApprovedAmount &gt; @Amount
+            THROW 50003, &#39;Approved amount must be between 0 and the claimed amount.&#39;, 1;
+
+        UPDATE dbo.Claims
+        SET Status = &#39;Approved&#39;, ApprovedAmount = @ApprovedAmount
+        WHERE ClaimId = @ClaimId;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT &gt; 0
+            ROLLBACK TRANSACTION;
+        THROW;                  -- re-raise the original error to the caller
+    END CATCH;
+END;
+GO
+
+EXEC dbo.usp_ApproveClaim @ClaimId = 1007, @ApprovedAmount = 15000;
+SELECT ClaimId, ApprovedAmount, Status FROM dbo.Claims WHERE ClaimId = 1007;
+-- 1007  15000.00  Approved
+
+EXEC dbo.usp_ApproveClaim @ClaimId = 1001, @ApprovedAmount = 40000;
+-- Msg 50002, Level 16, State 1, Procedure dbo.usp_ApproveClaim
+-- Only pending claims can be approved.
+
+EXEC dbo.usp_ApproveClaim @ClaimId = 1002, @ApprovedAmount = 200000;
+-- Msg 50003 ... Approved amount must be between 0 and the claimed amount.
+</code></pre>
+<p><strong>Key points</strong></p>
+<ul>
+<li><code>SET XACT_ABORT ON</code> makes sure errors such as timeouts from the client do not leave an open transaction holding locks.</li>
+<li>Check <code>@@TRANCOUNT &gt; 0</code> before <code>ROLLBACK</code>; rolling back with no transaction raises another error.</li>
+<li><code>THROW;</code> with no arguments re-throws the caught error with its original number and message. <code>THROW</code> needs the previous statement terminated with <code>;</code>.</li>
+<li>User error numbers for <code>THROW</code> must be 50000 or higher.</li>
+<li>Inside <code>CATCH</code> you can log <code>ERROR_NUMBER()</code>, <code>ERROR_MESSAGE()</code>, <code>ERROR_LINE()</code>, <code>ERROR_PROCEDURE()</code> before re-throwing.</li>
+<li><code>XACT_STATE()</code> returns 1 (committable), -1 (doomed: must roll back) or 0 (no transaction).</li>
+</ul>
+<h2>7. Dynamic SQL: sp_executesql vs EXEC</h2>
+<p>Dynamic SQL builds a statement as a string at run time. Use it when the <strong>structure</strong> of the query changes (optional filters, dynamic sort column, table names), not just the values.</p>
+<p><strong>EXEC (string): avoid for user values</strong></p>
+<pre><code class="language-sql">DECLARE @Status VARCHAR(10) = &#39;Pending&#39;;
+DECLARE @sql NVARCHAR(MAX) =
+    N&#39;SELECT ClaimId, Amount FROM dbo.Claims WHERE Status = &#39;&#39;&#39; + @Status + N&#39;&#39;&#39;&#39;;
+EXEC (@sql);
+-- 1002  120000
+-- 1007   15000
+-- Works, but the value is pasted into the SQL text: injection risk,
+-- and each different value creates a different cached plan.
+</code></pre>
+<p><strong>sp_executesql (parameterized): the right way</strong></p>
+<pre><code class="language-sql">DECLARE @sql NVARCHAR(MAX) =
+    N&#39;SELECT ClaimId, Amount FROM dbo.Claims WHERE Status = @pStatus AND Amount &gt;= @pMin&#39;;
+
+EXEC sys.sp_executesql
+     @sql,
+     N&#39;@pStatus VARCHAR(10), @pMin DECIMAL(12,2)&#39;,    -- parameter definitions
+     @pStatus = &#39;Pending&#39;,
+     @pMin    = 20000;
+-- 1002  120000
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>EXEC (@sql)</code></th>
+<th><code>sp_executesql</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Parameters</td>
+<td>No; values concatenated into text</td>
+<td>Yes, typed parameters</td>
+</tr>
+<tr>
+<td>SQL injection</td>
+<td>Vulnerable if user input is concatenated</td>
+<td>Safe for values</td>
+</tr>
+<tr>
+<td>Plan reuse</td>
+<td>New plan per distinct text</td>
+<td>One plan reused for all values</td>
+</tr>
+<tr>
+<td>OUTPUT parameters</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Statement type</td>
+<td><code>VARCHAR</code> or <code>NVARCHAR</code></td>
+<td>Must be <code>NVARCHAR</code></td>
+</tr>
+</tbody></table>
+<p><strong>A dynamic search procedure</strong> that only includes the filters supplied (good plans, no injection):</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_SearchClaims
+    @HospitalId INT           = NULL,
+    @Status     VARCHAR(10)   = NULL,
+    @MinAmount  DECIMAL(12,2) = NULL,
+    @SortColumn SYSNAME       = &#39;ClaimId&#39;
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Whitelist identifiers: they cannot be parameters
+    IF @SortColumn NOT IN (&#39;ClaimId&#39;, &#39;ClaimDate&#39;, &#39;Amount&#39;)
+        THROW 50010, &#39;Invalid sort column.&#39;, 1;
+
+    DECLARE @sql NVARCHAR(MAX) =
+        N&#39;SELECT ClaimId, HospitalId, ClaimDate, Amount, Status
+          FROM dbo.Claims
+          WHERE 1 = 1&#39;;
+
+    IF @HospitalId IS NOT NULL SET @sql += N&#39; AND HospitalId = @pHospitalId&#39;;
+    IF @Status     IS NOT NULL SET @sql += N&#39; AND Status = @pStatus&#39;;
+    IF @MinAmount  IS NOT NULL SET @sql += N&#39; AND Amount &gt;= @pMinAmount&#39;;
+
+    SET @sql += N&#39; ORDER BY &#39; + QUOTENAME(@SortColumn) + N&#39;;&#39;;
+
+    EXEC sys.sp_executesql @sql,
+         N&#39;@pHospitalId INT, @pStatus VARCHAR(10), @pMinAmount DECIMAL(12,2)&#39;,
+         @pHospitalId = @HospitalId, @pStatus = @Status, @pMinAmount = @MinAmount;
+END;
+GO
+
+EXEC dbo.usp_SearchClaims @HospitalId = 1, @MinAmount = 20000, @SortColumn = &#39;Amount&#39;;
+-- ClaimId  HospitalId  ClaimDate   Amount  Status
+-- 1001     1           2025-05-10   45000  Settled
+-- 1004     1           2025-12-01   85000  Rejected
+</code></pre>
+<p>Passing unused parameters to <code>sp_executesql</code> is fine; each distinct combination of filters gets its own cached plan.</p>
+<h2>8. SQL Injection and QUOTENAME</h2>
+<p>SQL injection happens when user input is concatenated into SQL text and changes the statement&#39;s meaning.</p>
+<pre><code class="language-sql">-- Vulnerable
+DECLARE @Status VARCHAR(100) = &#39;x&#39;&#39; OR 1 = 1 --&#39;;   -- what an attacker types: x&#39; OR 1 = 1 --
+DECLARE @sql NVARCHAR(MAX) =
+    N&#39;SELECT ClaimId, Amount FROM dbo.Claims WHERE Status = &#39;&#39;&#39; + @Status + N&#39;&#39;&#39;&#39;;
+PRINT @sql;
+-- SELECT ClaimId, Amount FROM dbo.Claims WHERE Status = &#39;x&#39; OR 1 = 1 --&#39;
+EXEC (@sql);   -- returns all 7 claims. With &#39;; DROP TABLE ...&#39; it could do far worse.
+</code></pre>
+<p><strong>Defences</strong></p>
+<ol>
+<li><strong>Parameterize values</strong> with <code>sp_executesql</code> (or parameters in ADO.NET/EF). Parameters are never parsed as SQL.</li>
+<li><strong>Identifiers</strong> (table, column, sort names) cannot be parameters. <strong>Whitelist</strong> them, and wrap them with <code>QUOTENAME</code>, which adds brackets and escapes <code>]</code>:</li>
+</ol>
+<pre><code class="language-sql">SELECT QUOTENAME(&#39;Amount&#39;);            -- [Amount]
+SELECT QUOTENAME(&#39;Amount]; DROP--&#39;);   -- [Amount]]; DROP--]   (treated as one odd name, not code)
+SELECT QUOTENAME(&#39;O&#39;&#39;Brien&#39;, &#39;&#39;&#39;&#39;);    -- &#39;O&#39;&#39;Brien&#39;   (quote a string literal)
+</code></pre>
+<ol start="3">
+<li><strong>Least privilege:</strong> the application login should have <code>EXECUTE</code> on procedures, not <code>db_owner</code>. Dynamic SQL runs with the caller&#39;s permissions (ownership chaining does not apply), so the caller needs rights on the tables it touches unless the procedure uses <code>EXECUTE AS</code> or module signing.</li>
+<li>Validate types and lengths; <code>QUOTENAME</code> returns NULL for inputs over 128 characters.</li>
+</ol>
+<p>Static (non-dynamic) procedures with parameters are not vulnerable: <code>WHERE Status = @Status</code> treats the value as data.</p>
+<h2>9. Plan Caching and Parameter Sniffing</h2>
+<p>The first time a procedure runs, SQL Server compiles a plan <strong>using the parameter values of that call</strong> (&quot;sniffing&quot; them) and caches it. Later calls reuse the plan, whatever their values. This is usually good (no compile cost), but bad when values have very different row counts.</p>
+<p>Example on a large table: 1% of claims are <code>Pending</code>, 90% are <code>Settled</code>.</p>
+<ul>
+<li>First call <code>@Status = &#39;Pending&#39;</code> compiles a seek + key lookup plan (great for few rows).</li>
+<li>Next call <code>@Status = &#39;Settled&#39;</code> reuses it and does millions of key lookups: very slow.</li>
+<li>If the procedure is recompiled while someone runs <code>&#39;Settled&#39;</code> first, the cached plan becomes a scan, and pending lookups get slower.</li>
+</ul>
+<p>Symptom: &quot;the procedure is fast in SSMS but slow from the app&quot; (often different SET options, so different cached plans) or &quot;slow since yesterday, fine after a restart&quot;.</p>
+<p><strong>Fixes</strong></p>
+<pre><code class="language-sql">-- 1. Recompile this statement every time: best plan per value, costs CPU per call
+SELECT ClaimId, Amount FROM dbo.Claims WHERE Status = @Status
+OPTION (RECOMPILE);
+
+-- 2. Optimize for a typical value
+SELECT ClaimId, Amount FROM dbo.Claims WHERE Status = @Status
+OPTION (OPTIMIZE FOR (@Status = &#39;Pending&#39;));
+
+-- 3. Optimize for an average (density-based) estimate, ignore the sniffed value
+SELECT ClaimId, Amount FROM dbo.Claims WHERE Status = @Status
+OPTION (OPTIMIZE FOR UNKNOWN);
+
+-- 4. Recompile the whole procedure on every call
+CREATE OR ALTER PROCEDURE dbo.usp_X @Status VARCHAR(10)
+WITH RECOMPILE
+AS ...;
+
+-- 5. One-off recompile for a single call, or mark for recompile next time
+EXEC dbo.usp_GetClaimsByStatus @Status = &#39;Settled&#39; WITH RECOMPILE;
+EXEC sp_recompile &#39;dbo.usp_GetClaimsByStatus&#39;;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>When to use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>OPTION (RECOMPILE)</code> on the statement</td>
+<td>Infrequent or catch-all queries where a perfect plan matters more than compile time</td>
+</tr>
+<tr>
+<td><code>OPTIMIZE FOR (@p = value)</code></td>
+<td>One value is the most common or most important</td>
+</tr>
+<tr>
+<td><code>OPTIMIZE FOR UNKNOWN</code></td>
+<td>You want a stable &quot;average&quot; plan</td>
+</tr>
+<tr>
+<td><code>WITH RECOMPILE</code> on the procedure</td>
+<td>Rarely; recompiles every statement, plan not cached</td>
+</tr>
+<tr>
+<td>Query Store plan forcing</td>
+<td>Pin a known good plan without code changes (2016+)</td>
+</tr>
+<tr>
+<td>Parameter Sensitive Plan optimization</td>
+<td>SQL Server 2022 (compat level 160) can cache several plans per query for different value ranges automatically</td>
+</tr>
+</tbody></table>
+<p>Copying parameters into local variables also disables sniffing (it behaves like <code>OPTIMIZE FOR UNKNOWN</code>), but it hides the intent; prefer the explicit hint.</p>
+<h2>10. Procedure Options: RECOMPILE, EXECUTE AS, ENCRYPTION</h2>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_ClaimsReport
+    @FromDate DATE
+WITH RECOMPILE, EXECUTE AS OWNER
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT ClaimId, ClaimDate, Amount FROM dbo.Claims WHERE ClaimDate &gt;= @FromDate;
+END;
+GO
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>WITH RECOMPILE</code></td>
+<td>No plan is cached; compiled on every execution</td>
+</tr>
+<tr>
+<td><code>WITH EXECUTE AS CALLER</code></td>
+<td>Default: runs with the caller&#39;s permissions</td>
+</tr>
+<tr>
+<td><code>WITH EXECUTE AS OWNER</code> / <code>SELF</code> / <code>&#39;user&#39;</code></td>
+<td>Runs as the procedure owner / its creator / a named user; lets callers do things they lack direct rights for (including dynamic SQL)</td>
+</tr>
+<tr>
+<td><code>WITH ENCRYPTION</code></td>
+<td>Obfuscates the definition in <code>sys.sql_modules</code>; easily reversed, so not real security. Keep source in version control</td>
+</tr>
+<tr>
+<td><code>WITH NATIVE_COMPILATION, SCHEMABINDING</code></td>
+<td>Natively compiled procedure for memory-optimized tables (In-Memory OLTP)</td>
+</tr>
+</tbody></table>
+<p><strong>Permissions:</strong> <code>GRANT EXECUTE ON dbo.usp_ApproveClaim TO AppRole;</code> Thanks to <strong>ownership chaining</strong>, a caller with only EXECUTE can still read and change tables the procedure uses (same owner, static SQL), so you can deny direct table access entirely.</p>
+<h2>11. Advantages of Stored Procedures, and Procedure vs Function</h2>
+<p><strong>Advantages</strong></p>
+<ul>
+<li><strong>Security:</strong> grant EXECUTE only; hide tables; parameters prevent injection.</li>
+<li><strong>Performance:</strong> cached, reused plans; less network traffic (one call instead of many statements).</li>
+<li><strong>Encapsulation:</strong> business logic in one place, callable from many apps; change it without redeploying clients.</li>
+<li><strong>Transactions:</strong> multi-statement work wrapped safely on the server.</li>
+<li><strong>Maintainability:</strong> clear contract (parameters in, results out).</li>
+</ul>
+<p><strong>Disadvantages:</strong> business logic split between app and database, harder unit testing and versioning, vendor lock-in to T-SQL, and parameter-sniffing surprises.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Stored procedure</th>
+<th>User-defined function</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Called with</td>
+<td><code>EXEC</code></td>
+<td>Inside a query: <code>SELECT</code>, <code>WHERE</code>, <code>JOIN</code>, <code>APPLY</code></td>
+</tr>
+<tr>
+<td>Returns</td>
+<td>0..n result sets, OUTPUT params, INT return code</td>
+<td>A scalar value or a table (exactly one)</td>
+</tr>
+<tr>
+<td>Can modify data (INSERT/UPDATE/DELETE)</td>
+<td>Yes</td>
+<td>No (except local table variables)</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>TRY/CATCH</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Dynamic SQL</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Temp tables</td>
+<td>Yes</td>
+<td>No (table variables only)</td>
+</tr>
+<tr>
+<td>Can call</td>
+<td>Procedures and functions</td>
+<td>Functions only (and extended procedures)</td>
+</tr>
+<tr>
+<td>Usable in SELECT / WHERE / JOIN</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>OUTPUT parameters</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Business operations, data changes, reports</td>
+<td>Reusable calculations and parameterized views</td>
+</tr>
+</tbody></table>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>CREATE OR ALTER</code> (2016 SP1+) keeps permissions; <code>DROP</code> + <code>CREATE</code> loses them.</li>
+<li>Start every procedure with <code>SET NOCOUNT ON</code>; use <code>SET XACT_ABORT ON</code> when it writes data.</li>
+<li>OUTPUT must be specified in the definition and in the call.</li>
+<li>RETURN returns an INT status only; return data with result sets or OUTPUT params.</li>
+<li>Use <code>BEGIN TRY / BEGIN TRAN / COMMIT / END TRY / BEGIN CATCH / IF @@TRANCOUNT &gt; 0 ROLLBACK / THROW</code>.</li>
+<li>Dynamic SQL: <code>sp_executesql</code> with parameters for values; whitelist + <code>QUOTENAME</code> for identifiers. Never concatenate user input.</li>
+<li>Plans are compiled with the first call&#39;s parameter values (parameter sniffing); fix with <code>OPTION (RECOMPILE)</code>, <code>OPTIMIZE FOR</code>, or Query Store.</li>
+<li>Do not prefix procedure names with <code>sp_</code>.</li>
+<li>Functions are for reusable expressions inside queries; procedures are for operations.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_Name
+    @In    INT,
+    @Opt   VARCHAR(10) = NULL,
+    @Out   INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRAN;
+        -- work ...
+        SET @Out = @@ROWCOUNT;
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT &gt; 0 ROLLBACK;
+        THROW;
+    END CATCH;
+    RETURN 0;
+END;
+GO
+
+DECLARE @o INT, @rc INT;
+EXEC @rc = dbo.usp_Name @In = 1, @Out = @o OUTPUT;
+
+EXEC sys.sp_executesql N&#39;SELECT * FROM dbo.Claims WHERE Status = @s&#39;,
+                       N&#39;@s VARCHAR(10)&#39;, @s = &#39;Pending&#39;;
+
+SELECT ... OPTION (RECOMPILE);
+SELECT ... OPTION (OPTIMIZE FOR (@Status = &#39;Pending&#39;));
+EXEC sp_recompile &#39;dbo.usp_Name&#39;;
+EXEC sp_helptext &#39;dbo.usp_Name&#39;;
+DROP PROCEDURE IF EXISTS dbo.usp_Name;
+GRANT EXECUTE ON dbo.usp_Name TO AppRole;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Create, alter and drop a procedure; explain CREATE OR ALTER vs DROP/CREATE</li>
+<li><input disabled="" type="checkbox"> Call a procedure with positional and named parameters and use defaults</li>
+<li><input disabled="" type="checkbox"> Return values with OUTPUT parameters and a RETURN code</li>
+<li><input disabled="" type="checkbox"> Return multiple result sets and capture one with INSERT ... EXEC</li>
+<li><input disabled="" type="checkbox"> Write the TRY/CATCH + transaction template from memory</li>
+<li><input disabled="" type="checkbox"> Build a dynamic search with sp_executesql and a whitelisted ORDER BY</li>
+<li><input disabled="" type="checkbox"> Demonstrate SQL injection and fix it</li>
+<li><input disabled="" type="checkbox"> Explain parameter sniffing and three ways to fix it</li>
+<li><input disabled="" type="checkbox"> Compare stored procedures and functions</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a stored procedure?</strong> A named, precompiled set of T-SQL statements stored in the database and executed with EXEC.</li>
+<li><strong>Why use SET NOCOUNT ON?</strong> It suppresses &quot;rows affected&quot; messages, reducing network traffic and avoiding confusion in some clients.</li>
+<li><strong>How do you return a value from a procedure?</strong> Result sets for rows, OUTPUT parameters for scalar values, RETURN for an integer status code.</li>
+<li><strong>What happens if you forget OUTPUT in the EXEC call?</strong> The procedure runs but the caller&#39;s variable is not updated; no error is raised.</li>
+<li><strong>ALTER vs DROP and CREATE?</strong> ALTER keeps permissions and dependencies; DROP + CREATE loses granted permissions.</li>
+<li><strong>EXEC vs sp_executesql?</strong> sp_executesql supports typed parameters, prevents injection for values and reuses plans; EXEC runs a concatenated string.</li>
+<li><strong>How do you safely use a dynamic column name?</strong> Whitelist the allowed names and wrap with QUOTENAME.</li>
+<li><strong>What is parameter sniffing?</strong> SQL Server builds the cached plan using the first execution&#39;s parameter values, which may be bad for other values.</li>
+<li><strong>How do you fix parameter sniffing?</strong> OPTION (RECOMPILE), OPTIMIZE FOR a value or UNKNOWN, Query Store plan forcing, or (2022) Parameter Sensitive Plan optimization.</li>
+<li><strong>Why use SET XACT_ABORT ON?</strong> So any runtime error, including client timeouts, rolls back the whole transaction instead of leaving it open.</li>
+<li><strong>Can a function call a stored procedure?</strong> No (apart from extended procedures); a procedure can call functions.</li>
+<li><strong>Can you use a stored procedure in a SELECT?</strong> No. Use a function, or capture the results with INSERT ... EXEC into a table.</li>
+<li><strong>Why avoid the sp_ prefix?</strong> SQL Server searches master first for sp_ procedures, adding overhead and risking a clash with system procedures.</li>
+<li><strong>What is ownership chaining?</strong> When a procedure and the tables it uses share an owner, callers need only EXECUTE permission; table permissions are not checked (for static SQL).</li>
+<li><strong>Does WITH ENCRYPTION protect the code?</strong> Only lightly; it obfuscates the text, which can be recovered with known tools.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/indexes/"><small>← Previous</small>Indexes</a>
+          <a class="next" href="../../sql/user-defined-functions/"><small>Next →</small>User-Defined Functions</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

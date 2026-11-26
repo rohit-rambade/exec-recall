@@ -1,3 +1,7 @@
+---
+description: C# 12 (.NET 8 LTS) features explained with examples: primary constructors in classes, collection expressions, lambda default parameters and alias any type, plus interview questions.
+---
+
 # C# 12 Features
 
 C# 12 shipped with .NET 8 (LTS) in November 2023.

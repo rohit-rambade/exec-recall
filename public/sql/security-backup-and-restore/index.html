@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security, Backup &amp; Restore · SQL Server · Exec Recall</title>
+  <meta name="description" content="The two jobs that protect a database: controlling who can do what (authentication, logins and users, roles, permissions, injection defence, row-level security…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/security-backup-and-restore/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Security, Backup &amp; Restore · SQL Server · Exec Recall">
+  <meta property="og:description" content="The two jobs that protect a database: controlling who can do what (authentication, logins and users, roles, permissions, injection defence, row-level security…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/security-backup-and-restore/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Security, Backup &amp; Restore · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="The two jobs that protect a database: controlling who can do what (authentication, logins and users, roles, permissions, injection defence, row-level security…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Security, Backup & Restore","item":"https://execrecall.vercel.app/sql/security-backup-and-restore/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Security, Backup & Restore","description":"The two jobs that protect a database: controlling who can do what (authentication, logins and users, roles, permissions, injection defence, row-level security…","url":"https://execrecall.vercel.app/sql/security-backup-and-restore/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/" class="active"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Security, Backup &amp; Restore</span></div>
+          <article class="md" id="md"><h1>Security, Backup &amp; Restore</h1>
+<p>The two jobs that protect a database: controlling <strong>who can do what</strong> (authentication, logins and users, roles, permissions, injection defence, row-level security, masking, encryption) and making sure data <strong>can be recovered</strong> (recovery models, full/differential/log backups, restore sequences, point-in-time restore, a backup strategy).</p>
+<p>All examples use the <code>TechNotesDb</code> tables from the <strong>Sample Database</strong> page. Passwords shown are placeholders; never put real passwords in scripts or source control.</p>
+<h2>1. Authentication Modes</h2>
+<p>Authentication answers <strong>&quot;who are you?&quot;</strong>. It happens at the <strong>server (instance)</strong> level.</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>How users prove identity</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Windows authentication</strong></td>
+<td>Their Windows / Active Directory account (Kerberos or NTLM)</td>
+<td>Default and recommended: no passwords in connection strings, central password policy, group-based access</td>
+</tr>
+<tr>
+<td><strong>Mixed mode</strong> (SQL Server and Windows)</td>
+<td>Windows accounts <strong>or</strong> SQL logins with a name + password stored in SQL Server</td>
+<td>Needed for non-Windows clients, some apps, containers on Linux</td>
+</tr>
+<tr>
+<td><strong>Microsoft Entra ID</strong> (formerly Azure AD)</td>
+<td>Cloud identities, MFA, managed identities</td>
+<td>Azure SQL, and SQL Server 2022+ on-premises (Arc-enabled)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- Which mode is the server in?  1 = Windows only, 0 = mixed
+SELECT SERVERPROPERTY(&#39;IsIntegratedSecurityOnly&#39;);
+</code></pre>
+<p>Changing the mode is done in SSMS (Server Properties &gt; Security) and needs a service restart.</p>
+<p><strong>Hardening tips:</strong> if mixed mode is on, disable or rename <code>sa</code> and give it a strong password; enforce password policy (<code>CHECK_POLICY = ON</code>); prefer Windows groups or Entra groups over individual accounts.</p>
+<h2>2. Logins vs Users</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Login</th>
+<th>User</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Level</td>
+<td><strong>Server</strong> (instance)</td>
+<td><strong>Database</strong></td>
+</tr>
+<tr>
+<td>Purpose</td>
+<td>Lets you <strong>connect</strong> to the instance</td>
+<td>Lets you <strong>access one database</strong></td>
+</tr>
+<tr>
+<td>Stored in</td>
+<td><code>master</code> (<code>sys.server_principals</code>)</td>
+<td>Each database (<code>sys.database_principals</code>)</td>
+</tr>
+<tr>
+<td>Permissions</td>
+<td>Server-wide (create databases, view server state...)</td>
+<td>Objects inside the database (tables, procedures...)</td>
+</tr>
+<tr>
+<td>Typical mapping</td>
+<td>One login</td>
+<td>One user per database it needs, mapped to that login</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- Server level
+CREATE LOGIN [CORP\ClaimsTeam] FROM WINDOWS;                  -- a Windows group
+CREATE LOGIN ClaimsApp WITH PASSWORD = N&#39;&lt;StrongPasswordHere&gt;&#39;,
+             CHECK_POLICY = ON, DEFAULT_DATABASE = TechNotesDb;
+
+-- Database level
+USE TechNotesDb;
+CREATE USER ClaimsApp     FOR LOGIN ClaimsApp;               -- name can differ from the login
+CREATE USER ClaimsTeam    FOR LOGIN [CORP\ClaimsTeam];
+CREATE USER ReportReader  WITHOUT LOGIN;                     -- for EXECUTE AS / testing only
+</code></pre>
+<p><strong>Special principals</strong></p>
+<ul>
+<li><code>sa</code>: built-in SQL login, member of <code>sysadmin</code>.</li>
+<li><code>dbo</code>: the database owner user; members of <code>sysadmin</code> map to <code>dbo</code> in every database.</li>
+<li><code>guest</code>: lets logins without a user into a database; keep it disabled in user databases.</li>
+<li><code>public</code>: role every login/user belongs to; don&#39;t grant it anything sensitive.</li>
+</ul>
+<p><strong>Orphaned users:</strong> after restoring a database on another server, SQL logins&#39; SIDs may not match, so users lose their login.</p>
+<pre><code class="language-sql">-- Find and fix orphaned users
+SELECT dp.name FROM sys.database_principals dp
+LEFT JOIN sys.server_principals sp ON sp.sid = dp.sid
+WHERE dp.type = &#39;S&#39; AND sp.sid IS NULL AND dp.authentication_type = 1;
+
+ALTER USER ClaimsApp WITH LOGIN = ClaimsApp;
+</code></pre>
+<p><strong>Contained database users</strong> (<code>CREATE USER x WITH PASSWORD = ...</code> in a contained database, or Entra users in Azure SQL) authenticate at the database level with no login, so the database moves between servers cleanly.</p>
+<h2>3. Server Roles and Database Roles</h2>
+<p>Roles are groups of permissions. Add principals to roles instead of granting permissions one by one.</p>
+<h3>Fixed server roles</h3>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Can do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sysadmin</code></td>
+<td><strong>Anything</strong> on the instance; bypasses all permission checks</td>
+</tr>
+<tr>
+<td><code>securityadmin</code></td>
+<td>Manage logins and their permissions (effectively near-sysadmin; treat carefully)</td>
+</tr>
+<tr>
+<td><code>serveradmin</code></td>
+<td>Change server configuration, shut down</td>
+</tr>
+<tr>
+<td><code>dbcreator</code></td>
+<td>Create, alter, drop, restore databases</td>
+</tr>
+<tr>
+<td><code>processadmin</code></td>
+<td><code>KILL</code> sessions</td>
+</tr>
+<tr>
+<td><code>bulkadmin</code></td>
+<td>Run <code>BULK INSERT</code></td>
+</tr>
+<tr>
+<td><code>diskadmin</code>, <code>setupadmin</code></td>
+<td>Disk files; linked servers</td>
+</tr>
+<tr>
+<td><code>public</code></td>
+<td>Every login; default permissions</td>
+</tr>
+</tbody></table>
+<p>SQL Server 2022 adds granular fixed roles such as <code>##MS_ServerStateReader##</code>, <code>##MS_DefinitionReader##</code> and <code>##MS_DatabaseConnector##</code> so monitoring tools don&#39;t need <code>sysadmin</code>.</p>
+<h3>Fixed database roles</h3>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Can do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>db_owner</code></td>
+<td>Everything in the database, including dropping it</td>
+</tr>
+<tr>
+<td><code>db_datareader</code></td>
+<td><code>SELECT</code> on all tables and views</td>
+</tr>
+<tr>
+<td><code>db_datawriter</code></td>
+<td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> on all tables and views</td>
+</tr>
+<tr>
+<td><code>db_ddladmin</code></td>
+<td>Run any DDL (create/alter/drop objects)</td>
+</tr>
+<tr>
+<td><code>db_securityadmin</code></td>
+<td>Manage roles and permissions</td>
+</tr>
+<tr>
+<td><code>db_accessadmin</code></td>
+<td>Add/remove database users</td>
+</tr>
+<tr>
+<td><code>db_backupoperator</code></td>
+<td>Back up the database</td>
+</tr>
+<tr>
+<td><code>db_denydatareader</code> / <code>db_denydatawriter</code></td>
+<td>Explicitly <strong>deny</strong> reading / writing all data</td>
+</tr>
+<tr>
+<td><code>public</code></td>
+<td>Every user</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">ALTER SERVER ROLE dbcreator ADD MEMBER [CORP\DbaJuniors];
+ALTER ROLE db_datareader ADD MEMBER ReportReader;
+ALTER ROLE db_datareader DROP MEMBER ReportReader;
+
+-- Who is in which database role?
+SELECT r.name AS role_name, m.name AS member_name
+FROM   sys.database_role_members rm
+JOIN   sys.database_principals r ON r.principal_id = rm.role_principal_id
+JOIN   sys.database_principals m ON m.principal_id = rm.member_principal_id;
+</code></pre>
+<p>Note <code>db_datareader</code> and <code>db_datawriter</code> don&#39;t include <code>EXECUTE</code> on procedures.</p>
+<h3>Custom (user-defined) database roles</h3>
+<p>Model roles on <strong>job functions</strong>, not on people.</p>
+<pre><code class="language-sql">CREATE ROLE ClaimsProcessor;
+
+GRANT SELECT ON dbo.Claims    TO ClaimsProcessor;
+GRANT SELECT ON dbo.Policies  TO ClaimsProcessor;
+GRANT SELECT ON dbo.Hospitals TO ClaimsProcessor;
+GRANT UPDATE (Status, ApprovedAmount) ON dbo.Claims TO ClaimsProcessor;   -- column-level
+GRANT EXECUTE ON dbo.usp_ApproveClaim TO ClaimsProcessor;
+
+ALTER ROLE ClaimsProcessor ADD MEMBER ClaimsTeam;
+</code></pre>
+<p>Members can now read claims and change only <code>Status</code> and <code>ApprovedAmount</code>, not <code>Amount</code> or <code>PolicyId</code>.</p>
+<h2>4. GRANT, DENY and REVOKE</h2>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GRANT</code></td>
+<td>Gives a permission</td>
+</tr>
+<tr>
+<td><code>DENY</code></td>
+<td>Explicitly blocks a permission; <strong>wins over any GRANT</strong> (direct or via roles)</td>
+</tr>
+<tr>
+<td><code>REVOKE</code></td>
+<td>Removes a previous GRANT <strong>or</strong> DENY (back to &quot;not set&quot;)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">GRANT SELECT ON dbo.Employees TO ReportReader;
+DENY  SELECT ON dbo.Employees TO ReportReader;      -- DENY wins: SELECT now fails
+REVOKE SELECT ON dbo.Employees FROM ReportReader;   -- removes the DENY; it had replaced the GRANT, so nothing is left
+
+-- Let the grantee pass the permission on
+GRANT SELECT ON dbo.Claims TO ClaimsProcessor WITH GRANT OPTION;
+REVOKE SELECT ON dbo.Claims FROM ClaimsProcessor CASCADE;   -- also removes what they granted on
+</code></pre>
+<p><strong>DENY precedence example</strong></p>
+<pre><code class="language-sql">-- ReportReader is in db_datareader (can read every table) ...
+ALTER ROLE db_datareader ADD MEMBER ReportReader;
+-- ... but must not see salaries
+DENY SELECT ON dbo.Employees (Salary) TO ReportReader;
+
+EXECUTE AS USER = &#39;ReportReader&#39;;
+SELECT Name, DeptId FROM dbo.Employees;      -- OK: 9 rows
+SELECT Name, Salary FROM dbo.Employees;      -- Msg 230: SELECT permission denied on column &#39;Salary&#39;
+SELECT * FROM dbo.Employees;                 -- also fails (includes Salary)
+REVERT;
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li>Permissions are <strong>cumulative</strong>: a user gets the union of their own and all their roles&#39; grants, minus any DENY.</li>
+<li>DENY doesn&#39;t affect <code>sysadmin</code> members or the object owner, because they skip permission checks.</li>
+<li>Quirk: a <strong>column-level GRANT overrides a table-level DENY</strong> (kept for backward compatibility; changed if the &quot;common criteria compliance&quot; option is on).</li>
+<li>Check effective permissions:</li>
+</ul>
+<pre><code class="language-sql">SELECT * FROM fn_my_permissions(&#39;dbo.Claims&#39;, &#39;OBJECT&#39;);          -- for the current user
+EXECUTE AS USER = &#39;ClaimsApp&#39;;
+SELECT HAS_PERMS_BY_NAME(&#39;dbo.Claims&#39;, &#39;OBJECT&#39;, &#39;UPDATE&#39;);         -- 1 or 0
+REVERT;
+</code></pre>
+<h2>5. Schema-Level Permissions</h2>
+<p>A <strong>schema</strong> is a namespace/container for objects (<code>dbo.Claims</code>, <code>reporting.vClaimSummary</code>). Granting on a schema covers every current <strong>and future</strong> object in it, which is much easier to manage than per-object grants.</p>
+<pre><code class="language-sql">CREATE SCHEMA reporting AUTHORIZATION dbo;
+GO
+CREATE VIEW reporting.vClaimsByHospital AS
+SELECT h.Name AS Hospital, COUNT(c.ClaimId) AS Claims, SUM(c.Amount) AS Claimed
+FROM   dbo.Hospitals h
+LEFT JOIN dbo.Claims c ON c.HospitalId = h.HospitalId
+GROUP BY h.Name;
+GO
+
+CREATE ROLE ReportReaders;
+GRANT SELECT  ON SCHEMA::reporting TO ReportReaders;   -- all views in reporting
+GRANT EXECUTE ON SCHEMA::dbo       TO ClaimsProcessor; -- all procedures in dbo
+
+-- SELECT * FROM reporting.vClaimsByHospital;
+-- Apollo Plus 2 310000 | City Care 3 145000 | Lifeline 2 150000 | Sunrise 0 NULL
+</code></pre>
+<p>A common design: application tables in <code>dbo</code> with <strong>no direct access</strong>, and the app role granted <code>EXECUTE</code> on a schema of procedures plus <code>SELECT</code> on a schema of views.</p>
+<h2>6. Least Privilege and Ownership Chaining</h2>
+<h3>Least privilege</h3>
+<p>Give every principal the <strong>minimum</strong> permissions it needs, and nothing &quot;just in case&quot;.</p>
+<ul>
+<li>The application login is <strong>not</strong> <code>sysadmin</code> or <code>db_owner</code>. Ideally it only has <code>EXECUTE</code> on procedures (and maybe <code>SELECT</code> on views).</li>
+<li>Separate logins for the web app, reporting, ETL jobs and admins.</li>
+<li>Use Windows/Entra <strong>groups</strong> and custom roles, not individual grants.</li>
+<li>Disable <code>sa</code>; don&#39;t share admin accounts; audit who is in <code>sysadmin</code>.</li>
+<li>Review permissions regularly; remove leavers&#39; logins.</li>
+</ul>
+<h3>Ownership chaining</h3>
+<p>When a procedure or view accesses another object with the <strong>same owner</strong>, SQL Server <strong>skips</strong> the permission check on the inner object. Only <code>EXECUTE</code> (or <code>SELECT</code> on the view) is checked.</p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.usp_ClaimsForPatient @PatientId INT
+AS
+    SELECT c.ClaimId, c.ClaimDate, c.Amount, c.Status
+    FROM   dbo.Claims c
+    JOIN   dbo.Policies p ON p.PolicyId = c.PolicyId
+    WHERE  p.PatientId = @PatientId;
+GO
+
+GRANT EXECUTE ON dbo.usp_ClaimsForPatient TO ClaimsApp;   -- no SELECT on Claims/Policies
+
+EXECUTE AS USER = &#39;ClaimsApp&#39;;
+EXEC dbo.usp_ClaimsForPatient 101;     -- works: 1001 (45000 Settled), 1002 (120000 Pending)
+SELECT * FROM dbo.Claims;              -- Msg 229: SELECT permission denied
+REVERT;
+</code></pre>
+<p>This is why stored procedures and views are a <strong>security boundary</strong>: users can only do what the module allows.</p>
+<p><strong>The chain breaks when:</strong></p>
+<ul>
+<li>The objects have <strong>different owners</strong> (e.g. <code>dbo.proc</code> reads <code>sales.table</code> owned by another user).</li>
+<li>The procedure uses <strong>dynamic SQL</strong> (<code>EXEC(@sql)</code> / <code>sp_executesql</code>): it runs as a separate batch with the <strong>caller&#39;s</strong> permissions.</li>
+<li>Access crosses databases (cross-database chaining is off by default).</li>
+</ul>
+<p><strong>Fixes:</strong> <code>EXECUTE AS OWNER</code> on the procedure, or better, <strong>module signing</strong> with a certificate, which grants exactly the needed permissions to the code rather than to users.</p>
+<h2>7. SQL Injection Defence</h2>
+<p>SQL injection happens when user input is <strong>concatenated</strong> into SQL text and changes the query&#39;s meaning.</p>
+<pre><code class="language-sql">-- VULNERABLE procedure: builds SQL by concatenation
+CREATE OR ALTER PROCEDURE dbo.usp_FindPatient_Bad @Name VARCHAR(100)
+AS
+    DECLARE @sql NVARCHAR(MAX) = N&#39;SELECT PatientId, Name FROM dbo.Patients WHERE Name = &#39;&#39;&#39; + @Name + N&#39;&#39;&#39;&#39;;
+    EXEC (@sql);
+GO
+
+EXEC dbo.usp_FindPatient_Bad &#39;Ravi Kumar&#39;;         -- 1 row: 101 Ravi Kumar
+EXEC dbo.usp_FindPatient_Bad &#39;x&#39;&#39; OR 1=1 --&#39;;      -- all 5 patients!
+-- Executed SQL: ... WHERE Name = &#39;x&#39; OR 1=1 --&#39;
+-- An attacker could also inject &#39;; DROP TABLE Claims; --
+</code></pre>
+<pre><code class="language-sql">-- SAFE: parameterised dynamic SQL
+CREATE OR ALTER PROCEDURE dbo.usp_FindPatient @Name VARCHAR(50)
+AS
+    EXEC sp_executesql
+         N&#39;SELECT PatientId, Name FROM dbo.Patients WHERE Name = @Name&#39;,
+         N&#39;@Name VARCHAR(50)&#39;,
+         @Name = @Name;
+GO
+
+EXEC dbo.usp_FindPatient &#39;x&#39;&#39; OR 1=1 --&#39;;          -- 0 rows: the whole string is just a value
+</code></pre>
+<p><strong>Defence checklist</strong></p>
+<table>
+<thead>
+<tr>
+<th>Defence</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Parameters everywhere</strong></td>
+<td><code>sp_executesql</code> with parameters in T-SQL; <code>SqlParameter</code> / Dapper / EF Core in .NET. Never concatenate values</td>
+</tr>
+<tr>
+<td><strong><code>QUOTENAME</code> for identifiers</strong></td>
+<td>Table/column names can&#39;t be parameters; validate against a whitelist and wrap with <code>QUOTENAME(@col)</code></td>
+</tr>
+<tr>
+<td><strong>Least privilege</strong></td>
+<td>Even if injection happens, an <code>EXECUTE</code>-only login can&#39;t drop tables or read other data</td>
+</tr>
+<tr>
+<td><strong>Avoid dynamic SQL</strong></td>
+<td>Use static SQL unless you truly need dynamic sorting/filtering</td>
+</tr>
+<tr>
+<td>Validate input</td>
+<td>Length, type, allowed values, as an extra layer (not the main defence)</td>
+</tr>
+<tr>
+<td>Don&#39;t leak errors</td>
+<td>Show generic messages to users; log details server side</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- Dynamic ORDER BY done safely
+DECLARE @SortCol SYSNAME = N&#39;Amount&#39;;
+IF @SortCol NOT IN (N&#39;ClaimDate&#39;, N&#39;Amount&#39;, N&#39;Status&#39;) THROW 50100, &#39;Invalid sort column&#39;, 1;
+DECLARE @sql NVARCHAR(MAX) = N&#39;SELECT ClaimId, ClaimDate, Amount, Status FROM dbo.Claims ORDER BY &#39;
+                             + QUOTENAME(@SortCol) + N&#39; DESC;&#39;;
+EXEC sp_executesql @sql;    -- 1005 250000, 1002 120000, 1004 85000, 1006 60000, ...
+</code></pre>
+<h2>8. Row-Level Security and Dynamic Data Masking</h2>
+<h3>Row-level security (SQL Server 2016+)</h3>
+<p>RLS filters rows <strong>automatically</strong> based on who is querying, using an inline table-valued function as a <strong>predicate</strong>. Example: hospital staff should only see their own hospital&#39;s claims.</p>
+<pre><code class="language-sql">CREATE SCHEMA Security;
+GO
+CREATE FUNCTION Security.fn_ClaimHospitalFilter (@HospitalId INT)
+RETURNS TABLE
+WITH SCHEMABINDING
+AS
+RETURN
+    SELECT 1 AS Allowed
+    WHERE  @HospitalId = CAST(SESSION_CONTEXT(N&#39;HospitalId&#39;) AS INT)
+       OR  IS_MEMBER(&#39;db_owner&#39;) = 1;              -- admins see everything
+GO
+
+CREATE SECURITY POLICY Security.ClaimHospitalPolicy
+    ADD FILTER PREDICATE Security.fn_ClaimHospitalFilter(HospitalId) ON dbo.Claims,
+    ADD BLOCK  PREDICATE Security.fn_ClaimHospitalFilter(HospitalId) ON dbo.Claims AFTER INSERT
+    WITH (STATE = ON);
+GO
+
+-- The app sets the hospital after opening the connection (as a non-admin user)
+EXEC sp_set_session_context @key = N&#39;HospitalId&#39;, @value = 1, @read_only = 1;
+SELECT ClaimId, Amount FROM dbo.Claims;        -- 1001 45000, 1004 85000, 1007 15000 (City Care only)
+SELECT COUNT(*) FROM dbo.Claims;               -- 3, not 7
+</code></pre>
+<ul>
+<li><strong>Filter predicates</strong> silently hide rows from <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code>.</li>
+<li><strong>Block predicates</strong> stop writes that would violate the rule (e.g. inserting a claim for another hospital).</li>
+<li>Works transparently for every query, report and ORM. Index the predicate column for performance.</li>
+</ul>
+<h3>Dynamic data masking (SQL Server 2016+)</h3>
+<p>DDM hides part of a column&#39;s value in query results for users without the <code>UNMASK</code> permission. The stored data is unchanged.</p>
+<pre><code class="language-sql">ALTER TABLE dbo.Patients
+    ALTER COLUMN Name ADD MASKED WITH (FUNCTION = &#39;partial(1, &quot;XXXX&quot;, 0)&#39;);   -- first letter + XXXX
+ALTER TABLE dbo.Patients
+    ALTER COLUMN DOB  ADD MASKED WITH (FUNCTION = &#39;default()&#39;);               -- dates -&gt; 1900-01-01
+ALTER TABLE dbo.Employees
+    ALTER COLUMN Email ADD MASKED WITH (FUNCTION = &#39;email()&#39;);                 -- aXXX@XXXX.com
+
+EXECUTE AS USER = &#39;ReportReader&#39;;              -- has SELECT, no UNMASK
+SELECT PatientId, Name, DOB, City FROM dbo.Patients;
+REVERT;
+</code></pre>
+<pre><code class="language-text">PatientId  Name   DOB         City
+101        RXXXX  1900-01-01  Pune
+102        SXXXX  1900-01-01  Mumbai
+103        AXXXX  1900-01-01  Delhi
+104        KXXXX  1900-01-01  Pune
+105        IXXXX  1900-01-01  Mumbai
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Mask function</th>
+<th>Example output</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>default()</code></td>
+<td><code>xxxx</code> for strings, <code>0</code> for numbers, <code>1900-01-01</code> for dates</td>
+</tr>
+<tr>
+<td><code>email()</code></td>
+<td><code>aXXX@XXXX.com</code></td>
+</tr>
+<tr>
+<td><code>partial(prefix, &quot;pad&quot;, suffix)</code></td>
+<td><code>partial(1,&quot;XXXX&quot;,0)</code> on &#39;Ravi Kumar&#39; gives <code>RXXXX</code></td>
+</tr>
+<tr>
+<td><code>random(low, high)</code></td>
+<td>A random number in the range</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">GRANT UNMASK TO ClaimsProcessor;                                  -- see real values
+GRANT UNMASK ON dbo.Patients(Name) TO ClaimsProcessor;            -- SQL Server 2022: column-level
+</code></pre>
+<p><strong>Limitation:</strong> masking is a <strong>presentation</strong> feature, not encryption. A user with <code>SELECT</code> can still infer values with filters such as <code>WHERE Name LIKE &#39;Ravi%&#39;</code>. Combine it with proper permissions.</p>
+<h2>9. Encryption: TDE and Always Encrypted (Briefly)</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Protects</th>
+<th>Where data is decrypted</th>
+<th>Who can see plaintext</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>TLS</strong> (<code>Encrypt=True</code> in connection strings)</td>
+<td>Data <strong>in transit</strong></td>
+<td>At each end of the connection</td>
+<td>Server and client</td>
+</tr>
+<tr>
+<td><strong>Transparent Data Encryption (TDE)</strong></td>
+<td>Data <strong>at rest</strong>: data files, log files, <strong>backups</strong>, tempdb</td>
+<td>Inside SQL Server, transparently</td>
+<td>Anyone with query permissions, including DBAs</td>
+</tr>
+<tr>
+<td><strong>Backup encryption</strong></td>
+<td>Backup files only</td>
+<td>On restore</td>
+<td>Anyone who can restore with the certificate</td>
+</tr>
+<tr>
+<td><strong>Always Encrypted</strong> (2016+; secure enclaves 2019+)</td>
+<td>Chosen <strong>columns</strong>, end to end</td>
+<td>Only in the <strong>client driver</strong> that holds the column master key</td>
+<td>Only the application; <strong>not</strong> DBAs or SQL Server itself</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- TDE outline
+USE master;
+CREATE MASTER KEY ENCRYPTION BY PASSWORD = N&#39;&lt;StrongPasswordHere&gt;&#39;;
+CREATE CERTIFICATE TdeCert WITH SUBJECT = &#39;TDE certificate&#39;;
+BACKUP CERTIFICATE TdeCert TO FILE = N&#39;D:\Keys\TdeCert.cer&#39;
+    WITH PRIVATE KEY (FILE = N&#39;D:\Keys\TdeCert.pvk&#39;, ENCRYPTION BY PASSWORD = N&#39;&lt;AnotherPassword&gt;&#39;);
+
+USE TechNotesDb;
+CREATE DATABASE ENCRYPTION KEY WITH ALGORITHM = AES_256 ENCRYPTION BY SERVER CERTIFICATE TdeCert;
+ALTER DATABASE TechNotesDb SET ENCRYPTION ON;
+</code></pre>
+<p><strong>Back up the TDE certificate and private key.</strong> Without it, the encrypted database and its backups cannot be restored on any other server. TDE is available in Standard edition from SQL Server 2019.</p>
+<p><strong>Always Encrypted</strong> suits columns like national ID numbers: <code>Deterministic</code> encryption allows equality lookups; <code>Randomized</code> is stronger but can&#39;t be searched (unless using secure enclaves). The .NET client enables it with <code>Column Encryption Setting=Enabled</code> in the connection string.</p>
+<h2>10. Recovery Models</h2>
+<p>The recovery model controls how the <strong>transaction log</strong> is managed and therefore which restores are possible.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>SIMPLE</th>
+<th>FULL</th>
+<th>BULK_LOGGED</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Log backups</td>
+<td>Not possible</td>
+<td><strong>Required</strong></td>
+<td>Required</td>
+</tr>
+<tr>
+<td>Log truncation</td>
+<td>Automatic at checkpoint</td>
+<td>Only after a log backup</td>
+<td>Only after a log backup</td>
+</tr>
+<tr>
+<td>Point-in-time restore</td>
+<td>No, only to the last full/diff backup</td>
+<td><strong>Yes</strong>, to any moment</td>
+<td>Yes, except within a log backup containing bulk operations</td>
+</tr>
+<tr>
+<td>Data loss on failure</td>
+<td>Everything since the last full/diff backup</td>
+<td>Usually none (with tail-log backup)</td>
+<td>Possibly the bulk operations period</td>
+</tr>
+<tr>
+<td>Bulk operations (<code>BULK INSERT</code>, <code>SELECT INTO</code>, index rebuild)</td>
+<td>Minimally logged</td>
+<td>Fully logged</td>
+<td><strong>Minimally logged</strong> (faster, smaller log)</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Dev/test, read-mostly, data you can reload</td>
+<td><strong>Production OLTP</strong></td>
+<td>Temporarily, during big loads, then back to FULL</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">SELECT name, recovery_model_desc, log_reuse_wait_desc FROM sys.databases WHERE name = &#39;TechNotesDb&#39;;
+ALTER DATABASE TechNotesDb SET RECOVERY FULL;
+</code></pre>
+<p><strong>Classic production problem:</strong> a database in FULL recovery with <strong>no log backups</strong>. The log can never truncate and grows until the disk fills. <code>log_reuse_wait_desc = LOG_BACKUP</code> tells you why. Fix: schedule log backups (shrinking the log is not a fix).</p>
+<p>After switching from SIMPLE to FULL, take a <strong>full backup</strong> to start the log chain; until then the database behaves as if still in SIMPLE.</p>
+<h2>11. Backup Types</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Contains</th>
+<th>Depends on</th>
+<th>Size / speed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Full</strong></td>
+<td>Entire database + enough log to make it consistent</td>
+<td>Nothing</td>
+<td>Largest, slowest</td>
+</tr>
+<tr>
+<td><strong>Differential</strong></td>
+<td>Extents changed <strong>since the last full</strong> backup (cumulative)</td>
+<td>The last full</td>
+<td>Grows during the week</td>
+</tr>
+<tr>
+<td><strong>Transaction log</strong></td>
+<td>All log records since the last <strong>log</strong> backup</td>
+<td>Unbroken chain back to a full</td>
+<td>Small, frequent</td>
+</tr>
+<tr>
+<td><strong>Copy-only</strong></td>
+<td>Full or log backup that <strong>doesn&#39;t</strong> disturb the sequence</td>
+<td>-</td>
+<td>For ad hoc copies (e.g. refresh test)</td>
+</tr>
+<tr>
+<td><strong>Tail-log</strong></td>
+<td>Log not yet backed up at the moment of failure</td>
+<td>Last log backup</td>
+<td>Taken before restoring</td>
+</tr>
+<tr>
+<td>File / filegroup</td>
+<td>Part of a very large database</td>
+<td>-</td>
+<td>VLDB strategies</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- Full backup
+BACKUP DATABASE TechNotesDb
+TO DISK = N&#39;D:\Backups\TechNotesDb_FULL_20251207.bak&#39;
+WITH COMPRESSION, CHECKSUM, INIT, STATS = 10,
+     NAME = N&#39;TechNotesDb weekly full&#39;;
+
+-- Differential
+BACKUP DATABASE TechNotesDb
+TO DISK = N&#39;D:\Backups\TechNotesDb_DIFF_20251209.bak&#39;
+WITH DIFFERENTIAL, COMPRESSION, CHECKSUM, INIT;
+
+-- Log
+BACKUP LOG TechNotesDb
+TO DISK = N&#39;D:\Backups\TechNotesDb_LOG_20251209_1015.trn&#39;
+WITH COMPRESSION, CHECKSUM, INIT;
+
+-- Copy-only (doesn&#39;t reset the differential base)
+BACKUP DATABASE TechNotesDb TO DISK = N&#39;D:\Backups\TechNotesDb_copy.bak&#39; WITH COPY_ONLY, COMPRESSION;
+
+-- To Azure Blob Storage (or S3-compatible storage in SQL Server 2022)
+BACKUP DATABASE TechNotesDb TO URL = N&#39;https://&lt;account&gt;.blob.core.windows.net/backups/TechNotesDb.bak&#39;;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>COMPRESSION</code></td>
+<td>Smaller, usually faster backups</td>
+</tr>
+<tr>
+<td><code>CHECKSUM</code></td>
+<td>Verifies page checksums while reading; writes a backup checksum</td>
+</tr>
+<tr>
+<td><code>INIT</code> / <code>NOINIT</code></td>
+<td>Overwrite / append to the file</td>
+</tr>
+<tr>
+<td><code>STATS = 10</code></td>
+<td>Progress message every 10%</td>
+</tr>
+<tr>
+<td><code>ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = c)</code></td>
+<td>Encrypted backup</td>
+</tr>
+</tbody></table>
+<h2>12. Restoring: NORECOVERY and RECOVERY</h2>
+<p>A restore sequence applies backups in order: <strong>full -&gt; latest differential -&gt; every log backup after it</strong>.</p>
+<ul>
+<li><code>WITH NORECOVERY</code>: leave the database in the <strong>Restoring</strong> state so more backups can be applied. Uncommitted transactions are <strong>not</strong> rolled back yet.</li>
+<li><code>WITH RECOVERY</code> (default): run recovery (roll back uncommitted work) and bring the database <strong>online</strong>. No more backups can be applied after this.</li>
+<li><code>WITH STANDBY = &#39;undo file&#39;</code>: read-only between restores (log shipping reporting).</li>
+</ul>
+<pre><code class="language-sql">USE master;
+
+-- 0. If the database is still accessible, back up the tail of the log first
+BACKUP LOG TechNotesDb TO DISK = N&#39;D:\Backups\TechNotesDb_TAIL.trn&#39; WITH NORECOVERY;  -- DB goes to Restoring
+-- (use WITH NO_TRUNCATE if the data files are damaged)
+
+-- 1. Full
+RESTORE DATABASE TechNotesDb FROM DISK = N&#39;D:\Backups\TechNotesDb_FULL_20251207.bak&#39;
+WITH NORECOVERY, REPLACE;
+
+-- 2. Latest differential
+RESTORE DATABASE TechNotesDb FROM DISK = N&#39;D:\Backups\TechNotesDb_DIFF_20251209.bak&#39;
+WITH NORECOVERY;
+
+-- 3. Every log backup after that differential, in order
+RESTORE LOG TechNotesDb FROM DISK = N&#39;D:\Backups\TechNotesDb_LOG_20251209_1015.trn&#39; WITH NORECOVERY;
+RESTORE LOG TechNotesDb FROM DISK = N&#39;D:\Backups\TechNotesDb_LOG_20251209_1030.trn&#39; WITH NORECOVERY;
+RESTORE LOG TechNotesDb FROM DISK = N&#39;D:\Backups\TechNotesDb_TAIL.trn&#39;              WITH NORECOVERY;
+
+-- 4. Bring it online
+RESTORE DATABASE TechNotesDb WITH RECOVERY;
+</code></pre>
+<p><strong>Forgot the last <code>WITH RECOVERY</code>?</strong> The database sits in &quot;Restoring...&quot; forever; just run step 4.</p>
+<p><strong>Restore as a copy with a new name</strong> (to recover rows without touching production):</p>
+<pre><code class="language-sql">RESTORE FILELISTONLY FROM DISK = N&#39;D:\Backups\TechNotesDb_FULL_20251207.bak&#39;;   -- logical file names
+
+RESTORE DATABASE TechNotesDb_Copy
+FROM DISK = N&#39;D:\Backups\TechNotesDb_FULL_20251207.bak&#39;
+WITH MOVE N&#39;TechNotesDb&#39;     TO N&#39;D:\Data\TechNotesDb_Copy.mdf&#39;,
+     MOVE N&#39;TechNotesDb_log&#39; TO N&#39;D:\Data\TechNotesDb_Copy_log.ldf&#39;,
+     RECOVERY;
+</code></pre>
+<h2>13. Point-in-Time Restore</h2>
+<p>FULL recovery plus log backups lets you restore to <strong>just before</strong> a mistake.</p>
+<p><strong>Scenario:</strong> at <strong>14:30 on 9 Dec 2025</strong> someone ran <code>DELETE FROM Claims;</code> without a <code>WHERE</code> clause. All 7 claims are gone. Log backups run every 15 minutes.</p>
+<pre><code class="language-sql">USE master;
+
+-- Restore a copy up to 14:29:59, then copy the rows back
+RESTORE DATABASE TechNotesDb_PIT
+FROM DISK = N&#39;D:\Backups\TechNotesDb_FULL_20251207.bak&#39;
+WITH MOVE N&#39;TechNotesDb&#39;     TO N&#39;D:\Data\TechNotesDb_PIT.mdf&#39;,
+     MOVE N&#39;TechNotesDb_log&#39; TO N&#39;D:\Data\TechNotesDb_PIT_log.ldf&#39;,
+     NORECOVERY;
+
+RESTORE DATABASE TechNotesDb_PIT FROM DISK = N&#39;D:\Backups\TechNotesDb_DIFF_20251209.bak&#39; WITH NORECOVERY;
+
+-- ...apply each log backup taken before 14:30 WITH NORECOVERY...
+
+RESTORE LOG TechNotesDb_PIT
+FROM DISK = N&#39;D:\Backups\TechNotesDb_LOG_20251209_1445.trn&#39;    -- the log backup that covers 14:30
+WITH STOPAT = &#39;2025-12-09T14:29:59&#39;, RECOVERY;
+
+-- Put the deleted rows back
+INSERT INTO TechNotesDb.dbo.Claims
+SELECT * FROM TechNotesDb_PIT.dbo.Claims;                       -- 7 rows
+</code></pre>
+<p><strong>Points</strong></p>
+<ul>
+<li><code>STOPAT</code> needs FULL recovery (or BULK_LOGGED with no bulk operations in that log backup).</li>
+<li>You can also stop at a <strong>marked transaction</strong> (<code>BEGIN TRAN m WITH MARK</code>, then <code>STOPATMARK = &#39;m&#39;</code>) or a specific LSN.</li>
+<li>Restoring to a copy is usually safer than overwriting production: it keeps the good changes made after 14:30.</li>
+<li>Find the exact time of the bad statement with <code>fn_dblog</code> / <code>fn_dump_dblog</code> if you don&#39;t know it.</li>
+</ul>
+<h2>14. A Backup Strategy Example</h2>
+<p>Start from the business requirements:</p>
+<ul>
+<li><strong>RPO</strong> (Recovery Point Objective): how much data can we lose? e.g. 15 minutes.</li>
+<li><strong>RTO</strong> (Recovery Time Objective): how long can we be down? e.g. 1 hour.</li>
+</ul>
+<p><strong>Example plan for TechNotesDb (FULL recovery)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Backup</th>
+<th>Schedule</th>
+<th>Retention</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Full</td>
+<td>Sunday 01:00</td>
+<td>4 weeks</td>
+</tr>
+<tr>
+<td>Differential</td>
+<td>Monday-Saturday 01:00</td>
+<td>2 weeks</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>Every 15 minutes</td>
+<td>2 weeks</td>
+</tr>
+<tr>
+<td><code>DBCC CHECKDB</code></td>
+<td>Weekly, before the full backup</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Test restore to another server</td>
+<td>Weekly / monthly</td>
+<td>-</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">flowchart LR
+    F[&quot;Sun 01:00&lt;br/&gt;FULL&quot;] --&gt; D[&quot;Wed 01:00&lt;br/&gt;DIFF (latest)&quot;]
+    D --&gt; L1[&quot;Wed 01:15 LOG&quot;] --&gt; L2[&quot;... every 15 min ...&quot;] --&gt; L3[&quot;Wed 10:15 LOG&quot;]
+    L3 --&gt; T[&quot;Wed 10:20&lt;br/&gt;TAIL-LOG&quot;] --&gt; R[&quot;RESTORE ... WITH RECOVERY&quot;]
+</code></pre>
+<p><strong>Failure on Wednesday at 10:20:</strong> take a tail-log backup, then restore Sunday&#39;s full, Wednesday&#39;s differential (skip Monday&#39;s and Tuesday&#39;s: the differential is cumulative), every log backup from 01:15 to 10:15, then the tail-log, then <code>RECOVERY</code>. Data loss: none if the tail-log backup succeeded, otherwise up to 5 minutes.</p>
+<p><strong>Good practice</strong></p>
+<ul>
+<li>Follow <strong>3-2-1</strong>: 3 copies, 2 different media, 1 offsite (cloud/another site). Keep backups off the database server.</li>
+<li>Use <code>CHECKSUM</code> and <code>COMPRESSION</code>; encrypt backups that leave the building.</li>
+<li><strong>A backup you&#39;ve never restored is not a backup.</strong> Test restores regularly and time them against the RTO.</li>
+<li>Back up system databases (<code>master</code>, <code>msdb</code>) and the TDE certificate too.</li>
+<li>Use SQL Server Agent jobs, Maintenance Plans or well-known scripts (for example Ola Hallengren&#39;s maintenance solution) to schedule and clean up.</li>
+</ul>
+<h2>15. Verifying Backups</h2>
+<pre><code class="language-sql">-- Is the backup file readable and complete? (does NOT restore the data)
+RESTORE VERIFYONLY FROM DISK = N&#39;D:\Backups\TechNotesDb_FULL_20251207.bak&#39; WITH CHECKSUM;
+-- The backup set on file 1 is valid.
+
+-- What&#39;s inside the file?
+RESTORE HEADERONLY   FROM DISK = N&#39;D:\Backups\TechNotesDb_FULL_20251207.bak&#39;;  -- type, dates, LSNs
+RESTORE FILELISTONLY FROM DISK = N&#39;D:\Backups\TechNotesDb_FULL_20251207.bak&#39;;  -- data/log files
+
+-- Backup history from msdb
+SELECT TOP (20) database_name,
+       CASE type WHEN &#39;D&#39; THEN &#39;Full&#39; WHEN &#39;I&#39; THEN &#39;Diff&#39; WHEN &#39;L&#39; THEN &#39;Log&#39; END AS backup_type,
+       backup_start_date, backup_finish_date,
+       CAST(compressed_backup_size / 1048576.0 AS DECIMAL(10,2)) AS size_mb
+FROM   msdb.dbo.backupset
+WHERE  database_name = &#39;TechNotesDb&#39;
+ORDER BY backup_finish_date DESC;
+</code></pre>
+<p><code>VERIFYONLY</code> checks the backup structure (and checksums if present) but can&#39;t prove the data inside is free of logical corruption. Only an actual restore followed by <code>DBCC CHECKDB</code> proves that.</p>
+<h2>16. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Authentication = who you are (Windows or SQL logins); authorization = what you can do (permissions).</li>
+<li>Logins are server-level and let you connect; users are database-level and map to logins.</li>
+<li>Use roles (fixed or custom) instead of granting permissions to individuals.</li>
+<li>DENY beats GRANT; REVOKE removes either. <code>sysadmin</code> and owners bypass checks.</li>
+<li>Grant at schema level to cover current and future objects.</li>
+<li>Ownership chaining lets procedures/views access tables without direct permissions; dynamic SQL breaks it.</li>
+<li>Defend against SQL injection with parameters, <code>QUOTENAME</code> + whitelists, and least privilege.</li>
+<li>RLS filters rows per user; DDM masks values in results but is not encryption.</li>
+<li>TDE encrypts at rest (back up the certificate); Always Encrypted hides data even from DBAs.</li>
+<li>Recovery model: SIMPLE (no log backups), FULL (point-in-time), BULK_LOGGED (minimal logging for bulk loads).</li>
+<li>Restore order: full, latest diff, all later logs (NORECOVERY), finish WITH RECOVERY.</li>
+<li>Take a tail-log backup before restoring; test restores regularly.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Principals
+CREATE LOGIN AppLogin WITH PASSWORD = N&#39;&lt;pwd&gt;&#39;, CHECK_POLICY = ON;
+CREATE LOGIN [CORP\Group] FROM WINDOWS;
+CREATE USER AppUser FOR LOGIN AppLogin;
+ALTER SERVER ROLE dbcreator ADD MEMBER [CORP\Group];
+CREATE ROLE ClaimsProcessor;  ALTER ROLE ClaimsProcessor ADD MEMBER AppUser;
+
+-- Permissions
+GRANT SELECT, INSERT ON dbo.Claims TO ClaimsProcessor;
+GRANT UPDATE (Status) ON dbo.Claims TO ClaimsProcessor;
+GRANT EXECUTE ON SCHEMA::dbo TO ClaimsProcessor;
+DENY  SELECT ON dbo.Employees (Salary) TO ReportReader;
+REVOKE SELECT ON dbo.Claims FROM ClaimsProcessor;
+EXECUTE AS USER = &#39;AppUser&#39;;  /* test */  REVERT;
+
+-- Safe dynamic SQL
+EXEC sp_executesql N&#39;SELECT * FROM dbo.Patients WHERE Name = @n&#39;, N&#39;@n VARCHAR(50)&#39;, @n = @Name;
+
+-- Masking / RLS
+ALTER TABLE dbo.Patients ALTER COLUMN Name ADD MASKED WITH (FUNCTION = &#39;partial(1,&quot;XXXX&quot;,0)&#39;);
+CREATE SECURITY POLICY p ADD FILTER PREDICATE fn(HospitalId) ON dbo.Claims WITH (STATE = ON);
+
+-- Recovery model and backups
+ALTER DATABASE TechNotesDb SET RECOVERY FULL;
+BACKUP DATABASE TechNotesDb TO DISK = N&#39;...full.bak&#39; WITH COMPRESSION, CHECKSUM, INIT;
+BACKUP DATABASE TechNotesDb TO DISK = N&#39;...diff.bak&#39; WITH DIFFERENTIAL;
+BACKUP LOG      TechNotesDb TO DISK = N&#39;...log.trn&#39;;
+BACKUP LOG      TechNotesDb TO DISK = N&#39;...tail.trn&#39; WITH NORECOVERY;
+
+-- Restore
+RESTORE DATABASE TechNotesDb FROM DISK = N&#39;...full.bak&#39; WITH NORECOVERY, REPLACE;
+RESTORE DATABASE TechNotesDb FROM DISK = N&#39;...diff.bak&#39; WITH NORECOVERY;
+RESTORE LOG      TechNotesDb FROM DISK = N&#39;...log.trn&#39;  WITH STOPAT = &#39;2025-12-09T14:29:59&#39;, RECOVERY;
+RESTORE VERIFYONLY FROM DISK = N&#39;...full.bak&#39; WITH CHECKSUM;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain Windows vs mixed-mode authentication</li>
+<li><input disabled="" type="checkbox"> Create a login, a user mapped to it, and fix an orphaned user</li>
+<li><input disabled="" type="checkbox"> Name the main fixed server and database roles</li>
+<li><input disabled="" type="checkbox"> Build a custom role with column-level and schema-level permissions</li>
+<li><input disabled="" type="checkbox"> Show DENY overriding a role&#39;s GRANT, then REVOKE it</li>
+<li><input disabled="" type="checkbox"> Explain ownership chaining and why dynamic SQL breaks it</li>
+<li><input disabled="" type="checkbox"> Rewrite an injectable dynamic query with sp_executesql</li>
+<li><input disabled="" type="checkbox"> Set up a masked column and a row-level security filter</li>
+<li><input disabled="" type="checkbox"> Compare SIMPLE, FULL and BULK_LOGGED recovery models</li>
+<li><input disabled="" type="checkbox"> Write a full + diff + log restore sequence with a point-in-time STOPAT</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Windows vs SQL authentication?</strong> Windows uses AD accounts with no password in the connection string; SQL authentication uses a name and password stored in SQL Server. Windows is preferred.</li>
+<li><strong>Login vs user?</strong> A login connects to the server; a user grants access inside one database and is mapped to a login.</li>
+<li><strong>What is an orphaned user?</strong> A database user whose login SID doesn&#39;t exist on the server, typically after a restore; fix with <code>ALTER USER ... WITH LOGIN</code>.</li>
+<li><strong>db_datareader vs db_owner?</strong> db_datareader can only SELECT all tables/views; db_owner can do anything in the database.</li>
+<li><strong>GRANT vs DENY vs REVOKE?</strong> GRANT gives, DENY explicitly blocks and overrides grants, REVOKE removes a previous grant or deny.</li>
+<li><strong>What is ownership chaining?</strong> When a module and the objects it uses share an owner, only permission on the module is checked, so users need no direct table rights.</li>
+<li><strong>How do you prevent SQL injection?</strong> Parameterised queries (sp_executesql, SqlParameter), whitelist + QUOTENAME for identifiers, least privilege.</li>
+<li><strong>What is row-level security?</strong> A security policy with a predicate function that filters or blocks rows per user automatically (SQL Server 2016+).</li>
+<li><strong>Is dynamic data masking secure?</strong> No, it only masks results; users can infer values with WHERE clauses. It&#39;s a convenience, not encryption.</li>
+<li><strong>TDE vs Always Encrypted?</strong> TDE encrypts files at rest and is transparent to anyone who can query; Always Encrypted encrypts columns so only the client app with the key sees plaintext.</li>
+<li><strong>What are the recovery models?</strong> SIMPLE (log auto-truncated, no point-in-time), FULL (log backups, point-in-time), BULK_LOGGED (minimal logging for bulk operations).</li>
+<li><strong>Full vs differential vs log backup?</strong> Full = whole database; differential = changes since the last full; log = log records since the last log backup.</li>
+<li><strong>NORECOVERY vs RECOVERY?</strong> NORECOVERY keeps the database restoring so more backups can be applied; RECOVERY rolls back uncommitted work and brings it online.</li>
+<li><strong>What is a tail-log backup?</strong> A backup of the log not yet backed up, taken before a restore so no committed work is lost.</li>
+<li><strong>Why does the log keep growing in FULL recovery?</strong> No log backups are being taken, so the log can&#39;t be truncated (<code>log_reuse_wait_desc = LOG_BACKUP</code>).</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/query-performance-and-execution-plans/"><small>← Previous</small>Query Performance &amp; Execution Plans</a>
+          <a class="next" href="../../sql/sql-server-from-csharp/"><small>Next →</small>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

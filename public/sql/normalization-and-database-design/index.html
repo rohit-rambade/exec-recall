@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Normalization &amp; Database Design · SQL Server · Exec Recall</title>
+  <meta name="description" content="How to split data into tables so each fact is stored once: the anomalies that normalization prevents, functional dependencies, 1NF to BCNF (with a note on…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/normalization-and-database-design/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Normalization &amp; Database Design · SQL Server · Exec Recall">
+  <meta property="og:description" content="How to split data into tables so each fact is stored once: the anomalies that normalization prevents, functional dependencies, 1NF to BCNF (with a note on…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/normalization-and-database-design/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Normalization &amp; Database Design · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="How to split data into tables so each fact is stored once: the anomalies that normalization prevents, functional dependencies, 1NF to BCNF (with a note on…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Normalization & Database Design","item":"https://execrecall.vercel.app/sql/normalization-and-database-design/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Normalization & Database Design","description":"How to split data into tables so each fact is stored once: the anomalies that normalization prevents, functional dependencies, 1NF to BCNF (with a note on…","url":"https://execrecall.vercel.app/sql/normalization-and-database-design/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/" class="active"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Normalization &amp; Database Design</span></div>
+          <article class="md" id="md"><h1>Normalization &amp; Database Design</h1>
+<p>How to split data into tables so each fact is stored once: the anomalies that normalization prevents, functional dependencies, 1NF to BCNF (with a note on 4NF/5NF), relationships, how the sample database is designed, when to denormalize, and naming conventions.</p>
+<h2>1. Why Normalize: The Flat Spreadsheet Problem</h2>
+<p>Imagine the claims team keeps everything in one spreadsheet (or one wide table). This is the same data as the <strong>Sample Database</strong> page, flattened:</p>
+<table>
+<thead>
+<tr>
+<th>ClaimId</th>
+<th>PatientName</th>
+<th>PatientCity</th>
+<th>PolicyNo</th>
+<th>SumInsured</th>
+<th>HospitalName</th>
+<th>HospitalCity</th>
+<th>ClaimDate</th>
+<th>Amount</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1001</td>
+<td>Ravi Kumar</td>
+<td>Pune</td>
+<td>POL-1001</td>
+<td>500000</td>
+<td>City Care</td>
+<td>Pune</td>
+<td>2025-05-10</td>
+<td>45000</td>
+<td>Settled</td>
+</tr>
+<tr>
+<td>1002</td>
+<td>Ravi Kumar</td>
+<td>Pune</td>
+<td>POL-1001</td>
+<td>500000</td>
+<td>Lifeline</td>
+<td>Mumbai</td>
+<td>2025-09-02</td>
+<td>120000</td>
+<td>Pending</td>
+</tr>
+<tr>
+<td>1003</td>
+<td>Sunita Shah</td>
+<td>Mumbai</td>
+<td>POL-1002</td>
+<td>300000</td>
+<td>Lifeline</td>
+<td>Mumbai</td>
+<td>2025-07-15</td>
+<td>30000</td>
+<td>Approved</td>
+</tr>
+<tr>
+<td>1004</td>
+<td>Sunita Shah</td>
+<td>Mumbai</td>
+<td>POL-1002</td>
+<td>300000</td>
+<td>City Care</td>
+<td>Pune</td>
+<td>2025-12-01</td>
+<td>85000</td>
+<td>Rejected</td>
+</tr>
+<tr>
+<td>1005</td>
+<td>Arjun Mehta</td>
+<td>Delhi</td>
+<td>POL-1003</td>
+<td>1000000</td>
+<td>Apollo Plus</td>
+<td>Delhi</td>
+<td>2024-03-20</td>
+<td>250000</td>
+<td>Settled</td>
+</tr>
+<tr>
+<td>1006</td>
+<td>Arjun Mehta</td>
+<td>Delhi</td>
+<td>POL-1003</td>
+<td>1000000</td>
+<td>Apollo Plus</td>
+<td>Delhi</td>
+<td>2024-08-11</td>
+<td>60000</td>
+<td>Settled</td>
+</tr>
+<tr>
+<td>1007</td>
+<td>Kavya Nair</td>
+<td>Pune</td>
+<td>POL-1004</td>
+<td>200000</td>
+<td>City Care</td>
+<td>Pune</td>
+<td>2025-11-05</td>
+<td>15000</td>
+<td>Pending</td>
+</tr>
+</tbody></table>
+<p>It looks convenient, but the same facts are repeated: &quot;City Care is in Pune&quot; appears 3 times, &quot;POL-1001 belongs to Ravi Kumar and insures 500000&quot; appears twice. Repetition causes three kinds of <strong>anomalies</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Anomaly</th>
+<th>What goes wrong in the flat table</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Insert anomaly</strong></td>
+<td>You cannot record the hospital <code>Sunrise</code> (Pune) or the patient <code>Imran Khan</code> until they have a claim, because every row needs a ClaimId.</td>
+</tr>
+<tr>
+<td><strong>Update anomaly</strong></td>
+<td>If City Care moves to Mumbai you must update 3 rows. Miss one and the data contradicts itself.</td>
+</tr>
+<tr>
+<td><strong>Delete anomaly</strong></td>
+<td>Delete claim 1007 (the only Kavya Nair row) and you also lose the fact that Kavya has policy POL-1004 with sum insured 200000.</td>
+</tr>
+</tbody></table>
+<p>Normalization fixes this by splitting the table so that <strong>each fact lives in exactly one place</strong>. The result is the six tables of the sample database.</p>
+<p><strong>Goals of normalization</strong></p>
+<ul>
+<li>Remove redundancy (less storage, one place to update).</li>
+<li>Prevent insert, update and delete anomalies.</li>
+<li>Let constraints (PK, FK, UNIQUE, CHECK) protect integrity.</li>
+<li>Keep tables narrow, which suits OLTP workloads with many small reads and writes.</li>
+</ul>
+<h2>2. Keys and Functional Dependencies</h2>
+<p>Normal forms are defined using keys and <strong>functional dependencies</strong> (FDs).</p>
+<p><strong>Keys</strong></p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Super key</td>
+<td>Any set of columns that uniquely identifies a row</td>
+<td><code>{ClaimId, Status}</code></td>
+</tr>
+<tr>
+<td>Candidate key</td>
+<td>A minimal super key (remove any column and it stops being unique)</td>
+<td><code>ClaimId</code>; in Policies both <code>PolicyId</code> and <code>PolicyNo</code></td>
+</tr>
+<tr>
+<td>Primary key</td>
+<td>The candidate key you choose as the main identifier</td>
+<td><code>Policies.PolicyId</code></td>
+</tr>
+<tr>
+<td>Alternate key</td>
+<td>A candidate key not chosen as PK (enforce with UNIQUE)</td>
+<td><code>Policies.PolicyNo</code></td>
+</tr>
+<tr>
+<td>Composite key</td>
+<td>A key with more than one column</td>
+<td><code>(ClaimId, LineNo)</code></td>
+</tr>
+<tr>
+<td>Natural key</td>
+<td>A key with business meaning</td>
+<td><code>PolicyNo</code></td>
+</tr>
+<tr>
+<td>Surrogate key</td>
+<td>A meaningless generated key (IDENTITY, SEQUENCE, GUID)</td>
+<td><code>PolicyId</code></td>
+</tr>
+<tr>
+<td>Foreign key</td>
+<td>Column(s) that reference a key in another table</td>
+<td><code>Claims.PolicyId</code></td>
+</tr>
+</tbody></table>
+<p><strong>Functional dependency:</strong> <code>A -&gt; B</code> means &quot;if two rows have the same A, they must have the same B&quot;. A <strong>determines</strong> B.</p>
+<p>FDs in the flat claims table:</p>
+<pre><code class="language-text">ClaimId      -&gt; PolicyNo, HospitalName, ClaimDate, Amount, Status
+PolicyNo     -&gt; PatientName, PatientCity, SumInsured
+HospitalName -&gt; HospitalCity
+</code></pre>
+<p>Types of dependency you will hear in interviews:</p>
+<ul>
+<li><strong>Full dependency:</strong> B depends on the whole key, not part of it.</li>
+<li><strong>Partial dependency:</strong> B depends on only part of a composite key (breaks 2NF).</li>
+<li><strong>Transitive dependency:</strong> <code>Key -&gt; X -&gt; B</code> where X is not a key, e.g. <code>ClaimId -&gt; PolicyNo -&gt; SumInsured</code> (breaks 3NF).</li>
+<li><strong>Multi-valued dependency:</strong> one key value determines a <em>set</em> of values independent of other columns (relevant to 4NF).</li>
+</ul>
+<p>A short way to remember 1NF to 3NF: every non-key column must depend on <strong>the key (1NF), the whole key (2NF), and nothing but the key (3NF)</strong>.</p>
+<h2>3. First Normal Form (1NF)</h2>
+<p>A table is in 1NF when:</p>
+<ul>
+<li>Every column holds a single (atomic) value: no lists, no comma-separated strings.</li>
+<li>There are no repeating groups of columns (<code>Claim1</code>, <code>Claim2</code>, <code>Claim3</code>).</li>
+<li>Each row is unique (there is a key).</li>
+</ul>
+<p><strong>Not 1NF: one row per policy with claims packed into a cell</strong></p>
+<table>
+<thead>
+<tr>
+<th>PolicyNo</th>
+<th>PatientName</th>
+<th>Claims</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>POL-1001</td>
+<td>Ravi Kumar</td>
+<td>1001 City Care 45000; 1002 Lifeline 120000</td>
+</tr>
+<tr>
+<td>POL-1002</td>
+<td>Sunita Shah</td>
+<td>1003 Lifeline 30000; 1004 City Care 85000</td>
+</tr>
+</tbody></table>
+<p>Problems: you cannot index or <code>SUM</code> the amounts, cannot put a FK on the hospital, and &quot;find all Lifeline claims&quot; needs string parsing.</p>
+<p><strong>Also not 1NF: repeating columns</strong></p>
+<pre><code class="language-sql">-- Bad: what if a policy gets a 4th claim? Add a column? Every query must check 3 columns.
+CREATE TABLE PolicyClaimsBad (
+    PolicyNo     VARCHAR(20) PRIMARY KEY,
+    Claim1Amount DECIMAL(12,2),
+    Claim2Amount DECIMAL(12,2),
+    Claim3Amount DECIMAL(12,2)
+);
+</code></pre>
+<p><strong>1NF fix:</strong> one row per claim, one value per cell. That gives the flat table from section 1, with <code>ClaimId</code> as the key. It is in 1NF but still full of redundancy, so we keep going.</p>
+<blockquote>
+<p>Storing a comma-separated list in a column and splitting it with <code>STRING_SPLIT</code> (SQL Server 2016+) is a common 1NF violation in real systems. It works for display, but you lose indexes, FKs and easy joins.</p>
+</blockquote>
+<h2>4. Second Normal Form (2NF)</h2>
+<p>A table is in 2NF when it is in 1NF and <strong>no non-key column depends on only part of a composite key</strong>. A table with a single-column key that is in 1NF is automatically in 2NF.</p>
+<p>Example: a hospital bill has several line items. Someone stores them like this, with key <code>(ClaimId, LineNo)</code>:</p>
+<table>
+<thead>
+<tr>
+<th>ClaimId</th>
+<th>LineNo</th>
+<th>ClaimDate</th>
+<th>HospitalName</th>
+<th>Item</th>
+<th>ItemAmount</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1001</td>
+<td>1</td>
+<td>2025-05-10</td>
+<td>City Care</td>
+<td>Room charges</td>
+<td>20000</td>
+</tr>
+<tr>
+<td>1001</td>
+<td>2</td>
+<td>2025-05-10</td>
+<td>City Care</td>
+<td>Surgery</td>
+<td>25000</td>
+</tr>
+<tr>
+<td>1003</td>
+<td>1</td>
+<td>2025-07-15</td>
+<td>Lifeline</td>
+<td>Consultation</td>
+<td>30000</td>
+</tr>
+</tbody></table>
+<p><code>ClaimDate</code> and <code>HospitalName</code> depend on <code>ClaimId</code> alone, not on <code>(ClaimId, LineNo)</code>. That is a <strong>partial dependency</strong>: the claim date is repeated on every line, and changing it means updating many rows.</p>
+<p><strong>2NF fix:</strong> move the claim-level columns to a table keyed by <code>ClaimId</code>.</p>
+<pre><code class="language-sql">-- Claim-level facts (this is the Claims table we already have)
+-- Claims(ClaimId PK, PolicyId, HospitalId, ClaimDate, Amount, ApprovedAmount, Status)
+
+-- Line-level facts depend on the whole key
+CREATE TABLE ClaimLines (
+    ClaimId    INT           NOT NULL REFERENCES Claims(ClaimId),
+    LineNo     INT           NOT NULL,
+    Item       VARCHAR(100)  NOT NULL,
+    ItemAmount DECIMAL(12,2) NOT NULL,
+    CONSTRAINT PK_ClaimLines PRIMARY KEY (ClaimId, LineNo)
+);
+</code></pre>
+<h2>5. Third Normal Form (3NF)</h2>
+<p>A table is in 3NF when it is in 2NF and <strong>no non-key column depends on another non-key column</strong> (no transitive dependencies).</p>
+<p>The flat claims table (key <code>ClaimId</code>) has two transitive chains:</p>
+<pre><code class="language-text">ClaimId -&gt; PolicyNo     -&gt; PatientName, PatientCity, SumInsured
+ClaimId -&gt; HospitalName -&gt; HospitalCity
+</code></pre>
+<p><strong>3NF fix:</strong> every determinant that is not a key becomes the key of its own table, and the original table keeps only a foreign key.</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;Flat claims sheet&lt;br/&gt;(one wide table)&quot;] --&gt; B[&quot;1NF&lt;br/&gt;one row per claim,&lt;br/&gt;atomic values&quot;]
+    B --&gt; C[&quot;2NF&lt;br/&gt;no partial dependencies&lt;br/&gt;(ClaimLines split out)&quot;]
+    C --&gt; D[&quot;3NF&lt;br/&gt;no transitive dependencies&quot;]
+    D --&gt; E[&quot;Patients&quot;]
+    D --&gt; F[&quot;Policies&quot;]
+    D --&gt; G[&quot;Hospitals&quot;]
+    D --&gt; H[&quot;Claims&quot;]
+</code></pre>
+<p>Result:</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Key</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Patients</td>
+<td>PatientId</td>
+<td>Name, Gender, DOB, City</td>
+</tr>
+<tr>
+<td>Policies</td>
+<td>PolicyId (PolicyNo unique)</td>
+<td>PatientId (FK), SumInsured, StartDate, EndDate</td>
+</tr>
+<tr>
+<td>Hospitals</td>
+<td>HospitalId</td>
+<td>Name, City</td>
+</tr>
+<tr>
+<td>Claims</td>
+<td>ClaimId</td>
+<td>PolicyId (FK), HospitalId (FK), ClaimDate, Amount, ApprovedAmount, Status</td>
+</tr>
+</tbody></table>
+<p>Now the anomalies are gone:</p>
+<ul>
+<li><strong>Insert:</strong> <code>Sunrise</code> exists in Hospitals with no claims; <code>Imran Khan</code> exists in Patients with no policy.</li>
+<li><strong>Update:</strong> City Care&#39;s city is stored once (<code>Hospitals.HospitalId = 1</code>).</li>
+<li><strong>Delete:</strong> deleting claim 1007 leaves policy POL-1004 and patient Kavya Nair untouched.</li>
+</ul>
+<p>You rebuild the flat view with joins whenever you need it:</p>
+<pre><code class="language-sql">SELECT c.ClaimId, pt.Name AS PatientName, p.PolicyNo, h.Name AS HospitalName,
+       c.ClaimDate, c.Amount, c.Status
+FROM Claims c
+JOIN Policies  p  ON p.PolicyId   = c.PolicyId
+JOIN Patients  pt ON pt.PatientId = p.PatientId
+JOIN Hospitals h  ON h.HospitalId = c.HospitalId
+ORDER BY c.ClaimId;
+-- 7 rows, identical to the flat sheet in section 1
+</code></pre>
+<p><strong>Derived values are a 3NF smell too.</strong> Storing <code>Age</code> next to <code>DOB</code>, or <code>TotalClaimed</code> on Policies, creates a value that can disagree with its source. Calculate it in the query, or use a computed column.</p>
+<h2>6. BCNF, 4NF and 5NF</h2>
+<p><strong>Boyce-Codd Normal Form (BCNF)</strong> is a stricter 3NF: for every functional dependency <code>X -&gt; Y</code>, X must be a super key. 3NF allows an exception when Y is part of a candidate key; BCNF does not. Most 3NF tables are already in BCNF; the difference shows up only with overlapping composite candidate keys.</p>
+<p>Example: patients see doctors by specialty. Rules: a patient sees one doctor per specialty, and each doctor practises exactly one specialty.</p>
+<table>
+<thead>
+<tr>
+<th>PatientId</th>
+<th>Specialty</th>
+<th>Doctor</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>101</td>
+<td>Cardiology</td>
+<td>Dr. Rao</td>
+</tr>
+<tr>
+<td>102</td>
+<td>Cardiology</td>
+<td>Dr. Rao</td>
+</tr>
+<tr>
+<td>101</td>
+<td>Orthopaedics</td>
+<td>Dr. Iyer</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Candidate key: <code>(PatientId, Specialty)</code>. Also <code>(PatientId, Doctor)</code>.</li>
+<li>FD <code>Doctor -&gt; Specialty</code>, but <code>Doctor</code> is not a super key.</li>
+<li>The table is in 3NF (Specialty is part of a candidate key) but <strong>not BCNF</strong>: &quot;Dr. Rao is a cardiologist&quot; is repeated.</li>
+</ul>
+<p><strong>BCNF fix:</strong> <code>Doctors(Doctor PK, Specialty)</code> and <code>PatientDoctors(PatientId, Doctor)</code>.</p>
+<p><strong>4NF (brief):</strong> no independent multi-valued facts in one table. If an employee has several skills and, independently, several languages, storing <code>(EmpId, Skill, Language)</code> forces every skill-language combination. Split into <code>EmployeeSkills</code> and <code>EmployeeLanguages</code>.</p>
+<p><strong>5NF (brief):</strong> a table should not be decomposable into smaller tables that join back without loss, unless that decomposition is implied by the keys. It deals with join dependencies between three or more entities and is rare in practice.</p>
+<table>
+<thead>
+<tr>
+<th>Normal form</th>
+<th>Rule in one line</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1NF</td>
+<td>Atomic values, no repeating groups, has a key</td>
+</tr>
+<tr>
+<td>2NF</td>
+<td>1NF + no partial dependency on part of a composite key</td>
+</tr>
+<tr>
+<td>3NF</td>
+<td>2NF + no transitive dependency (non-key depends on non-key)</td>
+</tr>
+<tr>
+<td>BCNF</td>
+<td>Every determinant is a super key</td>
+</tr>
+<tr>
+<td>4NF</td>
+<td>BCNF + no independent multi-valued dependencies</td>
+</tr>
+<tr>
+<td>5NF</td>
+<td>4NF + no join dependencies not implied by keys</td>
+</tr>
+</tbody></table>
+<p>In practice, <strong>design to 3NF/BCNF</strong> for OLTP systems and denormalize deliberately only where you can measure the benefit.</p>
+<h2>7. Relationships: 1:1, 1:N, M:N</h2>
+<p><strong>One-to-many (1:N)</strong>: the most common. The FK goes on the &quot;many&quot; side.</p>
+<pre><code class="language-sql">-- One policy has many claims; each claim belongs to one policy
+-- Claims.PolicyId INT NOT NULL REFERENCES Policies(PolicyId)
+SELECT PolicyId, COUNT(*) AS ClaimCount
+FROM Claims
+GROUP BY PolicyId;
+-- PolicyId  ClaimCount
+-- 1         2
+-- 2         2
+-- 3         2
+-- 4         1
+</code></pre>
+<p>Other 1:N pairs in the sample: Departments to Employees, Patients to Policies, Hospitals to Claims, and the self-referencing Employees (manager) to Employees.</p>
+<p><strong>One-to-one (1:1)</strong>: each row matches at most one row in the other table. Used to split rarely-read or sensitive columns, or optional data. Make the child&#39;s PK also its FK.</p>
+<pre><code class="language-sql">CREATE TABLE EmployeeBankDetails (
+    EmpId         INT          NOT NULL PRIMARY KEY      -- PK ...
+                  REFERENCES Employees(EmpId),            -- ... and FK: at most one row per employee
+    AccountHolder VARCHAR(100) NOT NULL,
+    IFSC          CHAR(11)     NOT NULL
+);
+</code></pre>
+<p>(Alternative: a separate PK plus a <code>UNIQUE</code> constraint on the FK column.)</p>
+<p><strong>Many-to-many (M:N)</strong>: needs a <strong>junction table</strong> (also called bridge, link or associative table) holding two FKs. Example: a policy can be used cashless at many network hospitals, and a hospital accepts many policies.</p>
+<pre><code class="language-sql">CREATE TABLE PolicyNetworkHospitals (
+    PolicyId   INT  NOT NULL REFERENCES Policies(PolicyId),
+    HospitalId INT  NOT NULL REFERENCES Hospitals(HospitalId),
+    AddedOn    DATE NOT NULL DEFAULT (CAST(GETDATE() AS DATE)),   -- junction tables can carry attributes
+    CONSTRAINT PK_PolicyNetworkHospitals PRIMARY KEY (PolicyId, HospitalId)
+);
+</code></pre>
+<p>Note that <code>Claims</code> itself links Policies and Hospitals many-to-many (a policy claims at many hospitals, a hospital has claims from many policies), with its own attributes (date, amount, status) and its own surrogate key, because the same policy can claim at the same hospital more than once.</p>
+<pre><code class="language-mermaid">erDiagram
+    Policies ||--o{ PolicyNetworkHospitals : &quot;covered at&quot;
+    Hospitals ||--o{ PolicyNetworkHospitals : &quot;accepts&quot;
+    Employees ||--o| EmployeeBankDetails : &quot;has&quot;
+</code></pre>
+<p><strong>Cardinality and optionality</strong></p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>How it is enforced</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Must a claim have a policy?</td>
+<td><code>PolicyId NOT NULL</code> + FK</td>
+</tr>
+<tr>
+<td>Can an employee have no department?</td>
+<td><code>DeptId NULL</code> (Sahil)</td>
+</tr>
+<tr>
+<td>At most one bank record per employee?</td>
+<td>PK or UNIQUE on the FK column</td>
+</tr>
+<tr>
+<td>No duplicate policy-hospital pairs?</td>
+<td>Composite PK on the junction table</td>
+</tr>
+<tr>
+<td>What happens to children when a parent is deleted?</td>
+<td>FK <code>ON DELETE NO ACTION</code> (default), <code>CASCADE</code>, <code>SET NULL</code>, <code>SET DEFAULT</code></td>
+</tr>
+</tbody></table>
+<h2>8. How the Sample Database Is Normalized</h2>
+<p>Walk through TechNotesDb with the normal forms in mind:</p>
+<ul>
+<li><strong>Every table has a single-column PK</strong> and stores facts about one thing: a department, employee, patient, policy, hospital or claim.</li>
+<li><strong>Claims stores <code>PolicyId</code>, not patient name or PolicyNo.</strong> The patient is reached through the policy (<code>Claims -&gt; Policies -&gt; Patients</code>). Adding <code>PatientId</code> to Claims would create a transitive dependency (<code>ClaimId -&gt; PolicyId -&gt; PatientId</code>) and the risk of a claim pointing to one patient while its policy belongs to another.</li>
+<li><strong>Hospital name and city are stored once</strong>, in Hospitals.</li>
+<li><strong><code>PolicyNo</code> is an alternate key</strong> with a <code>UNIQUE</code> constraint, while <code>PolicyId</code> is the surrogate PK used by FKs.</li>
+<li><strong><code>Employees.ManagerId</code></strong> is a self-referencing FK: the hierarchy is stored without a separate &quot;Managers&quot; table.</li>
+<li><strong>Optional relationships are NULLable FKs</strong> (<code>Employees.DeptId</code>, <code>Employees.ManagerId</code>).</li>
+<li><strong>CHECK constraints</strong> keep values valid (<code>Gender IN (&#39;M&#39;,&#39;F&#39;)</code>, <code>EndDate &gt; StartDate</code>, the claim <code>Status</code> list).</li>
+<li><strong>No derived columns:</strong> no Age, no TotalClaimed, no ClaimCount. Those are calculated with queries.</li>
+</ul>
+<p><strong>A design choice worth discussing:</strong> <code>Claims.Status</code> is a <code>VARCHAR(10)</code> with a CHECK constraint instead of a FK to a <code>ClaimStatuses</code> lookup table.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CHECK constraint (sample DB)</td>
+<td>Simple, readable data, no join</td>
+<td>Changing the list needs a schema change; no place for extra attributes</td>
+</tr>
+<tr>
+<td>Lookup table + FK</td>
+<td>Values managed as data; can add <code>DisplayName</code>, <code>IsFinal</code>, sort order</td>
+<td>One more table and join</td>
+</tr>
+</tbody></table>
+<p>Both are valid. Lookup tables win when the list changes often or carries attributes.</p>
+<h2>9. Denormalization: When and Why</h2>
+<p><strong>Denormalization</strong> is deliberately adding redundancy to make reads faster or simpler. It trades write cost and integrity risk for read speed. Normalize first, then denormalize only where a measured problem exists.</p>
+<p><strong>Common techniques</strong></p>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Example</th>
+<th>Kept in sync by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Persisted computed column</td>
+<td><code>Shortfall AS (Amount - ISNULL(ApprovedAmount, 0)) PERSISTED</code></td>
+<td>SQL Server, automatically</td>
+</tr>
+<tr>
+<td>Indexed (materialized) view</td>
+<td>Total claimed per policy</td>
+<td>SQL Server, automatically</td>
+</tr>
+<tr>
+<td>Redundant column</td>
+<td>Copy <code>PatientId</code> onto Claims to skip a join</td>
+<td>Application code or trigger</td>
+</tr>
+<tr>
+<td>Summary / reporting table</td>
+<td><code>DailyClaimTotals</code> rebuilt nightly</td>
+<td>ETL job</td>
+</tr>
+<tr>
+<td>JSON or pre-built document column</td>
+<td>Cached claim summary for an API</td>
+<td>Application code</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- Safe denormalization: the engine maintains it
+ALTER TABLE Claims
+ADD Shortfall AS (Amount - ISNULL(ApprovedAmount, 0)) PERSISTED;
+
+SELECT ClaimId, Amount, ApprovedAmount, Shortfall FROM Claims;
+-- 1001   45000   40000    5000
+-- 1002  120000    NULL  120000
+-- 1003   30000   30000       0
+-- 1004   85000       0   85000
+-- 1005  250000  230000   20000
+-- 1006   60000   60000       0
+-- 1007   15000    NULL   15000
+
+ALTER TABLE Claims DROP COLUMN Shortfall;   -- remove it again so other pages match the sample data
+</code></pre>
+<p><strong>OLTP vs OLAP</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>OLTP (transactional)</th>
+<th>OLAP (analytical / reporting)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Workload</td>
+<td>Many small inserts, updates, point reads</td>
+<td>Few large scans and aggregations</td>
+</tr>
+<tr>
+<td>Design</td>
+<td>Normalized (3NF)</td>
+<td>Denormalized (star / snowflake)</td>
+</tr>
+<tr>
+<td>Example</td>
+<td>Raise a claim, approve a claim</td>
+<td>Total claims by city by month for 5 years</td>
+</tr>
+<tr>
+<td>Indexes</td>
+<td>B-tree on keys and lookups</td>
+<td>Columnstore, fewer but wider</td>
+</tr>
+<tr>
+<td>Data freshness</td>
+<td>Real time</td>
+<td>Loaded periodically (ETL/ELT)</td>
+</tr>
+</tbody></table>
+<p><strong>Star schema (brief):</strong> a central <strong>fact table</strong> of measurable events, surrounded by <strong>dimension tables</strong> describing them. Dimensions are wide and denormalized (Hospital name and city in one row, Patient attributes in one row). Snowflake schema normalizes the dimensions further.</p>
+<pre><code class="language-mermaid">erDiagram
+    FactClaims }o--|| DimDate : &quot;ClaimDateKey&quot;
+    FactClaims }o--|| DimPatient : &quot;PatientKey&quot;
+    FactClaims }o--|| DimPolicy : &quot;PolicyKey&quot;
+    FactClaims }o--|| DimHospital : &quot;HospitalKey&quot;
+    FactClaims {
+        int ClaimId
+        int DateKey
+        int PatientKey
+        int PolicyKey
+        int HospitalKey
+        decimal Amount
+        decimal ApprovedAmount
+    }
+</code></pre>
+<p>Note that FactClaims carries <code>PatientKey</code> directly, which the OLTP design deliberately avoids: in a read-only warehouse the redundancy is fine because ETL writes it once.</p>
+<h2>10. Naming Conventions</h2>
+<p>There is no single standard. Pick one, write it down, and be consistent. A common SQL Server style (used by this site):</p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Convention</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tables</td>
+<td>PascalCase, plural (or singular, but consistent)</td>
+<td><code>Claims</code>, <code>Policies</code></td>
+</tr>
+<tr>
+<td>Columns</td>
+<td>PascalCase, no table prefix except for the key</td>
+<td><code>ClaimDate</code>, <code>ClaimId</code></td>
+</tr>
+<tr>
+<td>Primary key column</td>
+<td><code>&lt;Entity&gt;Id</code></td>
+<td><code>PolicyId</code></td>
+</tr>
+<tr>
+<td>FK column</td>
+<td>Same name as the referenced PK</td>
+<td><code>Claims.PolicyId</code></td>
+</tr>
+<tr>
+<td>Primary key constraint</td>
+<td><code>PK_&lt;Table&gt;</code></td>
+<td><code>PK_Claims</code></td>
+</tr>
+<tr>
+<td>Foreign key</td>
+<td><code>FK_&lt;Child&gt;_&lt;Parent&gt;</code></td>
+<td><code>FK_Claims_Policies</code></td>
+</tr>
+<tr>
+<td>Unique constraint</td>
+<td><code>UQ_&lt;Table&gt;_&lt;Columns&gt;</code></td>
+<td><code>UQ_Policies_PolicyNo</code></td>
+</tr>
+<tr>
+<td>Check constraint</td>
+<td><code>CK_&lt;Table&gt;_&lt;Rule&gt;</code></td>
+<td><code>CK_Policies_Dates</code></td>
+</tr>
+<tr>
+<td>Default constraint</td>
+<td><code>DF_&lt;Table&gt;_&lt;Column&gt;</code></td>
+<td><code>DF_Claims_Status</code></td>
+</tr>
+<tr>
+<td>Index</td>
+<td><code>IX_&lt;Table&gt;_&lt;Columns&gt;</code></td>
+<td><code>IX_Claims_PolicyId</code></td>
+</tr>
+<tr>
+<td>View</td>
+<td><code>vw_</code> prefix or none</td>
+<td><code>vw_ClaimDetails</code></td>
+</tr>
+<tr>
+<td>Stored procedure</td>
+<td><code>usp_</code> or verb-noun; <strong>never <code>sp_</code></strong></td>
+<td><code>usp_GetClaimsByStatus</code></td>
+</tr>
+<tr>
+<td>Function</td>
+<td><code>fn_</code> or <code>ufn_</code></td>
+<td><code>fn_PatientAge</code></td>
+</tr>
+<tr>
+<td>Trigger</td>
+<td><code>trg_&lt;Table&gt;_&lt;Action&gt;</code></td>
+<td><code>trg_Claims_StatusAudit</code></td>
+</tr>
+</tbody></table>
+<p><strong>Rules that matter more than the style</strong></p>
+<ul>
+<li>Name constraints explicitly. Auto-generated names like <code>PK__Claims__EF2E139B...</code> differ between environments and break deployment scripts.</li>
+<li>Avoid the <code>sp_</code> prefix for procedures: SQL Server looks in <code>master</code> first, which costs a lookup and can pick up a system procedure with the same name.</li>
+<li>Avoid spaces, special characters and reserved words (<code>Order</code>, <code>User</code>, <code>Date</code>), which force <code>[brackets]</code> everywhere.</li>
+<li>Use the <code>dbo.</code> (or other) schema prefix in code; it avoids name-resolution overhead and ambiguity.</li>
+<li>Use the same name for the same thing everywhere (<code>PolicyId</code>, not <code>PolicyId</code> in one table and <code>PolId</code> in another).</li>
+<li>Use schemas to group areas, e.g. <code>hr.Employees</code>, <code>claims.Claims</code>.</li>
+</ul>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Normalization removes redundancy and prevents insert, update and delete anomalies.</li>
+<li>1NF: atomic values, no repeating groups. 2NF: no partial dependencies. 3NF: no transitive dependencies. BCNF: every determinant is a super key.</li>
+<li>&quot;The key, the whole key, and nothing but the key.&quot;</li>
+<li>2NF only matters for tables with composite keys.</li>
+<li>M:N relationships need a junction table with a composite PK (or a surrogate PK plus a UNIQUE constraint).</li>
+<li>1:1 is usually implemented with the child&#39;s PK also being the FK.</li>
+<li>Do not store derived values (age, totals) unless you accept keeping them in sync; prefer computed columns or indexed views.</li>
+<li>OLTP: normalize. OLAP / reporting: denormalize into star schemas.</li>
+<li>Name constraints explicitly and never prefix procedures with <code>sp_</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- 1:N  (FK on the many side)
+CREATE TABLE Claims (
+    ClaimId  INT NOT NULL CONSTRAINT PK_Claims PRIMARY KEY,
+    PolicyId INT NOT NULL CONSTRAINT FK_Claims_Policies REFERENCES Policies(PolicyId)
+    -- ...
+);
+
+-- 1:1  (PK is also FK)
+CREATE TABLE EmployeeBankDetails (
+    EmpId INT NOT NULL CONSTRAINT PK_EmployeeBankDetails PRIMARY KEY
+          CONSTRAINT FK_EmployeeBankDetails_Employees REFERENCES Employees(EmpId)
+);
+
+-- M:N  (junction table, composite PK)
+CREATE TABLE PolicyNetworkHospitals (
+    PolicyId   INT NOT NULL REFERENCES Policies(PolicyId),
+    HospitalId INT NOT NULL REFERENCES Hospitals(HospitalId),
+    CONSTRAINT PK_PolicyNetworkHospitals PRIMARY KEY (PolicyId, HospitalId)
+);
+
+-- Alternate key
+ALTER TABLE Policies ADD CONSTRAINT UQ_Policies_PolicyNo UNIQUE (PolicyNo);
+
+-- Safe denormalization
+ALTER TABLE Claims ADD Shortfall AS (Amount - ISNULL(ApprovedAmount, 0)) PERSISTED;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain insert, update and delete anomalies using the flat claims sheet</li>
+<li><input disabled="" type="checkbox"> Write down the functional dependencies of a wide table</li>
+<li><input disabled="" type="checkbox"> Take a table from 1NF to 3NF and name the dependency removed at each step</li>
+<li><input disabled="" type="checkbox"> Give a table that is in 3NF but not BCNF</li>
+<li><input disabled="" type="checkbox"> Model 1:1, 1:N and M:N relationships with the right keys</li>
+<li><input disabled="" type="checkbox"> Explain why Claims has <code>PolicyId</code> but no <code>PatientId</code></li>
+<li><input disabled="" type="checkbox"> List three denormalization techniques and how each is kept in sync</li>
+<li><input disabled="" type="checkbox"> Contrast OLTP and OLAP design and sketch a star schema</li>
+<li><input disabled="" type="checkbox"> Apply consistent names to tables, keys, constraints and indexes</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is normalization?</strong> Organizing tables so each fact is stored once, removing redundancy and insert/update/delete anomalies.</li>
+<li><strong>What is an update anomaly?</strong> The same fact is stored in several rows, so updating only some of them leaves the data inconsistent.</li>
+<li><strong>What is 1NF?</strong> Every column holds atomic values, there are no repeating groups, and rows are uniquely identified.</li>
+<li><strong>What is 2NF?</strong> 1NF plus every non-key column depends on the whole primary key, not part of a composite key.</li>
+<li><strong>What is 3NF?</strong> 2NF plus no non-key column depends on another non-key column (no transitive dependencies).</li>
+<li><strong>Difference between 3NF and BCNF?</strong> BCNF requires every determinant to be a super key; 3NF allows an exception when the dependent column is part of a candidate key.</li>
+<li><strong>What is a functional dependency?</strong> A -&gt; B means that a value of A always determines a single value of B.</li>
+<li><strong>How do you implement a many-to-many relationship?</strong> With a junction table holding FKs to both tables, usually with a composite PK on the two FKs.</li>
+<li><strong>How do you implement a one-to-one relationship?</strong> Make the child table&#39;s PK also a FK to the parent, or add a UNIQUE constraint on the FK column.</li>
+<li><strong>What is denormalization and when is it acceptable?</strong> Adding controlled redundancy to speed up reads; acceptable for reporting/OLAP or measured hot paths, ideally maintained by the engine (computed columns, indexed views) or ETL.</li>
+<li><strong>Surrogate vs natural key?</strong> A surrogate key is generated and meaningless (IDENTITY); a natural key has business meaning (PolicyNo). Surrogates are stable and narrow; keep natural keys unique with a UNIQUE constraint.</li>
+<li><strong>What is a star schema?</strong> A central fact table of measures linked to denormalized dimension tables; used in data warehouses.</li>
+<li><strong>Can over-normalization hurt?</strong> Yes: too many joins for common queries and harder code. Aim for 3NF/BCNF and stop there unless there is a reason.</li>
+<li><strong>Why avoid the <code>sp_</code> prefix for stored procedures?</strong> SQL Server checks the master database first for <code>sp_</code> procedures, which adds overhead and risks name clashes with system procedures.</li>
+<li><strong>Is storing a comma-separated list in a column a problem?</strong> Yes, it violates 1NF: you cannot index, constrain or join the individual values easily.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/pivot-json-and-xml/"><small>← Previous</small>PIVOT, JSON &amp; XML</a>
+          <a class="next" href="../../sql/indexes/"><small>Next →</small>Indexes</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

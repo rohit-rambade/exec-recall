@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Indexes · SQL Server · Exec Recall</title>
+  <meta name="description" content="How SQL Server finds rows quickly: B-tree structure, heaps vs clustered tables, clustered and nonclustered indexes, key lookups and covering indexes…">
+  <link rel="canonical" href="https://execrecall.vercel.app/sql/indexes/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Indexes · SQL Server · Exec Recall">
+  <meta property="og:description" content="How SQL Server finds rows quickly: B-tree structure, heaps vs clustered tables, clustered and nonclustered indexes, key lookups and covering indexes…">
+  <meta property="og:url" content="https://execrecall.vercel.app/sql/indexes/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Indexes · SQL Server · Exec Recall">
+  <meta name="twitter:description" content="How SQL Server finds rows quickly: B-tree structure, heaps vs clustered tables, clustered and nonclustered indexes, key lookups and covering indexes…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-26">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"SQL Server","item":"https://execrecall.vercel.app/sql/"},{"@type":"ListItem","position":3,"name":"Indexes","item":"https://execrecall.vercel.app/sql/indexes/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Indexes","description":"How SQL Server finds rows quickly: B-tree structure, heaps vs clustered tables, clustered and nonclustered indexes, key lookups and covering indexes…","url":"https://execrecall.vercel.app/sql/indexes/","dateModified":"2026-11-26","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab active" href="../../sql/">SQL Server</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SQL</span><span><h3>SQL Server</h3></span></div>
+      <ul class="side-list"><li><a href="../../sql/introduction-to-sql-server/"><span>Introduction to SQL Server</span></a></li><li><a href="../../sql/sample-database/"><span>Sample Database</span></a></li><li><a href="../../sql/data-types/"><span>Data Types</span></a></li><li><a href="../../sql/creating-databases-and-tables/"><span>Creating Databases &amp; Tables (DDL)</span></a></li><li><a href="../../sql/constraints-and-keys/"><span>Constraints &amp; Keys</span></a></li><li><a href="../../sql/insert-update-delete/"><span>Inserting, Updating &amp; Deleting Data (DML)</span></a></li><li><a href="../../sql/select-filtering-and-sorting/"><span>SELECT, Filtering &amp; Sorting</span></a></li><li><a href="../../sql/built-in-functions/"><span>Built-in Functions</span></a></li><li><a href="../../sql/aggregates-group-by-having/"><span>Aggregates, GROUP BY &amp; HAVING</span></a></li><li><a href="../../sql/joins/"><span>Joins</span></a></li><li><a href="../../sql/subqueries-and-set-operators/"><span>Subqueries &amp; Set Operators</span></a></li><li><a href="../../sql/ctes-and-recursive-queries/"><span>CTEs &amp; Recursive Queries</span></a></li><li><a href="../../sql/window-functions/"><span>Window Functions</span></a></li><li><a href="../../sql/views/"><span>Views</span></a></li><li><a href="../../sql/pivot-json-and-xml/"><span>PIVOT, JSON &amp; XML</span></a></li><li><a href="../../sql/normalization-and-database-design/"><span>Normalization &amp; Database Design</span></a></li><li><a href="../../sql/indexes/" class="active"><span>Indexes</span></a></li><li><a href="../../sql/stored-procedures/"><span>Stored Procedures</span></a></li><li><a href="../../sql/user-defined-functions/"><span>User-Defined Functions</span></a></li><li><a href="../../sql/triggers/"><span>Triggers</span></a></li><li><a href="../../sql/temp-tables-and-table-variables/"><span>Temp Tables, Table Variables &amp; TVPs</span></a></li><li><a href="../../sql/transactions-and-acid/"><span>Transactions &amp; ACID</span></a></li><li><a href="../../sql/isolation-levels-locking-and-deadlocks/"><span>Isolation Levels, Locking &amp; Deadlocks</span></a></li><li><a href="../../sql/error-handling/"><span>Error Handling</span></a></li><li><a href="../../sql/query-performance-and-execution-plans/"><span>Query Performance &amp; Execution Plans</span></a></li><li><a href="../../sql/security-backup-and-restore/"><span>Security, Backup &amp; Restore</span></a></li><li><a href="../../sql/sql-server-from-csharp/"><span>SQL Server from C# (ADO.NET, Dapper &amp; EF Core)</span></a></li><li><a href="../../sql/sql-interview-questions-and-practice/"><span>SQL Interview Questions &amp; Practice Queries</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../sql/">SQL Server</a><span>/</span><span>Indexes</span></div>
+          <article class="md" id="md"><h1>Indexes</h1>
+<p>How SQL Server finds rows quickly: B-tree structure, heaps vs clustered tables, clustered and nonclustered indexes, key lookups and covering indexes, composite, unique, filtered and columnstore indexes, seeks vs scans, SARGable predicates, the write cost of indexes, fragmentation, fill factor, missing-index DMVs, and a worked design for the <code>Claims</code> table.</p>
+<blockquote>
+<p><strong>Note on the sample data:</strong> the sample tables have only a handful of rows, so the optimizer will often scan them whatever indexes exist (a scan of one page is the cheapest plan). The plans described below are what you get on realistic volumes. To see them on the sample data, imagine <code>Claims</code> holding millions of rows, or add an index hint while experimenting.</p>
+</blockquote>
+<h2>1. What an Index Is and the B-tree Structure</h2>
+<p>An index is a separate, sorted structure that lets SQL Server jump to the rows it needs instead of reading the whole table, like the index at the back of a book.</p>
+<p>SQL Server stores data in <strong>8 KB pages</strong>, grouped into 64 KB <strong>extents</strong> (8 pages). Rowstore indexes are <strong>B-trees</strong> (balanced trees) of pages:</p>
+<ul>
+<li><strong>Root page:</strong> the single top page; holds key ranges pointing to the level below.</li>
+<li><strong>Intermediate pages:</strong> more key ranges, pointing further down. Large indexes have several intermediate levels.</li>
+<li><strong>Leaf pages:</strong> the bottom level. In a clustered index the leaf pages <strong>are the data rows</strong>. In a nonclustered index the leaf holds the index key, any INCLUDE columns, and a row locator back to the table.</li>
+<li>Pages at each level are joined in a <strong>doubly linked list</strong>, so range scans can walk sideways in key order.</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TB
+    R[&quot;Root page&lt;br/&gt;1001 | 1004 | 1007&quot;] --&gt; I1[&quot;Intermediate&lt;br/&gt;1001 .. 1003&quot;]
+    R --&gt; I2[&quot;Intermediate&lt;br/&gt;1004 .. 1006&quot;]
+    R --&gt; I3[&quot;Intermediate&lt;br/&gt;1007 ..&quot;]
+    I1 --&gt; L1[&quot;Leaf: 1001, 1002, 1003&lt;br/&gt;(full rows if clustered)&quot;]
+    I2 --&gt; L2[&quot;Leaf: 1004, 1005, 1006&quot;]
+    I3 --&gt; L3[&quot;Leaf: 1007&quot;]
+    L1 &lt;--&gt; L2
+    L2 &lt;--&gt; L3
+</code></pre>
+<p>Because the tree is balanced, finding any one key costs the same number of page reads: the <strong>depth</strong> of the tree. Even a table of tens of millions of rows usually has a depth of only 3 or 4, so a seek reads 3 or 4 pages instead of millions.</p>
+<h2>2. Heap vs Clustered Table</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Heap</th>
+<th>Clustered table</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Definition</td>
+<td>Table with <strong>no clustered index</strong></td>
+<td>Table whose rows are stored in a clustered index B-tree</td>
+</tr>
+<tr>
+<td>Row order</td>
+<td>No order; rows go wherever there is space</td>
+<td>Logically sorted by the clustering key</td>
+</tr>
+<tr>
+<td>Row locator used by nonclustered indexes</td>
+<td>RID (file:page:slot)</td>
+<td>The clustering key</td>
+</tr>
+<tr>
+<td>Finding one row without another index</td>
+<td>Full table scan</td>
+<td>Seek on the clustering key</td>
+</tr>
+<tr>
+<td>Updates that grow a row</td>
+<td>Can leave <strong>forwarding pointers</strong> (extra reads)</td>
+<td>Page splits instead</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Staging tables for bulk loads</td>
+<td>Almost every OLTP table</td>
+</tr>
+</tbody></table>
+<p>Every table in the sample database is a clustered table, because <code>PRIMARY KEY</code> creates a <strong>clustered index by default</strong> (unless a clustered index already exists or you write <code>PRIMARY KEY NONCLUSTERED</code>).</p>
+<pre><code class="language-sql">EXEC sp_helpindex &#39;dbo.Claims&#39;;
+</code></pre>
+<pre><code class="language-text">index_name                    index_description                                   index_keys
+----------------------------  --------------------------------------------------  ----------
+PK__Claims__xxxxxxxxxxxxxxxx  clustered, unique, primary key located on PRIMARY    ClaimId
+</code></pre>
+<p>(The name is auto-generated because the sample script does not name the constraint.)</p>
+<p><strong>Foreign keys do not create indexes.</strong> <code>Claims.PolicyId</code> and <code>Claims.HospitalId</code> have FKs but no index; you add those yourself (section 13).</p>
+<p><strong>Choosing a clustering key: make it NUSE</strong></p>
+<ul>
+<li><strong>Narrow:</strong> it is copied into every nonclustered index row.</li>
+<li><strong>Unique:</strong> otherwise SQL Server adds a hidden 4-byte &quot;uniquifier&quot;.</li>
+<li><strong>Static:</strong> changing it moves the row and updates every nonclustered index.</li>
+<li><strong>Ever-increasing:</strong> new rows go to the end, avoiding page splits (<code>INT IDENTITY</code>, <code>SEQUENCE</code>). A random <code>NEWID()</code> GUID causes splits and fragmentation; <code>NEWSEQUENTIALID()</code> is better if you must use GUIDs.</li>
+</ul>
+<h2>3. Clustered vs Nonclustered Indexes</h2>
+<pre><code class="language-sql">-- Clustered: defines the physical (logical) order of the table itself
+-- (already exists on Claims via the PK)
+
+-- Nonclustered: a separate B-tree pointing back to the table
+CREATE NONCLUSTERED INDEX IX_Claims_PolicyId
+    ON dbo.Claims (PolicyId);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Clustered</th>
+<th>Nonclustered</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>How many per table</td>
+<td>1</td>
+<td>Up to 999</td>
+</tr>
+<tr>
+<td>Leaf level contains</td>
+<td>The full data rows</td>
+<td>Key + INCLUDE columns + row locator</td>
+</tr>
+<tr>
+<td>Extra storage</td>
+<td>None (it is the table)</td>
+<td>A copy of the key/included columns</td>
+</tr>
+<tr>
+<td>Created by default by</td>
+<td><code>PRIMARY KEY</code></td>
+<td><code>UNIQUE</code> constraint</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Range queries on the key, the main access path</td>
+<td>Searching on other columns</td>
+</tr>
+<tr>
+<td>Needs a lookup for other columns?</td>
+<td>Never</td>
+<td>Yes, unless the index covers the query</td>
+</tr>
+<tr>
+<td>Max key size</td>
+<td>900 bytes</td>
+<td>1,700 bytes (SQL Server 2016+)</td>
+</tr>
+<tr>
+<td>Max key columns</td>
+<td>32 (2016+)</td>
+<td>32 key + up to 1,023 included</td>
+</tr>
+</tbody></table>
+<h2>4. Key Lookups and Covering Indexes</h2>
+<p>With only <code>IX_Claims_PolicyId (PolicyId)</code> in place:</p>
+<pre><code class="language-sql">SELECT ClaimId, PolicyId, Amount, Status
+FROM dbo.Claims
+WHERE PolicyId = 3;
+-- ClaimId  PolicyId  Amount   Status
+-- 1005     3         250000   Settled
+-- 1006     3          60000   Settled
+</code></pre>
+<p>The plan on a large table:</p>
+<ol>
+<li><strong>Index Seek</strong> on <code>IX_Claims_PolicyId</code> finds the two entries for PolicyId 3. The leaf row has <code>PolicyId</code> and, as the row locator, <code>ClaimId</code>.</li>
+<li><code>Amount</code> and <code>Status</code> are not in that index, so for <strong>each row</strong> SQL Server does a <strong>Key Lookup</strong> into the clustered index (a heap would show <strong>RID Lookup</strong>).</li>
+<li>A <strong>Nested Loops</strong> operator joins the two.</li>
+</ol>
+<p>A key lookup is cheap for a few rows but costs a full B-tree descent per row. For thousands of rows the optimizer will give up and scan the whole table instead: this &quot;tipping point&quot; is often reached at a small percentage of the table.</p>
+<p><strong>Fix: a covering index.</strong> An index <em>covers</em> a query when it contains every column the query needs. Add the non-searched columns with <code>INCLUDE</code>: they are stored only at the leaf level, not in the key, so they do not affect sort order and do not count toward the key size limit.</p>
+<pre><code class="language-sql">CREATE NONCLUSTERED INDEX IX_Claims_PolicyId
+    ON dbo.Claims (PolicyId)
+    INCLUDE (Amount, Status)
+    WITH (DROP_EXISTING = ON);     -- replace the old definition in one step
+</code></pre>
+<p>Now the plan is a single <strong>Index Seek</strong> with no lookup.</p>
+<table>
+<thead>
+<tr>
+<th>Put a column in...</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The <strong>key</strong></td>
+<td>It is used for searching (<code>WHERE</code>, <code>JOIN</code>), ordering or grouping</td>
+</tr>
+<tr>
+<td><strong>INCLUDE</strong></td>
+<td>It is only returned in <code>SELECT</code> (or used in a residual filter)</td>
+</tr>
+<tr>
+<td>Neither</td>
+<td>It is not used by the query</td>
+</tr>
+</tbody></table>
+<p>You never need to include the clustering key (<code>ClaimId</code>): it is already in every nonclustered index as the row locator.</p>
+<h2>5. Composite Indexes and Column Order</h2>
+<p>A composite (multi-column) index is sorted by the first column, then by the second within each first value, and so on, like a phone book sorted by surname then first name.</p>
+<pre><code class="language-sql">CREATE NONCLUSTERED INDEX IX_Claims_Status_ClaimDate
+    ON dbo.Claims (Status, ClaimDate)
+    INCLUDE (Amount);
+</code></pre>
+<p>Logical order of the leaf level:</p>
+<pre><code class="language-text">Status    ClaimDate    ClaimId  Amount
+Approved  2025-07-15   1003      30000
+Pending   2025-09-02   1002     120000
+Pending   2025-11-05   1007      15000
+Rejected  2025-12-01   1004      85000
+Settled   2024-03-20   1005     250000
+Settled   2024-08-11   1006      60000
+Settled   2025-05-10   1001      45000
+</code></pre>
+<p><strong>Leftmost-prefix rule:</strong> the index can be <strong>sought</strong> only on a leading part of its key.</p>
+<pre><code class="language-sql">-- Seek on both columns
+SELECT ClaimId, Amount FROM dbo.Claims
+WHERE Status = &#39;Settled&#39; AND ClaimDate &gt;= &#39;2024-06-01&#39;;
+-- 1006   60000
+-- 1001   45000
+
+-- Seek on the leading column only
+SELECT ClaimId, Amount FROM dbo.Claims
+WHERE Status = &#39;Pending&#39;;
+-- 1002  120000
+-- 1007   15000
+
+-- Cannot seek: ClaimDate is not the leading column -&gt; index or table SCAN
+SELECT ClaimId, Amount FROM dbo.Claims
+WHERE ClaimDate &gt;= &#39;2025-01-01&#39;;
+</code></pre>
+<p><strong>Choosing the column order</strong></p>
+<ol>
+<li><strong>Equality columns first</strong> (<code>Status = ...</code>).</li>
+<li>Then <strong>range / inequality</strong> columns (<code>ClaimDate &gt;= ...</code>). After a range column, later key columns cannot be used for seeking, only as residual filters.</li>
+<li>Then columns needed for <strong>ORDER BY</strong> / GROUP BY, if you want to avoid a sort.</li>
+<li>Among equality columns, think about which queries share the index; selectivity matters less than making the index usable by the most important queries.</li>
+</ol>
+<p>Because the index above is sorted by <code>ClaimDate</code> within each <code>Status</code>, this query needs <strong>no Sort operator</strong>:</p>
+<pre><code class="language-sql">SELECT ClaimId, ClaimDate, Amount
+FROM dbo.Claims
+WHERE Status = &#39;Settled&#39;
+ORDER BY ClaimDate;
+-- 1005  2024-03-20  250000
+-- 1006  2024-08-11   60000
+-- 1001  2025-05-10   45000
+</code></pre>
+<p>An index on <code>(A, B)</code> makes a separate index on <code>(A)</code> redundant. An index on <code>(B, A)</code> is a different index.</p>
+<h2>6. Unique Indexes</h2>
+<p>A unique index guarantees no duplicate key values and gives the optimizer extra information (at most one row matches an equality seek).</p>
+<pre><code class="language-sql">-- What a UNIQUE constraint creates behind the scenes
+CREATE UNIQUE NONCLUSTERED INDEX UX_Policies_PolicyNo ON dbo.Policies (PolicyNo);
+-- (Policies already has this via the UNIQUE constraint in the sample script)
+</code></pre>
+<p><strong>NULL handling:</strong> a unique index treats NULLs as equal, so it allows <strong>only one NULL</strong>. <code>Employees.Email</code> has one NULL (Sahil), so a plain unique index would work today but fail for the next employee without an email. Use a filtered unique index to allow many NULLs:</p>
+<pre><code class="language-sql">CREATE UNIQUE NONCLUSTERED INDEX UX_Employees_Email
+    ON dbo.Employees (Email)
+    WHERE Email IS NOT NULL;
+
+INSERT INTO dbo.Employees (EmpId, Name, DeptId, ManagerId, Salary, HireDate, Email)
+VALUES (10, &#39;Test&#39;, 1, 1, 30000, &#39;2025-01-01&#39;, &#39;rohit@example.com&#39;);
+-- Error 2601: Cannot insert duplicate key row ... with unique index &#39;UX_Employees_Email&#39;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>UNIQUE constraint</th>
+<th>Unique index</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Implemented as</td>
+<td>A unique index</td>
+<td>Itself</td>
+</tr>
+<tr>
+<td>Can be filtered / have INCLUDE</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Can be referenced by a FK</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Shows intent as a business rule</td>
+<td>Clearer</td>
+<td>Less clear</td>
+</tr>
+</tbody></table>
+<h2>7. Filtered Indexes</h2>
+<p>A filtered index (SQL Server 2008+) indexes only rows matching a <code>WHERE</code> clause. It is smaller, cheaper to maintain and has more accurate statistics.</p>
+<pre><code class="language-sql">-- The claims team&#39;s work queue only ever looks at pending claims
+CREATE NONCLUSTERED INDEX IX_Claims_Pending
+    ON dbo.Claims (ClaimDate)
+    INCLUDE (PolicyId, Amount)
+    WHERE Status = &#39;Pending&#39;;
+
+SELECT ClaimId, ClaimDate, Amount
+FROM dbo.Claims
+WHERE Status = &#39;Pending&#39;
+ORDER BY ClaimDate;
+-- 1002  2025-09-02  120000
+-- 1007  2025-11-05   15000
+</code></pre>
+<p>The index holds 2 entries instead of 7; in production, pending claims might be 1% of the table.</p>
+<p><strong>Gotchas</strong></p>
+<ul>
+<li>The query predicate must match the filter at compile time. <code>WHERE Status = @Status</code> in a parameterized query usually cannot use it, because the plan must work for any value. Use a literal, <code>OPTION (RECOMPILE)</code>, or dynamic SQL.</li>
+<li>Filters allow only simple comparisons (<code>=</code>, <code>&lt;</code>, <code>IN</code>, <code>IS NULL</code>, <code>AND</code>); no <code>OR</code> across columns, no functions, no <code>LIKE</code>.</li>
+<li>Sessions that modify the table need the standard SET options (<code>ANSI_NULLS</code>, <code>QUOTED_IDENTIFIER</code> ON, etc.), which are the defaults for modern drivers.</li>
+</ul>
+<h2>8. Columnstore Indexes (Brief)</h2>
+<p>A columnstore index stores data <strong>by column</strong> instead of by row, compressed in row groups of up to about 1 million rows. Queries read only the columns they need and run in <strong>batch mode</strong>, processing about 900 rows at a time.</p>
+<pre><code class="language-sql">-- Nonclustered columnstore for analytics on an OLTP table (updatable since SQL Server 2016)
+CREATE NONCLUSTERED COLUMNSTORE INDEX NCCI_Claims
+    ON dbo.Claims (ClaimDate, HospitalId, PolicyId, Amount, ApprovedAmount, Status);
+
+-- Typical query that benefits on large tables
+SELECT HospitalId, SUM(Amount) AS Total
+FROM dbo.Claims
+GROUP BY HospitalId;
+-- 1   145000
+-- 2   150000
+-- 3   310000
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Rowstore (B-tree)</th>
+<th>Columnstore</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Best for</td>
+<td>Seeks, singleton lookups, OLTP</td>
+<td>Scans and aggregations over millions of rows</td>
+</tr>
+<tr>
+<td>Compression</td>
+<td>Optional (row/page)</td>
+<td>High, built in (often 5-10x)</td>
+</tr>
+<tr>
+<td>Execution</td>
+<td>Row mode (batch mode on rowstore 2019+)</td>
+<td>Batch mode</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Transactional tables</td>
+<td>Data warehouse fact tables, reporting</td>
+</tr>
+</tbody></table>
+<p>Clustered columnstore (CCI) makes the whole table columnstore; it is the default choice for large fact tables.</p>
+<h2>9. Index Seek vs Index Scan</h2>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>What it does</th>
+<th>Usually means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Index Seek / Clustered Index Seek</strong></td>
+<td>Navigates the B-tree to a key or range</td>
+<td>Selective, SARGable predicate on a leading key column</td>
+</tr>
+<tr>
+<td><strong>Index Scan / Clustered Index Scan</strong></td>
+<td>Reads every leaf page (or until TOP is satisfied)</td>
+<td>No usable index, non-SARGable predicate, or most rows are needed anyway</td>
+</tr>
+<tr>
+<td><strong>Table Scan</strong></td>
+<td>Reads a whole heap</td>
+<td>Heap with no useful index</td>
+</tr>
+<tr>
+<td><strong>Key Lookup / RID Lookup</strong></td>
+<td>Fetches missing columns for each row found</td>
+<td>Index does not cover the query</td>
+</tr>
+</tbody></table>
+<p>A scan is not always bad: for a small table, or a query returning most rows, it is the cheapest plan. A seek is not always good: a &quot;seek&quot; whose range covers the whole index is really a scan. Check the <strong>number of rows read</strong> vs rows returned in the actual plan.</p>
+<h2>10. SARGable Predicates</h2>
+<p>A predicate is <strong>SARGable</strong> (Search ARGument-able) when SQL Server can use an index seek for it. The rule: <strong>leave the indexed column bare</strong> on one side of the comparison.</p>
+<p>Assume an index on <code>Claims(ClaimDate)</code>:</p>
+<pre><code class="language-sql">-- Not SARGable: function on the column, every row must be computed
+SELECT ClaimId FROM dbo.Claims WHERE YEAR(ClaimDate) = 2025;
+
+-- SARGable rewrite: half-open range
+SELECT ClaimId FROM dbo.Claims
+WHERE ClaimDate &gt;= &#39;2025-01-01&#39; AND ClaimDate &lt; &#39;2026-01-01&#39;;
+-- 1001, 1002, 1003, 1004, 1007   (5 rows, both versions)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Not SARGable</th>
+<th>SARGable rewrite</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>WHERE YEAR(ClaimDate) = 2025</code></td>
+<td><code>WHERE ClaimDate &gt;= &#39;2025-01-01&#39; AND ClaimDate &lt; &#39;2026-01-01&#39;</code></td>
+</tr>
+<tr>
+<td><code>WHERE Amount * 1.18 &gt; 100000</code></td>
+<td><code>WHERE Amount &gt; 100000 / 1.18</code></td>
+</tr>
+<tr>
+<td><code>WHERE ISNULL(ApprovedAmount, 0) = 0</code></td>
+<td><code>WHERE ApprovedAmount = 0 OR ApprovedAmount IS NULL</code></td>
+</tr>
+<tr>
+<td><code>WHERE LEFT(Name, 2) = &#39;Ra&#39;</code></td>
+<td><code>WHERE Name LIKE &#39;Ra%&#39;</code></td>
+</tr>
+<tr>
+<td><code>WHERE Name LIKE &#39;%Kumar&#39;</code></td>
+<td>No direct fix: full-text search or a reversed computed column</td>
+</tr>
+<tr>
+<td><code>WHERE CONVERT(VARCHAR(10), ClaimDate, 120) = &#39;2025-05-10&#39;</code></td>
+<td><code>WHERE ClaimDate = &#39;2025-05-10&#39;</code></td>
+</tr>
+<tr>
+<td><code>WHERE PolicyNo = N&#39;POL-1001&#39;</code> (NVARCHAR vs VARCHAR column)</td>
+<td><code>WHERE PolicyNo = &#39;POL-1001&#39;</code> (match the column&#39;s type)</td>
+</tr>
+</tbody></table>
+<p>Note: <code>CAST(datetimeColumn AS DATE) = &#39;2025-05-10&#39;</code> is a special case that SQL Server can still seek, but do not rely on such exceptions; write bare columns.</p>
+<h2>11. The Cost of Indexes on Writes</h2>
+<p>Every nonclustered index is a copy of some columns that must be kept in sync.</p>
+<ul>
+<li><strong>INSERT:</strong> a new entry in every index on the table (filtered indexes only if the row matches).</li>
+<li><strong>DELETE:</strong> an entry removed from every index.</li>
+<li><strong>UPDATE:</strong> only indexes containing a changed column are touched, but changing a key column is a delete plus an insert in that index.</li>
+<li>More indexes mean more <strong>transaction log</strong>, more <strong>locks</strong>, more <strong>page splits</strong>, more <strong>memory</strong> (buffer pool), bigger <strong>backups</strong>, and longer <strong>maintenance</strong>.</li>
+<li>More indexes also give the optimizer more plans to consider.</li>
+</ul>
+<p><strong>Guidelines</strong></p>
+<ul>
+<li>Index for your most important and frequent queries, not for every possible query.</li>
+<li>Consolidate: one index <code>(PolicyId) INCLUDE (Amount, Status)</code> beats two narrow overlapping ones.</li>
+<li>Remove unused and duplicate indexes. Check usage:</li>
+</ul>
+<pre><code class="language-sql">SELECT OBJECT_NAME(s.object_id) AS TableName, i.name AS IndexName,
+       s.user_seeks, s.user_scans, s.user_lookups, s.user_updates
+FROM sys.dm_db_index_usage_stats s
+JOIN sys.indexes i ON i.object_id = s.object_id AND i.index_id = s.index_id
+WHERE s.database_id = DB_ID()
+  AND OBJECT_NAME(s.object_id) = &#39;Claims&#39;;
+-- An index with many user_updates and zero seeks/scans/lookups is a candidate to drop.
+-- These counters reset when SQL Server restarts.
+</code></pre>
+<h2>12. Fragmentation, REORGANIZE vs REBUILD, Fill Factor</h2>
+<p><strong>Fragmentation types</strong></p>
+<ul>
+<li><strong>Logical (external) fragmentation:</strong> the logical order of leaf pages no longer matches their physical order, usually from <strong>page splits</strong> when a row is inserted into a full page. Hurts large range scans from disk.</li>
+<li><strong>Low page density (internal fragmentation):</strong> pages are partly empty, so more pages (and memory) are needed for the same rows.</li>
+</ul>
+<p><strong>Measure it</strong></p>
+<pre><code class="language-sql">SELECT i.name AS IndexName,
+       ips.index_type_desc,
+       ips.avg_fragmentation_in_percent,
+       ips.avg_page_space_used_in_percent,   -- NULL in LIMITED mode; use &#39;SAMPLED&#39; or &#39;DETAILED&#39;
+       ips.page_count
+FROM sys.dm_db_index_physical_stats(DB_ID(), OBJECT_ID(&#39;dbo.Claims&#39;), NULL, NULL, &#39;LIMITED&#39;) AS ips
+JOIN sys.indexes i
+  ON i.object_id = ips.object_id AND i.index_id = ips.index_id;
+</code></pre>
+<p><strong>Fix it</strong></p>
+<pre><code class="language-sql">ALTER INDEX IX_Claims_PolicyId ON dbo.Claims REORGANIZE;
+ALTER INDEX IX_Claims_PolicyId ON dbo.Claims REBUILD WITH (ONLINE = ON);   -- ONLINE needs Enterprise/Azure SQL
+ALTER INDEX ALL ON dbo.Claims REBUILD;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>REORGANIZE</th>
+<th>REBUILD</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What it does</td>
+<td>Reorders and compacts leaf pages in place</td>
+<td>Builds a brand-new copy of the index, drops the old</td>
+</tr>
+<tr>
+<td>Online</td>
+<td>Always</td>
+<td>Offline by default; <code>ONLINE = ON</code> in Enterprise/Azure</td>
+</tr>
+<tr>
+<td>Can be stopped</td>
+<td>Yes, keeps progress made</td>
+<td>Only if <code>RESUMABLE = ON</code> (2017+)</td>
+</tr>
+<tr>
+<td>Updates statistics</td>
+<td>No</td>
+<td>Yes, with full scan</td>
+</tr>
+<tr>
+<td>Log and space</td>
+<td>Lighter</td>
+<td>Heavier; needs room for a full copy</td>
+</tr>
+<tr>
+<td>Traditional threshold</td>
+<td>5% to 30% fragmentation</td>
+<td>Above 30%</td>
+</tr>
+</tbody></table>
+<p><strong>Traditional guidance</strong> (from Microsoft&#39;s older documentation): ignore below 5%, REORGANIZE between 5% and 30%, REBUILD above 30%, and ignore small indexes (fewer than about 1,000 pages). Current guidance is more cautious: on SSD storage logical fragmentation matters much less, and frequent rebuilds can cost more than they save. Updating <strong>statistics</strong> often matters more than defragmenting.</p>
+<p><strong>Fill factor</strong> controls how full SQL Server makes each leaf page <strong>when the index is built or rebuilt</strong> (not afterwards). Default is <code>0</code> (same as 100, i.e. full pages).</p>
+<pre><code class="language-sql">ALTER INDEX IX_Claims_PolicyId ON dbo.Claims
+REBUILD WITH (FILLFACTOR = 90);   -- leave 10% free space on each leaf page
+</code></pre>
+<ul>
+<li>Lower fill factor = fewer page splits for random inserts, but more pages to read and more memory.</li>
+<li>Keep 100 for ever-increasing keys (<code>IDENTITY</code>), where inserts go to the end.</li>
+<li>Consider 80-90 for indexes with random inserts (GUID keys, <code>PolicyId</code> in a nonclustered index). <code>PAD_INDEX = ON</code> applies the same to intermediate pages.</li>
+</ul>
+<h2>13. Missing-Index DMVs, sp_helpindex and Choosing Indexes for Claims</h2>
+<p><strong>Missing-index suggestions.</strong> The optimizer records indexes it wished it had:</p>
+<pre><code class="language-sql">SELECT TOP (20)
+       d.statement AS TableName,
+       d.equality_columns, d.inequality_columns, d.included_columns,
+       s.user_seeks, s.avg_total_user_cost, s.avg_user_impact
+FROM sys.dm_db_missing_index_details d
+JOIN sys.dm_db_missing_index_groups g      ON g.index_handle = d.index_handle
+JOIN sys.dm_db_missing_index_group_stats s ON s.group_handle = g.index_group_handle
+WHERE d.database_id = DB_ID()
+ORDER BY s.user_seeks * s.avg_total_user_cost * s.avg_user_impact DESC;
+</code></pre>
+<p><strong>Use with caution:</strong></p>
+<ul>
+<li>Suggestions ignore existing indexes, so they often overlap what you already have.</li>
+<li>Column order is naive (equality columns, then inequality columns, in table column order), not tuned.</li>
+<li>Never suggests filtered indexes, columnstore, or key columns for ORDER BY.</li>
+<li>Data resets on restart and is limited in size.</li>
+<li>Many near-identical suggestions should be <strong>merged</strong> into one index, not created one by one.</li>
+</ul>
+<p>Treat them as hints to investigate, never as a script to run blindly. The same hint appears as green text in SSMS execution plans.</p>
+<p><strong>sp_helpindex</strong> lists the indexes on a table (it does not show INCLUDE columns or filters; query <code>sys.indexes</code> and <code>sys.index_columns</code> for those):</p>
+<pre><code class="language-sql">EXEC sp_helpindex &#39;dbo.Claims&#39;;
+
+SELECT i.name, i.type_desc, i.is_unique, i.has_filter, i.filter_definition,
+       c.name AS ColumnName, ic.key_ordinal, ic.is_included_column
+FROM sys.indexes i
+JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+JOIN sys.columns c        ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+WHERE i.object_id = OBJECT_ID(&#39;dbo.Claims&#39;)
+ORDER BY i.name, ic.is_included_column, ic.key_ordinal;
+</code></pre>
+<p><strong>Worked example: indexing Claims</strong></p>
+<p>Start from the workload, not the table. Suppose the application runs:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Query pattern</th>
+<th>Frequency</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Q1</td>
+<td>Claims for a policy: <code>WHERE PolicyId = @p</code> returning date, amount, status</td>
+<td>Very high</td>
+</tr>
+<tr>
+<td>Q2</td>
+<td>Claims for a hospital in a date range</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>Pending work queue ordered by date</td>
+<td>High, small result</td>
+</tr>
+<tr>
+<td>Q4</td>
+<td>Monthly totals by hospital and status</td>
+<td>Nightly report</td>
+</tr>
+<tr>
+<td>Q5</td>
+<td>Get one claim by <code>ClaimId</code></td>
+<td>Very high</td>
+</tr>
+</tbody></table>
+<p>Design:</p>
+<pre><code class="language-sql">-- Q5: already served by the clustered PK on ClaimId.
+
+-- Q1 (and supports the FK to Policies: faster joins and parent deletes)
+CREATE NONCLUSTERED INDEX IX_Claims_PolicyId
+    ON dbo.Claims (PolicyId)
+    INCLUDE (ClaimDate, Amount, Status);
+
+-- Q2: equality first, then range; also supports the FK to Hospitals
+CREATE NONCLUSTERED INDEX IX_Claims_HospitalId_ClaimDate
+    ON dbo.Claims (HospitalId, ClaimDate)
+    INCLUDE (Amount, ApprovedAmount, Status);
+
+-- Q3: small filtered index
+CREATE NONCLUSTERED INDEX IX_Claims_Pending
+    ON dbo.Claims (ClaimDate)
+    INCLUDE (PolicyId, Amount)
+    WHERE Status = &#39;Pending&#39;;
+
+-- Q4: if the table is large and reporting runs on the OLTP server
+-- CREATE NONCLUSTERED COLUMNSTORE INDEX NCCI_Claims ON dbo.Claims (...);
+</code></pre>
+<p>What <strong>not</strong> to do: an index on <code>Status</code> alone (only 4 distinct values, too unselective to seek usefully), or one single-column index per column (the optimizer can rarely combine them well, and every insert pays for all of them).</p>
+<p>Check Q2 against the sample data:</p>
+<pre><code class="language-sql">SELECT ClaimId, ClaimDate, Amount, Status
+FROM dbo.Claims
+WHERE HospitalId = 1
+  AND ClaimDate &gt;= &#39;2025-06-01&#39; AND ClaimDate &lt; &#39;2026-01-01&#39;;
+-- 1007  2025-11-05  15000  Pending
+-- 1004  2025-12-01  85000  Rejected
+</code></pre>
+<p>Index seek on <code>(HospitalId = 1, ClaimDate in range)</code>, rows already in date order.</p>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Rowstore indexes are B-trees: root, intermediate and leaf levels; a seek costs about the tree depth in page reads.</li>
+<li>One clustered index per table; its leaf level is the table. Without one, the table is a heap.</li>
+<li><code>PRIMARY KEY</code> creates a clustered index by default; <code>UNIQUE</code> creates a nonclustered one; FKs create <strong>no</strong> index.</li>
+<li>Nonclustered indexes carry the clustering key, so keep the clustering key narrow, unique, static and ever-increasing.</li>
+<li>Key lookups are a sign the index does not cover the query; fix with <code>INCLUDE</code> when the query matters.</li>
+<li>Composite indexes: equality columns first, then range columns; seeks need the leading column.</li>
+<li>Write predicates that leave the indexed column bare (SARGable).</li>
+<li>Every index slows inserts, deletes and relevant updates; remove unused ones.</li>
+<li>Use missing-index DMVs as hints, not as instructions.</li>
+<li>Fragmentation thresholds (5%/30%) are rules of thumb; statistics freshness often matters more.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-sql">-- Create / replace / drop
+CREATE NONCLUSTERED INDEX IX_Claims_PolicyId ON dbo.Claims (PolicyId) INCLUDE (Amount, Status);
+CREATE UNIQUE INDEX UX_Employees_Email ON dbo.Employees (Email) WHERE Email IS NOT NULL;
+CREATE INDEX IX_Claims_Pending ON dbo.Claims (ClaimDate) WHERE Status = &#39;Pending&#39;;
+CREATE NONCLUSTERED COLUMNSTORE INDEX NCCI_Claims ON dbo.Claims (ClaimDate, HospitalId, Amount);
+CREATE INDEX IX_Claims_PolicyId ON dbo.Claims (PolicyId) INCLUDE (ClaimDate, Amount, Status)
+    WITH (DROP_EXISTING = ON);
+DROP INDEX IX_Claims_Pending ON dbo.Claims;
+
+-- Maintain
+ALTER INDEX IX_Claims_PolicyId ON dbo.Claims REORGANIZE;
+ALTER INDEX ALL ON dbo.Claims REBUILD WITH (FILLFACTOR = 90, ONLINE = ON);
+ALTER INDEX IX_Claims_PolicyId ON dbo.Claims DISABLE;     -- REBUILD to re-enable
+UPDATE STATISTICS dbo.Claims;
+
+-- Inspect
+EXEC sp_helpindex &#39;dbo.Claims&#39;;
+SELECT * FROM sys.dm_db_index_physical_stats(DB_ID(), OBJECT_ID(&#39;dbo.Claims&#39;), NULL, NULL, &#39;LIMITED&#39;);
+SELECT * FROM sys.dm_db_index_usage_stats WHERE database_id = DB_ID();
+SELECT * FROM sys.dm_db_missing_index_details WHERE database_id = DB_ID();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Draw a B-tree and explain root, intermediate and leaf levels</li>
+<li><input disabled="" type="checkbox"> Explain heap vs clustered table and what a row locator is</li>
+<li><input disabled="" type="checkbox"> Compare clustered and nonclustered indexes from memory</li>
+<li><input disabled="" type="checkbox"> Spot a Key Lookup in a plan and remove it with INCLUDE</li>
+<li><input disabled="" type="checkbox"> Order the columns of a composite index for a given query</li>
+<li><input disabled="" type="checkbox"> Rewrite five non-SARGable predicates</li>
+<li><input disabled="" type="checkbox"> Create a filtered unique index that allows multiple NULLs</li>
+<li><input disabled="" type="checkbox"> Check fragmentation and choose between REORGANIZE and REBUILD</li>
+<li><input disabled="" type="checkbox"> Find unused indexes and evaluate missing-index suggestions critically</li>
+<li><input disabled="" type="checkbox"> Design indexes for the Claims table from a list of queries</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is an index?</strong> A separate sorted structure (usually a B-tree) that lets SQL Server find rows without scanning the whole table.</li>
+<li><strong>Clustered vs nonclustered index?</strong> Clustered defines the table&#39;s row order and its leaf is the data (one per table); nonclustered is a separate structure with keys and a row locator (up to 999).</li>
+<li><strong>What is a heap?</strong> A table without a clustered index; rows have no order and are located by RID.</li>
+<li><strong>Does a primary key always create a clustered index?</strong> By default yes, unless a clustered index already exists or you specify NONCLUSTERED.</li>
+<li><strong>Does SQL Server index foreign keys automatically?</strong> No. Index FK columns yourself for joins and to speed up parent deletes.</li>
+<li><strong>What is a key lookup?</strong> A per-row trip to the clustered index to fetch columns the nonclustered index does not contain.</li>
+<li><strong>What is a covering index?</strong> An index containing every column the query needs, so no lookups are required; usually achieved with INCLUDE.</li>
+<li><strong>Key column vs INCLUDE column?</strong> Key columns are sorted and searchable; included columns are stored only at the leaf level for retrieval.</li>
+<li><strong>What is the leftmost-prefix rule?</strong> A composite index can be sought only on its leading column(s); an index on (A, B) cannot seek on B alone.</li>
+<li><strong>What does SARGable mean?</strong> A predicate that can use an index seek, typically because the column is not wrapped in a function or conversion.</li>
+<li><strong>When is a scan better than a seek?</strong> When the table is small or the query returns a large fraction of rows.</li>
+<li><strong>What is a filtered index?</strong> A nonclustered index over a subset of rows defined by a WHERE clause; smaller and cheaper to maintain.</li>
+<li><strong>REORGANIZE vs REBUILD?</strong> Reorganize defragments leaf pages in place, always online, no stats update; rebuild recreates the index, updates statistics, and is offline unless ONLINE = ON.</li>
+<li><strong>What is fill factor?</strong> The percentage of each leaf page filled when an index is built or rebuilt, leaving space to reduce page splits.</li>
+<li><strong>Why not index every column?</strong> Each index slows writes, uses storage and memory, and single-column indexes rarely serve multi-column queries well.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../sql/normalization-and-database-design/"><small>← Previous</small>Normalization &amp; Database Design</a>
+          <a class="next" href="../../sql/stored-procedures/"><small>Next →</small>Stored Procedures</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
