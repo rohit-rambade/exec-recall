@@ -7,7 +7,7 @@
  *   node build.js --watch  rebuild whenever a file in content/ changes
  *
  * Folder rules
- *   content/<tech>/_meta.json   optional: { title, description, icon, color, position, order: [...] }
+ *   content/<tech>/_meta.json   optional: { title, description, icon, color, position, order: [...], credits: [...] }
  *   content/<tech>/*.md         one topic per file (files starting with "_" are ignored)
  *
  * Topic order (first match wins)
@@ -87,6 +87,7 @@ function build() {
       icon: meta.icon || dir.name.slice(0, 2).toUpperCase(),
       color: meta.color || "#6366f1",
       position: meta.position ?? 999,
+      credits: Array.isArray(meta.credits) ? meta.credits : [],
       topics,
     });
   }

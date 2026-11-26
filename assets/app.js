@@ -18,6 +18,14 @@
   const key = (tech, topic) => `${tech.id}/${topic.id}`;
   const techById = (id) => SITE.techs.find((t) => t.id === id);
   const doneCount = (tech) => tech.topics.filter((t) => done.has(key(tech, t))).length;
+  /* credits: entries in a tech's _meta.json "credits" list; shown only once name and url are filled in */
+  const creditsOf = (tech) => (tech.credits || []).filter((c) => c && c.name && c.url && /^https?:\/\//i.test(c.url));
+  const creditSentence = (tech, c) => c.sentence ? esc(c.sentence) :
+    `The ${esc(tech.title)} notes on this site are based on ${c.course ? `the course <a href="${esc(c.url)}" target="_blank" rel="noopener">“${esc(c.course)}”</a>` : `<a href="${esc(c.url)}" target="_blank" rel="noopener">the work</a>`} by <b>${esc(c.name)}</b>${c.platform ? ` on ${esc(c.platform)}` : ""}. All credit for the original teaching goes to ${esc(c.name)}; these pages are my own revision notes. If you find them useful, please support the creator by taking the course.`;
+  const creditBox = (tech) => creditsOf(tech).map((c) => `
+      <aside class="credit-box" style="--tech:${tech.color}"><span class="credit-icon" aria-hidden="true">★</span>
+        <div><b class="credit-title">Credit</b><p>${creditSentence(tech, c)}</p>
+        <a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">View the course ↗</a></div></aside>`).join("");
   const plain = (md) => md.replace(/```[\s\S]*?```/g, (m) => m.replace(/```\w*/g, " "))
     .replace(/^>\s?/gm, "").replace(/[#*_`|\[\]()\\-]+/g, " ").replace(/\s+/g, " ");
 
@@ -110,6 +118,7 @@
       <div class="crumbs"><a href="#/">Home</a><span>/</span><span>${esc(tech.title)}</span></div>
       <div class="overview-head" style="--tech:${tech.color}"><span class="tech-icon">${esc(tech.icon)}</span><h1>${esc(tech.title)}</h1></div>
       <p class="overview-desc">${esc(tech.description || "")}</p>
+      ${creditBox(tech)}
       ${tech.topics.length ? `<div class="topic-grid">${tech.topics.map((t, i) => `
         <a class="topic-card" href="#/${tech.id}/${t.id}">
           <span class="num">${String(i + 1).padStart(2, "0")}</span>
@@ -132,6 +141,7 @@
       <div class="article">
         <div class="crumbs"><a href="#/">Home</a><span>/</span><a href="#/${tech.id}">${esc(tech.title)}</a><span>/</span><span>${esc(topic.title)}</span></div>
         <article class="md" id="md">${html}</article>
+        ${creditsOf(tech).map((c) => `<p class="credit-line">Based on ${c.course ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.course)}</a> by ` : `the work of `}${esc(c.name)}${c.platform ? ` (${esc(c.platform)})` : ""} · <a href="#/credits">Credits</a></p>`).join("")}
         <nav class="pager">
           ${prev ? `<a class="prev" href="#/${tech.id}/${prev.id}"><small>← Previous</small>${esc(prev.title)}</a>` : ""}
           ${next ? `<a class="next" href="#/${tech.id}/${next.id}"><small>Next →</small>${esc(next.title)}</a>` : ""}
@@ -157,6 +167,34 @@
     document.title = `${topic.title} · ${tech.title}`;
 
     if (heading) { const el = document.getElementById(heading); if (el) return el.scrollIntoView(); }
+    window.scrollTo(0, 0);
+  }
+
+  function viewCredits() {
+    renderTabs(null); renderSidebar(null); toc.innerHTML = "";
+    const withCredits = SITE.techs.filter((t) => creditsOf(t).length);
+    const tools = [
+      ["Marked", "https://marked.js.org/", "Markdown to HTML"],
+      ["highlight.js", "https://highlightjs.org/", "code highlighting"],
+      ["Mermaid", "https://mermaid.js.org/", "diagrams"],
+      ["Inter & JetBrains Mono", "https://fonts.google.com/", "fonts, via Google Fonts"],
+    ];
+    main.innerHTML = `
+      <div class="crumbs"><a href="#/">Home</a><span>/</span><span>Credits</span></div>
+      <div class="credits-page">
+        <h1>Credits</h1>
+        <p class="overview-desc">These notes were written while learning from other people's courses and work. This page thanks them.</p>
+        <h2>Courses and creators</h2>
+        ${withCredits.length ? withCredits.map((t) => `
+          <section class="credit-tech" style="--tech:${t.color}">
+            <a class="credit-tech-head" href="#/${t.id}"><span class="tech-icon">${esc(t.icon)}</span><h3>${esc(t.title)}</h3></a>
+            ${creditBox(t)}
+          </section>`).join("")
+          : `<p class="credit-empty">No course credits added yet. Add them under <code>"credits"</code> in a technology's <code>_meta.json</code> and run <code>node build.js</code>.</p>`}
+        <h2>Built with</h2>
+        <ul class="credit-tools">${tools.map(([n, u, d]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> · ${esc(d)}</li>`).join("")}</ul>
+      </div>`;
+    document.title = `Credits · ${SITE.title || "Exec Recall"}`;
     window.scrollTo(0, 0);
   }
 
@@ -267,6 +305,7 @@
     const heading = new URLSearchParams(q || "").get("h");
     const [techId, topicId] = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (!techId) return SITE.techs.length ? viewHome() : viewNotFound();
+    if (techId === "credits" && !techById("credits")) return viewCredits();
     const tech = techById(techId);
     if (!tech) return viewNotFound();
     if (!topicId) return viewTech(tech);

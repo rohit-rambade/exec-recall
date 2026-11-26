@@ -64,6 +64,24 @@ The topic order is already listed in `content/csharp/_meta.json`, so exported ta
 
 3. Add `.md` files and run `node build.js`.
 
+## Credit a course or creator
+
+Add a `"credits"` list to a technology's `_meta.json`, then run `node build.js`:
+
+```json
+"credits": [
+  {
+    "name": "Creator's name",
+    "course": "Course title",
+    "url": "https://www.udemy.com/course/...",
+    "platform": "Udemy",
+    "sentence": ""
+  }
+]
+```
+
+A credit appears only once `name` and `url` are filled in. It shows up in three places: a credit box on the technology's overview page, a "Based on…" line at the end of every topic, and the **Credits** page (linked in the footer). Leave `sentence` empty to use the default thank-you sentence, or write your own.
+
 ## Ordering topics
 
 The first rule that matches wins:
