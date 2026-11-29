@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performance · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How to make ClaimsApi fast and keep it fast: measure first (BenchmarkDotNet, load tests, dotnet-counters and dotnet-trace), then fix the usual suspects in…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/performance/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Performance · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How to make ClaimsApi fast and keep it fast: measure first (BenchmarkDotNet, load tests, dotnet-counters and dotnet-trace), then fix the usual suspects in…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/performance/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Performance · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How to make ClaimsApi fast and keep it fast: measure first (BenchmarkDotNet, load tests, dotnet-counters and dotnet-trace), then fix the usual suspects in…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Performance","item":"https://execrecall.vercel.app/webapi/performance/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Performance","description":"How to make ClaimsApi fast and keep it fast: measure first (BenchmarkDotNet, load tests, dotnet-counters and dotnet-trace), then fix the usual suspects in…","url":"https://execrecall.vercel.app/webapi/performance/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/" class="active"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Performance</span></div>
+          <article class="md" id="md"><h1>Performance</h1>
+<p>How to make ClaimsApi fast and keep it fast: measure first (BenchmarkDotNet, load tests, dotnet-counters and dotnet-trace), then fix the usual suspects in order of payoff: database queries, caching, response compression, allocations and serialisation, async and the thread pool, Kestrel limits, and finally minimal APIs, Native AOT and HTTP/2/3.</p>
+<h2>1. Measure First</h2>
+<p>Guessing is the most common performance mistake. Most API slowness is in the <strong>database</strong> or <strong>external calls</strong>, not in C# code. Follow this loop:</p>
+<ol>
+<li>Define a target: &quot;p95 of <code>GET /api/claims</code> under 100 ms at 500 requests/sec&quot;.</li>
+<li>Measure the current state with a load test and telemetry (see the Health Checks &amp; Observability page).</li>
+<li>Find the bottleneck with traces, counters or a profiler.</li>
+<li>Fix one thing, measure again, keep the change only if it helps.</li>
+</ol>
+<p><strong>Look at percentiles, not averages.</strong> An average of 40 ms can hide a p99 of 3 seconds that users feel.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Measures</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BenchmarkDotNet</td>
+<td>One method&#39;s time and allocations, micro level</td>
+<td>Comparing two implementations of a hot function</td>
+</tr>
+<tr>
+<td>k6, bombardier, NBomber, JMeter</td>
+<td>Whole API under load: RPS, latency percentiles, errors</td>
+<td>Before release, capacity planning, regressions</td>
+</tr>
+<tr>
+<td><code>dotnet-counters</code></td>
+<td>Live runtime and ASP.NET Core counters</td>
+<td>Watching CPU, GC, thread pool, request rate during a load test</td>
+</tr>
+<tr>
+<td><code>dotnet-trace</code> / Visual Studio profiler / PerfView</td>
+<td>CPU and allocation profile</td>
+<td>Finding which code burns CPU or allocates</td>
+</tr>
+<tr>
+<td><code>dotnet-dump</code>, <code>dotnet-gcdump</code></td>
+<td>Memory snapshots</td>
+<td>Memory leaks, hangs</td>
+</tr>
+<tr>
+<td>OpenTelemetry traces</td>
+<td>Time per span (EF query, HTTP call)</td>
+<td>Production: which dependency is slow</td>
+</tr>
+</tbody></table>
+<h3>BenchmarkDotNet</h3>
+<pre><code class="language-csharp">using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Running;
+using System.Text.Json;
+
+[MemoryDiagnoser]
+public class SerializationBenchmarks
+{
+    private readonly ClaimDto _dto = new(1001, &quot;POL-1001&quot;, &quot;Ravi Kumar&quot;, &quot;City Care&quot;,
+        new DateOnly(2025, 5, 10), 45000, 40000, &quot;Settled&quot;);
+
+    [Benchmark(Baseline = true)]
+    public string Reflection() =&gt; JsonSerializer.Serialize(_dto, JsonSerializerOptions.Web);
+
+    [Benchmark]
+    public string SourceGenerated() =&gt; JsonSerializer.Serialize(_dto, AppJsonContext.Default.ClaimDto);
+}
+
+public class Program { public static void Main() =&gt; BenchmarkRunner.Run&lt;SerializationBenchmarks&gt;(); }
+</code></pre>
+<pre><code class="language-bash">dotnet run -c Release      # always Release; BenchmarkDotNet refuses Debug builds
+</code></pre>
+<p>The output gives mean time, error, allocated bytes per operation and the ratio to the baseline.</p>
+<h3>Load testing with k6 or bombardier</h3>
+<pre><code class="language-javascript">// load-test.js (k6)
+import http from &#39;k6/http&#39;;
+import { check } from &#39;k6&#39;;
+
+export const options = {
+  vus: 50,
+  duration: &#39;60s&#39;,
+  thresholds: { http_req_duration: [&#39;p(95)&lt;100&#39;], http_req_failed: [&#39;rate&lt;0.01&#39;] },
+};
+
+export default function () {
+  const res = http.get(&#39;https://localhost:5001/api/claims?page=1&amp;pageSize=20&#39;);
+  check(res, { &#39;status 200&#39;: (r) =&gt; r.status === 200 });
+}
+</code></pre>
+<pre><code class="language-bash">k6 run load-test.js
+bombardier -c 100 -d 30s https://localhost:5001/api/hospitals
+</code></pre>
+<p>Load test a Release build in an environment close to production, with realistic data volumes. A table with 7 claims tells you nothing about one with 7 million.</p>
+<h3>dotnet-counters and dotnet-trace</h3>
+<pre><code class="language-bash">dotnet tool install -g dotnet-counters
+dotnet tool install -g dotnet-trace
+
+dotnet-counters monitor -n ClaimsApi --counters System.Runtime,Microsoft.AspNetCore.Hosting,Microsoft.AspNetCore.Server.Kestrel
+dotnet-trace collect -n ClaimsApi --profile cpu-sampling --duration 00:00:30
+</code></pre>
+<p>Key counters: CPU usage, GC heap size and gen 2 collections, thread pool queue length and thread count, exception count, requests per second, current requests. A growing thread pool queue with low CPU usually means blocking calls (section 7).</p>
+<h2>2. EF Core Query Performance</h2>
+<p>Database access is where most API time goes. The EF Core and Indexes pages cover details; here is the performance checklist.</p>
+<p><strong>Project to DTOs instead of loading entities</strong></p>
+<pre><code class="language-csharp">// Slow: loads full entities with all columns, tracks them, then maps in memory
+var claims = await db.Claims.Include(c =&gt; c.Policy).ThenInclude(p =&gt; p!.Patient)
+                            .Include(c =&gt; c.Hospital).ToListAsync(ct);
+
+// Fast: SELECT only the needed columns, no tracking needed
+var claims = await db.Claims
+    .Select(c =&gt; new ClaimDto(c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name,
+        c.Hospital!.Name, c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+    .ToListAsync(ct);
+</code></pre>
+<p><strong><code>AsNoTracking</code> for read-only queries</strong> that return entities: no change-tracker snapshot, less memory and CPU. You can set it as the default with <code>UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)</code> and opt into tracking for updates.</p>
+<p><strong>Avoid N+1 queries</strong></p>
+<pre><code class="language-csharp">// N+1: one query for claims, then one per claim for its hospital (lazy loading or a loop)
+foreach (var claim in await db.Claims.ToListAsync(ct))
+{
+    var hospital = await db.Hospitals.FindAsync([claim.HospitalId], ct);   // runs N times
+}
+
+// One query: projection (or Include)
+var rows = await db.Claims.Select(c =&gt; new { c.ClaimId, Hospital = c.Hospital!.Name }).ToListAsync(ct);
+</code></pre>
+<p>Spot N+1 by logging SQL (<code>LogTo</code> or <code>Microsoft.EntityFrameworkCore.Database.Command</code> at Information) or by counting EF spans in a trace.</p>
+<p><strong>Always paginate lists</strong></p>
+<pre><code class="language-csharp">var page = await db.Claims.AsNoTracking()
+    .OrderBy(c =&gt; c.ClaimId)                       // stable order is required
+    .Skip((pageNumber - 1) * pageSize).Take(pageSize)
+    .Select(...).ToListAsync(ct);
+
+// Keyset (seek) pagination: faster for deep pages
+var next = await db.Claims.AsNoTracking()
+    .Where(c =&gt; c.ClaimId &gt; lastSeenId).OrderBy(c =&gt; c.ClaimId).Take(pageSize)
+    .Select(...).ToListAsync(ct);
+</code></pre>
+<p>Cap <code>pageSize</code> (for example at 100) so a client cannot request a million rows.</p>
+<p><strong>Indexes match your filters.</strong> If the API filters by <code>Status</code> and <code>HospitalId</code>, the table needs an index on those columns (see the SQL Indexes page):</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;().HasIndex(c =&gt; new { c.HospitalId, c.Status });
+</code></pre>
+<p><strong>Other EF Core tips</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tip</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ExecuteUpdateAsync</code> / <code>ExecuteDeleteAsync</code> for bulk changes</td>
+<td>One SQL statement instead of loading and saving each row</td>
+</tr>
+<tr>
+<td><code>AsSplitQuery()</code> for multiple collection <code>Include</code>s</td>
+<td>Avoids cartesian explosion</td>
+</tr>
+<tr>
+<td><code>AddDbContextPool&lt;ClaimsDbContext&gt;()</code></td>
+<td>Reuses context instances; small gain at high RPS</td>
+</tr>
+<tr>
+<td>Compiled queries (<code>EF.CompileAsyncQuery</code>)</td>
+<td>Skip query compilation for very hot queries</td>
+</tr>
+<tr>
+<td><code>AnyAsync()</code> instead of <code>CountAsync() &gt; 0</code></td>
+<td><code>EXISTS</code> stops at the first row</td>
+</tr>
+<tr>
+<td>Avoid client evaluation</td>
+<td>Filtering after <code>ToList()</code> pulls the whole table</td>
+</tr>
+<tr>
+<td>Look at the SQL and the execution plan</td>
+<td><code>ToQueryString()</code> shows the SQL; check the plan in SSMS</td>
+</tr>
+</tbody></table>
+<h2>3. Caching</h2>
+<p>The fastest query is the one you do not run. <code>GET /api/hospitals</code> changes rarely and is a good cache candidate; claims change often and need care. Output caching, <code>IMemoryCache</code>, <code>IDistributedCache</code> and <code>HybridCache</code> (GA in .NET 9) are covered on the Caching page.</p>
+<p>Rules of thumb: cache reference data and expensive reads, set expirations, invalidate on writes, and never cache per-user data under a shared key.</p>
+<h2>4. Response Compression</h2>
+<p>Compression shrinks large JSON responses (lists of claims compress 5 to 10 times).</p>
+<pre><code class="language-csharp">using Microsoft.AspNetCore.ResponseCompression;
+using System.IO.Compression;
+
+builder.Services.AddResponseCompression(o =&gt;
+{
+    o.EnableForHttps = true;     // off by default because of BREACH-style attacks
+    o.Providers.Add&lt;BrotliCompressionProvider&gt;();
+    o.Providers.Add&lt;GzipCompressionProvider&gt;();
+    o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat([&quot;application/problem+json&quot;]);
+});
+builder.Services.Configure&lt;BrotliCompressionProviderOptions&gt;(o =&gt; o.Level = CompressionLevel.Fastest);
+builder.Services.Configure&lt;GzipCompressionProviderOptions&gt;(o =&gt; o.Level = CompressionLevel.Fastest);
+
+var app = builder.Build();
+app.UseResponseCompression();    // early, before middleware that writes responses
+</code></pre>
+<pre><code class="language-http">GET /api/claims
+Accept-Encoding: br, gzip
+
+HTTP/1.1 200 OK
+Content-Encoding: br
+Vary: Accept-Encoding
+</code></pre>
+<p><strong>When not to compress in the app:</strong></p>
+<ul>
+<li>A reverse proxy, CDN, Azure Front Door or IIS already compresses: let it, it is more efficient.</li>
+<li>Small responses (a few hundred bytes): CPU cost with no gain.</li>
+<li>Already compressed content: PDFs, images, zip files (claim documents).</li>
+<li>Responses mixing secrets with attacker-controlled input over HTTPS (BREACH/CRIME risk), for example a page that reflects a query string next to a CSRF token. Typical JSON APIs with bearer tokens in headers are lower risk, but understand why <code>EnableForHttps</code> is opt-in.</li>
+</ul>
+<p>Use <code>CompressionLevel.Fastest</code> for dynamic responses; <code>Optimal</code>/<code>SmallestSize</code> costs much more CPU for little extra saving.</p>
+<h2>5. Minimizing Allocations</h2>
+<p>Allocations cost GC time. Only optimise hot paths that profiling shows matter.</p>
+<h3>System.Text.Json source generation</h3>
+<p>The reflection-based serializer inspects types at runtime. The source generator produces serialisation code at compile time: faster startup, fewer allocations, and required for Native AOT.</p>
+<pre><code class="language-csharp">using System.Text.Json.Serialization;
+
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(ClaimDto))]
+[JsonSerializable(typeof(List&lt;ClaimDto&gt;))]
+[JsonSerializable(typeof(CreateClaimRequest))]
+[JsonSerializable(typeof(ApproveClaimRequest))]
+public partial class AppJsonContext : JsonSerializerContext;
+
+// Program.cs: minimal APIs
+builder.Services.ConfigureHttpJsonOptions(o =&gt;
+    o.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonContext.Default));
+
+// Controllers
+builder.Services.AddControllers().AddJsonOptions(o =&gt;
+    o.JsonSerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonContext.Default));
+</code></pre>
+<p>Also: reuse <code>JsonSerializerOptions</code> instances (creating one per call is expensive), and serialise directly to the response stream (the framework already does this for results).</p>
+<h3>ArrayPool and buffers</h3>
+<pre><code class="language-csharp">using System.Buffers;
+
+byte[] buffer = ArrayPool&lt;byte&gt;.Shared.Rent(81920);
+try
+{
+    int read;
+    while ((read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) &gt; 0)
+        await destination.WriteAsync(buffer.AsMemory(0, read), ct);
+}
+finally
+{
+    ArrayPool&lt;byte&gt;.Shared.Return(buffer);
+}
+</code></pre>
+<p>Arrays of 85,000 bytes or more go on the Large Object Heap, which is collected only with gen 2. Renting avoids allocating them repeatedly. <code>Span&lt;T&gt;</code>, <code>stackalloc</code> and <code>string.Create</code> avoid intermediate strings in parsing code.</p>
+<h3>LINQ in hot paths (with care)</h3>
+<p>LINQ allocates enumerators and delegates. In code that runs millions of times per second, a <code>for</code> loop can be measurably faster. In normal API code the difference is noise compared to a database call, and LINQ is clearer; recent .NET versions have also optimised many LINQ operators heavily. Change it only when a profiler points at it.</p>
+<p><strong>Other allocation tips</strong></p>
+<ul>
+<li><code>StringBuilder</code> or interpolated string handlers instead of string concatenation in loops.</li>
+<li><code>IAsyncEnumerable&lt;T&gt;</code> to stream large results instead of buffering a huge <code>List&lt;T&gt;</code>.</li>
+<li>Avoid <code>ToList()</code> just to call <code>Count</code> or <code>Any</code>.</li>
+<li>Use <code>static</code> lambdas and avoid closures in hot paths.</li>
+<li>Logging: use the <code>[LoggerMessage]</code> source generator, or check <code>IsEnabled</code>, to avoid formatting and boxing when the level is off.</li>
+</ul>
+<h2>6. Async and the Thread Pool</h2>
+<p>ASP.NET Core serves requests on thread pool threads. Async I/O releases the thread while waiting for SQL Server, so a few threads can serve thousands of concurrent requests.</p>
+<p><strong>Thread pool starvation</strong> happens when threads block:</p>
+<pre><code class="language-csharp">// Bad: blocks a thread pool thread while the query runs
+var claim = db.Claims.FirstOrDefaultAsync(c =&gt; c.ClaimId == id).Result;
+service.SendEmailAsync(...).Wait();
+Thread.Sleep(1000);
+
+// Good
+var claim = await db.Claims.FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+await Task.Delay(1000, ct);
+</code></pre>
+<p>Symptoms: latency climbs, CPU stays low, <code>ThreadPool Queue Length</code> grows, the thread count rises slowly (the pool injects new threads gradually). Fix the blocking calls; raising <code>ThreadPool.SetMinThreads</code> is a temporary workaround.</p>
+<p><strong>Other async rules</strong></p>
+<ul>
+<li>Async all the way: no <code>.Result</code>, <code>.Wait()</code> or <code>GetAwaiter().GetResult()</code> in request code.</li>
+<li>Pass <code>CancellationToken</code> so abandoned requests stop using the database.</li>
+<li>Do not wrap synchronous CPU work in <code>Task.Run</code> inside a request; it just moves work to another pool thread.</li>
+<li>Run independent I/O concurrently with <code>Task.WhenAll</code>, but not on the same <code>DbContext</code> (it is not thread-safe).</li>
+<li><code>ValueTask</code> helps only on very hot paths that usually complete synchronously.</li>
+</ul>
+<h2>7. Kestrel Limits</h2>
+<p>Kestrel has protective defaults; tune them deliberately.</p>
+<pre><code class="language-csharp">builder.WebHost.ConfigureKestrel(o =&gt;
+{
+    o.Limits.MaxConcurrentConnections = 10_000;
+    o.Limits.MaxConcurrentUpgradedConnections = 1_000;    // WebSockets (SignalR)
+    o.Limits.MaxRequestBodySize = 10 * 1024 * 1024;        // 10 MB (default about 28.6 MB / 30,000,000 bytes)
+    o.Limits.KeepAliveTimeout = TimeSpan.FromSeconds(120);
+    o.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(30);
+    o.Limits.MinRequestBodyDataRate = new MinDataRate(bytesPerSecond: 240, gracePeriod: TimeSpan.FromSeconds(5));
+    o.Limits.Http2.MaxStreamsPerConnection = 100;
+});
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>MaxRequestBodySize</code></td>
+<td>30,000,000 bytes</td>
+<td>Blocks huge uploads (override per endpoint, see Real-Time &amp; Files)</td>
+</tr>
+<tr>
+<td><code>MaxConcurrentConnections</code></td>
+<td>Unlimited</td>
+<td>Cap total connections</td>
+</tr>
+<tr>
+<td><code>KeepAliveTimeout</code></td>
+<td>130 s</td>
+<td>Idle connection lifetime</td>
+</tr>
+<tr>
+<td><code>RequestHeadersTimeout</code></td>
+<td>30 s</td>
+<td>Slowloris protection</td>
+</tr>
+<tr>
+<td><code>MinRequestBodyDataRate</code></td>
+<td>240 bytes/s after 5 s</td>
+<td>Drops very slow uploads</td>
+</tr>
+<tr>
+<td><code>MaxRequestHeadersTotalSize</code></td>
+<td>32 KB</td>
+<td>Header size cap</td>
+</tr>
+</tbody></table>
+<p>Behind a reverse proxy, the proxy&#39;s limits (timeouts, body size) apply too and are often the real bottleneck.</p>
+<p>Concurrency limiting (<code>AddRateLimiter</code> with a <code>ConcurrencyLimiter</code>) protects the database from overload: better to reject quickly with 429/503 than to queue thousands of slow requests. See the Rate Limiting page.</p>
+<h2>8. Minimal APIs and Native AOT</h2>
+<p><strong>Minimal APIs</strong> have less per-request overhead than MVC controllers (no model binding providers, filters pipeline, or action selection machinery) and support <code>RequestDelegateGenerator</code> (compile-time generated binding code, enabled for AOT). The difference matters at very high RPS; for typical database-bound APIs both are fast enough.</p>
+<p><strong>Native AOT</strong> (ahead-of-time compilation) compiles the app to native machine code at publish time. No JIT at runtime.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost / limitation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Very fast startup (milliseconds)</td>
+<td>No runtime code generation: reflection-heavy code breaks</td>
+</tr>
+<tr>
+<td>Lower memory use</td>
+<td>App is <strong>trimmed</strong>: unused code removed, so dynamically used types can vanish</td>
+</tr>
+<tr>
+<td>Single small native executable, no .NET runtime needed</td>
+<td>Must publish per OS/architecture</td>
+</tr>
+<tr>
+<td>Good for containers, serverless, scale-to-zero</td>
+<td>Longer builds; some libraries not compatible</td>
+</tr>
+</tbody></table>
+<pre><code class="language-xml">&lt;!-- ClaimsApi.csproj --&gt;
+&lt;PropertyGroup&gt;
+  &lt;PublishAot&gt;true&lt;/PublishAot&gt;
+  &lt;InvariantGlobalization&gt;true&lt;/InvariantGlobalization&gt;
+&lt;/PropertyGroup&gt;
+</code></pre>
+<pre><code class="language-bash">dotnet new webapiaot -n ClaimsApi.Aot     # AOT-ready minimal API template (.NET 8+)
+dotnet publish -c Release -r linux-x64
+</code></pre>
+<pre><code class="language-csharp">// AOT-friendly Program.cs
+var builder = WebApplication.CreateSlimBuilder(args);   // fewer default features, smaller app
+
+builder.Services.ConfigureHttpJsonOptions(o =&gt;
+    o.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonContext.Default));   // source-generated JSON required
+
+var app = builder.Build();
+app.MapGet(&quot;/api/hospitals&quot;, (HospitalStore store) =&gt; store.GetAll());
+app.Run();
+</code></pre>
+<p><strong>AOT limitations to know:</strong></p>
+<ul>
+<li><strong>MVC controllers are not supported</strong> with Native AOT; use minimal APIs.</li>
+<li><strong>System.Text.Json</strong> must use source generation (reflection serialisation is disabled).</li>
+<li><strong>EF Core:</strong> support for Native AOT is limited and experimental (EF Core 9 introduced precompiled queries as an experimental step). For AOT APIs, Dapper with its AOT source generator or raw ADO.NET is the safer choice today. Check the current EF Core docs before committing.</li>
+<li>Reflection-based libraries (AutoMapper, some DI scanning, some validation libraries) may fail. Build warnings (<code>IL2026</code>, <code>IL3050</code>) flag code that is not trim/AOT safe; treat them as errors.</li>
+<li>SignalR has partial AOT support; check per feature.</li>
+</ul>
+<p><strong>ReadyToRun</strong> is a middle ground: pre-compiles IL to native code to improve startup while keeping the JIT and full compatibility (see the Deployment page).</p>
+<h2>9. HTTP/2 and HTTP/3</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>HTTP/1.1</th>
+<th>HTTP/2</th>
+<th>HTTP/3</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Transport</td>
+<td>TCP</td>
+<td>TCP (TLS in practice)</td>
+<td>QUIC over UDP</td>
+</tr>
+<tr>
+<td>Multiplexing</td>
+<td>No (one request per connection at a time)</td>
+<td>Yes, many streams per connection</td>
+<td>Yes, without TCP head-of-line blocking</td>
+</tr>
+<tr>
+<td>Header compression</td>
+<td>No</td>
+<td>HPACK</td>
+<td>QPACK</td>
+</tr>
+<tr>
+<td>Kestrel</td>
+<td>Default</td>
+<td>Default with HTTPS (<code>Http1AndHttp2</code>)</td>
+<td>Opt-in; needs TLS and a platform QUIC library (msquic)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">builder.WebHost.ConfigureKestrel(o =&gt;
+    o.ListenAnyIP(5001, listen =&gt;
+    {
+        listen.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
+        listen.UseHttps();
+    }));
+</code></pre>
+<p>HTTP/2 helps browsers and clients that issue many parallel requests and is required for gRPC. HTTP/3 helps on lossy mobile networks. In many deployments the reverse proxy or load balancer terminates HTTP/2/3 and talks HTTP/1.1 to Kestrel, so configure it there.</p>
+<h2>10. Performance Checklist</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Measure</td>
+<td>Load test with targets on p95/p99; profile before optimising</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Projections to DTOs, <code>AsNoTracking</code>, no N+1, pagination with a max page size, indexes on filter columns, bulk <code>ExecuteUpdate</code></td>
+</tr>
+<tr>
+<td>Caching</td>
+<td>Reference data cached (hospitals); invalidation on writes</td>
+</tr>
+<tr>
+<td>Async</td>
+<td>No <code>.Result</code>/<code>.Wait()</code>; <code>CancellationToken</code> passed everywhere</td>
+</tr>
+<tr>
+<td>HTTP clients</td>
+<td><code>IHttpClientFactory</code>, timeouts and resilience (see the HttpClientFactory page)</td>
+</tr>
+<tr>
+<td>Payload</td>
+<td>Compression where no proxy does it; no over-fetching fields; streaming for large results</td>
+</tr>
+<tr>
+<td>Serialisation</td>
+<td>Source-generated JSON contexts on hot endpoints</td>
+</tr>
+<tr>
+<td>Allocations</td>
+<td>Pooled buffers for streams; <code>[LoggerMessage]</code> logging</td>
+</tr>
+<tr>
+<td>Server</td>
+<td>Kestrel limits set; rate/concurrency limits protect the database</td>
+</tr>
+<tr>
+<td>Build</td>
+<td>Release configuration, ReadyToRun or AOT where startup matters, Server GC (default for ASP.NET Core)</td>
+</tr>
+<tr>
+<td>Monitor</td>
+<td>OpenTelemetry metrics and alerts on latency and error rate</td>
+</tr>
+</tbody></table>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Measure before optimising; judge by p95/p99 under realistic load and data.</li>
+<li>Most API latency is database and network: fix queries (projection, AsNoTracking, N+1, pagination, indexes) first.</li>
+<li>Cache reference data; see the Caching page for HybridCache and output caching.</li>
+<li>Compress large responses unless a proxy already does; skip tiny and already-compressed content; understand the BREACH reason for <code>EnableForHttps</code>.</li>
+<li>Source-generated JSON reduces allocations and is required for AOT.</li>
+<li>Blocking on async code starves the thread pool: low CPU, rising latency.</li>
+<li>Kestrel limits protect the server; body size defaults to about 30 MB.</li>
+<li>Native AOT gives fast startup and small memory, but no MVC controllers, limited EF Core support, and no unsafe reflection.</li>
+<li>HTTP/2 is on by default with HTTPS; HTTP/3 is opt-in.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// EF Core reads
+await db.Claims.AsNoTracking().Where(c =&gt; c.HospitalId == h)
+    .OrderBy(c =&gt; c.ClaimId).Skip(skip).Take(take)
+    .Select(c =&gt; new ClaimDto(/* columns */)).ToListAsync(ct);
+await db.Claims.Where(c =&gt; c.Status == ClaimStatus.Approved)
+    .ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, ClaimStatus.Settled), ct);
+
+// Compression
+builder.Services.AddResponseCompression(o =&gt; { o.EnableForHttps = true; });
+app.UseResponseCompression();
+
+// Source-generated JSON
+[JsonSerializable(typeof(List&lt;ClaimDto&gt;))] public partial class AppJsonContext : JsonSerializerContext;
+builder.Services.ConfigureHttpJsonOptions(o =&gt; o.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonContext.Default));
+
+// Pooled buffer
+var buf = ArrayPool&lt;byte&gt;.Shared.Rent(81920); try { /* use */ } finally { ArrayPool&lt;byte&gt;.Shared.Return(buf); }
+
+// Kestrel
+builder.WebHost.ConfigureKestrel(o =&gt; o.Limits.MaxRequestBodySize = 10 * 1024 * 1024);
+
+// AOT: &lt;PublishAot&gt;true&lt;/PublishAot&gt;, WebApplication.CreateSlimBuilder(args), minimal APIs only
+// Tools: dotnet-counters monitor -n ClaimsApi | dotnet-trace collect -n ClaimsApi | k6 run load.js
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write a BenchmarkDotNet benchmark with <code>[MemoryDiagnoser]</code> and run it in Release</li>
+<li><input disabled="" type="checkbox"> Load test <code>GET /api/claims</code> with k6 and read p95 and error rate</li>
+<li><input disabled="" type="checkbox"> Watch thread pool and GC counters with <code>dotnet-counters</code> during a load test</li>
+<li><input disabled="" type="checkbox"> Rewrite an <code>Include</code>-heavy query as a projection with <code>AsNoTracking</code></li>
+<li><input disabled="" type="checkbox"> Find and fix an N+1 using SQL logging</li>
+<li><input disabled="" type="checkbox"> Add keyset pagination and a max page size</li>
+<li><input disabled="" type="checkbox"> Enable Brotli/Gzip compression and explain when not to</li>
+<li><input disabled="" type="checkbox"> Add a source-generated <code>JsonSerializerContext</code></li>
+<li><input disabled="" type="checkbox"> Explain Native AOT benefits and why EF Core and controllers are a problem</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How do you start investigating a slow API?</strong> Reproduce and measure: check traces for the slow span (usually SQL or an external call), then counters and a profiler if it is CPU.</li>
+<li><strong>Why percentiles over averages?</strong> Averages hide tail latency; p95/p99 show what the slowest users experience.</li>
+<li><strong>What is BenchmarkDotNet for?</strong> Reliable micro-benchmarks of methods, including allocations, with warm-up and statistics.</li>
+<li><strong>Top EF Core performance fixes?</strong> Project to DTOs, AsNoTracking, avoid N+1, paginate, index filter columns, bulk ExecuteUpdate/Delete.</li>
+<li><strong>What is thread pool starvation?</strong> All pool threads blocked (often by <code>.Result</code>/<code>.Wait()</code>), so new requests queue; latency rises while CPU stays low.</li>
+<li><strong>Why is <code>EnableForHttps</code> false by default?</strong> Compressing secrets alongside attacker-controlled data over TLS enables BREACH/CRIME attacks.</li>
+<li><strong>When should you not compress responses?</strong> Small payloads, already compressed files, or when a proxy/CDN compresses.</li>
+<li><strong>Benefit of System.Text.Json source generation?</strong> No runtime reflection: faster startup, fewer allocations, trimming and AOT compatible.</li>
+<li><strong>What is <code>ArrayPool&lt;T&gt;</code>?</strong> A shared pool of reusable arrays that avoids repeated large allocations and LOH pressure.</li>
+<li><strong>What is Native AOT?</strong> Publishing as native code with no JIT: fast startup and small memory, but trimmed and reflection-limited.</li>
+<li><strong>Can you use controllers and EF Core with Native AOT?</strong> Controllers are not supported; EF Core AOT support is limited/experimental, so prefer minimal APIs with Dapper or ADO.NET.</li>
+<li><strong>ReadyToRun vs Native AOT?</strong> ReadyToRun precompiles but keeps the JIT and full compatibility; AOT removes the JIT entirely.</li>
+<li><strong>Default Kestrel max request body size?</strong> About 30 MB (30,000,000 bytes).</li>
+<li><strong>What does HTTP/2 add?</strong> Multiplexed streams over one connection and header compression; HTTP/3 does this over QUIC without TCP head-of-line blocking.</li>
+<li><strong>Offset vs keyset pagination?</strong> Offset (<code>Skip/Take</code>) slows down for deep pages; keyset (<code>WHERE Id &gt; last</code>) uses the index and stays fast.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/health-checks-and-observability/"><small>← Previous</small>Health Checks &amp; Observability</a>
+          <a class="next" href="../../webapi/real-time-and-files/"><small>Next →</small>Real-Time &amp; Files</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuration &amp; the Options Pattern · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How ASP.NET Core loads settings from several sources and merges them, how to read them with IConfiguration, how to bind them to strongly typed classes with the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/configuration-and-options-pattern/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Configuration &amp; the Options Pattern · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How ASP.NET Core loads settings from several sources and merges them, how to read them with IConfiguration, how to bind them to strongly typed classes with the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/configuration-and-options-pattern/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Configuration &amp; the Options Pattern · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How ASP.NET Core loads settings from several sources and merges them, how to read them with IConfiguration, how to bind them to strongly typed classes with the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Configuration & the Options Pattern","item":"https://execrecall.vercel.app/webapi/configuration-and-options-pattern/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Configuration & the Options Pattern","description":"How ASP.NET Core loads settings from several sources and merges them, how to read them with IConfiguration, how to bind them to strongly typed classes with the…","url":"https://execrecall.vercel.app/webapi/configuration-and-options-pattern/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/" class="active"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Configuration &amp; the Options Pattern</span></div>
+          <article class="md" id="md"><h1>Configuration &amp; the Options Pattern</h1>
+<p>How ASP.NET Core loads settings from several sources and merges them, how to read them with <code>IConfiguration</code>, how to bind them to strongly typed classes with the Options pattern (<code>IOptions</code>, <code>IOptionsSnapshot</code>, <code>IOptionsMonitor</code>), how to validate them at startup, and how to keep secrets out of source control.</p>
+<h2>1. Configuration Sources and Precedence</h2>
+<p><code>WebApplication.CreateBuilder(args)</code> sets up these providers by default, in this order. <strong>Later sources override earlier ones</strong> for the same key.</p>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Source</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>appsettings.json</code></td>
+<td>Defaults shared by every environment (committed)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>appsettings.{Environment}.json</code></td>
+<td>Per-environment overrides, e.g. <code>appsettings.Development.json</code> (committed, no secrets)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>User secrets</td>
+<td>Developer secrets, <strong>Development environment only</strong> (stored outside the repo)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Environment variables</td>
+<td>Containers, App Service, CI/CD; production secrets often arrive here</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Command-line arguments</td>
+<td>One-off overrides: <code>dotnet run --Claims:AutoApproveLimit=5000</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;appsettings.json&quot;] --&gt; B[&quot;appsettings.Production.json&quot;] --&gt; C[&quot;User secrets&lt;br/&gt;(Development only)&quot;] --&gt; D[&quot;Environment variables&quot;] --&gt; E[&quot;Command line&quot;] --&gt; F[&quot;IConfiguration&lt;br/&gt;(merged view)&quot;]
+</code></pre>
+<p>The environment name comes from <code>ASPNETCORE_ENVIRONMENT</code> (or <code>DOTNET_ENVIRONMENT</code>). It defaults to <code>Production</code> when not set. <code>launchSettings.json</code> sets <code>Development</code> for local runs.</p>
+<p><strong>Keys are hierarchical and case-insensitive.</strong> Sections are joined with <code>:</code> in code. In environment variables, use <code>__</code> (double underscore) because <code>:</code> is not valid on every platform.</p>
+<table>
+<thead>
+<tr>
+<th>JSON path</th>
+<th>Configuration key</th>
+<th>Environment variable</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Claims</code> → <code>MaxClaimAmount</code></td>
+<td><code>Claims:MaxClaimAmount</code></td>
+<td><code>Claims__MaxClaimAmount</code></td>
+</tr>
+<tr>
+<td><code>ConnectionStrings</code> → <code>ClaimsDb</code></td>
+<td><code>ConnectionStrings:ClaimsDb</code></td>
+<td><code>ConnectionStrings__ClaimsDb</code></td>
+</tr>
+<tr>
+<td><code>Logging</code> → <code>LogLevel</code> → <code>Default</code></td>
+<td><code>Logging:LogLevel:Default</code></td>
+<td><code>Logging__LogLevel__Default</code></td>
+</tr>
+<tr>
+<td>Array item 0 of <code>Claims:AllowedCities</code></td>
+<td><code>Claims:AllowedCities:0</code></td>
+<td><code>Claims__AllowedCities__0</code></td>
+</tr>
+</tbody></table>
+<h3>1.1 ClaimsApi&#39;s appsettings.json</h3>
+<pre><code class="language-json">{
+  &quot;Logging&quot;: {
+    &quot;LogLevel&quot;: {
+      &quot;Default&quot;: &quot;Information&quot;,
+      &quot;Microsoft.AspNetCore&quot;: &quot;Warning&quot;
+    }
+  },
+  &quot;AllowedHosts&quot;: &quot;*&quot;,
+  &quot;ConnectionStrings&quot;: {
+    &quot;ClaimsDb&quot;: &quot;Server=localhost;Database=TechNotesDb;Trusted_Connection=True;TrustServerCertificate=True&quot;
+  },
+  &quot;Claims&quot;: {
+    &quot;MaxClaimAmount&quot;: 1000000,
+    &quot;AutoApproveLimit&quot;: 10000,
+    &quot;AllowedCities&quot;: [ &quot;Pune&quot;, &quot;Mumbai&quot;, &quot;Delhi&quot; ],
+    &quot;Notifications&quot;: {
+      &quot;Enabled&quot;: true,
+      &quot;SenderEmail&quot;: &quot;claims@example.com&quot;
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">// appsettings.Development.json: only what differs
+{
+  &quot;Logging&quot;: { &quot;LogLevel&quot;: { &quot;Default&quot;: &quot;Debug&quot; } },
+  &quot;Claims&quot;: { &quot;AutoApproveLimit&quot;: 50000 }
+}
+</code></pre>
+<p>In Development, <code>Claims:AutoApproveLimit</code> is <code>50000</code>; <code>Claims:MaxClaimAmount</code> still comes from the base file. Merging is per key, not per file.</p>
+<h3>1.2 Overriding in practice</h3>
+<pre><code class="language-bash"># Environment variable (PowerShell)
+$env:Claims__AutoApproveLimit = &quot;20000&quot;
+dotnet run
+
+# Environment variable (bash)
+export Claims__AutoApproveLimit=20000
+
+# Command line
+dotnet run --Claims:AutoApproveLimit=20000
+dotnet run --environment Staging
+</code></pre>
+<h3>1.3 Adding your own sources</h3>
+<pre><code class="language-csharp">builder.Configuration
+    .AddJsonFile(&quot;claims-rules.json&quot;, optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables(prefix: &quot;CLAIMSAPI_&quot;);     // CLAIMSAPI_Claims__MaxClaimAmount
+</code></pre>
+<p>Anything added after <code>CreateBuilder</code> has <strong>higher</strong> precedence than the defaults, so add custom files carefully (a JSON file added here would override environment variables). Other providers: in-memory collection (tests), Azure App Configuration, Azure Key Vault, INI/XML, custom <code>IConfigurationProvider</code>.</p>
+<h2>2. Reading with IConfiguration</h2>
+<p><code>IConfiguration</code> is registered in DI and available as <code>builder.Configuration</code> (before <code>Build()</code>) and <code>app.Configuration</code>.</p>
+<pre><code class="language-csharp">var config = builder.Configuration;
+
+// Indexer: always string? (null if missing)
+string? sender = config[&quot;Claims:Notifications:SenderEmail&quot;];
+
+// GetValue&lt;T&gt;: converts, with optional default
+decimal max    = config.GetValue&lt;decimal&gt;(&quot;Claims:MaxClaimAmount&quot;);
+decimal limit  = config.GetValue(&quot;Claims:AutoApproveLimit&quot;, 10000m);   // default if missing
+bool enabled   = config.GetValue&lt;bool&gt;(&quot;Claims:Notifications:Enabled&quot;);
+
+// GetSection: a sub-tree
+IConfigurationSection claims = config.GetSection(&quot;Claims&quot;);
+string? max2 = claims[&quot;MaxClaimAmount&quot;];
+bool exists  = claims.Exists();
+string[] cities = claims.GetSection(&quot;AllowedCities&quot;).Get&lt;string[]&gt;() ?? [];
+
+// GetConnectionString: shortcut for ConnectionStrings:&lt;name&gt;
+string? cs = config.GetConnectionString(&quot;ClaimsDb&quot;);
+
+// Required value (throws if missing) - .NET 7+
+IConfigurationSection required = config.GetRequiredSection(&quot;Claims&quot;);
+</code></pre>
+<p>Inject it anywhere:</p>
+<pre><code class="language-csharp">app.MapGet(&quot;/api/settings/limit&quot;, (IConfiguration config) =&gt;
+    new { autoApproveLimit = config.GetValue&lt;decimal&gt;(&quot;Claims:AutoApproveLimit&quot;) });
+</code></pre>
+<p><strong>Why not use <code>IConfiguration</code> everywhere?</strong> Magic strings scattered across the code, no compile-time safety, no validation, and type conversion errors appear at runtime in the middle of a request. Use <code>IConfiguration</code> in <code>Program.cs</code> and infrastructure; use the Options pattern in services.</p>
+<h2>3. The Options Pattern</h2>
+<p>Bind a configuration section to a plain class, register it, and inject a typed wrapper.</p>
+<h3>3.1 The settings class</h3>
+<pre><code class="language-csharp">// Services/ClaimsSettings.cs
+using System.ComponentModel.DataAnnotations;
+
+namespace ClaimsApi.Services;
+
+public class ClaimsSettings
+{
+    public const string SectionName = &quot;Claims&quot;;
+
+    [Range(1, 10_000_000)]
+    public decimal MaxClaimAmount { get; set; }
+
+    [Range(0, 1_000_000)]
+    public decimal AutoApproveLimit { get; set; }
+
+    [MinLength(1)]
+    public List&lt;string&gt; AllowedCities { get; set; } = [];
+
+    public NotificationSettings Notifications { get; set; } = new();
+}
+
+public class NotificationSettings
+{
+    public bool Enabled { get; set; }
+
+    [EmailAddress]
+    public string SenderEmail { get; set; } = &quot;&quot;;
+}
+</code></pre>
+<p>Rules: public parameterless constructor, public read-write properties (or <code>init</code>), property names match JSON keys (case-insensitive). Nested objects and lists bind automatically.</p>
+<h3>3.2 Registering</h3>
+<pre><code class="language-csharp">// Simple
+builder.Services.Configure&lt;ClaimsSettings&gt;(builder.Configuration.GetSection(ClaimsSettings.SectionName));
+
+// Preferred: OptionsBuilder API (allows validation, chaining)
+builder.Services.AddOptions&lt;ClaimsSettings&gt;()
+    .Bind(builder.Configuration.GetSection(ClaimsSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// Shortcut for Bind + section name (.NET 6+ via Microsoft.Extensions.Options.ConfigurationExtensions)
+builder.Services.AddOptions&lt;ClaimsSettings&gt;().BindConfiguration(ClaimsSettings.SectionName);
+</code></pre>
+<h3>3.3 Consuming in ClaimService</h3>
+<pre><code class="language-csharp">using Microsoft.Extensions.Options;
+
+public sealed class ClaimService(ClaimsDbContext db, IOptions&lt;ClaimsSettings&gt; options) : IClaimService
+{
+    private readonly ClaimsSettings _settings = options.Value;
+
+    public async Task&lt;ServiceResult&lt;ClaimDto&gt;&gt; CreateAsync(CreateClaimRequest req, CancellationToken ct = default)
+    {
+        if (req.Amount &gt; _settings.MaxClaimAmount)
+            return ServiceResult&lt;ClaimDto&gt;.Invalid($&quot;Amount cannot exceed {_settings.MaxClaimAmount:N0}.&quot;);
+
+        var claim = new Claim
+        {
+            PolicyId = req.PolicyId,
+            HospitalId = req.HospitalId,
+            ClaimDate = req.ClaimDate,
+            Amount = req.Amount,
+            // Small claims are approved immediately
+            Status = req.Amount &lt;= _settings.AutoApproveLimit ? ClaimStatus.Approved : ClaimStatus.Pending,
+            ApprovedAmount = req.Amount &lt;= _settings.AutoApproveLimit ? req.Amount : null
+        };
+        // ... save and return
+    }
+}
+</code></pre>
+<p>Binding without DI (useful in <code>Program.cs</code>):</p>
+<pre><code class="language-csharp">var claimsSettings = builder.Configuration.GetSection(&quot;Claims&quot;).Get&lt;ClaimsSettings&gt;()!;
+</code></pre>
+<h2>4. IOptions vs IOptionsSnapshot vs IOptionsMonitor</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>IOptions&lt;T&gt;</code></th>
+<th><code>IOptionsSnapshot&lt;T&gt;</code></th>
+<th><code>IOptionsMonitor&lt;T&gt;</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Registered as</td>
+<td>Singleton</td>
+<td>Scoped</td>
+<td>Singleton</td>
+</tr>
+<tr>
+<td>Value computed</td>
+<td>Once, first access</td>
+<td>Once <strong>per request</strong></td>
+<td>On each change; <code>CurrentValue</code> always latest</td>
+</tr>
+<tr>
+<td>Picks up <code>reloadOnChange</code> edits</td>
+<td>No</td>
+<td>Yes (next request)</td>
+<td>Yes (immediately)</td>
+</tr>
+<tr>
+<td>Named options</td>
+<td>No (default name only)</td>
+<td>Yes, <code>Get(name)</code></td>
+<td>Yes, <code>Get(name)</code></td>
+</tr>
+<tr>
+<td>Change notifications</td>
+<td>No</td>
+<td>No</td>
+<td>Yes, <code>OnChange(...)</code></td>
+</tr>
+<tr>
+<td>Inject into singletons</td>
+<td>Yes</td>
+<td><strong>No</strong> (scoped, captive dependency)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>Settings fixed for app lifetime (most cases)</td>
+<td>Per-request consistency + reload in scoped services</td>
+<td>Singletons/background services that need live values</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// IOptionsSnapshot: scoped consumer, reloaded value per request
+public class ClaimLimitsController(IOptionsSnapshot&lt;ClaimsSettings&gt; snapshot) : ControllerBase
+{
+    [HttpGet(&quot;api/settings/claims&quot;)]
+    public ClaimsSettings Get() =&gt; snapshot.Value;
+}
+
+// IOptionsMonitor: singleton consumer, live value + change callback
+public class AutoApprovePolicy : IDisposable
+{
+    private readonly IOptionsMonitor&lt;ClaimsSettings&gt; _monitor;
+    private readonly IDisposable? _subscription;
+
+    public AutoApprovePolicy(IOptionsMonitor&lt;ClaimsSettings&gt; monitor, ILogger&lt;AutoApprovePolicy&gt; log)
+    {
+        _monitor = monitor;
+        _subscription = monitor.OnChange(s =&gt; log.LogInformation(&quot;AutoApproveLimit changed to {Limit}&quot;, s.AutoApproveLimit));
+    }
+
+    public bool CanAutoApprove(decimal amount) =&gt; amount &lt;= _monitor.CurrentValue.AutoApproveLimit;
+
+    public void Dispose() =&gt; _subscription?.Dispose();
+}
+</code></pre>
+<p>JSON files are added with <code>reloadOnChange: true</code> by default, so editing <code>appsettings.json</code> while the app runs updates snapshot/monitor values. Environment variables and command-line arguments do not change at runtime.</p>
+<h2>5. Validation</h2>
+<p>Bad configuration should stop the app at startup, not fail the first customer request.</p>
+<h3>5.1 Data annotations</h3>
+<pre><code class="language-csharp">builder.Services.AddOptions&lt;ClaimsSettings&gt;()
+    .BindConfiguration(ClaimsSettings.SectionName)
+    .ValidateDataAnnotations()      // [Range], [Required], [EmailAddress]...
+    .ValidateOnStart();             // run at startup instead of first .Value access
+</code></pre>
+<p>Without <code>ValidateOnStart()</code>, validation runs lazily on first access to <code>.Value</code>, which may be minutes later inside a request. Note that <code>ValidateDataAnnotations</code> validates only the top-level object&#39;s properties; nested objects need <code>[ValidateObjectMembers]</code> (with the source generator below) or their own validation.</p>
+<pre><code class="language-text">Microsoft.Extensions.Options.OptionsValidationException:
+DataAnnotation validation failed for &#39;ClaimsSettings&#39; members: &#39;MaxClaimAmount&#39; with the error:
+&#39;The field MaxClaimAmount must be between 1 and 10000000.&#39;
+</code></pre>
+<h3>5.2 Custom rules with Validate</h3>
+<pre><code class="language-csharp">builder.Services.AddOptions&lt;ClaimsSettings&gt;()
+    .BindConfiguration(ClaimsSettings.SectionName)
+    .ValidateDataAnnotations()
+    .Validate(s =&gt; s.AutoApproveLimit &lt;= s.MaxClaimAmount,
+              &quot;Claims:AutoApproveLimit must not exceed Claims:MaxClaimAmount.&quot;)
+    .ValidateOnStart();
+</code></pre>
+<h3>5.3 IValidateOptions&lt;T&gt; for complex rules</h3>
+<pre><code class="language-csharp">public class ClaimsSettingsValidator : IValidateOptions&lt;ClaimsSettings&gt;
+{
+    public ValidateOptionsResult Validate(string? name, ClaimsSettings s)
+    {
+        List&lt;string&gt; errors = [];
+        if (s.AutoApproveLimit &gt; s.MaxClaimAmount) errors.Add(&quot;AutoApproveLimit &gt; MaxClaimAmount.&quot;);
+        if (s.Notifications.Enabled &amp;&amp; string.IsNullOrWhiteSpace(s.Notifications.SenderEmail))
+            errors.Add(&quot;SenderEmail is required when notifications are enabled.&quot;);
+        return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
+    }
+}
+
+builder.Services.AddSingleton&lt;IValidateOptions&lt;ClaimsSettings&gt;, ClaimsSettingsValidator&gt;();
+</code></pre>
+<p><strong>Source-generated validation (.NET 8+):</strong> mark a <code>partial class</code> with <code>[OptionsValidator]</code> implementing <code>IValidateOptions&lt;T&gt;</code>, and the compiler generates reflection-free (AOT-friendly) validation from the data annotations.</p>
+<h2>6. Named Options</h2>
+<p>Use the same settings class for several configurations, distinguished by name.</p>
+<pre><code class="language-json">{
+  &quot;Insurers&quot;: {
+    &quot;Primary&quot;:   { &quot;BaseUrl&quot;: &quot;https://api.primary-insurer.example&quot;, &quot;TimeoutSeconds&quot;: 10 },
+    &quot;Secondary&quot;: { &quot;BaseUrl&quot;: &quot;https://api.backup-insurer.example&quot;,  &quot;TimeoutSeconds&quot;: 30 }
+  }
+}
+</code></pre>
+<pre><code class="language-csharp">public class InsurerSettings
+{
+    public string BaseUrl { get; set; } = &quot;&quot;;
+    public int TimeoutSeconds { get; set; } = 10;
+}
+
+builder.Services.Configure&lt;InsurerSettings&gt;(&quot;Primary&quot;,   builder.Configuration.GetSection(&quot;Insurers:Primary&quot;));
+builder.Services.Configure&lt;InsurerSettings&gt;(&quot;Secondary&quot;, builder.Configuration.GetSection(&quot;Insurers:Secondary&quot;));
+
+public class InsurerGateway(IOptionsMonitor&lt;InsurerSettings&gt; options)
+{
+    public InsurerSettings Primary   =&gt; options.Get(&quot;Primary&quot;);
+    public InsurerSettings Secondary =&gt; options.Get(&quot;Secondary&quot;);
+}
+</code></pre>
+<p><code>IOptions&lt;T&gt;</code> only supports the default (unnamed) instance; use <code>IOptionsSnapshot&lt;T&gt;</code> or <code>IOptionsMonitor&lt;T&gt;</code> with <code>.Get(name)</code>.</p>
+<p><strong>PostConfigure</strong> runs after all <code>Configure</code> calls, handy for computed defaults:</p>
+<pre><code class="language-csharp">builder.Services.PostConfigure&lt;ClaimsSettings&gt;(s =&gt; s.AllowedCities = s.AllowedCities.Distinct().ToList());
+</code></pre>
+<h2>7. Secrets Management</h2>
+<p><strong>Never commit secrets</strong> (passwords, API keys, JWT signing keys, SQL logins) to <code>appsettings*.json</code>. Git history keeps them forever, even after you delete the line.</p>
+<h3>7.1 User secrets (development)</h3>
+<p>Stored in a JSON file in your user profile, outside the project folder:</p>
+<ul>
+<li>Windows: <code>%APPDATA%\Microsoft\UserSecrets\&lt;UserSecretsId&gt;\secrets.json</code></li>
+<li>Linux/macOS: <code>~/.microsoft/usersecrets/&lt;UserSecretsId&gt;/secrets.json</code></li>
+</ul>
+<pre><code class="language-bash">cd ClaimsApi
+dotnet user-secrets init                     # adds &lt;UserSecretsId&gt; to the .csproj
+dotnet user-secrets set &quot;ConnectionStrings:ClaimsDb&quot; &quot;Server=localhost;Database=TechNotesDb;User ID=claims_dev;Password=&lt;dev-password&gt;;TrustServerCertificate=True&quot;
+dotnet user-secrets set &quot;Jwt:SigningKey&quot; &quot;&lt;a-long-random-dev-key&gt;&quot;
+dotnet user-secrets list
+dotnet user-secrets remove &quot;Jwt:SigningKey&quot;
+dotnet user-secrets clear
+</code></pre>
+<pre><code class="language-xml">&lt;PropertyGroup&gt;
+  &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+  &lt;UserSecretsId&gt;7c1d0c8e-2f3a-4b8e-9d5e-1a2b3c4d5e6f&lt;/UserSecretsId&gt;
+&lt;/PropertyGroup&gt;
+</code></pre>
+<p>User secrets are <strong>not encrypted</strong> and are only loaded when the environment is <code>Development</code>. They keep secrets out of Git; they are not a production store.</p>
+<h3>7.2 Production</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Environment variables</td>
+<td>Set by the host (App Service settings, Kubernetes secrets, container env). Simple, widely supported</td>
+</tr>
+<tr>
+<td>Azure Key Vault</td>
+<td>Central, audited, rotatable secret store. Use with managed identity so there is no credential at all</td>
+</tr>
+<tr>
+<td>Managed identity / Entra auth for SQL</td>
+<td>Best: no password in the connection string (<code>Authentication=Active Directory Default</code>)</td>
+</tr>
+<tr>
+<td>Kubernetes secrets / Docker secrets</td>
+<td>Mounted as files or env vars</td>
+</tr>
+</tbody></table>
+<p><strong>Azure Key Vault, briefly</strong></p>
+<pre><code class="language-bash">dotnet add package Azure.Extensions.AspNetCore.Configuration.Secrets
+dotnet add package Azure.Identity
+</code></pre>
+<pre><code class="language-csharp">if (builder.Environment.IsProduction())
+{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(&quot;https://claimsapi-kv.vault.azure.net/&quot;),
+        new DefaultAzureCredential());           // managed identity in Azure, your login locally
+}
+</code></pre>
+<p>Key Vault secret names cannot contain <code>:</code>, so use <code>--</code>: a secret named <code>ConnectionStrings--ClaimsDb</code> maps to <code>ConnectionStrings:ClaimsDb</code>.</p>
+<p><strong>Checklist for secrets:</strong> add <code>appsettings.*.local.json</code> and <code>.env</code> to <code>.gitignore</code>, scan repos with secret scanning, rotate anything that was ever committed, and never log configuration values.</p>
+<h2>8. Debugging Configuration</h2>
+<pre><code class="language-csharp">// Shows every key, its value and which provider supplied it. Development only - it prints secrets!
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet(&quot;/debug/config&quot;, (IConfiguration config) =&gt;
+        ((IConfigurationRoot)config).GetDebugView());
+}
+</code></pre>
+<p>Common surprises:</p>
+<ul>
+<li>Wrong environment name (<code>Production</code> by default), so <code>appsettings.Development.json</code> is ignored.</li>
+<li>Typos in section names bind silently to default values; <code>ValidateOnStart</code> plus <code>[Required]</code>/<code>[Range]</code> catches this. <code>BinderOptions.ErrorOnUnknownConfiguration = true</code> catches extra/misspelled keys.</li>
+<li>Single <code>_</code> instead of <code>__</code> in environment variables.</li>
+<li>Arrays merge by index, not by replacement: an override with fewer items leaves the extra base items in place.</li>
+<li><code>appsettings.json</code> not copied to output (check <code>CopyToOutputDirectory</code> in custom setups).</li>
+</ul>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Default precedence (low to high): <code>appsettings.json</code>, <code>appsettings.{Env}.json</code>, user secrets (Development), environment variables, command line.</li>
+<li>Keys are hierarchical (<code>Claims:MaxClaimAmount</code>) and case-insensitive; use <code>__</code> in environment variables.</li>
+<li><code>IConfiguration</code>: <code>GetValue&lt;T&gt;</code>, <code>GetSection</code>, <code>GetConnectionString</code>, <code>Get&lt;T&gt;()</code>.</li>
+<li>Options pattern: settings class + <code>AddOptions&lt;T&gt;().BindConfiguration(...)</code> + inject <code>IOptions&lt;T&gt;</code>.</li>
+<li><code>IOptions</code> = singleton, fixed; <code>IOptionsSnapshot</code> = scoped, per-request reload; <code>IOptionsMonitor</code> = singleton, live + <code>OnChange</code>.</li>
+<li>Validate with <code>ValidateDataAnnotations()</code>, <code>Validate(...)</code> or <code>IValidateOptions&lt;T&gt;</code>, and always <code>ValidateOnStart()</code>.</li>
+<li>Named options for several instances of the same settings type.</li>
+<li>Never commit secrets: user secrets locally, environment variables or Key Vault in production, managed identity where possible.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Read raw
+var max = builder.Configuration.GetValue&lt;decimal&gt;(&quot;Claims:MaxClaimAmount&quot;);
+var cs  = builder.Configuration.GetConnectionString(&quot;ClaimsDb&quot;);
+var s   = builder.Configuration.GetSection(&quot;Claims&quot;).Get&lt;ClaimsSettings&gt;();
+
+// Options
+builder.Services.AddOptions&lt;ClaimsSettings&gt;()
+    .BindConfiguration(&quot;Claims&quot;)
+    .ValidateDataAnnotations()
+    .Validate(x =&gt; x.AutoApproveLimit &lt;= x.MaxClaimAmount, &quot;Limit too high&quot;)
+    .ValidateOnStart();
+
+public class ClaimService(IOptions&lt;ClaimsSettings&gt; o)          { decimal L =&gt; o.Value.AutoApproveLimit; }
+public class PerRequest(IOptionsSnapshot&lt;ClaimsSettings&gt; o)    { }   // scoped
+public class Live(IOptionsMonitor&lt;ClaimsSettings&gt; o)           { decimal L =&gt; o.CurrentValue.AutoApproveLimit; }
+
+// Named
+builder.Services.Configure&lt;InsurerSettings&gt;(&quot;Primary&quot;, builder.Configuration.GetSection(&quot;Insurers:Primary&quot;));
+monitor.Get(&quot;Primary&quot;);
+</code></pre>
+<pre><code class="language-bash">dotnet user-secrets init
+dotnet user-secrets set &quot;ConnectionStrings:ClaimsDb&quot; &quot;...&quot;
+export Claims__AutoApproveLimit=20000
+dotnet run --Claims:AutoApproveLimit=20000
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> List the default configuration sources in precedence order</li>
+<li><input disabled="" type="checkbox"> Override a nested value with an environment variable using <code>__</code></li>
+<li><input disabled="" type="checkbox"> Read values with <code>GetValue</code>, <code>GetSection</code> and <code>GetConnectionString</code></li>
+<li><input disabled="" type="checkbox"> Create <code>ClaimsSettings</code> and bind it with <code>AddOptions().BindConfiguration()</code></li>
+<li><input disabled="" type="checkbox"> Choose correctly between <code>IOptions</code>, <code>IOptionsSnapshot</code> and <code>IOptionsMonitor</code></li>
+<li><input disabled="" type="checkbox"> Add data-annotation and custom validation with <code>ValidateOnStart</code></li>
+<li><input disabled="" type="checkbox"> Configure and consume named options</li>
+<li><input disabled="" type="checkbox"> Move the connection string password into user secrets</li>
+<li><input disabled="" type="checkbox"> Explain how Key Vault secret names map to configuration keys</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the default configuration precedence?</strong> appsettings.json &lt; appsettings.{Env}.json &lt; user secrets (Development) &lt; environment variables &lt; command line; later wins.</li>
+<li><strong>How do you represent <code>Claims:MaxClaimAmount</code> as an environment variable?</strong> <code>Claims__MaxClaimAmount</code>.</li>
+<li><strong>How is the environment determined?</strong> <code>ASPNETCORE_ENVIRONMENT</code> / <code>DOTNET_ENVIRONMENT</code>; default <code>Production</code>.</li>
+<li><strong>What is the Options pattern?</strong> Binding a configuration section to a strongly typed class and injecting it via <code>IOptions&lt;T&gt;</code> and related interfaces.</li>
+<li><strong><code>IOptions</code> vs <code>IOptionsSnapshot</code> vs <code>IOptionsMonitor</code>?</strong> Singleton read once; scoped recomputed per request; singleton with live <code>CurrentValue</code> and change notifications.</li>
+<li><strong>Can you inject <code>IOptionsSnapshot</code> into a singleton?</strong> No, it is scoped; use <code>IOptionsMonitor</code>.</li>
+<li><strong>How do you validate options at startup?</strong> <code>ValidateDataAnnotations()</code> / <code>Validate()</code> / <code>IValidateOptions&lt;T&gt;</code> plus <code>ValidateOnStart()</code>.</li>
+<li><strong>What happens without <code>ValidateOnStart</code>?</strong> Validation runs lazily on first <code>.Value</code> access, so bad config fails during a request.</li>
+<li><strong>What are named options?</strong> Multiple configured instances of the same options type, retrieved with <code>Get(name)</code>.</li>
+<li><strong>Where are user secrets stored and are they secure?</strong> In a JSON file under the user profile, not encrypted; they only keep secrets out of source control in development.</li>
+<li><strong>How should production secrets be supplied?</strong> Environment variables from the host, Azure Key Vault (with managed identity), or passwordless auth.</li>
+<li><strong>What does <code>GetConnectionString(&quot;ClaimsDb&quot;)</code> read?</strong> <code>ConnectionStrings:ClaimsDb</code>.</li>
+<li><strong>How do you see where a config value came from?</strong> <code>IConfigurationRoot.GetDebugView()</code> (Development only).</li>
+<li><strong>Does editing appsettings.json at runtime take effect?</strong> For <code>IOptionsSnapshot</code>/<code>IOptionsMonitor</code> yes (reloadOnChange is on by default); for <code>IOptions</code> no.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/dependency-injection/"><small>← Previous</small>Dependency Injection</a>
+          <a class="next" href="../../webapi/middleware-and-request-pipeline/"><small>Next →</small>Middleware &amp; the Request Pipeline</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

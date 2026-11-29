@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Health Checks &amp; Observability · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How to know whether ClaimsApi is alive, ready and behaving well in production: health check endpoints (liveness vs readiness, SQL Server and custom checks…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/health-checks-and-observability/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Health Checks &amp; Observability · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How to know whether ClaimsApi is alive, ready and behaving well in production: health check endpoints (liveness vs readiness, SQL Server and custom checks…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/health-checks-and-observability/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Health Checks &amp; Observability · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How to know whether ClaimsApi is alive, ready and behaving well in production: health check endpoints (liveness vs readiness, SQL Server and custom checks…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Health Checks & Observability","item":"https://execrecall.vercel.app/webapi/health-checks-and-observability/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Health Checks & Observability","description":"How to know whether ClaimsApi is alive, ready and behaving well in production: health check endpoints (liveness vs readiness, SQL Server and custom checks…","url":"https://execrecall.vercel.app/webapi/health-checks-and-observability/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/" class="active"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Health Checks &amp; Observability</span></div>
+          <article class="md" id="md"><h1>Health Checks &amp; Observability</h1>
+<p>How to know whether ClaimsApi is alive, ready and behaving well in production: health check endpoints (liveness vs readiness, SQL Server and custom checks, JSON output), the three pillars of observability, OpenTelemetry for traces, metrics and logs, custom metrics and spans, .NET Aspire for local orchestration and a dashboard, and Application Insights.</p>
+<h2>1. Why Health Checks and Observability</h2>
+<ul>
+<li><strong>Health checks</strong> answer a yes/no question for machines: &quot;should a load balancer send traffic here?&quot; and &quot;should the orchestrator restart this container?&quot;</li>
+<li><strong>Observability</strong> answers open questions for humans: &quot;why did approvals get slow at 10:15?&quot;, &quot;which hospital&#39;s claims fail most?&quot;, &quot;which SQL query caused this 500?&quot;</li>
+</ul>
+<p>Monitoring tells you <em>that</em> something is wrong; observability lets you find out <em>why</em> without shipping new code.</p>
+<h2>2. Basic Health Checks</h2>
+<p>Health checks are built in (<code>Microsoft.Extensions.Diagnostics.HealthChecks</code>, included in the shared framework).</p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks();
+
+var app = builder.Build();
+app.MapHealthChecks(&quot;/health&quot;);
+</code></pre>
+<pre><code class="language-http">GET /health
+
+HTTP/1.1 200 OK
+Content-Type: text/plain
+
+Healthy
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>HTTP code (default)</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Healthy</code></td>
+<td>200</td>
+<td>Everything OK</td>
+</tr>
+<tr>
+<td><code>Degraded</code></td>
+<td>200</td>
+<td>Working but impaired (slow dependency, cache down)</td>
+</tr>
+<tr>
+<td><code>Unhealthy</code></td>
+<td>503</td>
+<td>Do not route traffic here</td>
+</tr>
+</tbody></table>
+<p>Health endpoints are usually anonymous and excluded from rate limiting, but they should not leak details publicly (section 6).</p>
+<h2>3. Liveness vs Readiness</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Question</th>
+<th>Should check</th>
+<th>Failure action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Liveness</strong> (<code>/health/live</code>)</td>
+<td>Is the process alive and not deadlocked?</td>
+<td>Nothing external; just &quot;the app responds&quot;</td>
+<td>Orchestrator <strong>restarts</strong> the container</td>
+</tr>
+<tr>
+<td><strong>Readiness</strong> (<code>/health/ready</code>)</td>
+<td>Can it serve requests now?</td>
+<td>Database, required downstream services</td>
+<td>Load balancer <strong>stops sending traffic</strong> until ready</td>
+</tr>
+<tr>
+<td><strong>Startup</strong> (Kubernetes)</td>
+<td>Has it finished starting (migrations, warm-up)?</td>
+<td>Startup work done</td>
+<td>Delays liveness checks until started</td>
+</tr>
+</tbody></table>
+<p><strong>Never put the database in the liveness check.</strong> If SQL Server has a blip, every instance would be restarted at once, making the outage worse. Database belongs in readiness.</p>
+<p>Use <strong>tags</strong> to split checks between endpoints:</p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddCheck(&quot;self&quot;, () =&gt; HealthCheckResult.Healthy(), tags: [&quot;live&quot;])
+    .AddDbContextCheck&lt;ClaimsDbContext&gt;(&quot;database&quot;, tags: [&quot;ready&quot;]);
+
+app.MapHealthChecks(&quot;/health/live&quot;, new HealthCheckOptions
+{
+    Predicate = check =&gt; check.Tags.Contains(&quot;live&quot;)
+});
+
+app.MapHealthChecks(&quot;/health/ready&quot;, new HealthCheckOptions
+{
+    Predicate = check =&gt; check.Tags.Contains(&quot;ready&quot;)
+});
+</code></pre>
+<p>A common simpler pattern: liveness with <code>Predicate = _ =&gt; false</code> (runs no checks, returns 200 if the app can respond) and readiness running everything.</p>
+<h2>4. Checking SQL Server</h2>
+<p><strong>Option A: DbContext check</strong> (package <code>Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore</code>). It calls <code>Database.CanConnectAsync()</code> on <code>ClaimsDbContext</code>:</p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddDbContextCheck&lt;ClaimsDbContext&gt;(&quot;database&quot;, tags: [&quot;ready&quot;]);
+</code></pre>
+<p><strong>Option B: SQL Server check</strong> (community package <code>AspNetCore.HealthChecks.SqlServer</code> from the Xabaril &quot;AspNetCore.Diagnostics.HealthChecks&quot; project). It opens a connection and runs a query (<code>SELECT 1</code> by default):</p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddSqlServer(
+        connectionString: builder.Configuration.GetConnectionString(&quot;ClaimsDb&quot;)!,
+        name: &quot;sqlserver&quot;,
+        failureStatus: HealthStatus.Unhealthy,
+        tags: [&quot;ready&quot;],
+        timeout: TimeSpan.FromSeconds(3));
+</code></pre>
+<p>The same project provides checks for Redis, Azure Blob Storage, Service Bus, URIs and more. Always set a <strong>timeout</strong>: a health check that hangs is worse than one that fails.</p>
+<h2>5. Custom Health Checks</h2>
+<p>Implement <code>IHealthCheck</code>. Example: report Degraded if too many claims are stuck in Pending (a sign the approval worker has stopped).</p>
+<pre><code class="language-csharp">using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+namespace ClaimsApi.Services;
+
+public class PendingBacklogHealthCheck(ClaimsDbContext db, TimeProvider time) : IHealthCheck
+{
+    public async Task&lt;HealthCheckResult&gt; CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
+    {
+        var cutoff = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime.AddDays(-30));
+
+        int stale = await db.Claims.CountAsync(
+            c =&gt; c.Status == ClaimStatus.Pending &amp;&amp; c.ClaimDate &lt; cutoff, ct);
+
+        var data = new Dictionary&lt;string, object&gt; { [&quot;stalePendingClaims&quot;] = stale };
+
+        return stale switch
+        {
+            0      =&gt; HealthCheckResult.Healthy(&quot;No stale pending claims.&quot;, data),
+            &lt; 100  =&gt; HealthCheckResult.Degraded($&quot;{stale} claims pending for over 30 days.&quot;, data: data),
+            _      =&gt; HealthCheckResult.Unhealthy($&quot;{stale} claims pending for over 30 days.&quot;, data: data)
+        };
+    }
+}
+
+// Registration (scoped dependencies are resolved per check run)
+builder.Services.AddHealthChecks()
+    .AddCheck&lt;PendingBacklogHealthCheck&gt;(&quot;pending-backlog&quot;, failureStatus: HealthStatus.Degraded, tags: [&quot;ready&quot;]);
+</code></pre>
+<p>Business checks like this are better as metrics and alerts (section 8) than as readiness checks; a backlog is not a reason to take an instance out of the load balancer. Use them carefully.</p>
+<p><strong>Publishing:</strong> <code>IHealthCheckPublisher</code> runs checks periodically in the background and pushes results somewhere (logs, a monitoring system).</p>
+<h2>6. Health Check Response Writer</h2>
+<p>The default response is plain text. For dashboards, return JSON with each check&#39;s status.</p>
+<pre><code class="language-csharp">using System.Text.Json;
+
+app.MapHealthChecks(&quot;/health/ready&quot;, new HealthCheckOptions
+{
+    Predicate = c =&gt; c.Tags.Contains(&quot;ready&quot;),
+    ResponseWriter = WriteJsonAsync
+});
+
+static Task WriteJsonAsync(HttpContext context, HealthReport report)
+{
+    context.Response.ContentType = &quot;application/json&quot;;
+    var body = new
+    {
+        status = report.Status.ToString(),
+        totalDurationMs = report.TotalDuration.TotalMilliseconds,
+        checks = report.Entries.Select(e =&gt; new
+        {
+            name = e.Key,
+            status = e.Value.Status.ToString(),
+            durationMs = e.Value.Duration.TotalMilliseconds,
+            description = e.Value.Description
+        })
+    };
+    return context.Response.WriteAsync(JsonSerializer.Serialize(body, JsonSerializerOptions.Web));
+}
+</code></pre>
+<pre><code class="language-http">GET /health/ready
+
+HTTP/1.1 503 Service Unavailable
+Content-Type: application/json
+
+{&quot;status&quot;:&quot;Unhealthy&quot;,&quot;totalDurationMs&quot;:3004.2,&quot;checks&quot;:[{&quot;name&quot;:&quot;database&quot;,&quot;status&quot;:&quot;Unhealthy&quot;,&quot;durationMs&quot;:3001.7,&quot;description&quot;:null}]}
+</code></pre>
+<p>The Xabaril package <code>AspNetCore.HealthChecks.UI.Client</code> provides a ready-made <code>UIResponseWriter.WriteHealthCheckUIResponse</code>.</p>
+<p><strong>Securing details:</strong> keep <code>/health/live</code> and <code>/health/ready</code> minimal for load balancers, and put detailed output on a separate endpoint protected with <code>.RequireAuthorization(&quot;AdminOnly&quot;)</code> or <code>.RequireHost(&quot;*:8081&quot;)</code> (an internal port). Exception messages can reveal server names and connection details.</p>
+<pre><code class="language-csharp">app.MapHealthChecks(&quot;/health/details&quot;, new() { ResponseWriter = WriteJsonAsync })
+   .RequireAuthorization(p =&gt; p.RequireRole(&quot;Admin&quot;));
+</code></pre>
+<h2>7. The Three Pillars of Observability</h2>
+<table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>What</th>
+<th>Example in ClaimsApi</th>
+<th>.NET API</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Logs</strong></td>
+<td>Timestamped events with context</td>
+<td>&quot;Claim 1002 approved for 100000 by officer@x&quot;</td>
+<td><code>ILogger&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td><strong>Metrics</strong></td>
+<td>Numeric aggregates over time</td>
+<td>Requests/sec, p95 latency, claims created per minute, approval amount distribution</td>
+<td><code>System.Diagnostics.Metrics</code> (<code>Meter</code>)</td>
+</tr>
+<tr>
+<td><strong>Traces</strong></td>
+<td>The path of one request across components, as timed spans</td>
+<td><code>POST /approve</code> -&gt; EF query 12 ms -&gt; <code>SaveChanges</code> 8 ms -&gt; HTTP call to notification service 40 ms</td>
+<td><code>System.Diagnostics.Activity</code> / <code>ActivitySource</code></td>
+</tr>
+</tbody></table>
+<p>They connect through <strong>correlation</strong>: every log written during a request carries the <code>TraceId</code> and <code>SpanId</code>, so from a slow trace you jump to its logs, and from an error log to its trace. The W3C <code>traceparent</code> header carries the trace context across services; ASP.NET Core and <code>HttpClient</code> propagate it automatically.</p>
+<p>Metrics are cheap to keep for a long time and good for alerts; logs and traces are detailed but costly at volume, so traces are often sampled.</p>
+<h2>8. OpenTelemetry Setup</h2>
+<p><strong>OpenTelemetry (OTel)</strong> is the vendor-neutral standard for collecting telemetry. .NET&#39;s built-in APIs (<code>ILogger</code>, <code>Meter</code>, <code>ActivitySource</code>) are the instrumentation; the OpenTelemetry SDK collects it and exports it over <strong>OTLP</strong> to any backend (Aspire dashboard, Jaeger, Prometheus, Grafana, Azure Monitor, Datadog, Honeycomb...).</p>
+<pre><code class="language-bash">dotnet add package OpenTelemetry.Extensions.Hosting
+dotnet add package OpenTelemetry.Instrumentation.AspNetCore
+dotnet add package OpenTelemetry.Instrumentation.Http
+dotnet add package OpenTelemetry.Instrumentation.EntityFrameworkCore   # may be prerelease
+dotnet add package OpenTelemetry.Instrumentation.Runtime
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol
+</code></pre>
+<pre><code class="language-csharp">using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r =&gt; r.AddService(serviceName: &quot;ClaimsApi&quot;, serviceVersion: &quot;1.4.0&quot;))
+    .WithTracing(tracing =&gt; tracing
+        .AddAspNetCoreInstrumentation()          // incoming HTTP requests
+        .AddHttpClientInstrumentation()          // outgoing HttpClient calls
+        .AddEntityFrameworkCoreInstrumentation() // EF Core commands (SQL text optional)
+        .AddSource(ClaimsTelemetry.ActivitySourceName))   // our custom spans
+    .WithMetrics(metrics =&gt; metrics
+        .AddAspNetCoreInstrumentation()          // http.server.request.duration etc.
+        .AddHttpClientInstrumentation()
+        .AddRuntimeInstrumentation()             // GC, thread pool, exceptions
+        .AddMeter(ClaimsTelemetry.MeterName))    // our custom metrics
+    .WithLogging()                               // export ILogger logs via OTel
+    .UseOtlpExporter();                          // one OTLP exporter for all three signals
+</code></pre>
+<p>The OTLP endpoint comes from configuration, so code is the same in every environment:</p>
+<pre><code class="language-bash">OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+OTEL_SERVICE_NAME=ClaimsApi
+OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production
+</code></pre>
+<p><strong>Notes:</strong></p>
+<ul>
+<li>ASP.NET Core 8+ emits built-in metrics such as <code>http.server.request.duration</code> and <code>kestrel.active_connections</code> through the <code>Microsoft.AspNetCore.Hosting</code> and <code>Microsoft.AspNetCore.Server.Kestrel</code> meters.</li>
+<li>Filter noise: <code>AddAspNetCoreInstrumentation(o =&gt; o.Filter = ctx =&gt; !ctx.Request.Path.StartsWithSegments(&quot;/health&quot;))</code>.</li>
+<li>Sampling: <code>tracing.SetSampler(new TraceIdRatioBasedSampler(0.1))</code> keeps 10% of traces; tail-based sampling (keep all errors and slow requests) is usually done in an OpenTelemetry Collector.</li>
+<li>An <strong>OpenTelemetry Collector</strong> between apps and backends batches, filters, samples and routes telemetry, so changing vendors does not require code changes.</li>
+<li>Check package versions: some instrumentation packages (EF Core in particular) have been prerelease for a long time.</li>
+</ul>
+<h2>9. Custom Metrics with System.Diagnostics.Metrics</h2>
+<p>Create meters through <code>IMeterFactory</code> (.NET 8+) so they work well with DI and testing.</p>
+<pre><code class="language-csharp">using System.Diagnostics;
+using System.Diagnostics.Metrics;
+
+namespace ClaimsApi.Services;
+
+public sealed class ClaimsTelemetry
+{
+    public const string MeterName = &quot;ClaimsApi&quot;;
+    public const string ActivitySourceName = &quot;ClaimsApi&quot;;
+
+    public static readonly ActivitySource ActivitySource = new(ActivitySourceName);
+
+    private readonly Counter&lt;long&gt; _claimsCreated;
+    private readonly Histogram&lt;double&gt; _approvedAmount;
+
+    public ClaimsTelemetry(IMeterFactory meterFactory)
+    {
+        var meter = meterFactory.Create(MeterName);
+
+        _claimsCreated = meter.CreateCounter&lt;long&gt;(
+            &quot;claims_created&quot;, unit: &quot;{claim}&quot;, description: &quot;Number of claims created&quot;);
+
+        _approvedAmount = meter.CreateHistogram&lt;double&gt;(
+            &quot;claim_approval_amount&quot;, unit: &quot;INR&quot;, description: &quot;Approved amount per claim&quot;);
+    }
+
+    public void ClaimCreated(string hospital) =&gt;
+        _claimsCreated.Add(1, new KeyValuePair&lt;string, object?&gt;(&quot;hospital&quot;, hospital));
+
+    public void ClaimApproved(decimal amount, string hospital) =&gt;
+        _approvedAmount.Record((double)amount, new KeyValuePair&lt;string, object?&gt;(&quot;hospital&quot;, hospital));
+}
+
+// Program.cs
+builder.Services.AddSingleton&lt;ClaimsTelemetry&gt;();
+</code></pre>
+<pre><code class="language-csharp">public class ClaimService(ClaimsDbContext db, ClaimsTelemetry telemetry, ILogger&lt;ClaimService&gt; logger) : IClaimService
+{
+    public async Task&lt;ClaimDto?&gt; ApproveAsync(int id, ApproveClaimRequest req, CancellationToken ct)
+    {
+        // ... load, validate, update, SaveChanges ...
+        telemetry.ClaimApproved(req.ApprovedAmount, claim.Hospital!.Name);
+        logger.LogInformation(&quot;Claim {ClaimId} approved for {ApprovedAmount}&quot;, id, req.ApprovedAmount);
+        return dto;
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Instrument</th>
+<th>Use</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Counter&lt;T&gt;</code></td>
+<td>Only goes up</td>
+<td><code>claims_created</code>, <code>claims_rejected</code></td>
+</tr>
+<tr>
+<td><code>UpDownCounter&lt;T&gt;</code></td>
+<td>Goes up and down</td>
+<td>Active SignalR connections, queue length</td>
+</tr>
+<tr>
+<td><code>Histogram&lt;T&gt;</code></td>
+<td>Distribution (percentiles)</td>
+<td>Approval amount, processing time</td>
+</tr>
+<tr>
+<td><code>ObservableGauge&lt;T&gt;</code></td>
+<td>Value read on demand by a callback</td>
+<td>Pending claims count, cache size</td>
+</tr>
+<tr>
+<td><code>Gauge&lt;T&gt;</code> (.NET 9+)</td>
+<td>Record current value directly</td>
+<td>Last batch size</td>
+</tr>
+</tbody></table>
+<p><strong>Tag cardinality:</strong> tags like <code>hospital</code> (4 values) are fine; tags like <code>claimId</code> or <code>userId</code> create a time series per value and can overwhelm a metrics backend. Put high-cardinality values in traces and logs, not metric tags.</p>
+<p><strong>See it locally:</strong> <code>dotnet-counters monitor -n ClaimsApi --counters ClaimsApi,Microsoft.AspNetCore.Hosting</code>.</p>
+<h2>10. Custom Traces with ActivitySource</h2>
+<p>.NET uses <code>Activity</code> for spans. ASP.NET Core and EF Core create spans automatically; add your own around meaningful business steps.</p>
+<pre><code class="language-csharp">public async Task&lt;ClaimDto?&gt; ApproveAsync(int id, ApproveClaimRequest req, CancellationToken ct)
+{
+    using var activity = ClaimsTelemetry.ActivitySource.StartActivity(&quot;ApproveClaim&quot;);
+    activity?.SetTag(&quot;claim.id&quot;, id);
+    activity?.SetTag(&quot;claim.approved_amount&quot;, req.ApprovedAmount);
+
+    var claim = await db.Claims.Include(c =&gt; c.Hospital).FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null)
+    {
+        activity?.SetStatus(ActivityStatusCode.Error, &quot;Claim not found&quot;);
+        return null;
+    }
+
+    activity?.SetTag(&quot;claim.hospital&quot;, claim.Hospital!.Name);
+
+    try
+    {
+        // rules, update, SaveChanges
+    }
+    catch (Exception ex)
+    {
+        activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+        activity?.AddException(ex);   // .NET 9+; earlier: record an &quot;exception&quot; event manually
+        throw;
+    }
+
+    activity?.AddEvent(new ActivityEvent(&quot;claim.approved&quot;));
+    // ...
+}
+</code></pre>
+<ul>
+<li><code>StartActivity</code> returns <code>null</code> when nobody is listening (no OTel registered or the trace is not sampled), hence <code>activity?.</code>. This makes tracing almost free when disabled.</li>
+<li>The source name must be registered with <code>.AddSource(&quot;ClaimsApi&quot;)</code> or the spans are dropped.</li>
+<li>The span automatically becomes a child of the current request span.</li>
+<li>Follow OpenTelemetry semantic conventions for names (<code>http.request.method</code>, <code>db.system</code>) and use your own namespace (<code>claim.*</code>) for business tags.</li>
+</ul>
+<p>The resulting trace:</p>
+<pre><code class="language-text">POST /api/claims/1002/approve            85 ms
+  ApproveClaim                           70 ms
+    SELECT ... FROM Claims (EF Core)     12 ms
+    UPDATE Claims (EF Core)               8 ms
+    POST notification-service/notify     40 ms
+</code></pre>
+<h2>11. .NET Aspire Basics</h2>
+<p><strong>.NET Aspire</strong> (in later releases branded simply &quot;Aspire&quot;) is an opinionated stack for building and running distributed .NET apps locally and deploying them. Three parts matter for an API developer:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>AppHost</strong> project</td>
+<td>C# code describing your app&#39;s resources (projects, SQL Server, Redis) and how they connect. Running it starts everything</td>
+</tr>
+<tr>
+<td><strong>ServiceDefaults</strong> project</td>
+<td>Shared extension method <code>AddServiceDefaults()</code> that configures OpenTelemetry, health checks (<code>/health</code>, <code>/alive</code>), service discovery and <code>HttpClient</code> resilience</td>
+</tr>
+<tr>
+<td><strong>Dashboard</strong></td>
+<td>Local web UI showing resources, console logs, structured logs, traces and metrics via OTLP</td>
+</tr>
+</tbody></table>
+<pre><code class="language-bash">dotnet new aspire-apphost -n ClaimsApi.AppHost
+dotnet new aspire-servicedefaults -n ClaimsApi.ServiceDefaults
+</code></pre>
+<pre><code class="language-csharp">// ClaimsApi.AppHost/AppHost.cs (Program.cs in older templates)
+var builder = DistributedApplication.CreateBuilder(args);
+
+var sql = builder.AddSqlServer(&quot;sql&quot;)
+                 .WithDataVolume();                 // persist data between runs
+var claimsDb = sql.AddDatabase(&quot;ClaimsDb&quot;);         // name matches the connection string
+
+builder.AddProject&lt;Projects.ClaimsApi&gt;(&quot;claimsapi&quot;)
+       .WithReference(claimsDb)                     // injects ConnectionStrings__ClaimsDb
+       .WaitFor(claimsDb);
+
+builder.Build().Run();
+</code></pre>
+<pre><code class="language-csharp">// ClaimsApi/Program.cs
+builder.AddServiceDefaults();      // OTel, health checks, service discovery, resilience
+
+// ...
+app.MapDefaultEndpoints();         // /health and /alive (development only by default)
+</code></pre>
+<p>Running the AppHost starts a SQL Server container, starts ClaimsApi with the connection string injected, and opens the dashboard where you can click a slow request and see its EF Core spans and logs. Aspire is evolving quickly (versioning, CLI and templates changed across releases), so check the current docs for exact package names.</p>
+<h2>12. Application Insights</h2>
+<p><strong>Azure Application Insights</strong> (part of Azure Monitor) is a hosted APM backend: request rates, failures, dependency calls, live metrics, distributed tracing, availability tests and alerts.</p>
+<p>The current recommended way is the <strong>Azure Monitor OpenTelemetry Distro</strong>, which keeps your code on OpenTelemetry:</p>
+<pre><code class="language-bash">dotnet add package Azure.Monitor.OpenTelemetry.AspNetCore
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddOpenTelemetry()
+    .UseAzureMonitor()             // reads APPLICATIONINSIGHTS_CONNECTION_STRING
+    .WithTracing(t =&gt; t.AddSource(ClaimsTelemetry.ActivitySourceName))
+    .WithMetrics(m =&gt; m.AddMeter(ClaimsTelemetry.MeterName));
+</code></pre>
+<p>The older <code>Microsoft.ApplicationInsights.AspNetCore</code> SDK (<code>AddApplicationInsightsTelemetry()</code>) still exists in many codebases. Watch costs: high log volume and unsampled traces are the usual source of a surprising bill.</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>AddHealthChecks()</code> + <code>MapHealthChecks()</code>; Healthy/Degraded return 200, Unhealthy 503.</li>
+<li>Liveness checks the process only (failure = restart); readiness checks dependencies like SQL Server (failure = stop routing). Never put the database in liveness.</li>
+<li>Use tags and <code>Predicate</code> to split checks across endpoints; always set timeouts.</li>
+<li>SQL Server: <code>AddDbContextCheck&lt;ClaimsDbContext&gt;()</code> or <code>AddSqlServer(...)</code> from AspNetCore.HealthChecks.SqlServer.</li>
+<li>Do not expose detailed health output publicly.</li>
+<li>Logs, metrics and traces are correlated by TraceId; W3C <code>traceparent</code> propagates context across services.</li>
+<li>OpenTelemetry: <code>AddOpenTelemetry().WithTracing().WithMetrics().WithLogging().UseOtlpExporter()</code>; register custom sources/meters with <code>AddSource</code>/<code>AddMeter</code>.</li>
+<li>Custom metrics: <code>IMeterFactory</code>, <code>Counter</code>, <code>Histogram</code>; keep tag cardinality low.</li>
+<li>Custom spans: <code>ActivitySource.StartActivity</code>, null when not sampled.</li>
+<li>Aspire: AppHost orchestrates, ServiceDefaults wires telemetry and health, the dashboard shows it all locally.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddCheck(&quot;self&quot;, () =&gt; HealthCheckResult.Healthy(), tags: [&quot;live&quot;])
+    .AddDbContextCheck&lt;ClaimsDbContext&gt;(&quot;database&quot;, tags: [&quot;ready&quot;])
+    .AddCheck&lt;PendingBacklogHealthCheck&gt;(&quot;pending-backlog&quot;, tags: [&quot;ready&quot;]);
+
+app.MapHealthChecks(&quot;/health/live&quot;,  new() { Predicate = c =&gt; c.Tags.Contains(&quot;live&quot;) });
+app.MapHealthChecks(&quot;/health/ready&quot;, new() { Predicate = c =&gt; c.Tags.Contains(&quot;ready&quot;) });
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r =&gt; r.AddService(&quot;ClaimsApi&quot;))
+    .WithTracing(t =&gt; t.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation()
+                       .AddEntityFrameworkCoreInstrumentation().AddSource(&quot;ClaimsApi&quot;))
+    .WithMetrics(m =&gt; m.AddAspNetCoreInstrumentation().AddRuntimeInstrumentation().AddMeter(&quot;ClaimsApi&quot;))
+    .WithLogging()
+    .UseOtlpExporter();
+
+var meter = meterFactory.Create(&quot;ClaimsApi&quot;);
+var created = meter.CreateCounter&lt;long&gt;(&quot;claims_created&quot;);
+created.Add(1, new KeyValuePair&lt;string, object?&gt;(&quot;hospital&quot;, &quot;City Care&quot;));
+
+using var activity = new ActivitySource(&quot;ClaimsApi&quot;).StartActivity(&quot;ApproveClaim&quot;);
+activity?.SetTag(&quot;claim.id&quot;, 1002);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Add separate liveness and readiness endpoints using tags</li>
+<li><input disabled="" type="checkbox"> Add a SQL Server or DbContext check with a timeout to readiness only</li>
+<li><input disabled="" type="checkbox"> Write a custom <code>IHealthCheck</code> returning Healthy/Degraded/Unhealthy with data</li>
+<li><input disabled="" type="checkbox"> Return JSON from a health endpoint and protect a detailed one</li>
+<li><input disabled="" type="checkbox"> Explain logs vs metrics vs traces and how TraceId correlates them</li>
+<li><input disabled="" type="checkbox"> Configure OpenTelemetry with ASP.NET Core, HttpClient and EF Core instrumentation and OTLP</li>
+<li><input disabled="" type="checkbox"> Add a <code>claims_created</code> counter and an approval amount histogram</li>
+<li><input disabled="" type="checkbox"> Add a custom span around claim approval with tags and error status</li>
+<li><input disabled="" type="checkbox"> Run ClaimsApi through an Aspire AppHost and view a trace in the dashboard</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Liveness vs readiness?</strong> Liveness: is the process alive (failure restarts it). Readiness: can it serve traffic now (failure removes it from the load balancer).</li>
+<li><strong>Why not check the database in liveness?</strong> A database outage would restart every instance, which cannot fix the database and adds load and downtime.</li>
+<li><strong>What status codes do health checks return?</strong> 200 for Healthy and Degraded, 503 for Unhealthy by default (configurable via <code>ResultStatusCodes</code>).</li>
+<li><strong>How do you write a custom health check?</strong> Implement <code>IHealthCheck.CheckHealthAsync</code> and register with <code>AddCheck&lt;T&gt;()</code>.</li>
+<li><strong>What are the three pillars of observability?</strong> Logs (events), metrics (aggregated numbers), traces (the timed path of a request across components).</li>
+<li><strong>What is OpenTelemetry?</strong> A vendor-neutral standard and SDK for collecting traces, metrics and logs and exporting them (usually over OTLP) to any backend.</li>
+<li><strong>What is OTLP?</strong> The OpenTelemetry Protocol for sending telemetry (gRPC or HTTP) to collectors and backends.</li>
+<li><strong>What is a span?</strong> One timed operation in a trace with a name, start/end time, tags, events and a parent; in .NET it is an <code>Activity</code>.</li>
+<li><strong>How is trace context passed between services?</strong> The W3C <code>traceparent</code> header, added and read automatically by HttpClient and ASP.NET Core.</li>
+<li><strong>Counter vs histogram?</strong> Counter sums increasing values (claims created); histogram records a distribution for percentiles (latency, amounts).</li>
+<li><strong>What is metric cardinality and why does it matter?</strong> The number of unique tag combinations; high-cardinality tags (user id) explode storage and cost.</li>
+<li><strong>Why does <code>StartActivity</code> sometimes return null?</strong> No listener is registered for that source or the trace is not sampled.</li>
+<li><strong>What does Aspire ServiceDefaults add?</strong> OpenTelemetry, default health endpoints, service discovery and standard HttpClient resilience.</li>
+<li><strong>What is an OpenTelemetry Collector for?</strong> A separate process that receives, batches, filters, samples and forwards telemetry so apps stay vendor-neutral.</li>
+<li><strong>How do you send telemetry to Application Insights today?</strong> Use the Azure Monitor OpenTelemetry Distro (<code>UseAzureMonitor()</code>) with the connection string in configuration.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/testing-web-apis/"><small>← Previous</small>Testing Web APIs</a>
+          <a class="next" href="../../webapi/performance/"><small>Next →</small>Performance</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DTOs &amp; Mapping · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="Why ClaimsApi never exposes its EF Core entities, how to design request and response DTOs (as records), and the ways to map between entities and DTOs: manual…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/dtos-and-mapping/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="DTOs &amp; Mapping · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="Why ClaimsApi never exposes its EF Core entities, how to design request and response DTOs (as records), and the ways to map between entities and DTOs: manual…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/dtos-and-mapping/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="DTOs &amp; Mapping · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="Why ClaimsApi never exposes its EF Core entities, how to design request and response DTOs (as records), and the ways to map between entities and DTOs: manual…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"DTOs & Mapping","item":"https://execrecall.vercel.app/webapi/dtos-and-mapping/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"DTOs & Mapping","description":"Why ClaimsApi never exposes its EF Core entities, how to design request and response DTOs (as records), and the ways to map between entities and DTOs: manual…","url":"https://execrecall.vercel.app/webapi/dtos-and-mapping/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/" class="active"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>DTOs &amp; Mapping</span></div>
+          <article class="md" id="md"><h1>DTOs &amp; Mapping</h1>
+<p>Why ClaimsApi never exposes its EF Core entities, how to design request and response DTOs (as records), and the ways to map between entities and DTOs: manual extension methods, projection inside EF queries, and mapping libraries (Mapster, AutoMapper, Mapperly), with a comparison and guidance on where mapping belongs.</p>
+<h2>1. Why Never Expose Entities</h2>
+<p>A DTO (Data Transfer Object) is a simple type that defines exactly what crosses the API boundary. Entities define what is stored. Mixing them causes five classic problems.</p>
+<p><strong>1. Over-posting (mass assignment).</strong> Binding a request straight to an entity lets clients set fields they should not:</p>
+<pre><code class="language-csharp">// BAD
+[HttpPost]
+public async Task&lt;IActionResult&gt; Create(Claim claim)          // entity as input
+{
+    db.Claims.Add(claim);
+    await db.SaveChangesAsync();
+    return Ok(claim);
+}
+</code></pre>
+<pre><code class="language-http">POST /api/claims
+Content-Type: application/json
+
+{ &quot;policyId&quot;: 1, &quot;hospitalId&quot;: 2, &quot;claimDate&quot;: &quot;2025-10-20&quot;, &quot;amount&quot;: 18000,
+  &quot;status&quot;: &quot;Approved&quot;, &quot;approvedAmount&quot;: 18000 }
+</code></pre>
+<p>The client just approved its own claim. With <code>CreateClaimRequest(PolicyId, HospitalId, ClaimDate, Amount)</code> those fields do not exist, so they cannot be bound.</p>
+<p><strong>2. Leaking internal fields.</strong> Entities grow: <code>RowVersion</code>, <code>IsDeleted</code>, <code>DeletedAtUtc</code>, internal notes, fraud scores, audit columns. Every new column silently becomes part of the public API.</p>
+<p><strong>3. Serialization cycles.</strong> <code>Claim.Policy.Claims[0].Policy...</code> makes System.Text.Json throw:</p>
+<pre><code class="language-text">System.Text.Json.JsonException: A possible object cycle was detected.
+</code></pre>
+<p><code>ReferenceHandler.IgnoreCycles</code> hides the symptom but still dumps whatever navigations happen to be loaded.</p>
+<p><strong>4. Coupling the API to the database.</strong> Renaming a column, splitting a table or changing <code>Status</code> storage would break every client. A DTO lets the schema evolve while the contract stays stable (or is versioned deliberately).</p>
+<p><strong>5. Wrong shape for the client.</strong> The client wants <code>patientName</code> and <code>hospitalName</code>, not nested <code>policy.patient.name</code> objects or foreign key ids. DTOs can flatten, combine and format.</p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Entity in API</th>
+<th>DTO</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Over-posting</td>
+<td>Client can set <code>Status</code></td>
+<td>Only allowed fields exist</td>
+</tr>
+<tr>
+<td>Data leakage</td>
+<td>Every column exposed</td>
+<td>Explicit fields</td>
+</tr>
+<tr>
+<td>Cycles</td>
+<td>Navigation loops</td>
+<td>Flat or tree-shaped</td>
+</tr>
+<tr>
+<td>Coupling</td>
+<td>Schema change = breaking change</td>
+<td>Contract independent of schema</td>
+</tr>
+<tr>
+<td>Payload size</td>
+<td>All columns + loaded navigations</td>
+<td>Just what is needed</td>
+</tr>
+<tr>
+<td>Documentation</td>
+<td>OpenAPI shows internal model</td>
+<td>OpenAPI shows the real contract</td>
+</tr>
+</tbody></table>
+<h2>2. Request vs Response DTOs</h2>
+<p>Use <strong>separate</strong> types per direction and per operation. A single &quot;ClaimDto&quot; reused for create, update and read inevitably has fields that are ignored or dangerous in some operations.</p>
+<pre><code class="language-csharp">// Dtos/ClaimDtos.cs
+namespace ClaimsApi.Dtos;
+
+// Response: what clients read
+public record ClaimDto(int ClaimId, string PolicyNo, string PatientName, string HospitalName,
+                       DateOnly ClaimDate, decimal Amount, decimal? ApprovedAmount, string Status);
+
+// Requests: what clients may send for each operation
+public record CreateClaimRequest(int PolicyId, int HospitalId, DateOnly ClaimDate, decimal Amount);
+public record UpdateClaimRequest(int HospitalId, DateOnly ClaimDate, decimal Amount);
+public record ApproveClaimRequest(decimal ApprovedAmount);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Request DTO</th>
+<th>Response DTO</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Naming</td>
+<td><code>CreateClaimRequest</code>, <code>UpdateClaimRequest</code> (or <code>...Command</code>)</td>
+<td><code>ClaimDto</code>, <code>ClaimSummaryDto</code>, <code>ClaimDetailDto</code></td>
+</tr>
+<tr>
+<td>Contains ids</td>
+<td>Only foreign keys the client chooses (<code>PolicyId</code>)</td>
+<td>The resource id + display data</td>
+</tr>
+<tr>
+<td>Server-controlled fields (<code>ClaimId</code>, <code>Status</code>)</td>
+<td>Never</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Validation attributes / validators</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Shape</td>
+<td>What the operation needs</td>
+<td>What the client displays</td>
+</tr>
+</tbody></table>
+<p><strong>Several response shapes are normal:</strong></p>
+<pre><code class="language-csharp">public record ClaimSummaryDto(int ClaimId, string PatientName, decimal Amount, string Status);  // lists
+public record ClaimDetailDto(int ClaimId, PolicyInfo Policy, HospitalInfo Hospital,
+                             DateOnly ClaimDate, decimal Amount, decimal? ApprovedAmount, string Status); // detail
+public record PolicyInfo(int PolicyId, string PolicyNo, string PatientName, DateOnly StartDate, DateOnly EndDate);
+public record HospitalInfo(int HospitalId, string Name, string City);
+</code></pre>
+<h2>3. Records as DTOs</h2>
+<p>Records are a natural fit:</p>
+<ul>
+<li><strong>Concise</strong>: one line for a positional record.</li>
+<li><strong>Immutable</strong> by default (positional properties are <code>init</code>), so a DTO cannot be changed after creation.</li>
+<li><strong>Value equality</strong>: two DTOs with the same data are equal, handy in tests (<code>Assert.Equal(expected, actual)</code>).</li>
+<li><strong><code>with</code> expressions</strong> for test data variations.</li>
+<li>System.Text.Json deserialises positional records through their constructor (parameter names match properties case-insensitively with web defaults).</li>
+</ul>
+<pre><code class="language-csharp">var dto = new ClaimDto(1001, &quot;POL-1001&quot;, &quot;Ravi Kumar&quot;, &quot;City Care&quot;, new(2025, 5, 10), 45000, 40000, &quot;Settled&quot;);
+var changed = dto with { Status = &quot;Approved&quot; };
+</code></pre>
+<p><strong>Positional vs nominal records</strong></p>
+<pre><code class="language-csharp">// Positional: shortest; attributes need the property: target
+public record CreateClaimRequest(
+    [property: Range(1, int.MaxValue)] int PolicyId,
+    int HospitalId,
+    DateOnly ClaimDate,
+    [property: Range(0.01, 10_000_000)] decimal Amount);
+
+// Nominal with required/init: clearer with many optional fields or attributes
+public record CreateClaimRequestV2
+{
+    public required int PolicyId { get; init; }
+    public required int HospitalId { get; init; }
+    public required DateOnly ClaimDate { get; init; }
+    public required decimal Amount { get; init; }
+    public string? Remarks { get; init; }
+}
+</code></pre>
+<p>Data annotations on positional record parameters work with MVC validation in recent versions, but the <code>property:</code> target is the safest choice for other tools. See the validation page for FluentValidation and .NET 10 minimal API validation.</p>
+<p><strong>JSON details for DTOs:</strong> use <code>DateOnly</code> (serialises as <code>&quot;2025-05-10&quot;</code>), keep <code>decimal</code> for money, and expose enums as strings (<code>Status.ToString()</code> in mapping, or <code>JsonStringEnumConverter</code> globally if you put the enum in the DTO).</p>
+<h2>4. Manual Mapping with Extension Methods</h2>
+<p>The simplest, fastest and most explicit approach: plain C# in a static class.</p>
+<pre><code class="language-csharp">// Dtos/ClaimMappings.cs
+using ClaimsApi.Models;
+
+namespace ClaimsApi.Dtos;
+
+public static class ClaimMappings
+{
+    // Entity -&gt; response DTO (requires Policy, Policy.Patient and Hospital to be loaded)
+    public static ClaimDto ToDto(this Claim c) =&gt; new(
+        c.ClaimId,
+        c.Policy?.PolicyNo ?? &quot;&quot;,
+        c.Policy?.Patient?.Name ?? &quot;&quot;,
+        c.Hospital?.Name ?? &quot;&quot;,
+        c.ClaimDate,
+        c.Amount,
+        c.ApprovedAmount,
+        c.Status.ToString());
+
+    // Request -&gt; new entity (server sets status)
+    public static Claim ToEntity(this CreateClaimRequest r) =&gt; new()
+    {
+        PolicyId = r.PolicyId,
+        HospitalId = r.HospitalId,
+        ClaimDate = r.ClaimDate,
+        Amount = r.Amount,
+        Status = ClaimStatus.Pending
+    };
+
+    // Request -&gt; existing entity (update in place, keeps tracking)
+    public static void ApplyTo(this UpdateClaimRequest r, Claim c)
+    {
+        c.HospitalId = r.HospitalId;
+        c.ClaimDate = r.ClaimDate;
+        c.Amount = r.Amount;
+    }
+
+    public static IEnumerable&lt;ClaimDto&gt; ToDtos(this IEnumerable&lt;Claim&gt; claims) =&gt; claims.Select(ToDto);
+}
+</code></pre>
+<pre><code class="language-csharp">// In ClaimService
+var claim = req.ToEntity();
+db.Claims.Add(claim);
+await db.SaveChangesAsync(ct);
+
+var tracked = await db.Claims.FindAsync([id], ct);
+req.ApplyTo(tracked!);
+await db.SaveChangesAsync(ct);
+</code></pre>
+<p><strong>Pros:</strong> compile-time safety (a renamed property breaks the build, not production), no reflection, easy to debug and step through, no dependencies, no &quot;magic&quot;. <strong>Cons:</strong> boilerplate for large models; you must remember to update the mapping when adding a property (unit tests help).</p>
+<p>Note the <code>ToEntity</code> for create and <code>ApplyTo</code> for update: updating means changing a <strong>tracked</strong> entity, not creating a new one.</p>
+<h2>5. Projection Mapping in EF Queries</h2>
+<p>Mapping an already-loaded entity (<code>ToDto()</code> after <code>Include</code>) loads every column of every included table. Mapping <strong>inside</strong> the query lets EF fetch only the DTO&#39;s columns.</p>
+<pre><code class="language-csharp">// Reusable expression: translatable by EF
+public static class ClaimProjections
+{
+    public static readonly Expression&lt;Func&lt;Claim, ClaimDto&gt;&gt; ToDto = c =&gt; new ClaimDto(
+        c.ClaimId,
+        c.Policy!.PolicyNo,
+        c.Policy.Patient!.Name,
+        c.Hospital!.Name,
+        c.ClaimDate,
+        c.Amount,
+        c.ApprovedAmount,
+        c.Status.ToString());
+}
+
+// Usage
+var list = await db.Claims.OrderBy(c =&gt; c.ClaimId).Select(ClaimProjections.ToDto).ToListAsync(ct);
+var one  = await db.Claims.Where(c =&gt; c.ClaimId == id).Select(ClaimProjections.ToDto).FirstOrDefaultAsync(ct);
+</code></pre>
+<p><strong>Why not <code>Select(c =&gt; c.ToDto())</code>?</strong> EF cannot see inside a compiled method. Called in the final projection, EF falls back to client evaluation: it may fetch entity columns but navigations are not loaded, so <code>PolicyNo</code> would be empty. An <code>Expression&lt;Func&lt;...&gt;&gt;</code> is translated to SQL.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Load + <code>ToDto()</code></th>
+<th><code>Select(expression)</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL columns</td>
+<td>All columns of claim + included tables</td>
+<td>Only the DTO&#39;s columns</td>
+</tr>
+<tr>
+<td>Needs <code>Include</code></td>
+<td>Yes</td>
+<td>No (EF adds JOINs)</td>
+</tr>
+<tr>
+<td>Tracking</td>
+<td>Tracked unless <code>AsNoTracking</code></td>
+<td>Never tracked</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Write flows that already loaded the entity</td>
+<td>All read endpoints</td>
+</tr>
+</tbody></table>
+<h2>6. Mapping Libraries</h2>
+<h3>6.1 Mapster</h3>
+<p>Free (MIT), convention-based, fast (can generate code), supports EF projection.</p>
+<pre><code class="language-bash">dotnet add package Mapster
+</code></pre>
+<pre><code class="language-csharp">using Mapster;
+
+// Configuration for non-matching names (flattening by convention handles PolicyPolicyNo-style names)
+TypeAdapterConfig&lt;Claim, ClaimDto&gt;.NewConfig()
+    .Map(d =&gt; d.PolicyNo,     s =&gt; s.Policy!.PolicyNo)
+    .Map(d =&gt; d.PatientName,  s =&gt; s.Policy!.Patient!.Name)
+    .Map(d =&gt; d.HospitalName, s =&gt; s.Hospital!.Name)
+    .Map(d =&gt; d.Status,       s =&gt; s.Status.ToString());
+
+TypeAdapterConfig&lt;CreateClaimRequest, Claim&gt;.NewConfig()
+    .Map(d =&gt; d.Status, _ =&gt; ClaimStatus.Pending)
+    .Ignore(d =&gt; d.ClaimId);
+
+// Usage
+ClaimDto dto = claim.Adapt&lt;ClaimDto&gt;();
+Claim entity = request.Adapt&lt;Claim&gt;();
+request.Adapt(existingClaim);                                     // update in place
+
+// EF projection
+var list = await db.Claims.ProjectToType&lt;ClaimDto&gt;().ToListAsync(ct);
+</code></pre>
+<p>Register with DI if you prefer injection: <code>builder.Services.AddMapster();</code> with <code>IMapper</code> from the <code>Mapster.DependencyInjection</code> package.</p>
+<h3>6.2 AutoMapper</h3>
+<p>The best-known library; profile-based configuration.</p>
+<pre><code class="language-bash">dotnet add package AutoMapper
+</code></pre>
+<pre><code class="language-csharp">using AutoMapper;
+
+public class ClaimProfile : Profile
+{
+    public ClaimProfile()
+    {
+        CreateMap&lt;Claim, ClaimDto&gt;()
+            .ForMember(d =&gt; d.PolicyNo,     o =&gt; o.MapFrom(s =&gt; s.Policy!.PolicyNo))
+            .ForMember(d =&gt; d.PatientName,  o =&gt; o.MapFrom(s =&gt; s.Policy!.Patient!.Name))
+            .ForMember(d =&gt; d.HospitalName, o =&gt; o.MapFrom(s =&gt; s.Hospital!.Name))
+            .ForMember(d =&gt; d.Status,       o =&gt; o.MapFrom(s =&gt; s.Status.ToString()));
+
+        CreateMap&lt;CreateClaimRequest, Claim&gt;()
+            .ForMember(d =&gt; d.ClaimId, o =&gt; o.Ignore())
+            .ForMember(d =&gt; d.Status,  o =&gt; o.MapFrom(_ =&gt; ClaimStatus.Pending));
+    }
+}
+
+// Registration (recent versions; older ones used AddAutoMapper(typeof(Program)))
+builder.Services.AddAutoMapper(cfg =&gt; cfg.AddProfile&lt;ClaimProfile&gt;());
+
+// Usage
+public class ClaimService(ClaimsDbContext db, IMapper mapper) : IClaimService
+{
+    public async Task&lt;ClaimDto?&gt; GetByIdAsync(int id, CancellationToken ct = default) =&gt;
+        await db.Claims.Where(c =&gt; c.ClaimId == id)
+                       .ProjectTo&lt;ClaimDto&gt;(mapper.ConfigurationProvider)   // EF projection
+                       .FirstOrDefaultAsync(ct);
+}
+
+// Catch missing mappings in a unit test
+new MapperConfiguration(cfg =&gt; cfg.AddProfile&lt;ClaimProfile&gt;()).AssertConfigurationIsValid();
+</code></pre>
+<p><strong>Licence change (2025):</strong> in 2025 AutoMapper&#39;s author announced a move to a commercial licensing model for new versions (alongside MediatR), with a free tier for some users such as smaller companies, non-profits and open-source projects. Older versions released under the MIT licence remain usable under that licence. The exact terms (revenue thresholds, version boundaries) should be checked on the official AutoMapper site before adopting or upgrading it in a commercial project. This change pushed many teams towards manual mapping, Mapster or Mapperly.</p>
+<h3>6.3 Mapperly (source generator)</h3>
+<p>Free (Apache 2.0). Generates plain mapping code at compile time: no reflection, AOT-friendly, and you can read the generated code.</p>
+<pre><code class="language-csharp">using Riok.Mapperly.Abstractions;
+
+[Mapper]
+public static partial class ClaimMapper
+{
+    [MapProperty(nameof(@Claim.Policy.PolicyNo), nameof(ClaimDto.PolicyNo))]
+    [MapProperty(nameof(@Claim.Policy.Patient.Name), nameof(ClaimDto.PatientName))]
+    [MapProperty(nameof(@Claim.Hospital.Name), nameof(ClaimDto.HospitalName))]
+    public static partial ClaimDto ToDto(this Claim claim);
+
+    public static partial IQueryable&lt;ClaimDto&gt; ProjectToDto(this IQueryable&lt;Claim&gt; q);   // EF projection
+}
+</code></pre>
+<p>(Attribute syntax for nested paths varies between Mapperly versions; check the docs.)</p>
+<h2>7. Mapping Nested Data</h2>
+<p>Two choices: <strong>flatten</strong> (simple lists, tables) or <strong>nest</strong> (detail views, rich clients).</p>
+<pre><code class="language-csharp">// Flattened: ClaimDto (patientName, hospitalName at the top level) - used by ClaimsApi lists
+
+// Nested detail DTO, projected in one query
+public static readonly Expression&lt;Func&lt;Claim, ClaimDetailDto&gt;&gt; ToDetail = c =&gt; new ClaimDetailDto(
+    c.ClaimId,
+    new PolicyInfo(c.PolicyId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Policy.StartDate, c.Policy.EndDate),
+    new HospitalInfo(c.HospitalId, c.Hospital!.Name, c.Hospital.City),
+    c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString());
+</code></pre>
+<pre><code class="language-http">GET /api/claims/1001?view=detail
+
+200 OK
+{
+  &quot;claimId&quot;: 1001,
+  &quot;policy&quot;:   { &quot;policyId&quot;: 1, &quot;policyNo&quot;: &quot;POL-1001&quot;, &quot;patientName&quot;: &quot;Ravi Kumar&quot;,
+                &quot;startDate&quot;: &quot;2025-04-01&quot;, &quot;endDate&quot;: &quot;2026-03-31&quot; },
+  &quot;hospital&quot;: { &quot;hospitalId&quot;: 1, &quot;name&quot;: &quot;City Care&quot;, &quot;city&quot;: &quot;Pune&quot; },
+  &quot;claimDate&quot;: &quot;2025-05-10&quot;, &quot;amount&quot;: 45000, &quot;approvedAmount&quot;: 40000, &quot;status&quot;: &quot;Settled&quot;
+}
+</code></pre>
+<p><strong>Collections inside a DTO:</strong></p>
+<pre><code class="language-csharp">public record PolicyWithClaimsDto(string PolicyNo, string PatientName, List&lt;ClaimSummaryDto&gt; Claims);
+
+var dto = await db.Policies
+    .Where(p =&gt; p.PolicyId == 1)
+    .Select(p =&gt; new PolicyWithClaimsDto(
+        p.PolicyNo,
+        p.Patient!.Name,
+        p.Claims.OrderBy(c =&gt; c.ClaimDate)
+                .Select(c =&gt; new ClaimSummaryDto(c.ClaimId, p.Patient.Name, c.Amount, c.Status.ToString()))
+                .ToList()))
+    .FirstOrDefaultAsync(ct);
+</code></pre>
+<p>Rules: never put entities inside DTOs (<code>List&lt;Claim&gt;</code> in a DTO re-introduces every problem from section 1); keep depth shallow; return child collections via separate endpoints (<code>GET /api/policies/{policyId}/claims</code>) when they can be large or need paging.</p>
+<h2>8. Comparison</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Manual (extension methods / expressions)</th>
+<th>Mapster</th>
+<th>AutoMapper</th>
+<th>Mapperly</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approach</td>
+<td>Hand-written C#</td>
+<td>Convention + config, runtime or codegen</td>
+<td>Convention + profiles, runtime (reflection/expression compilation)</td>
+<td>Source generator</td>
+</tr>
+<tr>
+<td>Compile-time safety</td>
+<td>Full</td>
+<td>Partial (codegen mode better)</td>
+<td>No (use <code>AssertConfigurationIsValid</code> in tests)</td>
+<td>Full (warnings for unmapped members)</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Best</td>
+<td>Very good</td>
+<td>Good</td>
+<td>Best (same as manual)</td>
+</tr>
+<tr>
+<td>EF projection</td>
+<td><code>Expression&lt;Func&lt;&gt;&gt;</code></td>
+<td><code>ProjectToType&lt;T&gt;()</code></td>
+<td><code>ProjectTo&lt;T&gt;()</code></td>
+<td><code>IQueryable</code> partial methods</td>
+</tr>
+<tr>
+<td>Debuggability</td>
+<td>Step through</td>
+<td>Harder</td>
+<td>Harder (&quot;magic&quot;)</td>
+<td>Read generated code</td>
+</tr>
+<tr>
+<td>Boilerplate</td>
+<td>Most</td>
+<td>Little</td>
+<td>Little</td>
+<td>Little</td>
+</tr>
+<tr>
+<td>Licence</td>
+<td>n/a</td>
+<td>MIT</td>
+<td>Commercial for new versions since 2025 (free tiers exist; check terms)</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td>AOT-friendly</td>
+<td>Yes</td>
+<td>With codegen</td>
+<td>Limited</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Small/medium APIs, teams wanting clarity</td>
+<td>Teams wanting conventions, free</td>
+<td>Existing codebases already using it</td>
+<td>New projects wanting conventions without runtime cost</td>
+</tr>
+</tbody></table>
+<p><strong>Practical recommendation:</strong> start with manual mapping and projection expressions. ClaimsApi has a handful of DTOs, and explicit code is easiest to review. Introduce a source generator (Mapperly) if mapping boilerplate grows. Use a runtime mapper only if the team already relies on it.</p>
+<p><strong>Common mapping pitfalls</strong></p>
+<ul>
+<li>Forgetting a new property: manual mapping silently omits it (add a test); convention mappers silently map the wrong thing when names collide.</li>
+<li>Mapping request DTOs onto entities with a convention mapper re-introduces over-posting if the DTO gains a field like <code>Status</code>.</li>
+<li>Hiding business logic in mapping config (computed approvals, defaults). Keep rules in services.</li>
+<li><code>Select(c =&gt; c.ToDto())</code> in EF queries: navigations not loaded, values empty.</li>
+</ul>
+<h2>9. Where Mapping Lives in the Architecture</h2>
+<pre><code class="language-mermaid">flowchart LR
+    Client([&quot;Client&quot;]) --&gt;|&quot;CreateClaimRequest (JSON)&quot;| C[&quot;Controller / Endpoint&quot;]
+    C --&gt;|request DTO| S[&quot;ClaimService&quot;]
+    S --&gt;|&quot;ToEntity() / ApplyTo()&quot;| E[&quot;Claim entity&quot;]
+    E --&gt; DB[(&quot;ClaimsDbContext / SQL Server&quot;)]
+    DB --&gt;|&quot;Select(ClaimProjections.ToDto)&quot;| S
+    S --&gt;|ClaimDto| C
+    C --&gt;|&quot;ClaimDto (JSON)&quot;| Client
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Knows about</th>
+<th>Mapping responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Controller / endpoint</td>
+<td>DTOs only</td>
+<td>None; passes request DTOs in and returns response DTOs</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>DTOs + entities</td>
+<td>Request → entity, entity/query → response DTO</td>
+</tr>
+<tr>
+<td>Data (<code>DbContext</code>)</td>
+<td>Entities only</td>
+<td>None</td>
+</tr>
+</tbody></table>
+<p>In ClaimsApi the service accepts and returns DTOs, so controllers never see entities. In larger Clean Architecture solutions, the Application layer owns DTOs and mapping, the Domain layer owns entities, and the API layer may have its own request/response contracts mapped to application commands. Whatever the layering, mapping code sits next to the DTOs (<code>Dtos/ClaimMappings.cs</code>) or in the service, never inside entities (entities should not depend on API contracts).</p>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Never expose entities: over-posting, leaked fields, serialization cycles, schema coupling, wrong shape.</li>
+<li>Separate request DTOs per operation (<code>CreateClaimRequest</code>, <code>UpdateClaimRequest</code>) from response DTOs (<code>ClaimDto</code>).</li>
+<li>Server-controlled fields (<code>ClaimId</code>, <code>Status</code>, <code>ApprovedAmount</code>) never appear in create/update requests.</li>
+<li>Records make concise, immutable DTOs with value equality.</li>
+<li>Manual mapping: <code>ToDto()</code>, <code>ToEntity()</code>, <code>ApplyTo()</code> extension methods; explicit and compile-time safe.</li>
+<li>For reads, project inside the EF query with an <code>Expression&lt;Func&lt;Entity, Dto&gt;&gt;</code>; <code>Select(c =&gt; c.ToDto())</code> does not translate.</li>
+<li>Mapster (MIT), Mapperly (source generator) and AutoMapper (commercial licence for new versions since 2025, with free tiers; check terms) reduce boilerplate at some cost in transparency.</li>
+<li>Mapping lives in the service/application layer, beside the DTOs; controllers see only DTOs.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">public record ClaimDto(int ClaimId, string PolicyNo, string PatientName, string HospitalName,
+                       DateOnly ClaimDate, decimal Amount, decimal? ApprovedAmount, string Status);
+public record CreateClaimRequest(int PolicyId, int HospitalId, DateOnly ClaimDate, decimal Amount);
+
+public static class ClaimMappings
+{
+    public static ClaimDto ToDto(this Claim c) =&gt; new(c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name,
+        c.Hospital!.Name, c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString());
+    public static Claim ToEntity(this CreateClaimRequest r) =&gt; new()
+        { PolicyId = r.PolicyId, HospitalId = r.HospitalId, ClaimDate = r.ClaimDate, Amount = r.Amount, Status = ClaimStatus.Pending };
+    public static void ApplyTo(this UpdateClaimRequest r, Claim c) { c.HospitalId = r.HospitalId; c.ClaimDate = r.ClaimDate; c.Amount = r.Amount; }
+}
+
+public static readonly Expression&lt;Func&lt;Claim, ClaimDto&gt;&gt; ToDtoExpr = c =&gt; new ClaimDto(/* ... */);
+await db.Claims.Select(ToDtoExpr).ToListAsync(ct);
+
+claim.Adapt&lt;ClaimDto&gt;();  db.Claims.ProjectToType&lt;ClaimDto&gt;();                 // Mapster
+mapper.Map&lt;ClaimDto&gt;(claim); db.Claims.ProjectTo&lt;ClaimDto&gt;(mapper.ConfigurationProvider); // AutoMapper
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain over-posting with a concrete <code>Status</code> example</li>
+<li><input disabled="" type="checkbox"> Design request and response DTOs for every claims operation</li>
+<li><input disabled="" type="checkbox"> Write <code>ToDto</code>, <code>ToEntity</code> and <code>ApplyTo</code> extension methods</li>
+<li><input disabled="" type="checkbox"> Write a reusable projection expression and use it in two queries</li>
+<li><input disabled="" type="checkbox"> Explain why <code>Select(c =&gt; c.ToDto())</code> returns empty related fields</li>
+<li><input disabled="" type="checkbox"> Build a nested <code>ClaimDetailDto</code> in a single projected query</li>
+<li><input disabled="" type="checkbox"> Configure the same mapping in Mapster or AutoMapper and compare</li>
+<li><input disabled="" type="checkbox"> State the 2025 AutoMapper licensing change accurately (and where to verify it)</li>
+<li><input disabled="" type="checkbox"> Place mapping code correctly in the architecture</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a DTO?</strong> A simple object that carries data across a boundary (here, the HTTP API) without behaviour or persistence concerns.</li>
+<li><strong>Why not return EF entities from controllers?</strong> Over-posting on input, leaking internal fields, serialization cycles, coupling the contract to the schema and oversized payloads.</li>
+<li><strong>What is over-posting?</strong> A client setting properties it should not (e.g. <code>Status</code>) because the model it binds to contains them.</li>
+<li><strong>Why separate request and response DTOs?</strong> Each operation accepts only what it allows and each response returns only what clients need; server-controlled fields never appear in requests.</li>
+<li><strong>Why use records for DTOs?</strong> Concise syntax, immutability and value equality; they serialise cleanly with System.Text.Json.</li>
+<li><strong>Manual mapping vs a mapping library?</strong> Manual is explicit, compile-time safe and fastest but verbose; libraries cut boilerplate but hide behaviour and move errors to runtime (except source generators).</li>
+<li><strong>What is projection mapping?</strong> Mapping inside the LINQ query (<code>Select</code>) so EF fetches only the DTO&#39;s columns in one SQL query.</li>
+<li><strong>Why does <code>Select(c =&gt; c.ToDto())</code> misbehave?</strong> EF cannot translate a compiled method; it evaluates it on the client without navigations loaded. Use an <code>Expression&lt;Func&lt;,&gt;&gt;</code>.</li>
+<li><strong>How do you map an update request?</strong> Load the tracked entity and copy allowed fields onto it (<code>ApplyTo</code>), then <code>SaveChangesAsync</code>.</li>
+<li><strong>What changed with AutoMapper in 2025?</strong> Its author announced commercial licensing for new versions, with free tiers for some users; older MIT versions remain available. Verify current terms before use.</li>
+<li><strong>What is Mapperly?</strong> A source-generator mapper that writes mapping code at compile time: no reflection, AOT-friendly.</li>
+<li><strong>How do you catch missing AutoMapper mappings?</strong> Call <code>AssertConfigurationIsValid()</code> in a unit test.</li>
+<li><strong>Where should mapping code live?</strong> In the service/application layer beside the DTOs, not in controllers or entities.</li>
+<li><strong>Flatten or nest DTOs?</strong> Flatten for lists and simple views; nest for detail views; never embed entities.</li>
+<li><strong>Can mapping hide business logic?</strong> It can, and should not: keep rules like default status or approval limits in services.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/ef-core-in-depth/"><small>← Previous</small>EF Core in Depth</a>
+          <a class="next" href="../../webapi/validation/"><small>Next →</small>Validation</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

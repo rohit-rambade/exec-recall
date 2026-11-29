@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Middleware &amp; the Request Pipeline · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How every HTTP request flows through ASP.NET Core: what middleware is, how Use, Run, Map and UseWhen build the pipeline, the recommended order of built-in…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/middleware-and-request-pipeline/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Middleware &amp; the Request Pipeline · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How every HTTP request flows through ASP.NET Core: what middleware is, how Use, Run, Map and UseWhen build the pipeline, the recommended order of built-in…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/middleware-and-request-pipeline/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Middleware &amp; the Request Pipeline · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How every HTTP request flows through ASP.NET Core: what middleware is, how Use, Run, Map and UseWhen build the pipeline, the recommended order of built-in…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Middleware & the Request Pipeline","item":"https://execrecall.vercel.app/webapi/middleware-and-request-pipeline/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Middleware & the Request Pipeline","description":"How every HTTP request flows through ASP.NET Core: what middleware is, how Use, Run, Map and UseWhen build the pipeline, the recommended order of built-in…","url":"https://execrecall.vercel.app/webapi/middleware-and-request-pipeline/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/" class="active"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Middleware &amp; the Request Pipeline</span></div>
+          <article class="md" id="md"><h1>Middleware &amp; the Request Pipeline</h1>
+<p>How every HTTP request flows through ASP.NET Core: what middleware is, how <code>Use</code>, <code>Run</code>, <code>Map</code> and <code>UseWhen</code> build the pipeline, the recommended order of built-in middleware and why it matters, three ways to write custom middleware, a request-timing and correlation-id middleware for ClaimsApi, short-circuiting, and when to use filters instead.</p>
+<h2>1. What Middleware Is</h2>
+<p>Middleware is a component in a chain that handles an HTTP request. Each component can:</p>
+<ol>
+<li>Do work <strong>before</strong> the next component (inspect/modify the request, start a timer).</li>
+<li>Call the <strong>next</strong> component, or <strong>short-circuit</strong> by not calling it (return a response immediately).</li>
+<li>Do work <strong>after</strong> the next component returns (inspect the response, log, add headers if not started).</li>
+</ol>
+<p>Technically, middleware is a <code>RequestDelegate</code> (<code>Task (HttpContext context)</code>) wrapped around the next <code>RequestDelegate</code>. The whole chain is built once at startup from the <code>app.Use...</code> calls in <code>Program.cs</code>, in the order you write them.</p>
+<pre><code class="language-mermaid">flowchart LR
+    Client([&quot;Client&quot;]) --&gt;|request| M1[&quot;Exception handler&quot;]
+    M1 --&gt; M2[&quot;HTTPS redirection&quot;]
+    M2 --&gt; M3[&quot;Routing&quot;]
+    M3 --&gt; M4[&quot;Authentication&quot;]
+    M4 --&gt; M5[&quot;Authorization&quot;]
+    M5 --&gt; E[&quot;Endpoint&lt;br/&gt;(controller / minimal handler)&quot;]
+    E -.-&gt;|response| M5
+    M5 -.-&gt; M4
+    M4 -.-&gt; M3
+    M3 -.-&gt; M2
+    M2 -.-&gt; M1
+    M1 -.-&gt;|response| Client
+</code></pre>
+<p>The request goes in through the components in order; the response comes back out in <strong>reverse</strong> order. That is why the exception handler is first: it wraps everything after it, so it can catch exceptions thrown anywhere downstream.</p>
+<h2>2. Use, Run, Map and UseWhen</h2>
+<h3>2.1 Use: middleware that calls next</h3>
+<pre><code class="language-csharp">app.Use(async (context, next) =&gt;
+{
+    Console.WriteLine($&quot;Before: {context.Request.Method} {context.Request.Path}&quot;);
+    await next(context);                         // pass to the next component
+    Console.WriteLine($&quot;After: {context.Response.StatusCode}&quot;);
+});
+</code></pre>
+<p>(<code>next(context)</code> is the newer overload that avoids an allocation; <code>await next()</code> also works.)</p>
+<h3>2.2 Run: terminal middleware</h3>
+<p><code>Run</code> never calls next. Anything registered after it is unreachable.</p>
+<pre><code class="language-csharp">app.Run(async context =&gt; await context.Response.WriteAsync(&quot;End of pipeline&quot;));
+</code></pre>
+<h3>2.3 Map: branch by path prefix</h3>
+<pre><code class="language-csharp">app.Map(&quot;/health-legacy&quot;, branch =&gt;
+{
+    branch.Run(async ctx =&gt; await ctx.Response.WriteAsync(&quot;OK&quot;));
+});
+</code></pre>
+<p>A request to <code>/health-legacy</code> (or <code>/health-legacy/anything</code>) goes into the branch and <strong>never returns</strong> to the main pipeline. <code>MapWhen(predicate, ...)</code> branches on any condition.</p>
+<h3>2.4 UseWhen: conditional branch that rejoins</h3>
+<pre><code class="language-csharp">// Only API calls get the extra header logging; then they continue down the main pipeline
+app.UseWhen(ctx =&gt; ctx.Request.Path.StartsWithSegments(&quot;/api&quot;), branch =&gt;
+{
+    branch.Use(async (ctx, next) =&gt;
+    {
+        ctx.Response.Headers[&quot;X-Api-Version&quot;] = &quot;1.0&quot;;
+        await next(ctx);
+    });
+});
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Calls next?</th>
+<th>Branches?</th>
+<th>Rejoins main pipeline?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Use</code></td>
+<td>Usually</td>
+<td>No</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>Run</code></td>
+<td>Never (terminal)</td>
+<td>No</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>Map</code></td>
+<td>n/a</td>
+<td>By path prefix</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>MapWhen</code></td>
+<td>n/a</td>
+<td>By predicate</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>UseWhen</code></td>
+<td>n/a</td>
+<td>By predicate</td>
+<td><strong>Yes</strong> (unless the branch short-circuits)</td>
+</tr>
+</tbody></table>
+<p>Do not confuse <code>app.Map(...)</code> (pipeline branching, <code>IApplicationBuilder</code>) with <code>app.MapGet(...)</code> / <code>app.MapControllers()</code> (endpoint routing).</p>
+<h2>3. The Recommended Order and Why It Matters</h2>
+<pre><code class="language-csharp">var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+else
+{
+    app.UseExceptionHandler();        // 1. catch everything downstream (ProblemDetails / IExceptionHandler)
+    app.UseHsts();                    // 2. Strict-Transport-Security header (not in dev)
+}
+
+app.UseHttpsRedirection();            // 3. redirect http -&gt; https
+app.UseStaticFiles();                 // 4. serve wwwroot files, short-circuit (or app.MapStaticAssets() in .NET 9+)
+app.UseRouting();                     // 5. choose the endpoint (implicit if omitted)
+app.UseCors(&quot;ClaimsUi&quot;);              // 6. CORS after routing, before auth
+app.UseRateLimiter();                 // 7. reject excess traffic early (after routing for endpoint policies)
+app.UseAuthentication();              // 8. who are you? sets HttpContext.User
+app.UseAuthorization();               // 9. are you allowed? needs User + endpoint metadata
+app.UseOutputCache();                 // 10. after auth so cached responses respect authorization
+app.UseMiddleware&lt;RequestTimingMiddleware&gt;();  // custom middleware: usually here, or near the top for timing everything
+
+app.MapControllers();                 // 11. endpoints execute at the end
+app.MapClaimEndpoints();
+
+app.Run();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Middleware</th>
+<th>Why here</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Exception handler</td>
+<td>Must wrap everything to catch any exception and produce a ProblemDetails response</td>
+</tr>
+<tr>
+<td>2</td>
+<td>HSTS</td>
+<td>Adds header to all responses; production only</td>
+</tr>
+<tr>
+<td>3</td>
+<td>HTTPS redirection</td>
+<td>Redirect before doing any work on an insecure request</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Static files</td>
+<td>Serve files cheaply without routing/auth (put after auth only if files need protecting)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Routing</td>
+<td>Matches the endpoint so later middleware can read its metadata (<code>[Authorize]</code>, CORS policy, rate limit policy)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>CORS</td>
+<td>Must run before auth so preflight <code>OPTIONS</code> requests are answered; needs endpoint metadata</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Rate limiter</td>
+<td>Reject floods before expensive auth/DB work; after routing to use per-endpoint policies</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Authentication</td>
+<td>Populates <code>HttpContext.User</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Authorization</td>
+<td>Needs both the user (8) and the endpoint&#39;s policies (5)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Output cache</td>
+<td>After authorization so a cached response is not served to an unauthorised caller</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Endpoints</td>
+<td>The actual controller action / handler</td>
+</tr>
+</tbody></table>
+<p><strong>What goes wrong with the wrong order</strong></p>
+<ul>
+<li><code>UseAuthorization()</code> before <code>UseAuthentication()</code>: the user is always anonymous, every <code>[Authorize]</code> endpoint returns <code>401</code>.</li>
+<li>Exception handler after other middleware: exceptions thrown earlier produce a raw <code>500</code> or a dropped connection.</li>
+<li>CORS after authentication: browser preflight requests (no credentials) get <code>401</code> and the browser blocks the real call.</li>
+<li>Custom middleware that reads endpoint metadata (<code>context.GetEndpoint()</code>) placed before routing: the endpoint is <code>null</code>.</li>
+</ul>
+<p><code>WebApplication</code> adds routing and endpoint middleware automatically if you do not call <code>UseRouting()</code>/<code>UseEndpoints()</code>, and it wraps your pipeline so that <code>Map*</code> endpoints run at the end. Call <code>UseRouting()</code> explicitly when you need middleware to run after routing in a specific position.</p>
+<h2>4. Writing Custom Middleware</h2>
+<h3>4.1 Inline (lambda)</h3>
+<p>Good for small, app-specific logic.</p>
+<pre><code class="language-csharp">app.Use(async (context, next) =&gt;
+{
+    context.Response.Headers[&quot;X-Content-Type-Options&quot;] = &quot;nosniff&quot;;
+    await next(context);
+});
+</code></pre>
+<h3>4.2 Convention-based class</h3>
+<p>No interface. Needs a constructor taking <code>RequestDelegate</code> and a public <code>Invoke</code>/<code>InvokeAsync(HttpContext, ...)</code> method.</p>
+<pre><code class="language-csharp">public class SecurityHeadersMiddleware(RequestDelegate next)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        context.Response.OnStarting(() =&gt;
+        {
+            context.Response.Headers[&quot;X-Content-Type-Options&quot;] = &quot;nosniff&quot;;
+            context.Response.Headers[&quot;X-Frame-Options&quot;] = &quot;DENY&quot;;
+            return Task.CompletedTask;
+        });
+        await next(context);
+    }
+}
+
+app.UseMiddleware&lt;SecurityHeadersMiddleware&gt;();
+</code></pre>
+<ul>
+<li>Created <strong>once</strong> at startup: effectively a singleton. Constructor parameters must be singletons.</li>
+<li>Scoped services go into <code>InvokeAsync</code> parameters; they are resolved per request.</li>
+</ul>
+<h3>4.3 IMiddleware (factory-based)</h3>
+<pre><code class="language-csharp">public class ClaimsAuditMiddleware(IClaimAuditLog audit) : IMiddleware   // scoped dep in ctor is fine
+{
+    public async Task InvokeAsync(HttpContext context, RequestDelegate next)
+    {
+        await next(context);
+        if (context.Request.Path.StartsWithSegments(&quot;/api/claims&quot;) &amp;&amp; HttpMethods.IsPost(context.Request.Method))
+            await audit.RecordAsync(context.Request.Path, context.Response.StatusCode);
+    }
+}
+
+builder.Services.AddScoped&lt;ClaimsAuditMiddleware&gt;();     // must be registered!
+app.UseMiddleware&lt;ClaimsAuditMiddleware&gt;();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Inline</th>
+<th>Convention-based</th>
+<th><code>IMiddleware</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Registration in DI</td>
+<td>No</td>
+<td>No</td>
+<td><strong>Yes</strong> (any lifetime)</td>
+</tr>
+<tr>
+<td>Instance</td>
+<td>One delegate</td>
+<td>One per app</td>
+<td>Per request (if scoped/transient)</td>
+</tr>
+<tr>
+<td>Scoped deps</td>
+<td>Resolve from <code>context.RequestServices</code></td>
+<td><code>InvokeAsync</code> parameters</td>
+<td>Constructor</td>
+</tr>
+<tr>
+<td>Testability</td>
+<td>Low</td>
+<td>Good</td>
+<td>Good, strongly typed</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Tiny one-offs</td>
+<td>Most reusable middleware</td>
+<td>When you want DI-managed lifetime</td>
+</tr>
+</tbody></table>
+<h3>4.4 Extension method for a clean Program.cs</h3>
+<pre><code class="language-csharp">public static class MiddlewareExtensions
+{
+    public static IApplicationBuilder UseRequestTiming(this IApplicationBuilder app)
+        =&gt; app.UseMiddleware&lt;RequestTimingMiddleware&gt;();
+}
+</code></pre>
+<h2>5. ClaimsApi: Request Timing + Correlation Id Middleware</h2>
+<p>Goal: every request gets a correlation id (from the incoming <code>X-Correlation-Id</code> header or a new one), it is returned in the response, attached to every log line, and the request&#39;s duration is logged and returned as a header.</p>
+<pre><code class="language-csharp">// Middleware/RequestTimingMiddleware.cs
+using System.Diagnostics;
+
+namespace ClaimsApi.Middleware;
+
+public sealed class RequestTimingMiddleware(RequestDelegate next, ILogger&lt;RequestTimingMiddleware&gt; logger)
+{
+    public const string CorrelationHeader = &quot;X-Correlation-Id&quot;;
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        // 1. Correlation id: reuse the caller&#39;s, otherwise create one
+        var correlationId = context.Request.Headers.TryGetValue(CorrelationHeader, out var values)
+                            &amp;&amp; !string.IsNullOrWhiteSpace(values)
+            ? values.ToString()
+            : Guid.NewGuid().ToString(&quot;N&quot;);
+
+        context.TraceIdentifier = correlationId;                       // shows in ProblemDetails/logs
+        context.Items[CorrelationHeader] = correlationId;              // available to downstream code
+
+        var start = Stopwatch.GetTimestamp();
+
+        // 2. Headers must be set before the response starts
+        context.Response.OnStarting(() =&gt;
+        {
+            context.Response.Headers[CorrelationHeader] = correlationId;
+            context.Response.Headers[&quot;X-Response-Time-ms&quot;] =
+                Stopwatch.GetElapsedTime(start).TotalMilliseconds.ToString(&quot;F0&quot;);
+            return Task.CompletedTask;
+        });
+
+        // 3. Every log line inside this request carries CorrelationId
+        using (logger.BeginScope(new Dictionary&lt;string, object&gt; { [&quot;CorrelationId&quot;] = correlationId }))
+        {
+            try
+            {
+                await next(context);
+            }
+            finally
+            {
+                var elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                var level = elapsed &gt; 1000 ? LogLevel.Warning : LogLevel.Information;
+                logger.Log(level, &quot;HTTP {Method} {Path} responded {StatusCode} in {Elapsed:F0} ms&quot;,
+                    context.Request.Method, context.Request.Path, context.Response.StatusCode, elapsed);
+            }
+        }
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">// Program.cs - early, so the timing covers almost everything and errors carry the id
+app.UseExceptionHandler();
+app.UseMiddleware&lt;RequestTimingMiddleware&gt;();
+app.UseHttpsRedirection();
+// ...
+</code></pre>
+<pre><code class="language-http">GET /api/claims/1001
+X-Correlation-Id: abc123
+
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+X-Correlation-Id: abc123
+X-Response-Time-ms: 4
+
+{&quot;claimId&quot;:1001,&quot;policyNo&quot;:&quot;POL-1001&quot;,&quot;patientName&quot;:&quot;Ravi Kumar&quot;,&quot;hospitalName&quot;:&quot;City Care&quot;,&quot;claimDate&quot;:&quot;2025-05-10&quot;,&quot;amount&quot;:45000,&quot;approvedAmount&quot;:40000,&quot;status&quot;:&quot;Settled&quot;}
+</code></pre>
+<pre><code class="language-text">info: ClaimsApi.Middleware.RequestTimingMiddleware[0]
+      =&gt; CorrelationId:abc123
+      HTTP GET /api/claims/1001 responded 200 in 4 ms
+</code></pre>
+<p><strong>Why <code>OnStarting</code>?</strong> Once the first byte of the body is written, headers are sent and <code>Response.Headers</code> becomes read-only (<code>InvalidOperationException: Headers are read-only, response has already started</code>). <code>OnStarting</code> runs just before headers go out. Check <code>context.Response.HasStarted</code> if you modify the response after <code>next</code>.</p>
+<p>In production you often combine this with OpenTelemetry/W3C <code>traceparent</code>, which already propagates a trace id; see the logging and observability pages.</p>
+<h2>6. Short-Circuiting</h2>
+<p>Middleware short-circuits by writing a response and <strong>not</strong> calling <code>next</code>.</p>
+<pre><code class="language-csharp">// Maintenance mode: reject all API traffic with 503
+app.Use(async (context, next) =&gt;
+{
+    var settings = context.RequestServices.GetRequiredService&lt;IOptionsMonitor&lt;MaintenanceSettings&gt;&gt;().CurrentValue;
+    if (settings.Enabled &amp;&amp; context.Request.Path.StartsWithSegments(&quot;/api&quot;))
+    {
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        context.Response.Headers.RetryAfter = &quot;120&quot;;
+        await context.Response.WriteAsJsonAsync(new { title = &quot;ClaimsApi is under maintenance&quot; });
+        return;                                    // short-circuit: next() is not called
+    }
+    await next(context);
+});
+</code></pre>
+<p>Built-in middleware short-circuits all the time: static files (file found), HTTPS redirection (redirect), CORS (preflight), rate limiter (<code>429</code>), authorization (<code>401</code>/<code>403</code>), output cache (cache hit).</p>
+<p><strong>Endpoint short-circuit (.NET 8+):</strong> <code>app.MapGet(&quot;/ping&quot;, () =&gt; &quot;pong&quot;).ShortCircuit();</code> runs the endpoint immediately after routing, skipping the rest of the middleware (auth, CORS, etc.). Useful for health probes and <code>robots.txt</code>. <code>app.MapShortCircuit(404, &quot;wp-admin&quot;, &quot;phpmyadmin&quot;)</code> returns a status for junk paths cheaply.</p>
+<p><strong>Rule:</strong> never call <code>next</code> after writing to the response body, and never write to the body after calling <code>next</code> if a downstream component already started the response.</p>
+<h2>7. Middleware vs Filters</h2>
+<p>Filters run <strong>inside</strong> the endpoint (MVC action invoker or minimal API endpoint), after routing and model binding, so they know about the action, its arguments and its result. Middleware sees only <code>HttpContext</code>.</p>
+<pre><code class="language-mermaid">flowchart LR
+    MW[&quot;Middleware pipeline&quot;] --&gt; R[&quot;Routing&quot;] --&gt; AuthZ[&quot;Authorization&quot;] --&gt; F[&quot;Filter pipeline&lt;br/&gt;(MVC filters or endpoint filters)&quot;] --&gt; A[&quot;Action / handler&quot;]
+</code></pre>
+<p><strong>MVC filter types (in order):</strong> authorization filters, resource filters, (model binding), action filters, exception filters, result filters.</p>
+<pre><code class="language-csharp">// Action filter: log arguments of claim actions
+public class LogClaimArgumentsFilter(ILogger&lt;LogClaimArgumentsFilter&gt; logger) : IAsyncActionFilter
+{
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        logger.LogInformation(&quot;Action {Action} args {@Args}&quot;, context.ActionDescriptor.DisplayName, context.ActionArguments);
+        var executed = await next();
+        if (executed.Exception is null)
+            logger.LogInformation(&quot;Action result: {Result}&quot;, executed.Result?.GetType().Name);
+    }
+}
+
+builder.Services.AddControllers(o =&gt; o.Filters.Add&lt;LogClaimArgumentsFilter&gt;());   // global
+// or [ServiceFilter(typeof(LogClaimArgumentsFilter))] on a controller/action
+</code></pre>
+<pre><code class="language-csharp">// Endpoint filter (minimal APIs, .NET 7+): reject non-positive ids before the handler runs
+group.MapGet(&quot;/{id:int}&quot;, GetClaim)
+     .AddEndpointFilter(async (ctx, next) =&gt;
+     {
+         var id = ctx.GetArgument&lt;int&gt;(0);
+         if (id &lt;= 0) return TypedResults.Problem(statusCode: 400, detail: &quot;Id must be positive.&quot;);
+         return await next(ctx);
+     });
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Middleware</th>
+<th>MVC filters</th>
+<th>Endpoint filters</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Applies to</td>
+<td>Every request (or a branch)</td>
+<td>Controller actions</td>
+<td>Minimal API endpoints/groups</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td>Before/after routing, around everything</td>
+<td>After routing + authorization, around the action</td>
+<td>Around the handler, after binding</td>
+</tr>
+<tr>
+<td>Sees</td>
+<td><code>HttpContext</code> only</td>
+<td>Action descriptor, <code>ActionArguments</code>, <code>ModelState</code>, <code>IActionResult</code></td>
+<td>Handler arguments (<code>GetArgument&lt;T&gt;</code>), handler result</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Global / path-based</td>
+<td>Global, controller, action</td>
+<td>Endpoint, group</td>
+</tr>
+<tr>
+<td>Typical uses</td>
+<td>Exception handling, CORS, auth, logging, correlation ids, compression, rate limiting</td>
+<td>Validation, transaction per action, auditing with arguments, result shaping</td>
+<td>Validation, argument checks, per-endpoint logging</td>
+</tr>
+<tr>
+<td>Works for non-MVC requests (static files, 404s)</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p><strong>Rule of thumb:</strong> if the concern is about HTTP in general (every request, regardless of which endpoint), use middleware. If it needs to know the action, its arguments or model state, use a filter.</p>
+<h2>8. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Middleware forms a chain; requests flow in in registration order and responses flow back in reverse.</li>
+<li><code>Use</code> calls next, <code>Run</code> is terminal, <code>Map</code>/<code>MapWhen</code> branch permanently, <code>UseWhen</code> branches and rejoins.</li>
+<li>Order: exception handler, HSTS, HTTPS redirection, static files, routing, CORS, rate limiter, authentication, authorization, output cache, endpoints.</li>
+<li>Authentication must come before authorization; CORS before auth; exception handler first.</li>
+<li>Convention-based middleware is a singleton: scoped services go into <code>InvokeAsync</code> parameters. <code>IMiddleware</code> is resolved from DI per request and must be registered.</li>
+<li>Set response headers before the response starts (<code>OnStarting</code>, <code>HasStarted</code>).</li>
+<li>Short-circuit by not calling <code>next</code>; <code>.ShortCircuit()</code> (.NET 8+) skips the rest of the pipeline for an endpoint.</li>
+<li>Filters run inside the endpoint and see action arguments and results; middleware sees only <code>HttpContext</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">app.Use(async (ctx, next) =&gt; { /* before */ await next(ctx); /* after */ });
+app.Run(async ctx =&gt; await ctx.Response.WriteAsync(&quot;terminal&quot;));
+app.Map(&quot;/legacy&quot;, b =&gt; b.Run(async ctx =&gt; await ctx.Response.WriteAsync(&quot;branch&quot;)));
+app.UseWhen(ctx =&gt; ctx.Request.Path.StartsWithSegments(&quot;/api&quot;), b =&gt; b.Use(async (c, n) =&gt; await n(c)));
+
+public class MyMiddleware(RequestDelegate next)               // convention-based
+{ public async Task InvokeAsync(HttpContext ctx, IScopedDep dep) =&gt; await next(ctx); }
+app.UseMiddleware&lt;MyMiddleware&gt;();
+
+public class MyFactoryMiddleware(IScopedDep dep) : IMiddleware   // DI-activated
+{ public Task InvokeAsync(HttpContext ctx, RequestDelegate next) =&gt; next(ctx); }
+builder.Services.AddScoped&lt;MyFactoryMiddleware&gt;();
+
+ctx.Response.OnStarting(() =&gt; { ctx.Response.Headers[&quot;X-Id&quot;] = &quot;1&quot;; return Task.CompletedTask; });
+
+app.UseExceptionHandler(); app.UseHsts(); app.UseHttpsRedirection(); app.UseStaticFiles();
+app.UseRouting(); app.UseCors(); app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
+app.UseOutputCache(); app.MapControllers();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Draw the request/response flow through middleware from memory</li>
+<li><input disabled="" type="checkbox"> Explain the difference between <code>Use</code>, <code>Run</code>, <code>Map</code> and <code>UseWhen</code></li>
+<li><input disabled="" type="checkbox"> Write the recommended middleware order and justify each position</li>
+<li><input disabled="" type="checkbox"> Write convention-based middleware with a scoped dependency in <code>InvokeAsync</code></li>
+<li><input disabled="" type="checkbox"> Write and register an <code>IMiddleware</code> implementation</li>
+<li><input disabled="" type="checkbox"> Implement the correlation-id + timing middleware and see the headers in a response</li>
+<li><input disabled="" type="checkbox"> Short-circuit a request with a <code>503</code></li>
+<li><input disabled="" type="checkbox"> Decide between middleware, an action filter and an endpoint filter for a given concern</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is middleware?</strong> A component in the request pipeline that can handle a request, call the next component, and act on the response.</li>
+<li><strong>What does <code>next</code> do?</strong> Invokes the next middleware; not calling it short-circuits the pipeline.</li>
+<li><strong><code>Use</code> vs <code>Run</code>?</strong> <code>Use</code> can call next; <code>Run</code> is terminal and never does.</li>
+<li><strong><code>Map</code> vs <code>UseWhen</code>?</strong> <code>Map</code> branches by path and never rejoins; <code>UseWhen</code> branches by predicate and rejoins the main pipeline.</li>
+<li><strong>Why does order matter?</strong> Each component wraps the ones after it; e.g. authentication must set the user before authorization checks it.</li>
+<li><strong>Why is the exception handler first?</strong> It must wrap the whole pipeline to catch exceptions from any later component.</li>
+<li><strong>Why does CORS come before authentication?</strong> Preflight <code>OPTIONS</code> requests carry no credentials and must be answered without being rejected as <code>401</code>.</li>
+<li><strong>Convention-based middleware vs <code>IMiddleware</code>?</strong> Convention-based is created once (singleton-like), scoped deps go in <code>InvokeAsync</code>; <code>IMiddleware</code> is activated from DI per request and must be registered.</li>
+<li><strong>How do you inject a scoped service into convention-based middleware?</strong> As a parameter of <code>InvokeAsync</code>, not the constructor.</li>
+<li><strong>Why can&#39;t you set headers after the response has started?</strong> They have already been sent to the client; use <code>Response.OnStarting</code> or check <code>HasStarted</code>.</li>
+<li><strong>What is short-circuiting?</strong> Returning a response without calling the rest of the pipeline, e.g. static files, auth failures, rate limits.</li>
+<li><strong>Middleware vs filters?</strong> Middleware runs for every request with only <code>HttpContext</code>; filters run inside MVC/endpoint execution with access to action arguments and results.</li>
+<li><strong>What is an endpoint filter?</strong> (.NET 7+) A filter for minimal API endpoints or groups, added with <code>AddEndpointFilter</code>, that can inspect arguments and results.</li>
+<li><strong>What happens if <code>UseAuthorization</code> runs before <code>UseAuthentication</code>?</strong> The user is never authenticated at authorization time, so protected endpoints return <code>401</code>.</li>
+<li><strong>What does <code>UseRouting</code> do?</strong> Matches the request to an endpoint and stores it on <code>HttpContext</code> so later middleware can read endpoint metadata.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/configuration-and-options-pattern/"><small>← Previous</small>Configuration &amp; the Options Pattern</a>
+          <a class="next" href="../../webapi/entity-framework-core-with-sql-server/"><small>Next →</small>Entity Framework Core with SQL Server</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

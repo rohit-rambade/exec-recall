@@ -244,8 +244,7 @@
       }
       if (window.hljs) {
         if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
-        else if (!lang) { code.classList.add("nohighlight"); }
-        else hljs.highlightElement(code);
+        else code.classList.add("nohighlight");   // no language, or one the bundled highlighter lacks (http, dockerfile...): show plain
       }
       const wrap = document.createElement("div");
       wrap.className = "code-wrap";

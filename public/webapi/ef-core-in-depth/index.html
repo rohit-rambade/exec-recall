@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EF Core in Depth · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="The parts of EF Core that decide whether ClaimsApi is fast and correct under load: change tracking, no-tracking reads, loading related data, the N+1 problem…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/ef-core-in-depth/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="EF Core in Depth · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="The parts of EF Core that decide whether ClaimsApi is fast and correct under load: change tracking, no-tracking reads, loading related data, the N+1 problem…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/ef-core-in-depth/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EF Core in Depth · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="The parts of EF Core that decide whether ClaimsApi is fast and correct under load: change tracking, no-tracking reads, loading related data, the N+1 problem…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"EF Core in Depth","item":"https://execrecall.vercel.app/webapi/ef-core-in-depth/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"EF Core in Depth","description":"The parts of EF Core that decide whether ClaimsApi is fast and correct under load: change tracking, no-tracking reads, loading related data, the N+1 problem…","url":"https://execrecall.vercel.app/webapi/ef-core-in-depth/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/" class="active"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>EF Core in Depth</span></div>
+          <article class="md" id="md"><h1>EF Core in Depth</h1>
+<p>The parts of EF Core that decide whether ClaimsApi is fast and correct under load: change tracking, no-tracking reads, loading related data, the N+1 problem, projections, split queries, raw SQL, bulk updates and deletes, transactions, optimistic concurrency, logging SQL, compiled queries, global query filters and a performance checklist.</p>
+<p>Builds on the Entity Framework Core with SQL Server page (<code>ClaimsDbContext</code>, entities and <code>ClaimService</code>).</p>
+<h2>1. Change Tracking and Entity States</h2>
+<p>Every entity the context knows about has a state. <code>SaveChanges</code> turns states into SQL.</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+<th><code>SaveChanges</code> does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Detached</code></td>
+<td>Not tracked by this context</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>Unchanged</code></td>
+<td>Loaded and not modified</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>Added</code></td>
+<td>New, <code>Add()</code> was called</td>
+<td><code>INSERT</code></td>
+</tr>
+<tr>
+<td><code>Modified</code></td>
+<td>Loaded and at least one property changed</td>
+<td><code>UPDATE</code> (changed columns only)</td>
+</tr>
+<tr>
+<td><code>Deleted</code></td>
+<td><code>Remove()</code> was called</td>
+<td><code>DELETE</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">var claim = await db.Claims.FirstAsync(c =&gt; c.ClaimId == 1002);       // Unchanged
+Console.WriteLine(db.Entry(claim).State);                              // Unchanged
+
+claim.Amount = 110000;                                                 // detected at SaveChanges/DetectChanges
+db.ChangeTracker.DetectChanges();
+Console.WriteLine(db.Entry(claim).State);                              // Modified
+Console.WriteLine(db.Entry(claim).Property(c =&gt; c.Amount).OriginalValue); // 120000
+
+await db.SaveChangesAsync();                                           // UPDATE [Claims] SET [Amount] = @p0 WHERE [ClaimId] = @p1
+Console.WriteLine(db.Entry(claim).State);                              // Unchanged
+</code></pre>
+<p><strong>How changes are detected:</strong> when an entity is loaded, EF stores a snapshot of its original values. <code>DetectChanges</code> (called automatically by <code>SaveChanges</code> and some other APIs) compares current values with the snapshot.</p>
+<p><strong>Updating a detached entity</strong> (e.g. built from a request) without loading it first:</p>
+<pre><code class="language-csharp">var claim = new Claim { ClaimId = 1002, Amount = 110000 /* other props must be correct too! */ };
+db.Claims.Update(claim);         // marks ALL properties Modified -&gt; UPDATE every column
+// or attach and mark specific properties:
+db.Attach(claim);
+db.Entry(claim).Property(c =&gt; c.Amount).IsModified = true;   // UPDATE only Amount
+await db.SaveChangesAsync();
+</code></pre>
+<p><code>Update()</code> on a partially filled object overwrites other columns with defaults. In APIs, prefer load-modify-save, or <code>ExecuteUpdateAsync</code> for set-based changes (section 8).</p>
+<p><strong>Useful change tracker APIs:</strong> <code>db.ChangeTracker.Entries()</code>, <code>db.ChangeTracker.HasChanges()</code>, <code>db.ChangeTracker.Clear()</code> (detach everything, useful in long-running loops), <code>db.ChangeTracker.DebugView.LongView</code>.</p>
+<h2>2. AsNoTracking for Reads</h2>
+<p>Tracking costs memory and CPU (snapshots, identity resolution). Read-only queries do not need it.</p>
+<pre><code class="language-csharp">var pending = await db.Claims
+    .AsNoTracking()
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .ToListAsync(ct);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Tracking</th>
+<th>Identity resolution</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Default</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Load-modify-save</td>
+</tr>
+<tr>
+<td><code>AsNoTracking()</code></td>
+<td>No</td>
+<td>No (same row twice = two objects)</td>
+<td>Read-only entity queries</td>
+</tr>
+<tr>
+<td><code>AsNoTrackingWithIdentityResolution()</code></td>
+<td>No</td>
+<td>Yes</td>
+<td>Read-only graphs where duplicates matter</td>
+</tr>
+<tr>
+<td>Projection with <code>Select</code> to DTO</td>
+<td>No (DTOs are never tracked)</td>
+<td>n/a</td>
+<td>API reads (best)</td>
+</tr>
+</tbody></table>
+<p>Make no-tracking the default for a read-heavy context and opt in with <code>AsTracking()</code> where needed:</p>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o
+    .UseSqlServer(cs)
+    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+</code></pre>
+<h2>3. Loading Related Data</h2>
+<p>Navigations (<code>claim.Policy</code>, <code>policy.Claims</code>) are <strong>not</strong> loaded automatically.</p>
+<h3>3.1 Eager loading: Include / ThenInclude</h3>
+<pre><code class="language-csharp">var claim = await db.Claims
+    .Include(c =&gt; c.Hospital)
+    .Include(c =&gt; c.Policy)
+        .ThenInclude(p =&gt; p!.Patient)
+    .FirstOrDefaultAsync(c =&gt; c.ClaimId == 1001, ct);
+
+// Filtered include (EF Core 5+): only pending claims of each policy
+var policies = await db.Policies
+    .Include(p =&gt; p.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).OrderBy(c =&gt; c.ClaimDate))
+    .ToListAsync(ct);
+</code></pre>
+<p>Generates JOINs in a single query. Loads full entities (all columns).</p>
+<h3>3.2 Explicit loading</h3>
+<p>Load a navigation later, on demand:</p>
+<pre><code class="language-csharp">var policy = await db.Policies.FirstAsync(p =&gt; p.PolicyId == 1, ct);
+await db.Entry(policy).Collection(p =&gt; p.Claims).LoadAsync(ct);       // collection
+await db.Entry(policy).Reference(p =&gt; p.Patient).LoadAsync(ct);       // reference
+
+// Query a navigation without loading all of it
+int pendingCount = await db.Entry(policy).Collection(p =&gt; p.Claims).Query()
+    .CountAsync(c =&gt; c.Status == ClaimStatus.Pending, ct);
+</code></pre>
+<h3>3.3 Lazy loading (and why to avoid it in APIs)</h3>
+<p>Navigations load automatically on first access, via proxies:</p>
+<pre><code class="language-csharp">// dotnet add package Microsoft.EntityFrameworkCore.Proxies
+options.UseSqlServer(cs).UseLazyLoadingProxies();
+// requires navigations to be `public virtual`
+</code></pre>
+<p>Why to avoid it in a web API:</p>
+<ul>
+<li><strong>Hidden N+1 queries</strong>: a loop touching <code>claim.Policy.Patient.Name</code> fires queries silently.</li>
+<li><strong>Serialization surprises</strong>: returning an entity makes the JSON serializer walk every navigation, loading the whole database or failing on cycles.</li>
+<li><strong>Synchronous I/O</strong>: lazy loads are sync, blocking threads.</li>
+<li><strong>Disposed context errors</strong> when accessed after the request scope ends.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Queries</th>
+<th>Control</th>
+<th>Recommended for APIs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Eager (<code>Include</code>)</td>
+<td>1 (or split)</td>
+<td>Explicit, at query time</td>
+<td>Yes, when you need entities</td>
+</tr>
+<tr>
+<td>Explicit (<code>Load</code>)</td>
+<td>1 per load</td>
+<td>Explicit, later</td>
+<td>Occasionally</td>
+</tr>
+<tr>
+<td>Lazy</td>
+<td>1 per navigation access</td>
+<td>Implicit</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Projection (<code>Select</code>)</td>
+<td>1</td>
+<td>Exactly the columns needed</td>
+<td><strong>Best for reads</strong></td>
+</tr>
+</tbody></table>
+<h2>4. The N+1 Problem</h2>
+<p><strong>N+1</strong> = 1 query for the list + 1 query per item for related data.</p>
+<pre><code class="language-csharp">// BAD: N+1 (with lazy loading or explicit loading in a loop)
+var claims = await db.Claims.ToListAsync(ct);                  // 1 query: 7 claims
+var result = new List&lt;ClaimDto&gt;();
+foreach (var c in claims)
+{
+    await db.Entry(c).Reference(x =&gt; x.Policy).LoadAsync(ct);   // +1 per claim
+    await db.Entry(c.Policy!).Reference(x =&gt; x.Patient).LoadAsync(ct); // +1 per claim
+    await db.Entry(c).Reference(x =&gt; x.Hospital).LoadAsync(ct); // +1 per claim
+    result.Add(new ClaimDto(c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Hospital!.Name,
+                            c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()));
+}
+// 7 claims -&gt; up to 1 + 7*3 = 22 round trips. 10,000 claims -&gt; 30,001.
+</code></pre>
+<p>(EF avoids re-querying entities already tracked, so the real count can be lower, but it still grows with N.)</p>
+<p><strong>Fix 1: eager loading</strong></p>
+<pre><code class="language-csharp">var claims = await db.Claims
+    .AsNoTracking()
+    .Include(c =&gt; c.Policy).ThenInclude(p =&gt; p!.Patient)
+    .Include(c =&gt; c.Hospital)
+    .ToListAsync(ct);                                           // 1 query with JOINs
+</code></pre>
+<p><strong>Fix 2 (best): projection</strong></p>
+<pre><code class="language-csharp">var dtos = await db.Claims
+    .Select(c =&gt; new ClaimDto(c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Hospital!.Name,
+                              c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+    .ToListAsync(ct);                                           // 1 query, only 8 columns
+</code></pre>
+<p><strong>How to spot N+1:</strong> the SQL log shows the same query repeated with different parameter values; Application Insights/OpenTelemetry shows dozens of DB dependency calls per request.</p>
+<h2>5. Projections with Select</h2>
+<p>Projections fetch only what you need, are never tracked, and let EF write the JOINs.</p>
+<pre><code class="language-csharp">// Totals per hospital, computed in SQL
+var byHospital = await db.Claims
+    .GroupBy(c =&gt; c.Hospital!.Name)
+    .Select(g =&gt; new
+    {
+        Hospital = g.Key,
+        Count = g.Count(),
+        TotalAmount = g.Sum(c =&gt; c.Amount),
+        TotalApproved = g.Sum(c =&gt; c.ApprovedAmount ?? 0)
+    })
+    .OrderByDescending(x =&gt; x.TotalAmount)
+    .ToListAsync(ct);
+
+// Nested projection: a patient with their policies and claim counts
+public record PolicySummary(string PolicyNo, decimal SumInsured, int ClaimCount, decimal Claimed);
+public record PatientDetailDto(int PatientId, string Name, string City, List&lt;PolicySummary&gt; Policies);
+
+var patient = await db.Patients
+    .Where(p =&gt; p.PatientId == 101)
+    .Select(p =&gt; new PatientDetailDto(
+        p.PatientId, p.Name, p.City,
+        p.Policies.Select(po =&gt; new PolicySummary(
+            po.PolicyNo, po.SumInsured, po.Claims.Count, po.Claims.Sum(c =&gt; c.Amount))).ToList()))
+    .FirstOrDefaultAsync(ct);
+</code></pre>
+<p><strong>Pitfall:</strong> calling a C# method inside <code>Select</code> that EF cannot translate is allowed only in the <strong>final</strong> projection (client evaluation). In <code>Where</code>, <code>OrderBy</code> or <code>GroupBy</code> it throws <code>InvalidOperationException: The LINQ expression ... could not be translated</code>.</p>
+<h2>6. Split Queries</h2>
+<p>Including <strong>multiple collections</strong> in one query produces a JOIN whose row count is the product of the collections (cartesian explosion).</p>
+<pre><code class="language-csharp">// One query: patients x policies x claims rows, patient columns repeated many times
+var patients = await db.Patients
+    .Include(p =&gt; p.Policies).ThenInclude(po =&gt; po.Claims)
+    .AsSplitQuery()                 // one SQL query per Include level instead
+    .ToListAsync(ct);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Single query (default)</th>
+<th>Split query</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Round trips</td>
+<td>1</td>
+<td>One per collection include</td>
+</tr>
+<tr>
+<td>Data duplication</td>
+<td>High with multiple collections</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Atomic snapshot</td>
+<td>Data can change between queries (use a transaction if it matters)</td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>References or one small collection</td>
+<td>Several or large collections</td>
+</tr>
+</tbody></table>
+<p>Global default: <code>UseSqlServer(cs, o =&gt; o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))</code>, then opt out with <code>AsSingleQuery()</code>. EF logs a warning when it detects multiple collection includes in single-query mode.</p>
+<h2>7. Raw SQL</h2>
+<p>LINQ covers most needs; drop to SQL for hints, stored procedures, complex reporting or features EF does not translate.</p>
+<pre><code class="language-csharp">// FromSql: entity query from SQL (interpolated values become PARAMETERS - safe)
+var status = &quot;Pending&quot;;
+var pending = await db.Claims
+    .FromSql($&quot;SELECT * FROM Claims WHERE Status = {status}&quot;)
+    .Include(c =&gt; c.Hospital)              // composable: EF wraps it as a subquery
+    .OrderBy(c =&gt; c.ClaimDate)
+    .ToListAsync(ct);
+
+// Stored procedure
+var claims = await db.Claims.FromSql($&quot;EXEC dbo.GetClaimsByPolicy @PolicyId = {policyId}&quot;).ToListAsync(ct);
+
+// SqlQuery: unmapped types / scalars (EF Core 7+ scalars, EF Core 8+ unmapped types)
+public record HospitalTotal(string Name, decimal Total);
+var totals = await db.Database.SqlQuery&lt;HospitalTotal&gt;($&quot;&quot;&quot;
+    SELECT h.Name, SUM(c.Amount) AS Total
+    FROM Claims c JOIN Hospitals h ON h.HospitalId = c.HospitalId
+    GROUP BY h.Name
+    &quot;&quot;&quot;).ToListAsync(ct);
+
+var maxAmount = await db.Database.SqlQuery&lt;decimal&gt;($&quot;SELECT MAX(Amount) AS Value FROM Claims&quot;).SingleAsync(ct);
+
+// ExecuteSql: non-query commands
+int rows = await db.Database.ExecuteSqlAsync($&quot;UPDATE Claims SET Status = &#39;Settled&#39; WHERE Status = &#39;Approved&#39; AND ClaimDate &lt; {cutoff}&quot;, ct);
+</code></pre>
+<p><strong>SQL injection warning</strong></p>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>Interpolated <code>{value}</code></th>
+<th>Safe?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FromSql</code>, <code>SqlQuery</code>, <code>ExecuteSql</code> (and <code>...Interpolated</code>)</td>
+<td>Converted to <code>DbParameter</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>FromSqlRaw</code>, <code>SqlQueryRaw</code>, <code>ExecuteSqlRaw</code> with string concatenation</td>
+<td>Inlined into SQL text</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td><code>...Raw</code> with <code>{0}</code> placeholders and separate args</td>
+<td>Parameterised</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<p><code>FromSql</code> must return all columns of the entity with matching names; scalar <code>SqlQuery&lt;T&gt;</code> expects the column to be named <code>Value</code> when composed.</p>
+<h2>8. Bulk Updates and Deletes: ExecuteUpdateAsync / ExecuteDeleteAsync (.NET 7+)</h2>
+<p>These run a single <code>UPDATE</code>/<code>DELETE</code> directly in the database, <strong>without loading entities</strong> and <strong>without the change tracker</strong>.</p>
+<pre><code class="language-csharp">// Settle all approved claims older than 30 days: one UPDATE statement
+var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+int settled = await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Approved &amp;&amp; c.ClaimDate &lt; cutoff)
+    .ExecuteUpdateAsync(s =&gt; s
+        .SetProperty(c =&gt; c.Status, ClaimStatus.Settled), ct);
+
+// Set one property from another
+await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending &amp;&amp; c.Amount &lt;= 10000)
+    .ExecuteUpdateAsync(s =&gt; s
+        .SetProperty(c =&gt; c.ApprovedAmount, c =&gt; c.Amount)
+        .SetProperty(c =&gt; c.Status, ClaimStatus.Approved), ct);
+
+// Delete rejected claims for an expired policy: one DELETE
+int deleted = await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Rejected &amp;&amp; c.Policy!.EndDate &lt; DateOnly.FromDateTime(DateTime.UtcNow))
+    .ExecuteDeleteAsync(ct);
+
+// Delete by id without loading
+int n = await db.Claims.Where(c =&gt; c.ClaimId == id).ExecuteDeleteAsync(ct);
+if (n == 0) return ServiceResult&lt;bool&gt;.NotFound();
+</code></pre>
+<pre><code class="language-sql">UPDATE [c] SET [c].[Status] = &#39;Settled&#39;
+FROM [Claims] AS [c]
+WHERE [c].[Status] = &#39;Approved&#39; AND [c].[ClaimDate] &lt; @cutoff
+</code></pre>
+<p>Caveats: they bypass the change tracker (already-tracked entities become stale), do not run <code>SaveChanges</code> interceptors or concurrency checks automatically, and execute immediately (not part of a later <code>SaveChanges</code> unless you share a transaction). In EF Core 10, <code>ExecuteUpdateAsync</code> also accepts a regular (non-expression) lambda, making conditional setters easier.</p>
+<h2>9. Transactions</h2>
+<p><code>SaveChangesAsync</code> is already atomic: all changes in one call commit or roll back together. Use an explicit transaction when you need <strong>several</strong> <code>SaveChanges</code>/<code>ExecuteUpdate</code>/raw SQL calls to succeed or fail as one.</p>
+<pre><code class="language-csharp">public async Task&lt;ServiceResult&lt;ClaimDto&gt;&gt; ApproveAndSettleAsync(int id, decimal amount, CancellationToken ct)
+{
+    await using var tx = await db.Database.BeginTransactionAsync(ct);
+    try
+    {
+        var claim = await db.Claims.FindAsync([id], ct);
+        if (claim is null) return ServiceResult&lt;ClaimDto&gt;.NotFound();
+
+        claim.ApprovedAmount = amount;
+        claim.Status = ClaimStatus.Approved;
+        await db.SaveChangesAsync(ct);
+
+        await db.Database.ExecuteSqlAsync(
+            $&quot;INSERT INTO Payments (ClaimId, Amount, PaidOn) VALUES ({id}, {amount}, {DateTime.UtcNow})&quot;, ct);
+
+        claim.Status = ClaimStatus.Settled;
+        await db.SaveChangesAsync(ct);
+
+        await tx.CommitAsync(ct);
+        return ServiceResult&lt;ClaimDto&gt;.Success((await GetByIdAsync(id, ct))!);
+    }
+    catch
+    {
+        await tx.RollbackAsync(ct);     // also happens automatically on dispose without commit
+        throw;
+    }
+}
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li>With <code>EnableRetryOnFailure</code>, user-initiated transactions must be wrapped in the execution strategy: <code>await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =&gt; { ... })</code>, otherwise EF throws.</li>
+<li>Isolation level: <code>BeginTransactionAsync(IsolationLevel.Serializable, ct)</code> (needs <code>System.Data</code>).</li>
+<li>Savepoints: <code>await tx.CreateSavepointAsync(&quot;BeforeSettle&quot;)</code> and <code>RollbackToSavepointAsync</code>.</li>
+<li><code>TransactionScope</code> works but distributed transactions across databases are limited; prefer a single <code>DbContext</code> transaction.</li>
+</ul>
+<h2>10. Optimistic Concurrency with rowversion</h2>
+<p>Two claims officers open claim 1002 at the same time. Both approve it with different amounts. Without concurrency control, the last write silently wins.</p>
+<p><strong>Add a concurrency token</strong> (a SQL Server <code>rowversion</code> column, which the database changes on every update):</p>
+<pre><code class="language-csharp">public class Claim
+{
+    // ... existing properties
+    public byte[] RowVersion { get; set; } = [];
+}
+
+// ClaimConfiguration
+b.Property(c =&gt; c.RowVersion).IsRowVersion();     // rowversion column, concurrency token
+</code></pre>
+<pre><code class="language-bash">dotnet ef migrations add AddClaimRowVersion
+dotnet ef database update
+</code></pre>
+<p>Now every <code>UPDATE</code>/<code>DELETE</code> includes the original value: <code>UPDATE Claims SET ... WHERE ClaimId = @id AND RowVersion = @originalVersion</code>. If another update happened in between, zero rows are affected and EF throws <code>DbUpdateConcurrencyException</code>.</p>
+<p><strong>Expose the version to clients</strong> (as a base64 string in the DTO or an <code>ETag</code> header) so the check spans the read and the later write:</p>
+<pre><code class="language-csharp">public record ApproveClaimRequest(decimal ApprovedAmount);   // version travels in If-Match header
+
+public async Task&lt;ServiceResult&lt;ClaimDto&gt;&gt; ApproveAsync(int id, ApproveClaimRequest req, byte[] expectedVersion, CancellationToken ct)
+{
+    var claim = await db.Claims.FindAsync([id], ct);
+    if (claim is null) return ServiceResult&lt;ClaimDto&gt;.NotFound();
+
+    // Tell EF which version the client saw
+    db.Entry(claim).Property(c =&gt; c.RowVersion).OriginalValue = expectedVersion;
+
+    claim.ApprovedAmount = req.ApprovedAmount;
+    claim.Status = ClaimStatus.Approved;
+
+    try
+    {
+        await db.SaveChangesAsync(ct);
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        return ServiceResult&lt;ClaimDto&gt;.Conflict(&quot;The claim was modified by someone else. Reload and try again.&quot;);
+    }
+    return ServiceResult&lt;ClaimDto&gt;.Success((await GetByIdAsync(id, ct))!);
+}
+</code></pre>
+<pre><code class="language-csharp">// Controller: ETag / If-Match
+[HttpPost(&quot;{id:int}/approve&quot;)]
+public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; Approve(int id, ApproveClaimRequest request,
+    [FromHeader(Name = &quot;If-Match&quot;)] string? ifMatch, CancellationToken ct)
+{
+    if (string.IsNullOrEmpty(ifMatch)) return Problem(statusCode: 428, title: &quot;If-Match header required&quot;);
+    var version = Convert.FromBase64String(ifMatch.Trim(&#39;&quot;&#39;));
+    var result = await claims.ApproveAsync(id, request, version, ct);
+    return result.Error switch
+    {
+        ServiceError.None     =&gt; Ok(result.Value),
+        ServiceError.NotFound =&gt; NotFound(),
+        ServiceError.Conflict =&gt; Problem(statusCode: 409, title: &quot;Concurrency conflict&quot;, detail: result.Message),
+        _                     =&gt; Problem(statusCode: 400, detail: result.Message)
+    };
+}
+</code></pre>
+<pre><code class="language-http">POST /api/claims/1002/approve
+If-Match: &quot;AAAAAAAAB9E=&quot;
+Content-Type: application/json
+
+{ &quot;approvedAmount&quot;: 100000 }
+
+HTTP/1.1 409 Conflict
+Content-Type: application/problem+json
+
+{ &quot;title&quot;: &quot;Concurrency conflict&quot;, &quot;status&quot;: 409, &quot;detail&quot;: &quot;The claim was modified by someone else. Reload and try again.&quot; }
+</code></pre>
+<p><strong>Resolution strategies</strong> inside the catch: client wins (refresh original values from <code>ex.Entries[0].GetDatabaseValuesAsync()</code> and save again), database wins (reload and discard), or merge. For APIs, returning <code>409</code> (or <code>412 Precondition Failed</code> when using <code>If-Match</code>) and letting the client reload is the standard approach.</p>
+<p>Without a rowversion column, mark specific properties with <code>.IsConcurrencyToken()</code> (e.g. <code>Status</code>), so the update checks their original value.</p>
+<h2>11. Logging Generated SQL</h2>
+<pre><code class="language-json">// appsettings.Development.json
+{
+  &quot;Logging&quot;: {
+    &quot;LogLevel&quot;: {
+      &quot;Microsoft.EntityFrameworkCore.Database.Command&quot;: &quot;Information&quot;
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-csharp">options.UseSqlServer(cs)
+       .EnableSensitiveDataLogging()        // show parameter values (dev only: logs PII)
+       .EnableDetailedErrors()
+       .LogTo(Console.WriteLine, [DbLoggerCategory.Database.Command.Name], LogLevel.Information);
+
+// See SQL for a query without running it
+var sql = db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).ToQueryString();
+
+// Tag queries so they are identifiable in logs and SQL Server tools
+var list = await db.Claims.TagWith(&quot;ClaimsController.GetPending&quot;).Where(...).ToListAsync(ct);
+</code></pre>
+<pre><code class="language-text">info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (3ms) [Parameters=[@id=&#39;1001&#39;], CommandType=&#39;Text&#39;, CommandTimeout=&#39;30&#39;]
+      SELECT TOP(1) [c].[ClaimId], [p].[PolicyNo], ...
+</code></pre>
+<p>Interceptors (<code>DbCommandInterceptor</code>, <code>SaveChangesInterceptor</code>) let you hook into commands for auditing, slow-query logging or setting audit columns.</p>
+<h2>12. Compiled Queries</h2>
+<p>EF caches query translation, but each execution still computes a cache key from the expression tree. For very hot queries, precompile:</p>
+<pre><code class="language-csharp">public sealed class ClaimService(ClaimsDbContext db) : IClaimService
+{
+    private static readonly Func&lt;ClaimsDbContext, int, CancellationToken, Task&lt;ClaimDto?&gt;&gt; GetByIdQuery =
+        EF.CompileAsyncQuery((ClaimsDbContext ctx, int id, CancellationToken ct) =&gt;
+            ctx.Claims
+               .Where(c =&gt; c.ClaimId == id)
+               .Select(c =&gt; new ClaimDto(c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Hospital!.Name,
+                                         c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+               .FirstOrDefault());
+
+    public Task&lt;ClaimDto?&gt; GetByIdAsync(int id, CancellationToken ct = default) =&gt; GetByIdQuery(db, id, ct);
+}
+</code></pre>
+<p>Gains are modest (microseconds per call); measure before using. EF Core 9+ also has experimental precompiled queries for NativeAOT.</p>
+<h2>13. Global Query Filters (Soft Delete)</h2>
+<p>Instead of deleting claims, mark them deleted, and filter them out everywhere automatically.</p>
+<pre><code class="language-csharp">public class Claim
+{
+    // ...
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
+}
+
+// ClaimConfiguration
+b.HasQueryFilter(c =&gt; !c.IsDeleted);
+b.HasIndex(c =&gt; c.IsDeleted).HasFilter(&quot;[IsDeleted] = 0&quot;);
+</code></pre>
+<pre><code class="language-csharp">// Every query now gets WHERE IsDeleted = 0
+var all = await db.Claims.ToListAsync(ct);
+
+// Soft delete
+public async Task&lt;ServiceResult&lt;bool&gt;&gt; DeleteAsync(int id, CancellationToken ct = default)
+{
+    int n = await db.Claims.Where(c =&gt; c.ClaimId == id)
+        .ExecuteUpdateAsync(s =&gt; s
+            .SetProperty(c =&gt; c.IsDeleted, true)
+            .SetProperty(c =&gt; c.DeletedAtUtc, DateTime.UtcNow), ct);
+    return n == 0 ? ServiceResult&lt;bool&gt;.NotFound() : ServiceResult&lt;bool&gt;.Success(true);
+}
+
+// Admin view: include deleted rows
+var everything = await db.Claims.IgnoreQueryFilters().ToListAsync(ct);
+</code></pre>
+<p>Other uses: multi-tenancy (<code>c =&gt; c.TenantId == _tenantId</code>, using a field on the context). EF Core 10 adds <strong>named query filters</strong>, so several filters per entity can be disabled individually (<code>IgnoreQueryFilters([&quot;SoftDelete&quot;])</code>); older versions allow one filter per entity type.</p>
+<p>Caveat: filters also apply to <code>Include</code> and navigation loading, and a required navigation to a filtered-out entity can make rows disappear unexpectedly; EF warns about this.</p>
+<h2>14. Performance Tips</h2>
+<table>
+<thead>
+<tr>
+<th>Tip</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Project to DTOs with <code>Select</code></td>
+<td>Fewer columns, no tracking, one query</td>
+</tr>
+<tr>
+<td><code>AsNoTracking()</code> for read-only entity queries</td>
+<td>Less memory and CPU</td>
+</tr>
+<tr>
+<td>Avoid N+1: <code>Include</code> or projection, never queries in loops</td>
+<td>Round trips dominate latency</td>
+</tr>
+<tr>
+<td><code>AsSplitQuery()</code> for multiple collection includes</td>
+<td>Avoid cartesian explosion</td>
+</tr>
+<tr>
+<td>Paginate: <code>OrderBy(...).Skip(...).Take(...)</code> or keyset (<code>Where(c =&gt; c.ClaimId &gt; lastId).Take(50)</code>)</td>
+<td>Never return unbounded lists</td>
+</tr>
+<tr>
+<td>Filter in the database, not after <code>ToListAsync()</code></td>
+<td><code>ToList</code> then <code>Where</code> loads the whole table</td>
+</tr>
+<tr>
+<td>Use <code>AnyAsync</code> instead of <code>CountAsync() &gt; 0</code></td>
+<td>Stops at the first row</td>
+</tr>
+<tr>
+<td><code>ExecuteUpdateAsync</code> / <code>ExecuteDeleteAsync</code> for set-based changes</td>
+<td>One statement, no loading</td>
+</tr>
+<tr>
+<td>Batch <code>SaveChanges</code> (EF batches statements automatically)</td>
+<td>Avoid calling <code>SaveChangesAsync</code> inside loops</td>
+</tr>
+<tr>
+<td>Add indexes for filtered/sorted columns (<code>HasIndex</code>)</td>
+<td>Check execution plans</td>
+</tr>
+<tr>
+<td><code>AddDbContextPool</code></td>
+<td>Less allocation per request</td>
+</tr>
+<tr>
+<td>Always async with <code>CancellationToken</code></td>
+<td>Thread pool scalability</td>
+</tr>
+<tr>
+<td>Compiled queries for very hot paths</td>
+<td>Skip query cache lookup</td>
+</tr>
+<tr>
+<td>Log SQL in development and review it</td>
+<td>Catch bad translations early</td>
+</tr>
+<tr>
+<td>Avoid lazy loading in APIs</td>
+<td>Hidden queries</td>
+</tr>
+<tr>
+<td>Use <code>ToQueryString()</code> / <code>TagWith()</code></td>
+<td>Inspect and identify queries</td>
+</tr>
+</tbody></table>
+<h2>15. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Entity states: Detached, Unchanged, Added, Modified, Deleted; <code>SaveChanges</code> turns them into SQL in one transaction.</li>
+<li><code>AsNoTracking()</code> for reads; projections to DTOs are never tracked and are the best API read pattern.</li>
+<li>Eager (<code>Include/ThenInclude</code>), explicit (<code>Entry().Collection().LoadAsync()</code>) and lazy loading; avoid lazy loading in APIs.</li>
+<li>N+1 = one query per row; fix with <code>Include</code> or <code>Select</code>.</li>
+<li><code>AsSplitQuery()</code> avoids cartesian explosion with multiple collection includes.</li>
+<li><code>FromSql</code>/<code>SqlQuery</code>/<code>ExecuteSql</code> parameterise interpolated values; the <code>Raw</code> variants with concatenation are injection risks.</li>
+<li><code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code> (.NET 7+) run set-based SQL without loading or tracking.</li>
+<li><code>rowversion</code> + <code>IsRowVersion()</code> + catch <code>DbUpdateConcurrencyException</code> → <code>409 Conflict</code>.</li>
+<li>Global query filters implement soft delete and multi-tenancy; bypass with <code>IgnoreQueryFilters()</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">db.Entry(e).State;  db.ChangeTracker.Clear();
+await db.Claims.AsNoTracking().Where(c =&gt; c.Status == ClaimStatus.Pending).ToListAsync(ct);
+await db.Claims.Include(c =&gt; c.Policy).ThenInclude(p =&gt; p!.Patient).Include(c =&gt; c.Hospital).ToListAsync(ct);
+await db.Entry(policy).Collection(p =&gt; p.Claims).LoadAsync(ct);
+await db.Patients.Include(p =&gt; p.Policies).ThenInclude(p =&gt; p.Claims).AsSplitQuery().ToListAsync(ct);
+await db.Claims.Select(c =&gt; new ClaimDto(...)).ToListAsync(ct);
+
+await db.Claims.FromSql($&quot;SELECT * FROM Claims WHERE Status = {s}&quot;).ToListAsync(ct);
+await db.Database.SqlQuery&lt;HospitalTotal&gt;($&quot;SELECT ...&quot;).ToListAsync(ct);
+await db.Database.ExecuteSqlAsync($&quot;UPDATE ... WHERE Id = {id}&quot;, ct);
+
+await db.Claims.Where(...).ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, ClaimStatus.Settled), ct);
+await db.Claims.Where(...).ExecuteDeleteAsync(ct);
+
+await using var tx = await db.Database.BeginTransactionAsync(ct); /* ... */ await tx.CommitAsync(ct);
+
+b.Property(c =&gt; c.RowVersion).IsRowVersion();
+try { await db.SaveChangesAsync(ct); } catch (DbUpdateConcurrencyException) { /* 409 */ }
+
+b.HasQueryFilter(c =&gt; !c.IsDeleted);   db.Claims.IgnoreQueryFilters();
+var q = EF.CompileAsyncQuery((ClaimsDbContext ctx, int id) =&gt; ctx.Claims.FirstOrDefault(c =&gt; c.ClaimId == id));
+db.Claims.Where(...).ToQueryString();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Inspect entity states before and after <code>SaveChanges</code></li>
+<li><input disabled="" type="checkbox"> Rewrite a read query with <code>AsNoTracking</code> and with a projection</li>
+<li><input disabled="" type="checkbox"> Reproduce an N+1 problem in the SQL log and fix it two ways</li>
+<li><input disabled="" type="checkbox"> Use <code>AsSplitQuery</code> for a patient → policies → claims include</li>
+<li><input disabled="" type="checkbox"> Run a parameterised <code>FromSql</code> and a <code>SqlQuery&lt;T&gt;</code> report</li>
+<li><input disabled="" type="checkbox"> Settle claims in bulk with <code>ExecuteUpdateAsync</code></li>
+<li><input disabled="" type="checkbox"> Wrap two operations in an explicit transaction</li>
+<li><input disabled="" type="checkbox"> Add a <code>rowversion</code> to <code>Claim</code> and return <code>409</code> on conflicts</li>
+<li><input disabled="" type="checkbox"> Implement soft delete with a global query filter</li>
+<li><input disabled="" type="checkbox"> Turn on SQL logging and use <code>ToQueryString</code>/<code>TagWith</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What are EF Core entity states?</strong> Detached, Unchanged, Added, Modified, Deleted.</li>
+<li><strong>How does EF detect changes?</strong> It snapshots original values on load and compares them in <code>DetectChanges</code>, called by <code>SaveChanges</code>.</li>
+<li><strong>When use <code>AsNoTracking</code>?</strong> Read-only queries; it skips snapshots and identity resolution.</li>
+<li><strong>Eager vs explicit vs lazy loading?</strong> Eager loads with the query (<code>Include</code>); explicit loads later on request (<code>Load</code>); lazy loads automatically on navigation access via proxies.</li>
+<li><strong>What is the N+1 problem?</strong> One query for a list plus one query per item for related data; fix with <code>Include</code> or projection.</li>
+<li><strong>What is a split query?</strong> Loading collection includes with separate SQL queries to avoid cartesian explosion (<code>AsSplitQuery</code>).</li>
+<li><strong>Is <code>FromSql</code> safe from SQL injection?</strong> Yes, interpolated values become parameters; <code>FromSqlRaw</code> with concatenated strings is not.</li>
+<li><strong>What do <code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code> do?</strong> Run a single set-based UPDATE/DELETE in the database without loading or tracking entities (.NET 7+).</li>
+<li><strong>Is <code>SaveChanges</code> transactional?</strong> Yes; use <code>BeginTransactionAsync</code> to span multiple operations.</li>
+<li><strong>What is optimistic concurrency?</strong> Detecting conflicting updates with a concurrency token (e.g. <code>rowversion</code>) in the WHERE clause; EF throws <code>DbUpdateConcurrencyException</code>.</li>
+<li><strong>Which status code for a concurrency conflict?</strong> <code>409 Conflict</code> (or <code>412 Precondition Failed</code> when using <code>If-Match</code>).</li>
+<li><strong>How do you see the SQL EF generates?</strong> Log <code>Microsoft.EntityFrameworkCore.Database.Command</code>, <code>LogTo</code>, or <code>ToQueryString()</code>.</li>
+<li><strong>What are global query filters?</strong> Model-level <code>WHERE</code> predicates applied to every query for an entity (soft delete, multi-tenancy), bypassed with <code>IgnoreQueryFilters</code>.</li>
+<li><strong>What are compiled queries?</strong> Pre-translated LINQ queries (<code>EF.CompileAsyncQuery</code>) that skip the query cache lookup for hot paths.</li>
+<li><strong>Why avoid lazy loading in an API?</strong> Hidden N+1 queries, sync I/O, and serializers walking navigations.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/entity-framework-core-with-sql-server/"><small>← Previous</small>Entity Framework Core with SQL Server</a>
+          <a class="next" href="../../webapi/dtos-and-mapping/"><small>Next →</small>DTOs &amp; Mapping</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

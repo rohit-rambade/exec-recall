@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Async Programming in APIs · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="Why ClaimsApi is async from controller to database, and how to do it correctly: the thread pool and scalability, async all the way down, Task vs ValueTask…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/async-programming-in-apis/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Async Programming in APIs · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="Why ClaimsApi is async from controller to database, and how to do it correctly: the thread pool and scalability, async all the way down, Task vs ValueTask…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/async-programming-in-apis/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Async Programming in APIs · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="Why ClaimsApi is async from controller to database, and how to do it correctly: the thread pool and scalability, async all the way down, Task vs ValueTask…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Async Programming in APIs","item":"https://execrecall.vercel.app/webapi/async-programming-in-apis/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Async Programming in APIs","description":"Why ClaimsApi is async from controller to database, and how to do it correctly: the thread pool and scalability, async all the way down, Task vs ValueTask…","url":"https://execrecall.vercel.app/webapi/async-programming-in-apis/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/" class="active"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Async Programming in APIs</span></div>
+          <article class="md" id="md"><h1>Async Programming in APIs</h1>
+<p>Why ClaimsApi is async from controller to database, and how to do it correctly: the thread pool and scalability, async all the way down, <code>Task</code> vs <code>ValueTask</code>, <code>CancellationToken</code> flow, sync-over-async dangers, <code>ConfigureAwait</code>, parallel calls, DbContext thread safety, <code>IAsyncEnumerable&lt;T&gt;</code> streaming and fire-and-forget pitfalls. The C# basics are on the Tasks &amp; TPL and async/await pages of the C# section.</p>
+<h2>1. Why Async Matters on the Server</h2>
+<p>ASP.NET Core runs each request on a <strong>thread-pool thread</strong>. A typical API request spends most of its time <strong>waiting</strong>: for SQL Server, for another HTTP service, for disk. The question is what the thread does while it waits.</p>
+<ul>
+<li><strong>Synchronous I/O:</strong> the thread is blocked, doing nothing, but still owned by that request.</li>
+<li><strong>Asynchronous I/O:</strong> at the <code>await</code>, the thread goes back to the pool and serves other requests. When the database responds, any free pool thread continues the method.</li>
+</ul>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant T1 as Pool thread 1
+    participant DB as SQL Server
+    participant T2 as Pool thread 2
+    C-&gt;&gt;T1: GET /api/claims/1002
+    T1-&gt;&gt;DB: await db.Claims...ToListAsync()
+    Note over T1: Thread returned to pool,&lt;br/&gt;serves other requests
+    DB--&gt;&gt;T2: Results ready (I/O completion)
+    T2-&gt;&gt;C: 200 OK (continuation runs on any free thread)
+</code></pre>
+<p><strong>Scalability, not speed.</strong> Async does not make one request faster (it adds a tiny overhead). It lets the <strong>same number of threads</strong> serve many more concurrent requests, because no thread sits idle waiting on I/O.</p>
+<table>
+<thead>
+<tr>
+<th>1,000 concurrent requests, each waiting 200 ms on SQL</th>
+<th>Sync</th>
+<th>Async</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Threads needed</td>
+<td>~1,000 blocked threads</td>
+<td>A handful (waiting costs no thread)</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>~1 MB stack each, plus context switching</td>
+<td>Small state machines on the heap</td>
+</tr>
+<tr>
+<td>Behaviour under a burst</td>
+<td>Pool grows slowly (thread injection ~1–2 per second after the minimum), requests queue, latency spikes, timeouts</td>
+<td>Stable</td>
+</tr>
+</tbody></table>
+<p>The slow thread injection is why blocking code fails suddenly under load (<strong>thread-pool starvation</strong>): everything looks fine at 50 requests per second and collapses at 500.</p>
+<p><strong>CPU-bound work is different.</strong> Async helps with I/O. Hashing, PDF generation or heavy calculations still use a thread; wrapping them in <code>Task.Run</code> inside a request just moves work to another pool thread and adds overhead. Keep CPU work short, or move it to a background worker/queue.</p>
+<h2>2. Async All the Way Down</h2>
+<p>Every layer that touches I/O should be async, from the controller to EF Core.</p>
+<pre><code class="language-csharp">// Controllers/ClaimsController.cs
+[HttpGet(&quot;{id:int}&quot;)]
+public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; GetById(int id, CancellationToken ct)
+{
+    var dto = await service.GetByIdAsync(id, ct);
+    return dto is null ? NotFound() : Ok(dto);
+}
+
+// Services/ClaimService.cs
+public async Task&lt;ClaimDto?&gt; GetByIdAsync(int id, CancellationToken ct) =&gt;
+    await db.Claims
+        .AsNoTracking()
+        .Where(c =&gt; c.ClaimId == id)
+        .Select(c =&gt; new ClaimDto(c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Hospital!.Name,
+                                  c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+        .FirstOrDefaultAsync(ct);
+
+public async Task&lt;ClaimDto&gt; CreateAsync(CreateClaimRequest request, CancellationToken ct)
+{
+    var claim = new Claim { PolicyId = request.PolicyId, HospitalId = request.HospitalId,
+                            ClaimDate = request.ClaimDate, Amount = request.Amount, Status = ClaimStatus.Pending };
+    db.Claims.Add(claim);                 // Add is sync: no I/O
+    await db.SaveChangesAsync(ct);        // I/O: async
+    return (await GetByIdAsync(claim.ClaimId, ct))!;
+}
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Use the async EF Core methods: <code>ToListAsync</code>, <code>FirstOrDefaultAsync</code>, <code>SingleOrDefaultAsync</code>, <code>AnyAsync</code>, <code>CountAsync</code>, <code>FindAsync</code>, <code>SaveChangesAsync</code>, <code>ExecuteUpdateAsync</code>, <code>ExecuteDeleteAsync</code>.</li>
+<li><code>Add</code>, <code>Remove</code>, <code>Where</code>, <code>Select</code> are not I/O and have no async version you need (<code>AddAsync</code> exists only for special value generators).</li>
+<li>Name async methods with the <code>Async</code> suffix; return <code>Task</code>/<code>Task&lt;T&gt;</code>.</li>
+<li>Never <code>async void</code> except for event handlers: exceptions crash the process and callers can&#39;t await it.</li>
+<li>If a method only passes a task through, you can return it directly instead of <code>async</code>/<code>await</code>, but keep <code>await</code> when there is a <code>using</code>, <code>try/catch</code>, or you want the method in the stack trace. When unsure, keep <code>async/await</code>.</li>
+</ul>
+<h2>3. Task vs ValueTask</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>Task&lt;T&gt;</code></th>
+<th><code>ValueTask&lt;T&gt;</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Type</td>
+<td>Reference type (allocates unless cached)</td>
+<td>Struct wrapping a result or a task/<code>IValueTaskSource</code></td>
+</tr>
+<tr>
+<td>Await multiple times</td>
+<td>Yes</td>
+<td><strong>No</strong>, await exactly once</td>
+</tr>
+<tr>
+<td><code>.Result</code> before completion</td>
+<td>Blocks (bad, but defined)</td>
+<td>Not allowed</td>
+</tr>
+<tr>
+<td><code>Task.WhenAll</code></td>
+<td>Directly</td>
+<td>Call <code>.AsTask()</code> first</td>
+</tr>
+<tr>
+<td>Best when</td>
+<td>Default choice</td>
+<td>Hot paths that <strong>usually complete synchronously</strong> (cache hits)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">public interface IHospitalCache
+{
+    ValueTask&lt;Hospital?&gt; GetAsync(int id, CancellationToken ct);
+}
+
+public sealed class HospitalCache(ClaimsDbContext db, IMemoryCache cache) : IHospitalCache
+{
+    public ValueTask&lt;Hospital?&gt; GetAsync(int id, CancellationToken ct) =&gt;
+        cache.TryGetValue(id, out Hospital? h)
+            ? ValueTask.FromResult(h)                              // no allocation
+            : new ValueTask&lt;Hospital?&gt;(LoadAsync(id, ct));
+
+    private async Task&lt;Hospital?&gt; LoadAsync(int id, CancellationToken ct)
+    {
+        var h = await db.Hospitals.FindAsync([id], ct);
+        cache.Set(id, h, TimeSpan.FromMinutes(10));
+        return h;
+    }
+}
+</code></pre>
+<p>Use <code>Task</code> for controllers and services by default. Framework examples of <code>ValueTask</code>: <code>IExceptionHandler.TryHandleAsync</code>, <code>IEndpointFilter.InvokeAsync</code>, <code>DbSet.FindAsync</code>, <code>Stream.ReadAsync</code>.</p>
+<h2>4. CancellationToken: From the Client to the Database</h2>
+<p>When a client disconnects or times out, <code>HttpContext.RequestAborted</code> is cancelled. If you pass that token down, EF Core cancels the SQL command, so the server stops working for nobody.</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[Client closes connection] --&gt; B[HttpContext.RequestAborted cancelled]
+    B --&gt; C[&quot;Action parameter CancellationToken ct&quot;]
+    C --&gt; D[&quot;ClaimService.GetPagedAsync(q, ct)&quot;]
+    D --&gt; E[&quot;ToListAsync(ct): SqlCommand cancelled&quot;]
+    D --&gt; F[&quot;HttpClient.GetAsync(url, ct): request aborted&quot;]
+</code></pre>
+<ul>
+<li><strong>Controllers and minimal APIs</strong> bind a <code>CancellationToken</code> parameter to <code>HttpContext.RequestAborted</code> automatically.</li>
+<li>Pass it to <strong>every</strong> async call: EF Core, <code>HttpClient</code>, <code>Task.Delay</code>, <code>Channel.Reader.ReadAsync</code>.</li>
+<li>Cancellation throws <code>OperationCanceledException</code> (or <code>TaskCanceledException</code>). Let it propagate; don&#39;t log it as an error. The client is gone, so the response doesn&#39;t matter (log at Debug/Information, see the Error Handling page).</li>
+<li><strong>Don&#39;t</strong> pass the request token to work that must finish even if the client leaves (for example, an audit write after <code>SaveChanges</code> succeeded): use <code>CancellationToken.None</code> or a background queue.</li>
+</ul>
+<pre><code class="language-csharp">public sealed class PolicyVerificationClient(HttpClient http)
+{
+    public async Task&lt;bool&gt; IsActiveAsync(string policyNo, CancellationToken ct)
+    {
+        using var response = await http.GetAsync($&quot;/policies/{policyNo}/status&quot;, ct);
+        response.EnsureSuccessStatusCode();
+        var status = await response.Content.ReadFromJsonAsync&lt;PolicyStatus&gt;(ct);
+        return status?.Active == true;
+    }
+}
+
+// Combine the request token with a timeout
+using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+cts.CancelAfter(TimeSpan.FromSeconds(5));
+var active = await verifier.IsActiveAsync(&quot;POL-1001&quot;, cts.Token);
+</code></pre>
+<h2>5. Sync-over-Async Dangers</h2>
+<p><strong>Sync-over-async</strong> means blocking on a task: <code>.Result</code>, <code>.Wait()</code>, <code>.GetAwaiter().GetResult()</code>, <code>Task.WaitAll</code>.</p>
+<pre><code class="language-csharp">// BAD: blocks a pool thread for the whole database call
+public ActionResult&lt;ClaimDto&gt; GetById(int id)
+{
+    var dto = service.GetByIdAsync(id, CancellationToken.None).Result;
+    return dto is null ? NotFound() : Ok(dto);
+}
+</code></pre>
+<p>What goes wrong:</p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Explanation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Thread-pool starvation</strong></td>
+<td>Each blocked call holds one thread and the async work it waits for <strong>also needs</strong> a pool thread to complete. Under load, all threads are blocked waiting for continuations that can&#39;t get a thread. Requests queue, latency goes to seconds, health checks fail</td>
+</tr>
+<tr>
+<td><strong>Deadlocks</strong></td>
+<td>In classic ASP.NET (System.Web), WinForms and WPF, a <code>SynchronizationContext</code> makes the continuation wait for the blocked thread, a guaranteed deadlock. ASP.NET Core has <strong>no</strong> SynchronizationContext, so it doesn&#39;t deadlock this way, but starvation remains</td>
+</tr>
+<tr>
+<td><strong>Exception wrapping</strong></td>
+<td><code>.Result</code>/<code>.Wait()</code> wrap failures in <code>AggregateException</code></td>
+</tr>
+<tr>
+<td><strong>Lost cancellation</strong></td>
+<td>Code that blocks usually stops passing tokens</td>
+</tr>
+</tbody></table>
+<p>Symptoms in production: CPU low, thread count steadily rising, requests timing out, <code>dotnet-counters</code> showing a growing <strong>ThreadPool Queue Length</strong>. Diagnose with <code>dotnet-counters monitor -n ClaimsApi</code> and <code>dotnet-stack</code> / a dump.</p>
+<p>Fix: make the caller async. In places that are truly synchronous (a constructor, a sync interface you can&#39;t change), restructure: use a factory method, <code>IHostedService.StartAsync</code>, or lazy async initialization. Avoid <code>Task.Run(...).Result</code> &quot;fixes&quot;; they still block a thread.</p>
+<h2>6. ConfigureAwait(false)</h2>
+<p><code>ConfigureAwait(false)</code> tells <code>await</code> not to resume on the captured <code>SynchronizationContext</code>.</p>
+<ul>
+<li><strong>ASP.NET Core app code:</strong> there is no SynchronizationContext, so <code>ConfigureAwait(false)</code> has <strong>no effect</strong>. Don&#39;t clutter controllers and services with it.</li>
+<li><strong>General-purpose libraries</strong> (NuGet packages that may run in WPF, WinForms or classic ASP.NET): keep using <code>ConfigureAwait(false)</code> to avoid deadlocks for callers that block.</li>
+<li>It is not a fix for sync-over-async in ASP.NET Core; the fix is not blocking.</li>
+</ul>
+<h2>7. Parallel Calls with Task.WhenAll</h2>
+<p>Independent I/O operations can run concurrently. Example: the claim summary page needs the claim (from SQL) and a fraud score and a policy status from two external services.</p>
+<pre><code class="language-csharp">public async Task&lt;ClaimSummary&gt; GetSummaryAsync(int id, CancellationToken ct)
+{
+    var claimTask  = service.GetByIdAsync(id, ct);              // SQL
+    var fraudTask  = fraudClient.GetScoreAsync(id, ct);         // HTTP service A
+    var policyTask = verifier.IsActiveAsync(&quot;POL-1001&quot;, ct);     // HTTP service B
+
+    await Task.WhenAll(claimTask, fraudTask, policyTask);
+
+    return new ClaimSummary(await claimTask, await fraudTask, await policyTask);
+}
+</code></pre>
+<p>Total time ≈ the slowest call, not the sum. Notes:</p>
+<ul>
+<li>Start all tasks <strong>before</strong> awaiting any of them.</li>
+<li>If several fail, <code>await Task.WhenAll</code> throws the <strong>first</strong> exception; inspect each task (or the returned task&#39;s <code>Exception</code>) for all of them.</li>
+<li>Bound concurrency for large fan-outs (<code>Parallel.ForEachAsync</code> with <code>MaxDegreeOfParallelism</code>, or <code>SemaphoreSlim</code>) so you don&#39;t overwhelm the downstream service.</li>
+<li><strong>Don&#39;t</strong> use <code>Parallel.For</code>/<code>Task.Run</code> in a request to parallelise CPU work for one user: it steals threads from other requests.</li>
+</ul>
+<h2>8. DbContext Is Not Thread-Safe</h2>
+<p><code>DbContext</code> supports <strong>one operation at a time</strong>. Two concurrent queries on the same context throw:</p>
+<pre><code class="language-text">System.InvalidOperationException: A second operation was started on this context instance before
+a previous operation completed. This is usually caused by different threads concurrently using
+the same instance of DbContext.
+</code></pre>
+<pre><code class="language-csharp">// BAD: both tasks use the same scoped ClaimsDbContext concurrently
+var claimsTask = db.Claims.CountAsync(ct);
+var hospitalsTask = db.Hospitals.CountAsync(ct);
+await Task.WhenAll(claimsTask, hospitalsTask);   // throws
+</code></pre>
+<p>Options:</p>
+<ol>
+<li><strong>Await sequentially</strong> on the same context (simplest; often fast enough).</li>
+<li><strong>Combine into one query</strong> (for example a projection with two subqueries).</li>
+<li><strong>Use <code>IDbContextFactory&lt;ClaimsDbContext&gt;</code></strong> to create a separate context per parallel operation:</li>
+</ol>
+<pre><code class="language-csharp">builder.Services.AddDbContextFactory&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;ClaimsDb&quot;)));
+
+public sealed class DashboardService(IDbContextFactory&lt;ClaimsDbContext&gt; factory)
+{
+    public async Task&lt;(int Claims, int Hospitals)&gt; CountsAsync(CancellationToken ct)
+    {
+        await using var db1 = await factory.CreateDbContextAsync(ct);
+        await using var db2 = await factory.CreateDbContextAsync(ct);
+        var claims = db1.Claims.CountAsync(ct);
+        var hospitals = db2.Hospitals.CountAsync(ct);
+        await Task.WhenAll(claims, hospitals);
+        return (await claims, await hospitals);
+    }
+}
+</code></pre>
+<p>Also: never store a scoped <code>DbContext</code> in a singleton, and never use it from a fire-and-forget task (it is disposed when the request ends).</p>
+<h2>9. IAsyncEnumerable&lt;T&gt; Streaming Responses</h2>
+<p>For large exports, returning <code>IAsyncEnumerable&lt;T&gt;</code> lets System.Text.Json write each item as EF Core reads it, instead of buffering the whole list in memory.</p>
+<pre><code class="language-csharp">// Controller
+[HttpGet(&quot;export&quot;)]
+public IAsyncEnumerable&lt;ClaimDto&gt; Export(CancellationToken ct) =&gt;
+    db.Claims.AsNoTracking()
+        .OrderBy(c =&gt; c.ClaimId)
+        .Select(c =&gt; new ClaimDto(c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Hospital!.Name,
+                                  c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+        .AsAsyncEnumerable();
+
+// Minimal API
+group.MapGet(&quot;/export&quot;, (ClaimsDbContext db) =&gt; db.Claims.AsNoTracking().Select(c =&gt; c.ClaimId).AsAsyncEnumerable());
+
+// Your own async iterator
+public async IAsyncEnumerable&lt;ClaimDto&gt; StreamPendingAsync([EnumeratorCancellation] CancellationToken ct = default)
+{
+    await foreach (var claim in db.Claims.AsNoTracking().Where(c =&gt; c.Status == ClaimStatus.Pending)
+                                  .AsAsyncEnumerable().WithCancellation(ct))
+    {
+        yield return claim.ToDto();
+    }
+}
+</code></pre>
+<p>The response is still one JSON array (<code>[{...},{...}]</code>), written incrementally. Notes: the status code and headers are sent before the first item, so an error mid-stream can&#39;t become a 500 ProblemDetails (the connection is cut instead); the DbContext stays busy for the whole stream; clients that want item-by-item processing need a streaming JSON reader (or use NDJSON / Server-Sent Events, which <code>TypedResults.ServerSentEvents</code> supports in .NET 10).</p>
+<h2>10. Fire-and-Forget Pitfalls</h2>
+<p>Starting work and not awaiting it inside a request is a common bug:</p>
+<pre><code class="language-csharp">// BAD
+[HttpPost(&quot;{id:int}/approve&quot;)]
+public async Task&lt;IActionResult&gt; Approve(int id, ApproveClaimRequest req, CancellationToken ct)
+{
+    var dto = await service.ApproveAsync(id, req, ct);
+    _ = emailService.SendApprovalEmailAsync(dto);   // not awaited
+    return Ok(dto);
+}
+</code></pre>
+<p>Problems: exceptions are unobserved and lost; scoped services (DbContext) captured by the task are <strong>disposed</strong> when the request ends; the work is lost if the app restarts; nothing limits how many run at once.</p>
+<p><strong>Use a background service with a queue</strong> instead:</p>
+<pre><code class="language-csharp">public sealed class ApprovalNotificationQueue
+{
+    private readonly Channel&lt;int&gt; _channel = Channel.CreateBounded&lt;int&gt;(1000);
+    public ValueTask EnqueueAsync(int claimId, CancellationToken ct) =&gt; _channel.Writer.WriteAsync(claimId, ct);
+    public IAsyncEnumerable&lt;int&gt; ReadAllAsync(CancellationToken ct) =&gt; _channel.Reader.ReadAllAsync(ct);
+}
+
+public sealed class ApprovalNotificationWorker(
+    ApprovalNotificationQueue queue, IServiceScopeFactory scopes, ILogger&lt;ApprovalNotificationWorker&gt; logger)
+    : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await foreach (var claimId in queue.ReadAllAsync(stoppingToken))
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();          // fresh scope per item
+                var email = scope.ServiceProvider.GetRequiredService&lt;IEmailService&gt;();
+                await email.SendApprovalEmailAsync(claimId, stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, &quot;Sending approval email for claim {ClaimId} failed&quot;, claimId);
+            }
+        }
+    }
+}
+
+// Program.cs
+builder.Services.AddSingleton&lt;ApprovalNotificationQueue&gt;();
+builder.Services.AddHostedService&lt;ApprovalNotificationWorker&gt;();
+
+// Controller
+await queue.EnqueueAsync(dto.ClaimId, ct);
+</code></pre>
+<p>An in-memory queue is still lost on restart. For work that must not be lost, store it durably (an outbox table, Azure Service Bus, RabbitMQ, Hangfire). See the Background Services page.</p>
+<h2>11. Common Mistakes</h2>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Why it&#39;s bad</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>.Result</code> / <code>.Wait()</code> / <code>GetAwaiter().GetResult()</code></td>
+<td>Thread-pool starvation; deadlocks elsewhere</td>
+<td><code>await</code> all the way up</td>
+</tr>
+<tr>
+<td><code>async void</code> methods</td>
+<td>Unobservable exceptions crash the process</td>
+<td>Return <code>Task</code></td>
+</tr>
+<tr>
+<td>Sync EF Core calls (<code>ToList</code>, <code>SaveChanges</code>) in requests</td>
+<td>Block threads during I/O</td>
+<td><code>ToListAsync</code>, <code>SaveChangesAsync</code></td>
+</tr>
+<tr>
+<td>Not passing <code>CancellationToken</code></td>
+<td>Work continues after the client left</td>
+<td>Accept <code>ct</code> and pass it everywhere</td>
+</tr>
+<tr>
+<td><code>Task.Run</code> around I/O or in controllers</td>
+<td>Wastes a pool thread, no scalability gain</td>
+<td>Call the async API directly</td>
+</tr>
+<tr>
+<td>Parallel queries on one <code>DbContext</code></td>
+<td><code>InvalidOperationException</code></td>
+<td>Sequential awaits or <code>IDbContextFactory</code></td>
+</tr>
+<tr>
+<td>Fire-and-forget with scoped services</td>
+<td>Disposed context, lost exceptions</td>
+<td><code>BackgroundService</code> + queue</td>
+</tr>
+<tr>
+<td>Awaiting a <code>ValueTask</code> twice</td>
+<td>Undefined behaviour</td>
+<td>Await once or <code>.AsTask()</code></td>
+</tr>
+<tr>
+<td><code>ConfigureAwait(false)</code> everywhere in app code</td>
+<td>Noise; no effect in ASP.NET Core</td>
+<td>Use only in reusable libraries</td>
+</tr>
+<tr>
+<td>Awaiting in a loop when calls are independent</td>
+<td>Total time = sum</td>
+<td>Start tasks, <code>Task.WhenAll</code> (bounded)</td>
+</tr>
+<tr>
+<td>Catching <code>OperationCanceledException</code> as an error</td>
+<td>Noisy logs, false alerts</td>
+<td>Let it propagate; log at low level</td>
+</tr>
+<tr>
+<td><code>async</code> lambda passed to <code>List.ForEach</code> / <code>Parallel.ForEach</code></td>
+<td>Becomes <code>async void</code></td>
+<td><code>foreach</code> + <code>await</code>, or <code>Parallel.ForEachAsync</code></td>
+</tr>
+</tbody></table>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Async on the server improves scalability (threads freed during I/O), not single-request speed.</li>
+<li>Thread-pool starvation from blocking code is the classic production failure under load.</li>
+<li>Be async from controller to EF Core; use the <code>...Async</code> EF methods.</li>
+<li>Accept a <code>CancellationToken</code> in every action/handler and pass it down; it&#39;s bound to <code>HttpContext.RequestAborted</code>.</li>
+<li>ASP.NET Core has no SynchronizationContext: no classic deadlock, no need for <code>ConfigureAwait(false)</code> in app code, but blocking still starves the pool.</li>
+<li><code>Task</code> by default; <code>ValueTask</code> for hot paths that often complete synchronously, awaited once.</li>
+<li><code>Task.WhenAll</code> for independent I/O, never on the same <code>DbContext</code>.</li>
+<li><code>IAsyncEnumerable&lt;T&gt;</code> streams large results without buffering.</li>
+<li>Don&#39;t fire-and-forget; use a <code>BackgroundService</code> and a queue (durable for important work).</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Controller / minimal API: token is bound to HttpContext.RequestAborted
+public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; GetById(int id, CancellationToken ct)
+    =&gt; await service.GetByIdAsync(id, ct) is { } dto ? dto : NotFound();
+
+// EF Core
+await db.Claims.AsNoTracking().Where(...).ToListAsync(ct);
+await db.SaveChangesAsync(ct);
+
+// Timeout + request token
+using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+cts.CancelAfter(TimeSpan.FromSeconds(5));
+
+// Parallel independent I/O
+var a = clientA.GetAsync(ct); var b = clientB.GetAsync(ct);
+await Task.WhenAll(a, b);
+
+// Separate contexts for parallel DB work
+builder.Services.AddDbContextFactory&lt;ClaimsDbContext&gt;(...);
+await using var db1 = await factory.CreateDbContextAsync(ct);
+
+// Streaming
+public IAsyncEnumerable&lt;ClaimDto&gt; Export(CancellationToken ct) =&gt; query.AsAsyncEnumerable();
+
+// Background work
+builder.Services.AddHostedService&lt;ApprovalNotificationWorker&gt;();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain thread-pool starvation and how async avoids it</li>
+<li><input disabled="" type="checkbox"> Make a controller → service → EF Core path fully async</li>
+<li><input disabled="" type="checkbox"> Add <code>CancellationToken</code> to every action and pass it into EF Core and HttpClient</li>
+<li><input disabled="" type="checkbox"> Find and remove <code>.Result</code>/<code>.Wait()</code> calls; check with <code>dotnet-counters</code></li>
+<li><input disabled="" type="checkbox"> Explain why <code>ConfigureAwait(false)</code> is unnecessary in ASP.NET Core app code</li>
+<li><input disabled="" type="checkbox"> Use <code>Task.WhenAll</code> for two independent HTTP calls</li>
+<li><input disabled="" type="checkbox"> Reproduce the &quot;second operation started on this context&quot; error and fix it with <code>IDbContextFactory</code></li>
+<li><input disabled="" type="checkbox"> Stream an export with <code>IAsyncEnumerable&lt;ClaimDto&gt;</code></li>
+<li><input disabled="" type="checkbox"> Replace a fire-and-forget email with a queued <code>BackgroundService</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why use async in a Web API?</strong> I/O waits don&#39;t hold threads, so the same thread pool serves far more concurrent requests.</li>
+<li><strong>Does async make a request faster?</strong> No; it improves throughput and scalability, with a small per-call overhead.</li>
+<li><strong>What is thread-pool starvation?</strong> All pool threads are blocked (often by sync-over-async), new work queues, and the pool grows too slowly, so latency explodes.</li>
+<li><strong>Why can <code>.Result</code> deadlock?</strong> With a SynchronizationContext (classic ASP.NET, UI apps), the continuation needs the blocked thread; ASP.NET Core has none, so it starves rather than deadlocks.</li>
+<li><strong>Do you need <code>ConfigureAwait(false)</code> in ASP.NET Core?</strong> Not in application code; it matters in general-purpose libraries.</li>
+<li><strong>Task vs ValueTask?</strong> Task is the default reference type; ValueTask avoids allocations when results are often synchronous, but must be awaited only once.</li>
+<li><strong>Where does the action&#39;s CancellationToken come from?</strong> It&#39;s bound to <code>HttpContext.RequestAborted</code>, cancelled when the client disconnects.</li>
+<li><strong>What happens if you don&#39;t pass the token to EF Core?</strong> The SQL query keeps running after the client has gone, wasting server and database resources.</li>
+<li><strong>How do you run two independent calls concurrently?</strong> Start both tasks, then <code>await Task.WhenAll(...)</code>.</li>
+<li><strong>Can you run two queries in parallel on one DbContext?</strong> No; it isn&#39;t thread-safe. Use separate contexts via <code>IDbContextFactory</code> or await sequentially.</li>
+<li><strong>What does returning <code>IAsyncEnumerable&lt;T&gt;</code> do?</strong> Streams items to the JSON response as they&#39;re produced instead of buffering the whole collection.</li>
+<li><strong>Why is fire-and-forget dangerous in a request?</strong> Exceptions are lost, scoped services get disposed, and work is lost on restart; use a background service and queue.</li>
+<li><strong>Why avoid <code>async void</code>?</strong> Callers can&#39;t await it and exceptions crash the process.</li>
+<li><strong>Should you use <code>Task.Run</code> in a controller?</strong> No; it just moves work to another pool thread. Use real async I/O; offload long CPU work to background processing.</li>
+<li><strong>How do you add a timeout to an outgoing call?</strong> Create a linked <code>CancellationTokenSource</code> from the request token and call <code>CancelAfter</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/api-documentation-openapi/"><small>← Previous</small>API Documentation (OpenAPI)</a>
+          <a class="next" href="../../webapi/authentication-with-jwt/"><small>Next →</small>Authentication with JWT</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

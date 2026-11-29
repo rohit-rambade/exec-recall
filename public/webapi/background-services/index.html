@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Background Services · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="Not all work belongs inside an HTTP request. This page covers hosted services in ASP.NET Core: IHostedService vs BackgroundService, their lifecycle and…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/background-services/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Background Services · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="Not all work belongs inside an HTTP request. This page covers hosted services in ASP.NET Core: IHostedService vs BackgroundService, their lifecycle and…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/background-services/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Background Services · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="Not all work belongs inside an HTTP request. This page covers hosted services in ASP.NET Core: IHostedService vs BackgroundService, their lifecycle and…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Background Services","item":"https://execrecall.vercel.app/webapi/background-services/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Background Services","description":"Not all work belongs inside an HTTP request. This page covers hosted services in ASP.NET Core: IHostedService vs BackgroundService, their lifecycle and…","url":"https://execrecall.vercel.app/webapi/background-services/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/" class="active"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Background Services</span></div>
+          <article class="md" id="md"><h1>Background Services</h1>
+<p>Not all work belongs inside an HTTP request. This page covers hosted services in ASP.NET Core: <code>IHostedService</code> vs <code>BackgroundService</code>, their lifecycle and graceful shutdown, using scoped services like <code>ClaimsDbContext</code> from a singleton, periodic jobs with <code>PeriodicTimer</code>, background queues with <code>System.Threading.Channels</code>, exception handling, and when to reach for Hangfire, Quartz.NET or Azure Functions instead.</p>
+<h2>1. Why Background Work</h2>
+<table>
+<thead>
+<tr>
+<th>Situation in ClaimsApi</th>
+<th>Why not in the request</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Auto-reject Pending claims older than 90 days</td>
+<td>Nobody calls an endpoint for it; it must run on a schedule</td>
+</tr>
+<tr>
+<td>Send a daily claim summary email to each hospital</td>
+<td>Scheduled, slow (SMTP), many recipients</td>
+</tr>
+<tr>
+<td>Generate a PDF settlement letter after approval</td>
+<td>Slow; the officer shouldn&#39;t wait 10 seconds for the 204</td>
+</tr>
+<tr>
+<td>Notify the hospital network API when a claim is settled</td>
+<td>External API may be slow or down; retry without blocking the user</td>
+</tr>
+<tr>
+<td>Warm the hospital cache at startup</td>
+<td>Before traffic arrives</td>
+</tr>
+</tbody></table>
+<p>Background services run inside the same process as the API (the <strong>Generic Host</strong> hosts both Kestrel and your services).</p>
+<h2>2. <code>IHostedService</code> vs <code>BackgroundService</code></h2>
+<pre><code class="language-csharp">public interface IHostedService
+{
+    Task StartAsync(CancellationToken cancellationToken);
+    Task StopAsync(CancellationToken cancellationToken);
+}
+</code></pre>
+<p><code>BackgroundService</code> is an abstract base class implementing <code>IHostedService</code> for the common &quot;long-running loop&quot; case. You override one method:</p>
+<pre><code class="language-csharp">public abstract class BackgroundService : IHostedService, IDisposable
+{
+    protected abstract Task ExecuteAsync(CancellationToken stoppingToken);
+    // StartAsync calls ExecuteAsync; StopAsync cancels stoppingToken and waits for ExecuteAsync to finish
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>IHostedService</code></th>
+<th><code>BackgroundService</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What you implement</td>
+<td><code>StartAsync</code> + <code>StopAsync</code></td>
+<td><code>ExecuteAsync(stoppingToken)</code></td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Short startup/shutdown work (warm a cache, register with a service registry), or wrapping something with its own start/stop (a timer, a message consumer client)</td>
+<td>Long-running loops: polling, queues, periodic jobs</td>
+</tr>
+<tr>
+<td>Blocking startup</td>
+<td><code>StartAsync</code> blocks host startup until it returns</td>
+<td>Up to .NET 9: startup continues once <code>ExecuteAsync</code> hits its first real <code>await</code>. .NET 10: <code>ExecuteAsync</code> runs entirely in the background</td>
+</tr>
+<tr>
+<td>Cancellation</td>
+<td>You manage it</td>
+<td><code>stoppingToken</code> is cancelled on shutdown</td>
+</tr>
+</tbody></table>
+<p>Register either with:</p>
+<pre><code class="language-csharp">builder.Services.AddHostedService&lt;ClaimAutoRejectService&gt;();
+</code></pre>
+<p><code>AddHostedService</code> registers the service as a <strong>singleton</strong>.</p>
+<p><strong>Minimal <code>IHostedService</code>: cache warm-up</strong></p>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public sealed class HospitalCacheWarmup(IServiceScopeFactory scopeFactory, ILogger&lt;HospitalCacheWarmup&gt; logger)
+    : IHostedService
+{
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var hospitals = scope.ServiceProvider.GetRequiredService&lt;HospitalService&gt;();
+        var list = await hospitals.GetAllAsync(cancellationToken);
+        logger.LogInformation(&quot;Warmed hospital cache with {Count} hospitals&quot;, list.Count);
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) =&gt; Task.CompletedTask;
+}
+</code></pre>
+<h2>3. Lifecycle and Graceful Shutdown</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant H as Host
+    participant S as Hosted services (in registration order)
+    participant K as Kestrel
+    H-&gt;&gt;S: StartAsync (each, in order)
+    H-&gt;&gt;K: Start listening
+    Note over H,K: App running
+    H-&gt;&gt;H: SIGTERM / Ctrl+C / StopApplication()
+    H-&gt;&gt;K: Stop accepting, drain in-flight requests
+    H-&gt;&gt;S: StopAsync (reverse order), stoppingToken cancelled
+    S--&gt;&gt;H: ExecuteAsync loops exit
+    H-&gt;&gt;H: Dispose services, exit
+</code></pre>
+<p>Key points:</p>
+<ul>
+<li>Hosted services start <strong>in registration order</strong> and stop in <strong>reverse</strong> order.</li>
+<li>In recent .NET versions, hosted services start <strong>before</strong> the server begins accepting requests. <code>IHostedLifecycleService</code> (.NET 8+) adds <code>StartingAsync</code>, <code>StartedAsync</code>, <code>StoppingAsync</code>, <code>StoppedAsync</code> hooks for finer control.</li>
+<li><code>HostOptions.ServicesStartConcurrently</code> / <code>ServicesStopConcurrently</code> (.NET 8+) let services start/stop in parallel.</li>
+<li><strong>Do not block in <code>ExecuteAsync</code> before the first <code>await</code>.</strong> Up to .NET 9, the synchronous part of <code>ExecuteAsync</code> runs inside <code>StartAsync</code>, so blocking work there delays startup of everything else. .NET 10 changed <code>BackgroundService</code> to run the whole of <code>ExecuteAsync</code> as a background task (listed as a breaking change), which removes this trap; keeping setup async (or starting with <code>await Task.Yield();</code>) is still the safe habit across versions.</li>
+<li><code>IHostApplicationLifetime</code> exposes <code>ApplicationStarted</code>, <code>ApplicationStopping</code>, <code>ApplicationStopped</code> tokens and <code>StopApplication()</code>.</li>
+</ul>
+<p><strong>Shutdown timeout</strong></p>
+<p>On shutdown, the host gives <code>StopAsync</code> calls a limited time to finish (<code>HostOptions.ShutdownTimeout</code>). The default was 5 seconds and became <strong>30 seconds in .NET 8</strong>. After the timeout, remaining work is abandoned.</p>
+<pre><code class="language-csharp">builder.Services.Configure&lt;HostOptions&gt;(o =&gt;
+{
+    o.ShutdownTimeout = TimeSpan.FromSeconds(45);
+});
+</code></pre>
+<p>Containers matter too: Kubernetes sends SIGTERM and waits <code>terminationGracePeriodSeconds</code> (default 30) before SIGKILL. Keep <code>ShutdownTimeout</code> below that, and design jobs so an interrupted run can safely run again (idempotent).</p>
+<h2>4. Using Scoped Services (DbContext) from a Background Service</h2>
+<p>A hosted service is a singleton. <code>ClaimsDbContext</code> is scoped. Injecting it directly into the constructor fails (in Development, scope validation throws &quot;Cannot consume scoped service ... from singleton&quot;), and even if it didn&#39;t, one DbContext living forever is a bug (not thread-safe, grows its change tracker, holds a stale connection).</p>
+<p><strong>Fix:</strong> inject <code>IServiceScopeFactory</code> and create a scope <strong>per unit of work</strong> (each loop iteration, each queue item).</p>
+<pre><code class="language-csharp">public sealed class SomeWorker(IServiceScopeFactory scopeFactory) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            await using (var scope = scopeFactory.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService&lt;ClaimsDbContext&gt;();
+                // ... use db for this iteration only
+            }
+            await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+        }
+    }
+}
+</code></pre>
+<p>Alternatives: <code>IDbContextFactory&lt;ClaimsDbContext&gt;</code> (register with <code>AddDbContextFactory</code>) gives you a fresh context without a DI scope, but other scoped services (e.g. <code>IClaimService</code>) still need a scope.</p>
+<p>There is no <code>HttpContext</code> in background code. Anything that reads the current user must get the user id passed in explicitly.</p>
+<h2>5. A Periodic Job with <code>PeriodicTimer</code></h2>
+<p><strong>Job:</strong> every night, auto-reject Pending claims whose <code>ClaimDate</code> is more than 90 days old.</p>
+<p><code>PeriodicTimer</code> (.NET 6+) is an async-friendly timer: <code>await timer.WaitForNextTickAsync(ct)</code>. Unlike <code>System.Threading.Timer</code>, ticks never overlap — the next wait starts only after your work finishes.</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public sealed class ClaimAutoRejectOptions
+{
+    public TimeSpan Interval { get; set; } = TimeSpan.FromHours(24);
+    public int MaxPendingDays { get; set; } = 90;
+    public bool Enabled { get; set; } = true;
+}
+
+public sealed class ClaimAutoRejectService(
+    IServiceScopeFactory scopeFactory,
+    IOptions&lt;ClaimAutoRejectOptions&gt; options,
+    TimeProvider timeProvider,
+    ILogger&lt;ClaimAutoRejectService&gt; logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var opts = options.Value;
+        if (!opts.Enabled) return;
+
+        using var timer = new PeriodicTimer(opts.Interval, timeProvider);
+
+        do
+        {
+            try
+            {
+                await RunOnceAsync(opts.MaxPendingDays, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;                                   // shutting down
+            }
+            catch (Exception ex)
+            {
+                // Log and keep going: one failed run must not kill the service
+                logger.LogError(ex, &quot;Auto-reject run failed&quot;);
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    private async Task RunOnceAsync(int maxPendingDays, CancellationToken ct)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService&lt;ClaimsDbContext&gt;();
+
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var cutoff = today.AddDays(-maxPendingDays);
+
+        var rejected = await db.Claims
+            .Where(c =&gt; c.Status == ClaimStatus.Pending &amp;&amp; c.ClaimDate &lt; cutoff)
+            .ExecuteUpdateAsync(s =&gt; s
+                .SetProperty(c =&gt; c.Status, ClaimStatus.Rejected)
+                .SetProperty(c =&gt; c.ApprovedAmount, 0m), ct);
+
+        logger.LogInformation(&quot;Auto-rejected {Count} pending claims older than {Cutoff}&quot;, rejected, cutoff);
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">builder.Services.Configure&lt;ClaimAutoRejectOptions&gt;(builder.Configuration.GetSection(&quot;ClaimAutoReject&quot;));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHostedService&lt;ClaimAutoRejectService&gt;();
+</code></pre>
+<pre><code class="language-json">&quot;ClaimAutoReject&quot;: { &quot;Interval&quot;: &quot;1.00:00:00&quot;, &quot;MaxPendingDays&quot;: 90, &quot;Enabled&quot;: true }
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li><code>ExecuteUpdateAsync</code> (EF Core 7+) does the update in one SQL statement, idempotent and fast. Re-running it after a crash is harmless.</li>
+<li>The <code>do ... while</code> runs once at startup, then every interval. To run at a fixed time of day (02:00), compute the delay until the next 02:00 and <code>Task.Delay</code> it, or use Quartz.NET/Hangfire cron schedules.</li>
+<li><code>TimeProvider</code> (.NET 8+) makes the job testable with <code>FakeTimeProvider</code> (package <code>Microsoft.Extensions.TimeProvider.Testing</code>).</li>
+<li><strong>Multiple instances:</strong> with 3 API instances, this job runs 3 times. Here it&#39;s harmless (idempotent), but for emails it would send 3 summaries. Use a distributed lock (SQL <code>sp_getapplock</code>, Redis), run the job in a single dedicated worker, or use a scheduler with clustering (Hangfire, Quartz).</li>
+</ul>
+<p><strong>Daily summary variant (sketch):</strong></p>
+<pre><code class="language-csharp">var summary = await db.Claims
+    .Where(c =&gt; c.ClaimDate == yesterday)
+    .GroupBy(c =&gt; c.Hospital!.Name)
+    .Select(g =&gt; new { Hospital = g.Key, Count = g.Count(), Total = g.Sum(c =&gt; c.Amount) })
+    .ToListAsync(ct);
+foreach (var row in summary)
+    await emailSender.SendAsync(/* hospital contact */, $&quot;Claims for {yesterday}&quot;, Format(row), ct);
+</code></pre>
+<h2>6. A Background Queue with <code>System.Threading.Channels</code></h2>
+<p><strong>Job:</strong> when a claim is approved, generate a settlement letter and notify the hospital network. The approve endpoint should return immediately.</p>
+<p>A <code>Channel&lt;T&gt;</code> is a thread-safe, async producer/consumer queue. The API <strong>writes</strong> (produces); a <code>BackgroundService</code> <strong>reads</strong> (consumes).</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[POST /api/claims/1007/approve] --&gt;|WriteAsync| Q[(Channel&amp;lt;ClaimApprovedWorkItem&amp;gt;&lt;br/&gt;bounded 1000)]
+    Q --&gt;|ReadAllAsync| W[ClaimNotificationWorker]
+    W --&gt; L[Generate letter]
+    W --&gt; N[Notify hospital API]
+</code></pre>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public record ClaimApprovedWorkItem(int ClaimId, decimal ApprovedAmount, string ApprovedBy);
+
+public interface IClaimWorkQueue
+{
+    ValueTask EnqueueAsync(ClaimApprovedWorkItem item, CancellationToken ct = default);
+    IAsyncEnumerable&lt;ClaimApprovedWorkItem&gt; ReadAllAsync(CancellationToken ct);
+}
+
+public sealed class ClaimWorkQueue : IClaimWorkQueue
+{
+    private readonly Channel&lt;ClaimApprovedWorkItem&gt; _channel =
+        Channel.CreateBounded&lt;ClaimApprovedWorkItem&gt;(new BoundedChannelOptions(1000)
+        {
+            FullMode = BoundedChannelFullMode.Wait,   // back-pressure: producers wait when full
+            SingleReader = true,
+            SingleWriter = false
+        });
+
+    public ValueTask EnqueueAsync(ClaimApprovedWorkItem item, CancellationToken ct = default)
+        =&gt; _channel.Writer.WriteAsync(item, ct);
+
+    public IAsyncEnumerable&lt;ClaimApprovedWorkItem&gt; ReadAllAsync(CancellationToken ct)
+        =&gt; _channel.Reader.ReadAllAsync(ct);
+}
+</code></pre>
+<p><strong>Producer</strong> (endpoint):</p>
+<pre><code class="language-csharp">[HttpPost(&quot;{id:int}/approve&quot;)]
+[Authorize(Policy = &quot;CanApproveClaims&quot;)]
+public async Task&lt;IActionResult&gt; Approve(int id, ApproveClaimRequest req,
+    IClaimWorkQueue queue, CancellationToken ct)
+{
+    await claims.ApproveAsync(id, req, ct);                          // DB commit first
+    await queue.EnqueueAsync(new ClaimApprovedWorkItem(id, req.ApprovedAmount, User.Identity!.Name!), ct);
+    return Accepted();                                               // or NoContent()
+}
+</code></pre>
+<p><strong>Consumer:</strong></p>
+<pre><code class="language-csharp">public sealed class ClaimNotificationWorker(
+    IClaimWorkQueue queue,
+    IServiceScopeFactory scopeFactory,
+    ILogger&lt;ClaimNotificationWorker&gt; logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await foreach (var item in queue.ReadAllAsync(stoppingToken))
+        {
+            try
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                var letters = scope.ServiceProvider.GetRequiredService&lt;ISettlementLetterService&gt;();
+                var network = scope.ServiceProvider.GetRequiredService&lt;HospitalDirectoryClient&gt;();
+
+                await letters.GenerateAsync(item.ClaimId, stoppingToken);
+                await network.NotifyClaimApprovedAsync(item.ClaimId, item.ApprovedAmount, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, &quot;Failed to process approval for claim {ClaimId}&quot;, item.ClaimId);
+                // Options: retry with backoff, write to a dead-letter table, raise an alert
+            }
+        }
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddSingleton&lt;IClaimWorkQueue, ClaimWorkQueue&gt;();
+builder.Services.AddHostedService&lt;ClaimNotificationWorker&gt;();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Channel option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CreateUnbounded</code></td>
+<td>No limit — risk of unbounded memory growth under load</td>
+</tr>
+<tr>
+<td><code>CreateBounded(n)</code></td>
+<td>Max n items; <code>FullMode</code> decides: <code>Wait</code> (back-pressure), <code>DropOldest</code>, <code>DropNewest</code>, <code>DropWrite</code></td>
+</tr>
+<tr>
+<td><code>SingleReader</code>/<code>SingleWriter</code></td>
+<td>Optimisation hints</td>
+</tr>
+</tbody></table>
+<p><strong>The big limitation:</strong> an in-memory channel is <strong>lost on crash or restart</strong>, and it isn&#39;t shared between instances. For work that must not be lost (notifications that drive payments), use a durable queue: the <strong>outbox pattern</strong> (write a row to an <code>Outbox</code> table in the same transaction as the approval, a background service publishes it), Azure Service Bus, RabbitMQ, or Hangfire.</p>
+<p>To process several items in parallel, run multiple readers (<code>Parallel.ForEachAsync(queue.ReadAllAsync(ct), new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, ...)</code>), each with its own scope.</p>
+<h2>7. Exception Handling in Background Services</h2>
+<p><strong>What happens if <code>ExecuteAsync</code> throws?</strong></p>
+<ul>
+<li>In .NET 6+, the default <code>HostOptions.BackgroundServiceExceptionBehavior</code> is <strong><code>StopHost</code></strong>: an unhandled exception from <code>ExecuteAsync</code> is logged and the <strong>whole application stops</strong> — the API goes down with it.</li>
+<li>In .NET 5 and earlier, the exception was effectively swallowed and the service silently stopped running while the API kept going.</li>
+<li>You can choose <code>Ignore</code> to keep the host running, but then the failed service is dead until restart.</li>
+</ul>
+<pre><code class="language-csharp">builder.Services.Configure&lt;HostOptions&gt;(o =&gt;
+{
+    o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore;  // not recommended as a fix
+});
+</code></pre>
+<p>The right approach: <strong>catch exceptions inside the loop</strong>, log them, and continue (or back off). Let only truly fatal problems escape.</p>
+<table>
+<thead>
+<tr>
+<th>Exception location</th>
+<th>Effect (default)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>In <code>ExecuteAsync</code>, before first <code>await</code> (synchronous part)</td>
+<td>Up to .NET 9: thrown from <code>StartAsync</code>, host fails to start. .NET 10: treated like any other <code>ExecuteAsync</code> exception</td>
+</tr>
+<tr>
+<td>In <code>ExecuteAsync</code>, after first <code>await</code>, unhandled</td>
+<td>Logged; host stops (<code>StopHost</code>)</td>
+</tr>
+<tr>
+<td>In <code>StartAsync</code> of an <code>IHostedService</code></td>
+<td>Host fails to start</td>
+</tr>
+<tr>
+<td>Caught inside the loop</td>
+<td>Service keeps running</td>
+</tr>
+</tbody></table>
+<p>Other tips:</p>
+<ul>
+<li>Treat <code>OperationCanceledException</code> during shutdown as normal, not an error.</li>
+<li>Add retry with exponential backoff for transient failures (DB, network); see the Calling Other APIs page for Polly-based resilience.</li>
+<li>Expose health: a health check that reports the last successful run time of each job (<code>IHealthCheck</code> reading a singleton status object).</li>
+<li>Use structured logs with the job name and item id so failures are traceable.</li>
+</ul>
+<h2>8. When to Use Hangfire, Quartz.NET or Azure Functions</h2>
+<p><code>BackgroundService</code> is great for simple, in-process work. It lacks persistence, retries, dashboards, cron schedules and cluster coordination.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it is</th>
+<th>Strengths</th>
+<th>Consider when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong><code>BackgroundService</code> + <code>PeriodicTimer</code></strong></td>
+<td>Built-in</td>
+<td>No dependencies, simple</td>
+<td>Simple intervals, idempotent jobs, single instance or lock</td>
+</tr>
+<tr>
+<td><strong><code>BackgroundService</code> + Channels</strong></td>
+<td>Built-in</td>
+<td>Fast in-memory queue, back-pressure</td>
+<td>Fire-and-forget work that can be lost on crash</td>
+</tr>
+<tr>
+<td><strong>Hangfire</strong></td>
+<td>Job library with persistent storage (SQL Server, Redis) and dashboard</td>
+<td>Persistent jobs, automatic retries, cron, delayed jobs, dashboard, works across instances</td>
+<td>Jobs must survive restarts; ops wants a UI; you already have SQL Server</td>
+</tr>
+<tr>
+<td><strong>Quartz.NET</strong></td>
+<td>Scheduling library</td>
+<td>Rich cron/calendars, clustering with a DB job store, misfire handling</td>
+<td>Complex schedules (&quot;last business day of the month at 18:00&quot;)</td>
+</tr>
+<tr>
+<td><strong>Azure Functions / AWS Lambda</strong></td>
+<td>Serverless</td>
+<td>Scales independently, timer and queue triggers, pay per use</td>
+<td>Work is independent of the API, bursty, or needs separate scaling/deployment</td>
+</tr>
+<tr>
+<td><strong>Message broker</strong> (Service Bus, RabbitMQ) + worker service</td>
+<td>Durable queue + separate <code>dotnet new worker</code> app</td>
+<td>Durability, scaling consumers, decoupling</td>
+<td>Critical async work between services</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Hangfire sketch
+builder.Services.AddHangfire(c =&gt; c.UseSqlServerStorage(builder.Configuration.GetConnectionString(&quot;ClaimsDb&quot;)));
+builder.Services.AddHangfireServer();
+
+RecurringJob.AddOrUpdate&lt;ClaimAutoRejectJob&gt;(&quot;auto-reject&quot;, j =&gt; j.RunAsync(CancellationToken.None), Cron.Daily(2));
+BackgroundJob.Enqueue&lt;SettlementLetterJob&gt;(j =&gt; j.GenerateAsync(1007, CancellationToken.None));
+</code></pre>
+<p>A separate <strong>Worker Service</strong> project (<code>dotnet new worker</code>) uses the same <code>BackgroundService</code> model without a web server. Moving heavy jobs out of the API process means a bad job can&#39;t take the API down and each can scale independently.</p>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>IHostedService</code> = <code>StartAsync</code>/<code>StopAsync</code>; <code>BackgroundService</code> = override <code>ExecuteAsync(stoppingToken)</code> for loops.</li>
+<li>Hosted services are singletons; create a scope per unit of work with <code>IServiceScopeFactory</code> to use <code>DbContext</code>.</li>
+<li>Don&#39;t block before the first <code>await</code> in <code>ExecuteAsync</code>; it delays startup.</li>
+<li>On shutdown <code>stoppingToken</code> is cancelled; you have <code>HostOptions.ShutdownTimeout</code> (30 s default since .NET 8) to finish.</li>
+<li><code>PeriodicTimer</code> gives non-overlapping async ticks; combine with <code>TimeProvider</code> for testability.</li>
+<li><code>Channel&lt;T&gt;</code> gives an in-memory producer/consumer queue; use bounded channels for back-pressure.</li>
+<li>In-memory queues and timers are lost on restart and run per instance: design idempotent jobs, use locks or durable queues.</li>
+<li>Since .NET 6 an unhandled exception in a <code>BackgroundService</code> stops the host by default; catch and log inside the loop.</li>
+<li>Use Hangfire/Quartz/Functions/a broker when you need persistence, retries, dashboards, cron or independent scaling.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">public sealed class Job(IServiceScopeFactory sf, ILogger&lt;Job&gt; log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(24));
+        do
+        {
+            try
+            {
+                await using var scope = sf.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService&lt;ClaimsDbContext&gt;();
+                await db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending &amp;&amp; c.ClaimDate &lt; cutoff)
+                    .ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, ClaimStatus.Rejected), ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+            catch (Exception ex) { log.LogError(ex, &quot;Job failed&quot;); }
+        } while (await timer.WaitForNextTickAsync(ct));
+    }
+}
+builder.Services.AddHostedService&lt;Job&gt;();
+builder.Services.Configure&lt;HostOptions&gt;(o =&gt; o.ShutdownTimeout = TimeSpan.FromSeconds(30));
+
+var ch = Channel.CreateBounded&lt;WorkItem&gt;(new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.Wait });
+await ch.Writer.WriteAsync(item, ct);
+await foreach (var item in ch.Reader.ReadAllAsync(ct)) { /* scope per item */ }
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain <code>IHostedService</code> vs <code>BackgroundService</code> and when to use each</li>
+<li><input disabled="" type="checkbox"> Describe startup order, shutdown order and the shutdown timeout</li>
+<li><input disabled="" type="checkbox"> Use <code>IServiceScopeFactory</code> to consume <code>ClaimsDbContext</code> safely</li>
+<li><input disabled="" type="checkbox"> Write a <code>PeriodicTimer</code> job that auto-rejects stale Pending claims</li>
+<li><input disabled="" type="checkbox"> Build a bounded <code>Channel&lt;T&gt;</code> queue with an API producer and a worker consumer</li>
+<li><input disabled="" type="checkbox"> Handle exceptions and cancellation so the host doesn&#39;t stop unexpectedly</li>
+<li><input disabled="" type="checkbox"> Make jobs idempotent and safe on multiple instances</li>
+<li><input disabled="" type="checkbox"> Choose between built-in services, Hangfire, Quartz.NET, Azure Functions and a message broker</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a hosted service?</strong> A class implementing <code>IHostedService</code> that the Generic Host starts and stops with the application.</li>
+<li><strong><code>IHostedService</code> vs <code>BackgroundService</code>?</strong> <code>IHostedService</code> has <code>StartAsync</code>/<code>StopAsync</code>; <code>BackgroundService</code> implements it and gives you <code>ExecuteAsync</code> for long-running loops with a stopping token.</li>
+<li><strong>What lifetime do hosted services have?</strong> Singleton.</li>
+<li><strong>How do you use a DbContext in a background service?</strong> Inject <code>IServiceScopeFactory</code>, create a scope per unit of work, and resolve the DbContext from it (or use <code>IDbContextFactory</code>).</li>
+<li><strong>What happens if <code>ExecuteAsync</code> throws an unhandled exception?</strong> Since .NET 6 the default <code>BackgroundServiceExceptionBehavior.StopHost</code> logs it and stops the application.</li>
+<li><strong>What is <code>HostOptions.ShutdownTimeout</code>?</strong> How long the host waits for hosted services to stop gracefully; 30 seconds by default since .NET 8 (5 seconds before).</li>
+<li><strong>Why use <code>PeriodicTimer</code> over <code>System.Threading.Timer</code>?</strong> It&#39;s async-friendly, supports cancellation, and ticks don&#39;t overlap because you await each one.</li>
+<li><strong>What is <code>Channel&lt;T&gt;</code>?</strong> A thread-safe async producer/consumer queue in <code>System.Threading.Channels</code>.</li>
+<li><strong>Bounded vs unbounded channel?</strong> Bounded caps capacity and applies back-pressure or drops items; unbounded can grow without limit.</li>
+<li><strong>What is the risk of an in-memory background queue?</strong> Items are lost if the process crashes or restarts, and queues aren&#39;t shared across instances.</li>
+<li><strong>How do you stop a scheduled job running on every instance?</strong> Use a distributed lock, a single dedicated worker, or a clustered scheduler like Hangfire or Quartz.NET.</li>
+<li><strong>Why shouldn&#39;t you block in <code>ExecuteAsync</code> before the first await?</strong> Up to .NET 9 the synchronous part runs during startup and delays the host and other services; .NET 10 runs <code>ExecuteAsync</code> fully in the background, but async setup remains good practice.</li>
+<li><strong>When would you use Hangfire?</strong> When jobs must persist across restarts, need retries, cron schedules and a dashboard, especially across multiple instances.</li>
+<li><strong>What is the outbox pattern?</strong> Writing an outgoing message to a database table in the same transaction as the business change, then publishing it from a background process, so messages aren&#39;t lost.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/caching/"><small>← Previous</small>Caching</a>
+          <a class="next" href="../../webapi/calling-other-apis/"><small>Next →</small>Calling Other APIs</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

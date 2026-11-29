@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dependency Injection · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How ASP.NET Core&#39;s built-in dependency injection (DI) container works: why DI matters, registering services, the three lifetimes (with a diagram and a GUID…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/dependency-injection/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Dependency Injection · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How ASP.NET Core&#39;s built-in dependency injection (DI) container works: why DI matters, registering services, the three lifetimes (with a diagram and a GUID…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/dependency-injection/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Dependency Injection · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How ASP.NET Core&#39;s built-in dependency injection (DI) container works: why DI matters, registering services, the three lifetimes (with a diagram and a GUID…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Dependency Injection","item":"https://execrecall.vercel.app/webapi/dependency-injection/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Dependency Injection","description":"How ASP.NET Core's built-in dependency injection (DI) container works: why DI matters, registering services, the three lifetimes (with a diagram and a GUID…","url":"https://execrecall.vercel.app/webapi/dependency-injection/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/" class="active"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Dependency Injection</span></div>
+          <article class="md" id="md"><h1>Dependency Injection</h1>
+<p>How ASP.NET Core&#39;s built-in dependency injection (DI) container works: why DI matters, registering services, the three lifetimes (with a diagram and a GUID demo), captive dependencies, injecting into controllers, minimal handlers and middleware, background scopes, keyed services, organising registrations, and the anti-patterns to avoid.</p>
+<h2>1. Why Dependency Injection</h2>
+<p>Without DI, a class creates its own dependencies:</p>
+<pre><code class="language-csharp">// Tightly coupled: controller decides which implementation and how to build it
+public class ClaimsController : ControllerBase
+{
+    private readonly ClaimService _claims = new ClaimService(new ClaimsDbContext(/* options? */), new SmtpEmailSender(&quot;smtp.corp&quot;));
+}
+</code></pre>
+<p>Problems: you cannot swap the implementation (in-memory vs EF Core), you cannot test the controller with a fake, construction details leak everywhere, and lifetimes (who disposes the <code>DbContext</code>?) are unmanaged.</p>
+<p>With DI, the class <strong>declares</strong> what it needs and the container <strong>supplies</strong> it:</p>
+<pre><code class="language-csharp">public class ClaimsController(IClaimService claims) : ControllerBase { ... }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>What it means in ClaimsApi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Loose coupling</td>
+<td>Controller depends on <code>IClaimService</code>, not <code>ClaimService</code></td>
+</tr>
+<tr>
+<td>Swappable implementations</td>
+<td>In-memory service on the CRUD page, EF Core service later; one line in <code>Program.cs</code> changes</td>
+</tr>
+<tr>
+<td>Testability</td>
+<td>Unit tests pass a fake/mock <code>IClaimService</code></td>
+</tr>
+<tr>
+<td>Lifetime management</td>
+<td>Container creates, shares and disposes services (e.g. one <code>DbContext</code> per request)</td>
+</tr>
+<tr>
+<td>Single place for wiring</td>
+<td>All composition happens at startup (the <em>composition root</em>)</td>
+</tr>
+</tbody></table>
+<p>DI is an implementation of the <strong>Dependency Inversion Principle</strong> (depend on abstractions) via <strong>Inversion of Control</strong> (the framework constructs your objects).</p>
+<h2>2. The Built-in Container</h2>
+<p>ASP.NET Core ships with <code>Microsoft.Extensions.DependencyInjection</code>. Two phases:</p>
+<ol>
+<li><strong>Registration</strong> on <code>builder.Services</code> (an <code>IServiceCollection</code>): a list of <code>ServiceDescriptor</code>s (service type, implementation, lifetime).</li>
+<li><strong>Resolution</strong> after <code>builder.Build()</code>: an <code>IServiceProvider</code> builds objects, recursively resolving constructor parameters.</li>
+</ol>
+<pre><code class="language-csharp">var builder = WebApplication.CreateBuilder(args);
+
+// 1. Register
+builder.Services.AddControllers();
+builder.Services.AddScoped&lt;IClaimService, ClaimService&gt;();
+
+var app = builder.Build();      // container is built here; registrations are now frozen
+
+// 2. Resolve (normally done for you by the framework)
+app.MapControllers();
+app.Run();
+</code></pre>
+<p><strong>Constructor selection:</strong> the container uses the constructor with the most parameters it can satisfy. Primary constructors work naturally. If it cannot resolve a parameter you get <code>InvalidOperationException: Unable to resolve service for type &#39;X&#39; while attempting to activate &#39;Y&#39;</code>.</p>
+<p>The built-in container is deliberately simple: no property injection, no convention-based assembly scanning, no interception. If you need those, plug in Autofac or use a scanning helper such as Scrutor. Most APIs never need to.</p>
+<h2>3. Registering Services</h2>
+<h3>3.1 The three lifetime methods</h3>
+<pre><code class="language-csharp">builder.Services.AddSingleton&lt;IClock, SystemClock&gt;();          // one instance for the app
+builder.Services.AddScoped&lt;IClaimService, ClaimService&gt;();      // one per request (scope)
+builder.Services.AddTransient&lt;IClaimNumberGenerator, ClaimNumberGenerator&gt;(); // new every time
+</code></pre>
+<h3>3.2 Interface vs concrete registration</h3>
+<pre><code class="language-csharp">builder.Services.AddScoped&lt;IClaimService, ClaimService&gt;();   // consumers ask for IClaimService
+builder.Services.AddScoped&lt;ClaimReportBuilder&gt;();            // concrete only: consumers ask for ClaimReportBuilder
+</code></pre>
+<p>Register against an interface when you want to swap or mock it. Concrete registration is fine for internal helpers with a single implementation.</p>
+<h3>3.3 Instances and factories</h3>
+<pre><code class="language-csharp">// Existing instance (always singleton; the container does NOT dispose it)
+builder.Services.AddSingleton(new HospitalCodeMap([&quot;CC&quot;, &quot;LL&quot;, &quot;AP&quot;, &quot;SR&quot;]));
+
+// Factory: full control over construction, access to other services
+builder.Services.AddScoped&lt;IClaimService&gt;(sp =&gt;
+{
+    var db     = sp.GetRequiredService&lt;ClaimsDbContext&gt;();
+    var logger = sp.GetRequiredService&lt;ILogger&lt;ClaimService&gt;&gt;();
+    var limit  = sp.GetRequiredService&lt;IConfiguration&gt;().GetValue&lt;decimal&gt;(&quot;Claims:MaxClaimAmount&quot;);
+    return new ClaimService(db, logger, limit);
+});
+</code></pre>
+<p>Use factories for primitive arguments, conditional implementations or third-party types with awkward constructors. Prefer the Options pattern over passing config values as primitives (see the Configuration &amp; the Options Pattern page).</p>
+<h3>3.4 TryAdd: register only if not already registered</h3>
+<pre><code class="language-csharp">using Microsoft.Extensions.DependencyInjection.Extensions;
+
+builder.Services.TryAddSingleton&lt;IClock, SystemClock&gt;();   // no-op if IClock already registered
+builder.Services.TryAddEnumerable(ServiceDescriptor.Scoped&lt;IClaimRule, AmountRule&gt;()); // avoids duplicate impl
+</code></pre>
+<p>Library authors use <code>TryAdd*</code> so the app can override defaults by registering first. <code>Replace(...)</code> and <code>RemoveAll&lt;T&gt;()</code> exist too, and are common in integration tests.</p>
+<h3>3.5 Multiple implementations and IEnumerable&lt;T&gt;</h3>
+<p>Register the same interface several times. Injecting <code>T</code> gives the <strong>last</strong> registration; injecting <code>IEnumerable&lt;T&gt;</code> gives <strong>all</strong>, in registration order.</p>
+<pre><code class="language-csharp">public interface IClaimRule
+{
+    string? Check(CreateClaimRequest request);      // null = OK, otherwise an error message
+}
+
+public class PositiveAmountRule : IClaimRule
+{
+    public string? Check(CreateClaimRequest r) =&gt; r.Amount &gt; 0 ? null : &quot;Amount must be greater than 0.&quot;;
+}
+
+public class MaxAmountRule : IClaimRule
+{
+    public string? Check(CreateClaimRequest r) =&gt; r.Amount &lt;= 1_000_000 ? null : &quot;Amount exceeds the maximum.&quot;;
+}
+
+builder.Services.AddSingleton&lt;IClaimRule, PositiveAmountRule&gt;();
+builder.Services.AddSingleton&lt;IClaimRule, MaxAmountRule&gt;();
+
+public class ClaimValidator(IEnumerable&lt;IClaimRule&gt; rules)
+{
+    public List&lt;string&gt; Validate(CreateClaimRequest r) =&gt;
+        rules.Select(rule =&gt; rule.Check(r)).OfType&lt;string&gt;().ToList();
+}
+</code></pre>
+<p>This is the strategy/pipeline pattern for free: add a rule by adding a registration.</p>
+<h3>3.6 Open generics</h3>
+<pre><code class="language-csharp">builder.Services.AddScoped(typeof(IRepository&lt;&gt;), typeof(EfRepository&lt;&gt;));
+// IRepository&lt;Claim&gt; resolves to EfRepository&lt;Claim&gt;
+</code></pre>
+<h2>4. Lifetimes Explained</h2>
+<table>
+<thead>
+<tr>
+<th>Lifetime</th>
+<th>Created</th>
+<th>Shared</th>
+<th>Disposed</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Singleton</strong></td>
+<td>Once (first request or at startup)</td>
+<td>By everyone, all requests, all threads</td>
+<td>When the app shuts down</td>
+<td>Caches, config wrappers, <code>HttpClient</code> factories, in-memory stores; must be thread-safe</td>
+</tr>
+<tr>
+<td><strong>Scoped</strong></td>
+<td>Once per scope (per HTTP request)</td>
+<td>Within one request</td>
+<td>End of request</td>
+<td><code>DbContext</code>, unit of work, per-request user context, services that use them</td>
+</tr>
+<tr>
+<td><strong>Transient</strong></td>
+<td>Every time it is resolved</td>
+<td>Never</td>
+<td>End of the scope that resolved it</td>
+<td>Lightweight, stateless helpers</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">flowchart LR
+    subgraph App[&quot;Application (root provider)&quot;]
+        S[&quot;Singleton: IClock&lt;br/&gt;one instance&quot;]
+    end
+    subgraph R1[&quot;Request 1 (scope)&quot;]
+        SC1[&quot;Scoped: ClaimsDbContext #A&quot;]
+        T1a[&quot;Transient #1&quot;]
+        T1b[&quot;Transient #2&quot;]
+    end
+    subgraph R2[&quot;Request 2 (scope)&quot;]
+        SC2[&quot;Scoped: ClaimsDbContext #B&quot;]
+        T2a[&quot;Transient #3&quot;]
+    end
+    S --- R1
+    S --- R2
+</code></pre>
+<p>Inside request 1, every service that asks for <code>ClaimsDbContext</code> gets #A. Request 2 gets #B. Every request shares the same <code>IClock</code>.</p>
+<h3>4.1 GUID demo</h3>
+<p>Three classes that each generate a GUID when constructed:</p>
+<pre><code class="language-csharp">public interface IOperation { Guid Id { get; } }
+public interface ISingletonOperation : IOperation;
+public interface IScopedOperation : IOperation;
+public interface ITransientOperation : IOperation;
+
+public class Operation : ISingletonOperation, IScopedOperation, ITransientOperation
+{
+    public Guid Id { get; } = Guid.NewGuid();
+}
+
+builder.Services.AddSingleton&lt;ISingletonOperation, Operation&gt;();
+builder.Services.AddScoped&lt;IScopedOperation, Operation&gt;();
+builder.Services.AddTransient&lt;ITransientOperation, Operation&gt;();
+
+// A second consumer in the same request
+public class OperationReporter(ISingletonOperation s, IScopedOperation sc, ITransientOperation t)
+{
+    public object Report() =&gt; new { singleton = s.Id, scoped = sc.Id, transient = t.Id };
+}
+builder.Services.AddScoped&lt;OperationReporter&gt;();
+
+app.MapGet(&quot;/api/diagnostics/lifetimes&quot;, (
+    ISingletonOperation s, IScopedOperation sc, ITransientOperation t, OperationReporter reporter) =&gt;
+    new
+    {
+        endpoint = new { singleton = s.Id, scoped = sc.Id, transient = t.Id },
+        reporter = reporter.Report()
+    });
+</code></pre>
+<pre><code class="language-http">GET /api/diagnostics/lifetimes      (first call)
+
+200 OK
+{
+  &quot;endpoint&quot;: { &quot;singleton&quot;: &quot;aaaa-1&quot;, &quot;scoped&quot;: &quot;bbbb-1&quot;, &quot;transient&quot;: &quot;cccc-1&quot; },
+  &quot;reporter&quot;: { &quot;singleton&quot;: &quot;aaaa-1&quot;, &quot;scoped&quot;: &quot;bbbb-1&quot;, &quot;transient&quot;: &quot;cccc-2&quot; }
+}
+
+GET /api/diagnostics/lifetimes      (second call)
+
+200 OK
+{
+  &quot;endpoint&quot;: { &quot;singleton&quot;: &quot;aaaa-1&quot;, &quot;scoped&quot;: &quot;bbbb-2&quot;, &quot;transient&quot;: &quot;cccc-3&quot; },
+  &quot;reporter&quot;: { &quot;singleton&quot;: &quot;aaaa-1&quot;, &quot;scoped&quot;: &quot;bbbb-2&quot;, &quot;transient&quot;: &quot;cccc-4&quot; }
+}
+</code></pre>
+<p>(GUIDs shortened.) Singleton never changes; scoped is the same within a request and different between requests; transient is different every time it is injected.</p>
+<h3>4.2 Disposal</h3>
+<p>The container disposes <code>IDisposable</code>/<code>IAsyncDisposable</code> services <strong>it created</strong>, at the end of their lifetime. Transient disposables resolved from the root provider live until app shutdown, which is a memory leak pattern, so avoid resolving transient disposables from the root.</p>
+<h2>5. The Captive Dependency Problem</h2>
+<p>A <strong>captive dependency</strong> is a service that lives longer than one of its dependencies, holding it captive beyond its intended lifetime.</p>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(...);          // scoped
+builder.Services.AddSingleton&lt;IClaimCache, ClaimCache&gt;();     // singleton
+
+public class ClaimCache(ClaimsDbContext db) : IClaimCache { ... }   // BUG
+</code></pre>
+<p>The singleton is created once and keeps the <strong>first request&#39;s</strong> <code>DbContext</code> forever. <code>DbContext</code> is not thread-safe, so concurrent requests corrupt it, and it may already be disposed.</p>
+<p><strong>Rules</strong></p>
+<table>
+<thead>
+<tr>
+<th>Consumer</th>
+<th>Can depend on Singleton</th>
+<th>Scoped</th>
+<th>Transient</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Singleton</td>
+<td>Yes</td>
+<td><strong>No</strong></td>
+<td>Only if the transient is stateless and thread-safe (it becomes effectively singleton)</td>
+</tr>
+<tr>
+<td>Scoped</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Transient</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<p><strong>Scope validation</strong> catches this at startup or first resolve. It is on by default in the Development environment:</p>
+<pre><code class="language-text">System.InvalidOperationException: Cannot consume scoped service &#39;ClaimsApi.Data.ClaimsDbContext&#39;
+from singleton &#39;ClaimsApi.Services.IClaimCache&#39;.
+</code></pre>
+<p>Enable it everywhere (for example in CI or staging) and validate the whole graph at build time:</p>
+<pre><code class="language-csharp">builder.Host.UseDefaultServiceProvider(options =&gt;
+{
+    options.ValidateScopes = true;    // scoped from singleton / root -&gt; exception
+    options.ValidateOnBuild = true;   // try to construct every registration at Build()
+});
+</code></pre>
+<p><strong>Fixes:</strong> make the consumer scoped, or inject <code>IServiceScopeFactory</code> into the singleton and create a scope per operation (section 7).</p>
+<h2>6. Injecting into Controllers, Minimal Handlers and Middleware</h2>
+<h3>6.1 Controllers: constructor injection</h3>
+<pre><code class="language-csharp">[ApiController, Route(&quot;api/claims&quot;)]
+public class ClaimsController(IClaimService claims, ILogger&lt;ClaimsController&gt; logger) : ControllerBase
+{
+    [HttpGet(&quot;{id:int}&quot;)]
+    public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; GetById(int id, CancellationToken ct)
+    {
+        logger.LogInformation(&quot;Fetching claim {ClaimId}&quot;, id);
+        return await claims.GetByIdAsync(id, ct) is { } c ? Ok(c) : NotFound();
+    }
+
+    // Action injection: only this action needs the report builder
+    [HttpGet(&quot;report&quot;)]
+    public IActionResult Report([FromServices] ClaimReportBuilder builder) =&gt; Ok(builder.Build());
+}
+</code></pre>
+<p>Controllers are created per request, so they can depend on scoped services.</p>
+<h3>6.2 Minimal API handlers: parameter injection</h3>
+<p>Services registered in the container are inferred automatically as handler parameters:</p>
+<pre><code class="language-csharp">app.MapGet(&quot;/api/claims/{id:int}&quot;, async (int id, IClaimService claims, CancellationToken ct) =&gt;
+    await claims.GetByIdAsync(id, ct) is { } c ? Results.Ok(c) : Results.NotFound());
+</code></pre>
+<p><code>[FromServices]</code> is optional but makes intent explicit. <code>[AsParameters]</code> can group many parameters into one record.</p>
+<h3>6.3 Middleware</h3>
+<p>Convention-based middleware is constructed <strong>once</strong> (effectively singleton). Inject singletons into the constructor and scoped services into <code>InvokeAsync</code>:</p>
+<pre><code class="language-csharp">public class AuditMiddleware(RequestDelegate next, IClock clock)       // singleton deps only
+{
+    public async Task InvokeAsync(HttpContext context, IAuditWriter audit) // scoped deps here
+    {
+        await next(context);
+        await audit.WriteAsync(context.Request.Path, context.Response.StatusCode, clock.UtcNow);
+    }
+}
+</code></pre>
+<p><code>IMiddleware</code> implementations are resolved from the container per request, so they can take scoped services in the constructor (see the Middleware &amp; the Request Pipeline page).</p>
+<h3>6.4 Other places</h3>
+<ul>
+<li><code>HttpContext.RequestServices</code>: the request&#39;s scoped provider (avoid outside framework code).</li>
+<li>Filters: <code>[ServiceFilter(typeof(AuditFilter))]</code> or <code>[TypeFilter(...)]</code> to get DI into filters.</li>
+<li><code>app.Services</code>: the root provider, available after <code>Build()</code> for startup tasks (create a scope first).</li>
+</ul>
+<h2>7. IServiceScopeFactory for Background Work</h2>
+<p>Hosted services (<code>BackgroundService</code>) are singletons. There is no HTTP request, so there is no scope. Create one per unit of work:</p>
+<pre><code class="language-csharp">public class PendingClaimReminderService(
+    IServiceScopeFactory scopeFactory,
+    ILogger&lt;PendingClaimReminderService&gt; logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();             // fresh scope
+            var db = scope.ServiceProvider.GetRequiredService&lt;ClaimsDbContext&gt;();   // fresh DbContext
+
+            var count = await db.Claims.CountAsync(c =&gt; c.Status == ClaimStatus.Pending, stoppingToken);
+            logger.LogInformation(&quot;{Count} claims are still pending&quot;, count);
+        }   // scope disposed -&gt; DbContext disposed
+    }
+}
+
+builder.Services.AddHostedService&lt;PendingClaimReminderService&gt;();
+</code></pre>
+<p>The same pattern applies to startup tasks (seeding, migrations) using <code>app.Services.CreateScope()</code>, and to fire-and-forget work started from a request (never capture the request&#39;s scoped services in a background task; they are disposed when the request ends).</p>
+<h2>8. Keyed Services (.NET 8+)</h2>
+<p>Keyed services let you register several implementations of one interface and pick one <strong>by key</strong> at the injection site.</p>
+<pre><code class="language-csharp">public interface INotificationSender
+{
+    Task SendAsync(string to, string message, CancellationToken ct = default);
+}
+
+public class EmailNotificationSender(ILogger&lt;EmailNotificationSender&gt; log) : INotificationSender
+{
+    public Task SendAsync(string to, string message, CancellationToken ct = default)
+    { log.LogInformation(&quot;Email to {To}: {Message}&quot;, to, message); return Task.CompletedTask; }
+}
+
+public class SmsNotificationSender(ILogger&lt;SmsNotificationSender&gt; log) : INotificationSender
+{
+    public Task SendAsync(string to, string message, CancellationToken ct = default)
+    { log.LogInformation(&quot;SMS to {To}: {Message}&quot;, to, message); return Task.CompletedTask; }
+}
+
+builder.Services.AddKeyedSingleton&lt;INotificationSender, EmailNotificationSender&gt;(&quot;email&quot;);
+builder.Services.AddKeyedSingleton&lt;INotificationSender, SmsNotificationSender&gt;(&quot;sms&quot;);
+</code></pre>
+<p>Inject with <code>[FromKeyedServices]</code>:</p>
+<pre><code class="language-csharp">public class ClaimNotifier(
+    [FromKeyedServices(&quot;email&quot;)] INotificationSender email,
+    [FromKeyedServices(&quot;sms&quot;)]   INotificationSender sms)
+{
+    public async Task ClaimApprovedAsync(ClaimDto claim, string patientEmail, string patientPhone, CancellationToken ct)
+    {
+        var text = $&quot;Claim {claim.ClaimId} approved for {claim.ApprovedAmount:N0}.&quot;;
+        await email.SendAsync(patientEmail, text, ct);
+        await sms.SendAsync(patientPhone, text, ct);
+    }
+}
+
+// Minimal API
+app.MapPost(&quot;/api/notifications/test&quot;, async (
+    [FromKeyedServices(&quot;sms&quot;)] INotificationSender sender, CancellationToken ct) =&gt;
+{
+    await sender.SendAsync(&quot;+91-90000-00000&quot;, &quot;Test message&quot;, ct);
+    return Results.Accepted();
+});
+
+// Runtime choice
+public class NotificationRouter(IServiceProvider sp)
+{
+    public INotificationSender For(string channel) =&gt; sp.GetRequiredKeyedService&lt;INotificationSender&gt;(channel);
+}
+</code></pre>
+<p>Keys can be any object (strings, enums). Before .NET 8 you would use a factory delegate or a dictionary of implementations.</p>
+<h2>9. Organising Registrations with Extension Methods</h2>
+<p><code>Program.cs</code> grows quickly. Group related registrations into <code>IServiceCollection</code> extension methods (the same pattern the framework uses: <code>AddControllers</code>, <code>AddDbContext</code>).</p>
+<pre><code class="language-csharp">// Services/ServiceCollectionExtensions.cs
+using ClaimsApi.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClaimsApi.Services;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddClaimsServices(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(config.GetConnectionString(&quot;ClaimsDb&quot;)));
+
+        services.AddScoped&lt;IClaimService, ClaimService&gt;();
+        services.AddScoped&lt;ClaimValidator&gt;();
+        services.AddSingleton&lt;IClaimRule, PositiveAmountRule&gt;();
+        services.AddSingleton&lt;IClaimRule, MaxAmountRule&gt;();
+
+        services.AddOptions&lt;ClaimsSettings&gt;()
+                .Bind(config.GetSection(ClaimsSettings.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+        return services;                       // allow chaining
+    }
+
+    public static IServiceCollection AddNotifications(this IServiceCollection services)
+    {
+        services.AddKeyedSingleton&lt;INotificationSender, EmailNotificationSender&gt;(&quot;email&quot;);
+        services.AddKeyedSingleton&lt;INotificationSender, SmsNotificationSender&gt;(&quot;sms&quot;);
+        services.AddScoped&lt;ClaimNotifier&gt;();
+        return services;
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">// Program.cs stays readable
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+builder.Services.AddClaimsServices(builder.Configuration)
+                .AddNotifications();
+</code></pre>
+<p>Put the extension class in the <code>Microsoft.Extensions.DependencyInjection</code> namespace if you want it discoverable without a <code>using</code>; some teams prefer to keep their own namespace for clarity.</p>
+<h2>10. Anti-Patterns</h2>
+<p><strong>Service locator.</strong> Injecting <code>IServiceProvider</code> and pulling dependencies out at runtime.</p>
+<pre><code class="language-csharp">// BAD: hidden dependencies, fails at runtime instead of startup, harder to test
+public class ClaimService(IServiceProvider sp) : IClaimService
+{
+    public async Task&lt;ClaimDto?&gt; GetByIdAsync(int id, CancellationToken ct)
+    {
+        var db = sp.GetRequiredService&lt;ClaimsDbContext&gt;();
+        ...
+    }
+}
+</code></pre>
+<p>Acceptable only in infrastructure code: factories, <code>IServiceScopeFactory</code> in singletons, keyed lookups by runtime value.</p>
+<p><strong>Other anti-patterns</strong></p>
+<table>
+<thead>
+<tr>
+<th>Anti-pattern</th>
+<th>Why it hurts</th>
+<th>Instead</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Captive dependency (scoped in singleton)</td>
+<td>Stale/shared <code>DbContext</code>, threading bugs</td>
+<td>Match lifetimes or use <code>IServiceScopeFactory</code></td>
+</tr>
+<tr>
+<td><code>new</code> inside services (<code>new ClaimService(...)</code>)</td>
+<td>Bypasses container and lifetimes</td>
+<td>Inject it</td>
+</tr>
+<tr>
+<td>Static mutable state</td>
+<td>Hidden global, not testable</td>
+<td>Singleton service</td>
+</tr>
+<tr>
+<td>Constructor over-injection (8+ parameters)</td>
+<td>Class does too much</td>
+<td>Split responsibilities</td>
+</tr>
+<tr>
+<td><code>BuildServiceProvider()</code> inside <code>ConfigureServices</code></td>
+<td>Creates a second container with duplicate singletons (analyzer warning ASP0000)</td>
+<td>Use factories / options</td>
+</tr>
+<tr>
+<td>Async work in constructors</td>
+<td>Constructors cannot be awaited; deadlocks</td>
+<td>Factory or explicit <code>InitializeAsync</code></td>
+</tr>
+<tr>
+<td>Registering a concrete type but injecting the interface</td>
+<td>&quot;Unable to resolve service&quot; at runtime</td>
+<td>Register <code>&lt;IInterface, Impl&gt;</code></td>
+</tr>
+<tr>
+<td>Resolving scoped services from <code>app.Services</code></td>
+<td>Scope validation exception, or leaks</td>
+<td><code>using var scope = app.Services.CreateScope()</code></td>
+</tr>
+</tbody></table>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>DI = classes declare dependencies, the container builds and disposes them; register in <code>builder.Services</code>, resolve automatically.</li>
+<li>Singleton: one per app, must be thread-safe. Scoped: one per request (<code>DbContext</code>). Transient: new each resolve.</li>
+<li>Never inject a scoped service into a singleton (captive dependency); scope validation catches it in Development.</li>
+<li>Injecting <code>T</code> returns the last registration; <code>IEnumerable&lt;T&gt;</code> returns all.</li>
+<li><code>TryAdd*</code> registers only if missing; <code>TryAddEnumerable</code> avoids duplicate implementations.</li>
+<li>Background services must create scopes with <code>IServiceScopeFactory</code>.</li>
+<li>Convention middleware is created once: put scoped dependencies on <code>InvokeAsync</code>.</li>
+<li>Keyed services (.NET 8+): <code>AddKeyedSingleton/Scoped/Transient</code> + <code>[FromKeyedServices(&quot;key&quot;)]</code>.</li>
+<li>Group registrations into <code>AddXxx()</code> extension methods.</li>
+<li>Avoid service locator except in infrastructure code.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">builder.Services.AddSingleton&lt;IClock, SystemClock&gt;();
+builder.Services.AddScoped&lt;IClaimService, ClaimService&gt;();
+builder.Services.AddTransient&lt;IClaimNumberGenerator, ClaimNumberGenerator&gt;();
+builder.Services.AddScoped&lt;IClaimService&gt;(sp =&gt; new ClaimService(sp.GetRequiredService&lt;ClaimsDbContext&gt;()));
+builder.Services.TryAddSingleton&lt;IClock, SystemClock&gt;();
+builder.Services.AddScoped(typeof(IRepository&lt;&gt;), typeof(EfRepository&lt;&gt;));
+builder.Services.AddKeyedSingleton&lt;INotificationSender, SmsNotificationSender&gt;(&quot;sms&quot;);
+
+public class X(IEnumerable&lt;IClaimRule&gt; rules, [FromKeyedServices(&quot;sms&quot;)] INotificationSender sms) { }
+
+builder.Host.UseDefaultServiceProvider(o =&gt; { o.ValidateScopes = true; o.ValidateOnBuild = true; });
+
+await using var scope = scopeFactory.CreateAsyncScope();
+var db = scope.ServiceProvider.GetRequiredService&lt;ClaimsDbContext&gt;();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain DI, IoC and the Dependency Inversion Principle in one sentence each</li>
+<li><input disabled="" type="checkbox"> Register services with all three lifetimes and explain each</li>
+<li><input disabled="" type="checkbox"> Run the GUID demo and predict the output</li>
+<li><input disabled="" type="checkbox"> Spot and fix a captive dependency</li>
+<li><input disabled="" type="checkbox"> Use <code>IEnumerable&lt;T&gt;</code> to inject multiple implementations</li>
+<li><input disabled="" type="checkbox"> Create a scope inside a <code>BackgroundService</code></li>
+<li><input disabled="" type="checkbox"> Register and consume keyed services</li>
+<li><input disabled="" type="checkbox"> Move registrations into an <code>AddClaimsServices()</code> extension method</li>
+<li><input disabled="" type="checkbox"> Inject a scoped service into middleware correctly</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is dependency injection?</strong> A technique where an object receives its dependencies from outside (usually via the constructor) instead of creating them.</li>
+<li><strong>What are the three lifetimes?</strong> Singleton (one per app), Scoped (one per request/scope), Transient (new every resolve).</li>
+<li><strong>Which lifetime for <code>DbContext</code>?</strong> Scoped; <code>AddDbContext</code> registers it that way by default.</li>
+<li><strong>What is a captive dependency?</strong> A longer-lived service holding a shorter-lived one (scoped inside singleton), keeping it alive past its intended lifetime.</li>
+<li><strong>How do you detect captive dependencies?</strong> Scope validation (<code>ValidateScopes</code>), on by default in Development; <code>ValidateOnBuild</code> checks the graph at startup.</li>
+<li><strong>How do you use a scoped service in a singleton/background service?</strong> Inject <code>IServiceScopeFactory</code>, create a scope per unit of work, resolve from <code>scope.ServiceProvider</code>.</li>
+<li><strong>What happens if you register an interface twice?</strong> Injecting <code>T</code> gives the last one; <code>IEnumerable&lt;T&gt;</code> gives all in order.</li>
+<li><strong><code>AddSingleton</code> vs <code>TryAddSingleton</code>?</strong> <code>TryAdd</code> does nothing if the service type is already registered.</li>
+<li><strong>What are keyed services?</strong> (.NET 8+) Registrations with a key, injected with <code>[FromKeyedServices(key)]</code> or <code>GetRequiredKeyedService</code>.</li>
+<li><strong>Why is service locator an anti-pattern?</strong> Dependencies are hidden, failures move to runtime, and testing gets harder.</li>
+<li><strong>How does DI work with convention middleware?</strong> The middleware is created once; constructor gets singletons, <code>InvokeAsync</code> parameters get scoped services.</li>
+<li><strong>Does the built-in container support property injection?</strong> No; constructor (and method/parameter injection in actions and minimal handlers) only.</li>
+<li><strong>Who disposes services?</strong> The container disposes what it created when the owning scope (or root) is disposed; not instances you passed in yourself.</li>
+<li><strong>Why avoid <code>BuildServiceProvider()</code> in registration code?</strong> It builds a second container, duplicating singletons and causing subtle bugs.</li>
+<li><strong>When would you use a factory registration?</strong> When construction needs primitives, conditional logic or other services that the container cannot infer.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/building-a-crud-api/"><small>← Previous</small>Building a CRUD API</a>
+          <a class="next" href="../../webapi/configuration-and-options-pattern/"><small>Next →</small>Configuration &amp; the Options Pattern</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

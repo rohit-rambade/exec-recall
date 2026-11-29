@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deployment · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How to take ClaimsApi from your machine to production: dotnet publish options, per-environment configuration and secrets, applying EF Core migrations safely…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/deployment/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Deployment · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How to take ClaimsApi from your machine to production: dotnet publish options, per-environment configuration and secrets, applying EF Core migrations safely…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/deployment/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Deployment · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How to take ClaimsApi from your machine to production: dotnet publish options, per-environment configuration and secrets, applying EF Core migrations safely…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Deployment","item":"https://execrecall.vercel.app/webapi/deployment/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Deployment","description":"How to take ClaimsApi from your machine to production: dotnet publish options, per-environment configuration and secrets, applying EF Core migrations safely…","url":"https://execrecall.vercel.app/webapi/deployment/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/" class="active"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Deployment</span></div>
+          <article class="md" id="md"><h1>Deployment</h1>
+<p>How to take ClaimsApi from your machine to production: <code>dotnet publish</code> options, per-environment configuration and secrets, applying EF Core migrations safely, Docker images (Dockerfile and built-in SDK container support), docker compose with SQL Server, Azure App Service and Container Apps, reverse proxies and forwarded headers, a GitHub Actions CI/CD pipeline, health checks, zero-downtime tips and a checklist.</p>
+<h2>1. dotnet publish</h2>
+<p><code>dotnet publish</code> compiles in Release and copies everything needed to run into one folder.</p>
+<pre><code class="language-bash">dotnet publish -c Release -o ./publish                       # Release is the default for publish in .NET 8+
+dotnet ./publish/ClaimsApi.dll                               # run it
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Command / property</th>
+<th>Result</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Framework-dependent</strong> (default)</td>
+<td><code>dotnet publish -c Release</code></td>
+<td>Small output; needs the ASP.NET Core runtime installed on the server</td>
+<td>App Service, <code>mcr.microsoft.com/dotnet/aspnet</code> images</td>
+</tr>
+<tr>
+<td><strong>Self-contained</strong></td>
+<td><code>--self-contained -r linux-x64</code></td>
+<td>Includes the runtime; no install needed; larger (around 100 MB before trimming)</td>
+<td>Servers where you cannot install the runtime, pinning an exact runtime</td>
+</tr>
+<tr>
+<td><strong>Single-file</strong></td>
+<td><code>-p:PublishSingleFile=true</code> (requires <code>-r</code>)</td>
+<td>One executable (native libraries may still be separate)</td>
+<td>Simple copy deployment, tools</td>
+</tr>
+<tr>
+<td><strong>ReadyToRun</strong></td>
+<td><code>-p:PublishReadyToRun=true</code> (requires <code>-r</code>)</td>
+<td>IL precompiled to native code; faster startup, larger files, JIT still available</td>
+<td>Faster cold start without AOT restrictions</td>
+</tr>
+<tr>
+<td><strong>Trimmed</strong></td>
+<td><code>-p:PublishTrimmed=true</code> (self-contained)</td>
+<td>Removes unused code</td>
+<td>Smaller size; test carefully (reflection)</td>
+</tr>
+<tr>
+<td><strong>Native AOT</strong></td>
+<td><code>&lt;PublishAot&gt;true&lt;/PublishAot&gt;</code></td>
+<td>Native executable, no JIT</td>
+<td>Minimal APIs, fast startup (see the Performance page)</td>
+</tr>
+</tbody></table>
+<p><code>-r</code> is the <strong>runtime identifier (RID)</strong>: <code>linux-x64</code>, <code>linux-arm64</code>, <code>linux-musl-x64</code> (Alpine), <code>win-x64</code>, <code>osx-arm64</code>.</p>
+<pre><code class="language-xml">&lt;!-- Or set publish options in ClaimsApi.csproj --&gt;
+&lt;PropertyGroup&gt;
+  &lt;RuntimeIdentifier&gt;linux-x64&lt;/RuntimeIdentifier&gt;
+  &lt;PublishReadyToRun&gt;true&lt;/PublishReadyToRun&gt;
+  &lt;SelfContained&gt;false&lt;/SelfContained&gt;
+&lt;/PropertyGroup&gt;
+</code></pre>
+<p><strong>Version stamping:</strong> pass <code>-p:Version=1.4.0</code> (or <code>-p:InformationalVersion=1.4.0+&lt;commit-sha&gt;</code>) so logs, telemetry and <code>/health</code> can report which build is running.</p>
+<h2>2. Configuration per Environment</h2>
+<p>The environment comes from <code>ASPNETCORE_ENVIRONMENT</code> (or <code>DOTNET_ENVIRONMENT</code>). It defaults to <strong>Production</strong> when not set.</p>
+<p>Configuration sources, later ones override earlier ones:</p>
+<ol>
+<li><code>appsettings.json</code></li>
+<li><code>appsettings.{Environment}.json</code> (e.g. <code>appsettings.Production.json</code>)</li>
+<li>User secrets (Development only)</li>
+<li>Environment variables</li>
+<li>Command-line arguments</li>
+</ol>
+<p>Environment variables use <code>__</code> (double underscore) for nesting:</p>
+<pre><code class="language-bash">ASPNETCORE_ENVIRONMENT=Production
+ConnectionStrings__ClaimsDb=&quot;Server=sql-prod;Database=TechNotesDb;Authentication=Active Directory Default;Encrypt=True&quot;
+Jwt__Issuer=https://login.example.com
+Logging__LogLevel__Default=Warning
+</code></pre>
+<p><strong>Environment-specific behaviour in code</strong></p>
+<pre><code class="language-csharp">if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();                  // OpenAPI document and UI only in development (or behind auth)
+}
+else
+{
+    app.UseExceptionHandler();
+    app.UseHsts();
+}
+</code></pre>
+<p><strong>Validate configuration at startup</strong> so a missing setting fails the deployment, not the first request:</p>
+<pre><code class="language-csharp">builder.Services.AddOptions&lt;JwtOptions&gt;()
+    .BindConfiguration(&quot;Jwt&quot;)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+</code></pre>
+<h2>3. Connection Strings and Secrets in Production</h2>
+<table>
+<thead>
+<tr>
+<th>Do</th>
+<th>Don&#39;t</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Keep secrets out of source control and out of <code>appsettings*.json</code></td>
+<td>Commit passwords, JWT signing keys, storage keys</td>
+</tr>
+<tr>
+<td>Use <strong>managed identity</strong> / Microsoft Entra authentication so there is no password at all (<code>Authentication=Active Directory Default</code>)</td>
+<td>Use <code>sa</code> or a shared admin login</td>
+</tr>
+<tr>
+<td>Store remaining secrets in <strong>Azure Key Vault</strong> (or AWS Secrets Manager, HashiCorp Vault)</td>
+<td>Pass secrets as plain build arguments into Docker images</td>
+</tr>
+<tr>
+<td>Inject via environment variables or a platform secret store (App Service settings, Container Apps secrets, Kubernetes secrets)</td>
+<td>Bake secrets into the image layers</td>
+</tr>
+<tr>
+<td>Give the app&#39;s database login only the permissions it needs</td>
+<td>Use the same login for migrations and the running app</td>
+</tr>
+<tr>
+<td>Rotate keys; support two signing keys during rotation</td>
+<td>Use <code>TrustServerCertificate=True</code> in production</td>
+</tr>
+</tbody></table>
+<p><strong>Key Vault as a configuration source</strong></p>
+<pre><code class="language-csharp">// dotnet add package Azure.Extensions.AspNetCore.Configuration.Secrets
+// dotnet add package Azure.Identity
+if (builder.Environment.IsProduction())
+{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri($&quot;https://{builder.Configuration[&quot;KeyVaultName&quot;]}.vault.azure.net/&quot;),
+        new DefaultAzureCredential());
+}
+// A secret named &quot;ConnectionStrings--ClaimsDb&quot; maps to ConnectionStrings:ClaimsDb
+</code></pre>
+<p>App Service and Container Apps can also reference Key Vault secrets directly in app settings, so the app just reads an environment variable.</p>
+<h2>4. Applying EF Core Migrations in Deployment</h2>
+<p>You need the production database schema to match the code being deployed. Options, from most to least recommended for production:</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>SQL script</strong></td>
+<td><code>dotnet ef migrations script --idempotent -o migrate.sql</code></td>
+<td>Reviewable by a DBA, run by the pipeline with <code>sqlcmd</code> or a deployment tool; <code>--idempotent</code> checks <code>__EFMigrationsHistory</code> so it is safe to re-run</td>
+</tr>
+<tr>
+<td><strong>Migration bundle</strong></td>
+<td><code>dotnet ef migrations bundle --self-contained -r linux-x64 -o efbundle</code> then <code>./efbundle --connection &quot;&lt;cs&gt;&quot;</code></td>
+<td>Single executable, no SDK or source needed on the deploy agent</td>
+</tr>
+<tr>
+<td><code>dotnet ef database update</code></td>
+<td>From the pipeline with the SDK and source</td>
+<td>Simple, but needs the SDK and project at deploy time</td>
+</tr>
+<tr>
+<td><code>Database.Migrate()</code> at app startup</td>
+<td>In <code>Program.cs</code></td>
+<td><strong>Avoid in production</strong></td>
+</tr>
+</tbody></table>
+<p><strong>Why not migrate on startup in production?</strong></p>
+<ul>
+<li>Several instances start at once and race to apply the same migration.</li>
+<li>The app&#39;s runtime login needs DDL permissions (<code>ALTER</code>, <code>CREATE</code>), which it should not have.</li>
+<li>A failed or slow migration takes the app down or blocks startup and health checks.</li>
+<li>No review step for destructive changes (dropped columns).</li>
+</ul>
+<p>Startup migration is fine for development, demos and test containers.</p>
+<p><strong>Pipeline step with a bundle</strong></p>
+<pre><code class="language-bash">dotnet tool install --global dotnet-ef
+dotnet ef migrations bundle --project src/ClaimsApi --self-contained -r linux-x64 -o artifacts/efbundle --force
+# later, in the deploy job (connection string from a secret)
+./efbundle --connection &quot;$CLAIMSDB_MIGRATIONS_CONNECTION&quot;
+</code></pre>
+<p><strong>Backward-compatible migrations (expand/contract):</strong> during a rolling or slot deployment, old and new code run against the same database. Make schema changes in steps: add the new column as nullable (expand), deploy code that writes both, backfill, then remove the old column in a later release (contract). Never rename or drop a column in the same release that stops using it.</p>
+<h2>5. Docker</h2>
+<h3>Multi-stage Dockerfile for ClaimsApi</h3>
+<pre><code class="language-dockerfile"># syntax=docker/dockerfile:1
+
+# ---- build stage: full SDK ----
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Copy project files first so restore is cached when only code changes
+COPY [&quot;src/ClaimsApi/ClaimsApi.csproj&quot;, &quot;src/ClaimsApi/&quot;]
+RUN dotnet restore &quot;src/ClaimsApi/ClaimsApi.csproj&quot;
+
+COPY . .
+RUN dotnet publish &quot;src/ClaimsApi/ClaimsApi.csproj&quot; -c Release -o /app/publish /p:UseAppHost=false
+
+# ---- runtime stage: ASP.NET Core runtime only ----
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+
+# .NET 8+ images include a non-root user &quot;app&quot;; APP_UID holds its id
+USER $APP_UID
+
+# .NET 8+ images listen on port 8080 by default (ASPNETCORE_HTTP_PORTS=8080)
+EXPOSE 8080
+ENTRYPOINT [&quot;dotnet&quot;, &quot;ClaimsApi.dll&quot;]
+</code></pre>
+<pre><code class="language-text"># .dockerignore
+**/bin
+**/obj
+**/.vs
+**/node_modules
+.git
+*.user
+**/appsettings.Development.json
+</code></pre>
+<pre><code class="language-bash">docker build -t claimsapi:1.4.0 .
+docker run -d -p 8080:8080 \
+  -e ASPNETCORE_ENVIRONMENT=Production \
+  -e ConnectionStrings__ClaimsDb=&quot;Server=host.docker.internal;Database=TechNotesDb;User ID=claims_app;Password=...;Encrypt=True;TrustServerCertificate=True&quot; \
+  claimsapi:1.4.0
+</code></pre>
+<p><strong>Key points about the .NET 8+ images</strong></p>
+<ul>
+<li>Default port is <strong>8080</strong> (was 80 before .NET 8), so the container does not need root to bind it. Configure with <code>ASPNETCORE_HTTP_PORTS</code>.</li>
+<li>A non-root <code>app</code> user exists; <code>USER $APP_UID</code> runs as it. Running as non-root limits damage if the app is compromised.</li>
+<li>Terminate TLS at the load balancer/ingress; inside the container serve HTTP on 8080.</li>
+<li>Smaller variants: <code>-alpine</code>, and <strong>chiseled</strong> Ubuntu images (<code>aspnet:10.0-noble-chiseled</code>) with no shell or package manager, smaller and with less attack surface. Exact tags vary by release; check the image documentation.</li>
+</ul>
+<h3>Built-in SDK container support (no Dockerfile)</h3>
+<p>Since .NET 7/8 the SDK can build an OCI image directly:</p>
+<pre><code class="language-bash">dotnet publish src/ClaimsApi -c Release /t:PublishContainer \
+  -p:ContainerRepository=claimsapi -p:ContainerImageTag=1.4.0
+# Recent SDKs also accept: dotnet publish --os linux --arch x64 /t:PublishContainer
+</code></pre>
+<pre><code class="language-xml">&lt;PropertyGroup&gt;
+  &lt;ContainerRepository&gt;claimsapi&lt;/ContainerRepository&gt;
+  &lt;ContainerImageTags&gt;1.4.0;latest&lt;/ContainerImageTags&gt;
+  &lt;ContainerFamily&gt;noble-chiseled&lt;/ContainerFamily&gt;   &lt;!-- optional smaller base --&gt;
+&lt;/PropertyGroup&gt;
+</code></pre>
+<p>It picks the right base image, runs as the non-root user and exposes 8080 by default. Use <code>-p:ContainerRegistry=myregistry.azurecr.io</code> to push directly. A Dockerfile is still useful when you need extra OS packages or custom build steps.</p>
+<h2>6. docker compose with SQL Server</h2>
+<pre><code class="language-yaml"># compose.yaml
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: &quot;Y&quot;
+      MSSQL_SA_PASSWORD: &quot;${SA_PASSWORD}&quot;        # from a .env file, not committed
+    ports:
+      - &quot;1433:1433&quot;
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \&quot;$${MSSQL_SA_PASSWORD}\&quot; -C -Q &#39;SELECT 1&#39; || exit 1&quot;]
+      interval: 10s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - &quot;8080:8080&quot;
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__ClaimsDb: &quot;Server=sql;Database=TechNotesDb;User ID=sa;Password=${SA_PASSWORD};Encrypt=True;TrustServerCertificate=True&quot;
+    depends_on:
+      sql:
+        condition: service_healthy
+
+volumes:
+  sqldata:
+</code></pre>
+<pre><code class="language-bash">docker compose up -d --build
+docker compose logs -f api
+docker compose down          # add -v to delete the database volume
+</code></pre>
+<p>Inside the compose network, the API reaches SQL Server by service name (<code>Server=sql</code>), not <code>localhost</code>. This setup (with <code>sa</code> and <code>TrustServerCertificate</code>) is for local development and testing only. For orchestrating .NET projects locally, .NET Aspire is an alternative (see the Health Checks &amp; Observability page).</p>
+<h2>7. Azure App Service</h2>
+<p><strong>App Service</strong> is a managed PaaS for web apps: you deploy code or a container; Azure runs, patches and scales the servers.</p>
+<pre><code class="language-bash">az login
+az group create -n rg-claims -l centralindia
+az appservice plan create -n plan-claims -g rg-claims --sku P0V3 --is-linux
+az webapp create -n claimsapi-prod -g rg-claims -p plan-claims --runtime &quot;DOTNETCORE:10.0&quot;
+
+# App settings become environment variables
+az webapp config appsettings set -n claimsapi-prod -g rg-claims --settings \
+  ASPNETCORE_ENVIRONMENT=Production KeyVaultName=kv-claims
+
+# Managed identity for SQL and Key Vault
+az webapp identity assign -n claimsapi-prod -g rg-claims
+
+# Deploy a zip of the publish folder
+dotnet publish src/ClaimsApi -c Release -o publish
+cd publish &amp;&amp; zip -r ../app.zip . &amp;&amp; cd ..
+az webapp deploy -n claimsapi-prod -g rg-claims --src-path app.zip --type zip
+</code></pre>
+<p>Runtime string formats change over time; <code>az webapp list-runtimes --os linux</code> shows current values.</p>
+<p><strong>Useful App Service features</strong></p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment slots (staging/production)</td>
+<td>Deploy to staging, warm up, then <strong>swap</strong> with no downtime; swap back to roll back</td>
+</tr>
+<tr>
+<td>Health check path</td>
+<td>App Service pings <code>/health/ready</code> and replaces unhealthy instances</td>
+</tr>
+<tr>
+<td>Always On</td>
+<td>Keeps the app loaded (avoids cold starts)</td>
+</tr>
+<tr>
+<td>Scale out / autoscale</td>
+<td>More instances based on CPU, memory or schedule</td>
+</tr>
+<tr>
+<td>Key Vault references</td>
+<td><code>@Microsoft.KeyVault(SecretUri=...)</code> in app settings</td>
+</tr>
+<tr>
+<td>Log stream, Application Insights</td>
+<td>Diagnostics</td>
+</tr>
+</tbody></table>
+<h2>8. Azure Container Apps (Briefly)</h2>
+<p><strong>Azure Container Apps</strong> runs containers on a managed Kubernetes-based platform without you managing a cluster. It suits containerised APIs, microservices and background workers.</p>
+<pre><code class="language-bash">az containerapp up -n claimsapi -g rg-claims \
+  --image myregistry.azurecr.io/claimsapi:1.4.0 \
+  --target-port 8080 --ingress external \
+  --env-vars ASPNETCORE_ENVIRONMENT=Production
+</code></pre>
+<p>Features: HTTP-based autoscaling including <strong>scale to zero</strong>, revisions with traffic splitting (blue/green, canary), built-in ingress with TLS, secrets, managed identity, Dapr integration, and liveness/readiness probes. Choose App Service for the simplest web app hosting; Container Apps when you already ship containers or need scale to zero and multiple services; AKS when you need full Kubernetes control.</p>
+<h2>9. Reverse Proxies and Forwarded Headers</h2>
+<p>In production Kestrel usually sits behind a reverse proxy or load balancer (Nginx, YARP, IIS, Azure Front Door, App Service front ends, Kubernetes ingress). The proxy terminates TLS, so the app sees plain HTTP from the proxy&#39;s IP.</p>
+<p><strong>Problem:</strong> without help, <code>HttpContext.Request.Scheme</code> is <code>http</code> (breaking HTTPS redirects and generated <code>Location</code> URLs) and <code>Connection.RemoteIpAddress</code> is the proxy (breaking rate limiting per IP and logging).</p>
+<p><strong>Fix:</strong> the proxy sends <code>X-Forwarded-For</code>, <code>X-Forwarded-Proto</code> and <code>X-Forwarded-Host</code>; the Forwarded Headers middleware applies them.</p>
+<pre><code class="language-csharp">using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
+
+builder.Services.Configure&lt;ForwardedHeadersOptions&gt;(o =&gt;
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Only trust headers from your proxy; otherwise clients can spoof their IP
+    o.KnownProxies.Add(IPAddress.Parse(&quot;10.0.0.4&quot;));
+});
+
+var app = builder.Build();
+app.UseForwardedHeaders();     // first, before HSTS, auth, rate limiting and logging
+</code></pre>
+<p>By default only loopback proxies are trusted. In containers and cloud platforms where proxy IPs are not fixed, configure the known networks for your environment (or clear the lists deliberately if the network guarantees only the proxy can reach the app). Setting the environment variable <code>ASPNETCORE_FORWARDEDHEADERS_ENABLED=true</code> enables the middleware for <code>For</code> and <code>Proto</code> with no code, as App Service and many containers expect.</p>
+<p><strong>Nginx example</strong></p>
+<pre><code class="language-nginx">server {
+    listen 443 ssl;
+    server_name claims.example.com;
+    client_max_body_size 20m;               # default 1m would block document uploads
+
+    location / {
+        proxy_pass         http://claimsapi:8080;
+        proxy_http_version 1.1;
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_set_header   Upgrade $http_upgrade;     # WebSockets for SignalR
+        proxy_set_header   Connection &quot;upgrade&quot;;
+    }
+}
+</code></pre>
+<p><strong>YARP</strong> (Yet Another Reverse Proxy) is Microsoft&#39;s reverse proxy library built on ASP.NET Core. You configure routes and clusters in <code>appsettings.json</code> and can add C# middleware (auth, rate limiting, header transforms). It is a good fit for an API gateway in front of several .NET services.</p>
+<pre><code class="language-csharp">builder.Services.AddReverseProxy().LoadFromConfig(builder.Configuration.GetSection(&quot;ReverseProxy&quot;));
+app.MapReverseProxy();
+</code></pre>
+<h2>10. CI/CD with GitHub Actions</h2>
+<p>A pipeline that builds, tests, publishes and deploys on every push to <code>main</code>:</p>
+<pre><code class="language-yaml"># .github/workflows/claimsapi.yml
+name: ClaimsApi CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write        # for OIDC login to Azure (no stored password)
+
+env:
+  DOTNET_VERSION: &#39;10.0.x&#39;
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Test
+        run: dotnet test --no-build -c Release --collect:&quot;XPlat Code Coverage&quot; --logger trx
+
+      - name: Publish
+        run: dotnet publish src/ClaimsApi -c Release -o publish -p:Version=1.4.${{ github.run_number }}
+
+      - name: Build migration bundle
+        run: |
+          dotnet tool install --global dotnet-ef
+          dotnet ef migrations bundle --project src/ClaimsApi --self-contained -r linux-x64 -o publish-migrations/efbundle --force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claimsapi
+          path: |
+            publish
+            publish-migrations
+
+  deploy:
+    needs: build-test
+    if: github.ref == &#39;refs/heads/main&#39; &amp;&amp; github.event_name == &#39;push&#39;
+    runs-on: ubuntu-latest
+    environment: production          # GitHub environment: can require manual approval
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: claimsapi
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Apply migrations
+        run: |
+          chmod +x publish-migrations/efbundle
+          ./publish-migrations/efbundle --connection &quot;${{ secrets.CLAIMSDB_MIGRATIONS_CONNECTION }}&quot;
+
+      - name: Deploy to staging slot
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: claimsapi-prod
+          slot-name: staging
+          package: publish
+
+      - name: Smoke test staging
+        run: curl --fail --retry 10 --retry-delay 6 https://claimsapi-prod-staging.azurewebsites.net/health/ready
+
+      - name: Swap staging into production
+        run: az webapp deployment slot swap -g rg-claims -n claimsapi-prod --slot staging --target-slot production
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li>Pull requests run build and test only; deployment runs on <code>main</code>.</li>
+<li><strong>OIDC federated credentials</strong> (<code>id-token: write</code> + <code>azure/login</code>) avoid storing long-lived Azure passwords.</li>
+<li>GitHub <strong>environments</strong> add protection rules (required reviewers) and environment-scoped secrets.</li>
+<li>Action major versions (<code>@v4</code>, <code>@v2</code>, <code>@v3</code>) move over time; pin to current versions, or to commit SHAs for stricter supply-chain security.</li>
+<li>Integration tests that use Testcontainers work on <code>ubuntu-latest</code> because Docker is available there.</li>
+</ul>
+<h2>11. Health Checks in Deployment</h2>
+<p>Health checks (see the Health Checks &amp; Observability page) connect the app to the platform:</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Setting</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kubernetes</td>
+<td><code>livenessProbe</code> -&gt; <code>/health/live</code>, <code>readinessProbe</code> -&gt; <code>/health/ready</code>, <code>startupProbe</code> for slow starts</td>
+</tr>
+<tr>
+<td>Azure Container Apps</td>
+<td>Liveness/readiness/startup probes on port 8080</td>
+</tr>
+<tr>
+<td>App Service</td>
+<td>Health check path (e.g. <code>/health/ready</code>); unhealthy instances are replaced</td>
+</tr>
+<tr>
+<td>Load balancers</td>
+<td>Probe path; instance removed from rotation when failing</td>
+</tr>
+<tr>
+<td>CI/CD</td>
+<td>Smoke test the new deployment before swapping or shifting traffic</td>
+</tr>
+<tr>
+<td>Docker</td>
+<td><code>HEALTHCHECK</code> instruction (needs <code>curl</code>/<code>wget</code> in the image; chiseled images have none, so rely on the orchestrator&#39;s probes)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-yaml"># Kubernetes snippet
+livenessProbe:
+  httpGet: { path: /health/live, port: 8080 }
+  periodSeconds: 10
+readinessProbe:
+  httpGet: { path: /health/ready, port: 8080 }
+  periodSeconds: 5
+  failureThreshold: 3
+</code></pre>
+<h2>12. Zero-Downtime Deployment Tips</h2>
+<ul>
+<li><strong>Run at least two instances</strong> so one can be replaced while the other serves traffic.</li>
+<li><strong>Rolling, blue/green or slot swaps:</strong> bring up the new version, check readiness, then shift traffic. Keep the old version available for quick rollback.</li>
+<li><strong>Backward-compatible database changes</strong> (expand/contract) so old and new code both work during the switch.</li>
+<li><strong>Backward-compatible API changes:</strong> add fields, do not remove or rename them; version breaking changes (see the API Versioning page).</li>
+<li><strong>Graceful shutdown:</strong> on SIGTERM the host stops accepting new requests and waits for in-flight ones (<code>HostOptions.ShutdownTimeout</code>, default 30 seconds in recent versions). Background services must honour their <code>CancellationToken</code>.</li>
+<li><strong>Warm-up:</strong> readiness should report ready only after startup work (caches, connections) is done; App Service slot swap warms up before switching.</li>
+<li><strong>Shared state outside the process:</strong> distributed cache, data protection keys persisted to shared storage (otherwise cookies and antiforgery tokens break across instances), SignalR backplane.</li>
+<li><strong>Feature flags</strong> let you deploy code dark and enable it separately from deployment.</li>
+</ul>
+<pre><code class="language-csharp">builder.Services.AddDataProtection()
+    .PersistKeysToAzureBlobStorage(blobUri, new DefaultAzureCredential())
+    .ProtectKeysWithAzureKeyVault(keyUri, new DefaultAzureCredential());
+</code></pre>
+<h2>13. Deployment Checklist</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Item</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Build</td>
+<td>Release build, version stamped, tests pass in CI</td>
+</tr>
+<tr>
+<td>Config</td>
+<td><code>ASPNETCORE_ENVIRONMENT=Production</code>; options validated on start; no dev settings in production</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>None in source or images; Key Vault / platform secrets; managed identity for SQL</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Migrations applied by script or bundle before the app; backward compatible; backups verified</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>HTTPS at the edge, HSTS, CORS restricted, OpenAPI UI not public, detailed errors off</td>
+</tr>
+<tr>
+<td>Container</td>
+<td>Multi-stage or SDK-built image, non-root user, port 8080, small base image, image scanned</td>
+</tr>
+<tr>
+<td>Proxy</td>
+<td>Forwarded headers configured with trusted proxies; body size and timeouts aligned</td>
+</tr>
+<tr>
+<td>Health</td>
+<td>Liveness and readiness endpoints wired to the platform</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>OpenTelemetry / Application Insights, alerts on errors and latency</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>2+ instances, data protection keys shared, distributed cache/backplane where needed</td>
+</tr>
+<tr>
+<td>Release</td>
+<td>Staging slot or rolling deployment, smoke test, rollback plan</td>
+</tr>
+</tbody></table>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Framework-dependent publish needs the runtime on the host; self-contained bundles it; single-file and ReadyToRun need a RID.</li>
+<li>The environment defaults to Production; configuration layers are appsettings, environment-specific file, user secrets (dev), environment variables, command line.</li>
+<li>Secrets belong in Key Vault/platform secrets or are removed entirely with managed identity.</li>
+<li>Apply migrations with an idempotent script or a migration bundle in the pipeline, not on startup in production.</li>
+<li>.NET 8+ container images listen on 8080 and include a non-root <code>app</code> user; <code>dotnet publish /t:PublishContainer</code> builds images without a Dockerfile.</li>
+<li>Behind a proxy, <code>UseForwardedHeaders</code> with trusted proxies fixes scheme and client IP.</li>
+<li>CI/CD: build, test, publish, migrate, deploy to staging, smoke test, swap.</li>
+<li>Zero downtime needs multiple instances, backward-compatible schema and API changes, graceful shutdown and shared state.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash">dotnet publish -c Release -o publish                                  # framework-dependent
+dotnet publish -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -p:PublishReadyToRun=true
+dotnet publish -c Release /t:PublishContainer -p:ContainerRepository=claimsapi
+dotnet ef migrations script --idempotent -o migrate.sql
+dotnet ef migrations bundle --self-contained -r linux-x64 -o efbundle &amp;&amp; ./efbundle --connection &quot;$CS&quot;
+docker build -t claimsapi:1.4.0 . &amp;&amp; docker run -p 8080:8080 claimsapi:1.4.0
+docker compose up -d --build
+az webapp deploy -n claimsapi-prod -g rg-claims --src-path app.zip --type zip
+az containerapp up -n claimsapi -g rg-claims --image &lt;image&gt; --target-port 8080 --ingress external
+</code></pre>
+<pre><code class="language-csharp">builder.Services.Configure&lt;ForwardedHeadersOptions&gt;(o =&gt;
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownProxies.Add(IPAddress.Parse(&quot;10.0.0.4&quot;));
+});
+app.UseForwardedHeaders();
+builder.Services.AddOptions&lt;JwtOptions&gt;().BindConfiguration(&quot;Jwt&quot;).ValidateDataAnnotations().ValidateOnStart();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Publish framework-dependent, self-contained and single-file builds and compare sizes</li>
+<li><input disabled="" type="checkbox"> Configure Production settings via environment variables using <code>__</code> nesting</li>
+<li><input disabled="" type="checkbox"> Load secrets from Key Vault with <code>DefaultAzureCredential</code></li>
+<li><input disabled="" type="checkbox"> Generate an idempotent migration script and a migration bundle</li>
+<li><input disabled="" type="checkbox"> Write a multi-stage Dockerfile that runs as non-root on port 8080</li>
+<li><input disabled="" type="checkbox"> Build an image with <code>/t:PublishContainer</code></li>
+<li><input disabled="" type="checkbox"> Run ClaimsApi and SQL Server with docker compose</li>
+<li><input disabled="" type="checkbox"> Configure forwarded headers behind Nginx and explain why</li>
+<li><input disabled="" type="checkbox"> Write a GitHub Actions workflow that builds, tests, publishes and deploys to a staging slot</li>
+<li><input disabled="" type="checkbox"> List the steps for a zero-downtime release with a schema change</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Framework-dependent vs self-contained?</strong> Framework-dependent needs the .NET runtime installed and is small; self-contained includes the runtime and runs anywhere for that RID, but is larger.</li>
+<li><strong>What is ReadyToRun?</strong> Precompiling IL to native code at publish time to reduce JIT work and improve startup, while keeping the JIT.</li>
+<li><strong>What is the default environment if <code>ASPNETCORE_ENVIRONMENT</code> is not set?</strong> Production.</li>
+<li><strong>How do environment variables map to nested configuration?</strong> Double underscore: <code>ConnectionStrings__ClaimsDb</code> maps to <code>ConnectionStrings:ClaimsDb</code>.</li>
+<li><strong>Where should production secrets live?</strong> In a secret store like Azure Key Vault or platform secrets, ideally replaced by managed identity; never in source or images.</li>
+<li><strong>Why not run <code>Database.Migrate()</code> on startup in production?</strong> Race conditions across instances, the app needs DDL rights, failures block startup, and there is no review step.</li>
+<li><strong>What is an EF Core migration bundle?</strong> A self-contained executable that applies migrations to a given connection string without the SDK or source code.</li>
+<li><strong>What port do .NET 8+ container images use?</strong> 8080 by default, so the container can run as the non-root <code>app</code> user.</li>
+<li><strong>Why use a multi-stage Dockerfile?</strong> Build with the large SDK image, ship only the small runtime image with the published output.</li>
+<li><strong>What does <code>dotnet publish /t:PublishContainer</code> do?</strong> Builds an OCI container image directly from the project using the SDK, no Dockerfile needed.</li>
+<li><strong>Why do you need forwarded headers behind a proxy?</strong> So the app sees the original scheme (HTTPS) and client IP instead of the proxy&#39;s.</li>
+<li><strong>What are deployment slots?</strong> Separate live environments in App Service (e.g. staging) that you can warm up and swap with production for zero-downtime releases and rollback.</li>
+<li><strong>What is expand/contract for database changes?</strong> Add new schema first (compatible with old code), migrate code and data, then remove the old schema in a later release.</li>
+<li><strong>App Service vs Container Apps?</strong> App Service: simplest PaaS for web apps (code or container). Container Apps: serverless containers with scale to zero, revisions and multi-service setups.</li>
+<li><strong>How do you avoid storing Azure credentials in GitHub?</strong> Use OIDC federated credentials with <code>azure/login</code> and <code>id-token: write</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/real-time-and-files/"><small>← Previous</small>Real-Time &amp; Files</a>
+          <a class="next" href="../../webapi/web-api-interview-questions-and-practice/"><small>Next →</small>Web API Interview Questions &amp; Practice</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

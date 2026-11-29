@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calling Other APIs · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="Most APIs also call other APIs. This page covers why new HttpClient() per call is a bug, IHttpClientFactory with named and typed clients, the JSON helper…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/calling-other-apis/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Calling Other APIs · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="Most APIs also call other APIs. This page covers why new HttpClient() per call is a bug, IHttpClientFactory with named and typed clients, the JSON helper…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/calling-other-apis/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Calling Other APIs · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="Most APIs also call other APIs. This page covers why new HttpClient() per call is a bug, IHttpClientFactory with named and typed clients, the JSON helper…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Calling Other APIs","item":"https://execrecall.vercel.app/webapi/calling-other-apis/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Calling Other APIs","description":"Most APIs also call other APIs. This page covers why new HttpClient() per call is a bug, IHttpClientFactory with named and typed clients, the JSON helper…","url":"https://execrecall.vercel.app/webapi/calling-other-apis/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/" class="active"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Calling Other APIs</span></div>
+          <article class="md" id="md"><h1>Calling Other APIs</h1>
+<p>Most APIs also call other APIs. This page covers why <code>new HttpClient()</code> per call is a bug, <code>IHttpClientFactory</code> with named and typed clients, the JSON helper methods, handling non-success responses, <code>DelegatingHandler</code> for auth headers and logging, resilience with <code>Microsoft.Extensions.Http.Resilience</code> (retries, timeouts, circuit breakers on Polly v8), cancellation, Refit, and testing HttpClient code with a fake handler.</p>
+<p>The running example: ClaimsApi calls an external <strong>hospital network directory</strong> API (<code>https://api.hospitalnetwork.example</code>) to check that a hospital is an active network member before accepting a claim, and to notify the network when a claim is approved.</p>
+<h2>1. Why Not <code>new HttpClient()</code></h2>
+<pre><code class="language-csharp">// BAD: new client per call
+public async Task&lt;bool&gt; IsActiveAsync(int hospitalId)
+{
+    using var client = new HttpClient();              // disposed after each call
+    var json = await client.GetStringAsync($&quot;https://api.hospitalnetwork.example/hospitals/{hospitalId}&quot;);
+    ...
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Socket exhaustion</strong></td>
+<td>Disposing <code>HttpClient</code> closes the handler, but the OS keeps each closed TCP connection in <code>TIME_WAIT</code> for up to a few minutes. Under load you run out of ephemeral ports: <code>SocketException: Only one usage of each socket address...</code></td>
+</tr>
+<tr>
+<td><strong>No connection reuse</strong></td>
+<td>Each call pays for a new TCP + TLS handshake</td>
+</tr>
+<tr>
+<td><strong>Stale DNS</strong> (the opposite mistake)</td>
+<td>A single <code>static HttpClient</code> reused forever keeps connections open forever, so it never sees DNS changes (blue/green deployments, failover)</td>
+</tr>
+<tr>
+<td><strong>No central configuration</strong></td>
+<td>Base address, headers, timeouts, resilience copied everywhere</td>
+</tr>
+</tbody></table>
+<p>Two correct options:</p>
+<ol>
+<li><strong><code>IHttpClientFactory</code></strong> (recommended in ASP.NET Core): it pools and recycles <code>HttpMessageHandler</code> instances (default handler lifetime 2 minutes), solving both problems, and integrates with DI, logging and resilience.</li>
+<li><strong>A long-lived <code>HttpClient</code> with <code>SocketsHttpHandler.PooledConnectionLifetime</code></strong> set (e.g. 2 minutes): fine for console apps or libraries without DI.</li>
+</ol>
+<pre><code class="language-csharp">// Option 2: static client that respects DNS changes
+private static readonly HttpClient Client = new(new SocketsHttpHandler
+{
+    PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+});
+</code></pre>
+<p><code>HttpClient</code> instances created by the factory are cheap and <strong>meant to be short-lived</strong>; the expensive handler underneath is pooled. Disposing them is fine.</p>
+<h2>2. <code>IHttpClientFactory</code> Basics</h2>
+<p>The factory is part of <code>Microsoft.Extensions.Http</code>, included with ASP.NET Core.</p>
+<pre><code class="language-csharp">builder.Services.AddHttpClient();                                  // basic usage
+
+public class SomeService(IHttpClientFactory factory)
+{
+    public async Task&lt;string&gt; GetAsync(CancellationToken ct)
+    {
+        var client = factory.CreateClient();
+        return await client.GetStringAsync(&quot;https://api.hospitalnetwork.example/health&quot;, ct);
+    }
+}
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+    S[Your service] --&gt;|CreateClient / typed client| F[IHttpClientFactory]
+    F --&gt; C[HttpClient&lt;br/&gt;short-lived]
+    C --&gt; H1[DelegatingHandler: auth]
+    H1 --&gt; H2[DelegatingHandler: logging]
+    H2 --&gt; R[Resilience handler]
+    R --&gt; P[Pooled primary handler&lt;br/&gt;SocketsHttpHandler, recycled ~2 min]
+    P --&gt; N[(Network)]
+</code></pre>
+<h2>3. Named Clients</h2>
+<p>Configure once by name; create anywhere by name.</p>
+<pre><code class="language-csharp">builder.Services.AddHttpClient(&quot;HospitalNetwork&quot;, client =&gt;
+{
+    client.BaseAddress = new Uri(builder.Configuration[&quot;HospitalNetwork:BaseUrl&quot;]!);   // must end with &quot;/&quot;
+    client.DefaultRequestHeaders.Accept.Add(new(&quot;application/json&quot;));
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(&quot;ClaimsApi/1.0&quot;);
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
+public class HospitalCheck(IHttpClientFactory factory)
+{
+    public async Task&lt;bool&gt; ExistsAsync(int hospitalId, CancellationToken ct)
+    {
+        var client = factory.CreateClient(&quot;HospitalNetwork&quot;);
+        using var response = await client.GetAsync($&quot;hospitals/{hospitalId}&quot;, ct);
+        return response.IsSuccessStatusCode;
+    }
+}
+</code></pre>
+<p><strong>BaseAddress trailing slash rule:</strong> with <code>BaseAddress = &quot;https://x.example/v2/&quot;</code> and a relative URI <code>hospitals/1</code> you get <code>/v2/hospitals/1</code>. Without the trailing slash (<code>.../v2</code>), or with a leading slash (<code>/hospitals/1</code>), the <code>v2</code> segment is lost.</p>
+<p>Downside of named clients: magic strings and you work with raw <code>HttpClient</code> everywhere. Typed clients fix both.</p>
+<h2>4. Typed Clients</h2>
+<p>A typed client is a class that receives a configured <code>HttpClient</code> in its constructor and exposes meaningful methods. This is the recommended style.</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public record NetworkHospital(int HospitalId, string Name, string City, bool IsActive, string NetworkTier);
+public record ClaimApprovedNotification(int ClaimId, decimal ApprovedAmount, DateTimeOffset ApprovedAt);
+
+public sealed class HospitalDirectoryClient(HttpClient http, ILogger&lt;HospitalDirectoryClient&gt; logger)
+{
+    public async Task&lt;NetworkHospital?&gt; GetHospitalAsync(int hospitalId, CancellationToken ct)
+    {
+        using var response = await http.GetAsync($&quot;hospitals/{hospitalId}&quot;, ct);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync&lt;NetworkHospital&gt;(ct);
+    }
+
+    public async Task&lt;bool&gt; IsActiveMemberAsync(int hospitalId, CancellationToken ct)
+        =&gt; (await GetHospitalAsync(hospitalId, ct))?.IsActive ?? false;
+
+    public async Task NotifyClaimApprovedAsync(int claimId, decimal amount, CancellationToken ct)
+    {
+        var body = new ClaimApprovedNotification(claimId, amount, DateTimeOffset.UtcNow);
+        using var response = await http.PostAsJsonAsync(&quot;claims/approved&quot;, body, ct);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var problem = await response.Content.ReadAsStringAsync(ct);
+            logger.LogWarning(&quot;Network notify failed for claim {ClaimId}: {Status} {Body}&quot;,
+                claimId, (int)response.StatusCode, problem);
+            response.EnsureSuccessStatusCode();     // throw HttpRequestException with StatusCode set
+        }
+    }
+}
+</code></pre>
+<p>Registration:</p>
+<pre><code class="language-csharp">builder.Services.Configure&lt;HospitalNetworkOptions&gt;(builder.Configuration.GetSection(&quot;HospitalNetwork&quot;));
+
+builder.Services.AddHttpClient&lt;HospitalDirectoryClient&gt;((sp, client) =&gt;
+{
+    var options = sp.GetRequiredService&lt;IOptions&lt;HospitalNetworkOptions&gt;&gt;().Value;
+    client.BaseAddress = new Uri(options.BaseUrl);
+    client.DefaultRequestHeaders.Accept.Add(new(&quot;application/json&quot;));
+});
+
+public sealed class HospitalNetworkOptions
+{
+    public required string BaseUrl { get; set; }      // &quot;https://api.hospitalnetwork.example/v1/&quot;
+    public required string ApiKey { get; set; }       // from user secrets / Key Vault
+}
+</code></pre>
+<p>Using it in claim creation:</p>
+<pre><code class="language-csharp">public async Task&lt;ClaimDto&gt; CreateAsync(CreateClaimRequest req, CancellationToken ct)
+{
+    if (!await hospitalDirectory.IsActiveMemberAsync(req.HospitalId, ct))
+        throw new ValidationException(&quot;Hospital is not an active network member.&quot;);
+    ...
+}
+</code></pre>
+<p><strong>Typed client lifetime trap:</strong> typed clients are registered as <strong>transient</strong>. Don&#39;t inject a typed client into a <strong>singleton</strong> (e.g. a <code>BackgroundService</code>): the singleton holds one <code>HttpClient</code> forever and handler rotation never happens (stale DNS). In singletons, inject <code>IHttpClientFactory</code> or create a scope per unit of work and resolve the typed client from it (as in the Background Services page).</p>
+<p>You can also put an interface on a typed client: <code>AddHttpClient&lt;IHospitalDirectoryClient, HospitalDirectoryClient&gt;()</code> — handy for mocking.</p>
+<h2>5. JSON Helper Methods</h2>
+<p>From <code>System.Net.Http.Json</code> (included). They use <code>JsonSerializerDefaults.Web</code> (camelCase, case-insensitive) by default.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GetFromJsonAsync&lt;T&gt;(url, ct)</code></td>
+<td>GET, <strong>throws</strong> on non-success, deserialises</td>
+</tr>
+<tr>
+<td><code>GetFromJsonAsAsyncEnumerable&lt;T&gt;(url, ct)</code> (.NET 8+)</td>
+<td>Streams a JSON array item by item</td>
+</tr>
+<tr>
+<td><code>PostAsJsonAsync(url, value, ct)</code></td>
+<td>Serialises and POSTs; returns <code>HttpResponseMessage</code> (does <strong>not</strong> throw)</td>
+</tr>
+<tr>
+<td><code>PutAsJsonAsync</code> / <code>PatchAsJsonAsync</code></td>
+<td>Same for PUT/PATCH</td>
+</tr>
+<tr>
+<td><code>DeleteFromJsonAsync&lt;T&gt;</code></td>
+<td>DELETE and read a JSON body</td>
+</tr>
+<tr>
+<td><code>response.Content.ReadFromJsonAsync&lt;T&gt;(ct)</code></td>
+<td>Deserialise any response</td>
+</tr>
+<tr>
+<td><code>JsonContent.Create(value)</code></td>
+<td>Build content for <code>SendAsync</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Simple and fine when non-success is exceptional
+var hospitals = await http.GetFromJsonAsync&lt;List&lt;NetworkHospital&gt;&gt;(&quot;hospitals?city=Pune&quot;, ct);
+
+// Stream a large list without buffering everything
+await foreach (var h in http.GetFromJsonAsAsyncEnumerable&lt;NetworkHospital&gt;(&quot;hospitals&quot;, ct))
+{
+    if (h is not null) Console.WriteLine(h.Name);
+}
+</code></pre>
+<p><code>GetFromJsonAsync</code> gives you no access to status code or headers and throws <code>HttpRequestException</code> for 404. When 404 is a normal answer, use <code>GetAsync</code> + check status, as in the typed client above.</p>
+<h2>6. Handling Non-Success Status Codes</h2>
+<pre><code class="language-csharp">using var response = await http.GetAsync($&quot;hospitals/{id}&quot;, ct);
+
+switch (response.StatusCode)
+{
+    case HttpStatusCode.OK:
+        return await response.Content.ReadFromJsonAsync&lt;NetworkHospital&gt;(ct);
+
+    case HttpStatusCode.NotFound:
+        return null;                                     // expected: unknown hospital
+
+    case HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity:
+        var problem = await response.Content.ReadFromJsonAsync&lt;ProblemDetails&gt;(ct);
+        throw new HospitalNetworkException($&quot;Rejected: {problem?.Detail}&quot;);
+
+    case HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden:
+        throw new HospitalNetworkException(&quot;Credentials for hospital network are invalid.&quot;);   // alert ops, don&#39;t retry
+
+    default:
+        response.EnsureSuccessStatusCode();              // 5xx etc. -&gt; HttpRequestException (StatusCode set)
+        return null;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Response</th>
+<th>Typical handling</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2xx</td>
+<td>Deserialise</td>
+</tr>
+<tr>
+<td>404</td>
+<td>Often a normal &quot;not found&quot; result</td>
+</tr>
+<tr>
+<td>400/422</td>
+<td>Your bug or bad input; read ProblemDetails; don&#39;t retry</td>
+</tr>
+<tr>
+<td>401/403</td>
+<td>Config/credential problem; don&#39;t retry; alert</td>
+</tr>
+<tr>
+<td>408, 429, 5xx</td>
+<td>Transient; retry with backoff (honour <code>Retry-After</code> on 429/503)</td>
+</tr>
+<tr>
+<td>Exceptions: <code>HttpRequestException</code>, <code>TaskCanceledException</code>/timeout</td>
+<td>Transient network issues; retry</td>
+</tr>
+</tbody></table>
+<p>Map downstream failures to <strong>your</strong> API&#39;s errors deliberately. If the hospital network is down while creating a claim, return <code>503 Service Unavailable</code> (or accept the claim and verify later), not a raw 500 with the downstream message. Never forward downstream error bodies to your clients verbatim (OWASP API10).</p>
+<p>Always dispose <code>HttpResponseMessage</code> (<code>using var response</code>), and read content before the response is disposed.</p>
+<h2>7. <code>DelegatingHandler</code> for Auth Headers and Logging</h2>
+<p><code>DelegatingHandler</code>s form an outgoing middleware pipeline: each can modify the request and inspect the response.</p>
+<p><strong>API key header:</strong></p>
+<pre><code class="language-csharp">public sealed class HospitalNetworkApiKeyHandler(IOptions&lt;HospitalNetworkOptions&gt; options) : DelegatingHandler
+{
+    protected override Task&lt;HttpResponseMessage&gt; SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        request.Headers.Remove(&quot;X-Api-Key&quot;);
+        request.Headers.Add(&quot;X-Api-Key&quot;, options.Value.ApiKey);
+        return base.SendAsync(request, ct);
+    }
+}
+</code></pre>
+<p><strong>Bearer token with caching (client credentials):</strong></p>
+<pre><code class="language-csharp">public sealed class NetworkTokenHandler(ITokenProvider tokens) : DelegatingHandler
+{
+    protected override async Task&lt;HttpResponseMessage&gt; SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        var token = await tokens.GetAccessTokenAsync(ct);          // cached until near expiry
+        request.Headers.Authorization = new AuthenticationHeaderValue(&quot;Bearer&quot;, token);
+        return await base.SendAsync(request, ct);
+    }
+}
+</code></pre>
+<p><strong>Logging/correlation:</strong></p>
+<pre><code class="language-csharp">public sealed class OutgoingLoggingHandler(ILogger&lt;OutgoingLoggingHandler&gt; logger) : DelegatingHandler
+{
+    protected override async Task&lt;HttpResponseMessage&gt; SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+        var response = await base.SendAsync(request, ct);
+        logger.LogInformation(&quot;HTTP {Method} {Uri} -&gt; {Status} in {Elapsed} ms&quot;,
+            request.Method, request.RequestUri, (int)response.StatusCode, sw.ElapsedMilliseconds);
+        return response;
+    }
+}
+</code></pre>
+<p>Registration (handlers must be registered as <strong>transient</strong>; the factory creates them per handler chain):</p>
+<pre><code class="language-csharp">builder.Services.AddTransient&lt;HospitalNetworkApiKeyHandler&gt;();
+builder.Services.AddTransient&lt;OutgoingLoggingHandler&gt;();
+
+builder.Services.AddHttpClient&lt;HospitalDirectoryClient&gt;(c =&gt; c.BaseAddress = new Uri(&quot;https://api.hospitalnetwork.example/v1/&quot;))
+    .AddHttpMessageHandler&lt;OutgoingLoggingHandler&gt;()          // outermost
+    .AddHttpMessageHandler&lt;HospitalNetworkApiKeyHandler&gt;();   // runs after logging, closer to the network
+</code></pre>
+<p>Handlers run in the order added on the way out and reverse on the way back.</p>
+<p>Notes:</p>
+<ul>
+<li>The factory already logs request start/end via <code>System.Net.Http.HttpClient.*</code> log categories, and .NET 8+ adds richer configurable HTTP logging (<code>AddExtendedHttpClientLogging</code> in <code>Microsoft.Extensions.Http.Diagnostics</code>). Don&#39;t log headers or bodies containing tokens or PII.</li>
+<li>Distributed tracing (<code>traceparent</code> header) is propagated automatically by <code>HttpClient</code> with OpenTelemetry/<code>Activity</code> (see the Health Checks &amp; Observability page).</li>
+<li>Handlers live in their own DI scope (the handler pool), not the request scope. Don&#39;t inject scoped services expecting the current request&#39;s instance; to forward the caller&#39;s token, use <code>IHttpContextAccessor</code> carefully, or prefer client-credentials tokens.</li>
+</ul>
+<h2>8. Resilience with <code>Microsoft.Extensions.Http.Resilience</code></h2>
+<p>Networks fail. The <strong><code>Microsoft.Extensions.Http.Resilience</code></strong> package (.NET 8+) adds resilience pipelines to <code>HttpClient</code>, built on <strong>Polly v8</strong>. It replaces the older <code>Microsoft.Extensions.Http.Polly</code> package (Polly v7 style <code>AddPolicyHandler</code>).</p>
+<pre><code class="language-bash">dotnet add package Microsoft.Extensions.Http.Resilience
+</code></pre>
+<h3>Standard resilience handler</h3>
+<p>One line gives a sensible, layered pipeline:</p>
+<pre><code class="language-csharp">builder.Services.AddHttpClient&lt;HospitalDirectoryClient&gt;(c =&gt; c.BaseAddress = new Uri(&quot;https://api.hospitalnetwork.example/v1/&quot;))
+    .AddHttpMessageHandler&lt;HospitalNetworkApiKeyHandler&gt;()
+    .AddStandardResilienceHandler();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Order (outer → inner)</th>
+<th>Strategy</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><strong>Rate limiter</strong></td>
+<td>Concurrency limit (1000 permits)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Total request timeout</strong></td>
+<td>30 s for the whole operation including retries</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Retry</strong></td>
+<td>3 retries, exponential backoff with <strong>jitter</strong>, base delay 2 s; retries on 408, 429, 5xx, <code>HttpRequestException</code>, timeouts; honours <code>Retry-After</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Circuit breaker</strong></td>
+<td>Opens if ≥10% failures over a 30 s sampling window (min throughput 100), breaks for 5 s</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Attempt timeout</strong></td>
+<td>10 s per attempt</td>
+</tr>
+</tbody></table>
+<p>Treat the defaults as a starting point; check the current docs for exact values.</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[Request] --&gt; RL[Rate limiter] --&gt; TT[Total timeout 30s] --&gt; RT[Retry x3&lt;br/&gt;exp backoff + jitter] --&gt; CB[Circuit breaker] --&gt; AT[Attempt timeout 10s] --&gt; N[(Hospital network API)]
+</code></pre>
+<p>Customise:</p>
+<pre><code class="language-csharp">.AddStandardResilienceHandler(o =&gt;
+{
+    o.Retry.MaxRetryAttempts = 2;
+    o.Retry.Delay = TimeSpan.FromMilliseconds(500);
+    o.Retry.BackoffType = DelayBackoffType.Exponential;
+    o.Retry.UseJitter = true;
+    o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+    o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(20);
+    o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);   // must be &gt;= 2x attempt timeout
+    o.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(15);
+});
+</code></pre>
+<h3>Concepts</h3>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Problem it solves</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Retry with exponential backoff</strong></td>
+<td>Transient blips; waits 0.5 s, 1 s, 2 s... rather than hammering</td>
+</tr>
+<tr>
+<td><strong>Jitter</strong></td>
+<td>Randomises delays so thousands of clients don&#39;t retry in sync (thundering herd)</td>
+</tr>
+<tr>
+<td><strong>Timeout</strong> (per attempt, total)</td>
+<td>A hanging call shouldn&#39;t hold a request thread for 100 s (the <code>HttpClient</code> default timeout)</td>
+</tr>
+<tr>
+<td><strong>Circuit breaker</strong></td>
+<td>When the dependency is clearly down, fail fast for a while instead of piling up calls; lets it recover</td>
+</tr>
+<tr>
+<td><strong>Rate limiter / bulkhead</strong></td>
+<td>Caps concurrent outgoing calls so one slow dependency can&#39;t consume all resources</td>
+</tr>
+<tr>
+<td><strong>Hedging</strong> (<code>AddStandardHedgingHandler</code>)</td>
+<td>Sends a parallel attempt if the first is slow; for latency-critical idempotent reads</td>
+</tr>
+</tbody></table>
+<h3>Retries and idempotency</h3>
+<p>Retrying <code>GET</code> is safe. Retrying <code>POST /claims/approved</code> could notify the network <strong>twice</strong> if the first attempt actually succeeded but the response was lost. Options:</p>
+<ul>
+<li>Send an <strong>idempotency key</strong> header (<code>Idempotency-Key: claim-1007-approved</code>) that the server deduplicates.</li>
+<li>Disable retries for unsafe methods: <code>o.Retry.DisableForUnsafeHttpMethods()</code> (available in recent versions of the package).</li>
+</ul>
+<h3>Custom pipeline</h3>
+<pre><code class="language-csharp">builder.Services.AddHttpClient&lt;HospitalDirectoryClient&gt;()
+    .AddResilienceHandler(&quot;hospital-network&quot;, pipeline =&gt;
+    {
+        pipeline.AddRetry(new HttpRetryStrategyOptions
+        {
+            MaxRetryAttempts = 4,
+            BackoffType = DelayBackoffType.Exponential,
+            UseJitter = true,
+            Delay = TimeSpan.FromSeconds(1)
+        });
+        pipeline.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+        {
+            FailureRatio = 0.5,
+            SamplingDuration = TimeSpan.FromSeconds(30),
+            MinimumThroughput = 10,
+            BreakDuration = TimeSpan.FromSeconds(30)
+        });
+        pipeline.AddTimeout(TimeSpan.FromSeconds(5));
+    });
+</code></pre>
+<p>When the circuit is open, calls throw <code>BrokenCircuitException</code> immediately. Catch it in the service and degrade gracefully (e.g. accept the claim as &quot;network check pending&quot; and verify in a background job).</p>
+<p>Don&#39;t stack your own retry loop on top of the resilience handler; retries multiply (3 × 3 = 9 attempts).</p>
+<h2>9. Cancellation and Timeouts</h2>
+<ul>
+<li><strong>Always pass the <code>CancellationToken</code></strong> from the incoming request (<code>HttpContext.RequestAborted</code>, or the <code>CancellationToken</code> action parameter) down to <code>GetAsync</code>/<code>SendAsync</code>. If the user closes the browser, the downstream call is cancelled too.</li>
+<li><code>HttpClient.Timeout</code> (default <strong>100 seconds</strong>) applies to the whole call including reading the content (unless <code>HttpCompletionOption.ResponseHeadersRead</code>). With the resilience handler, prefer its timeouts and leave <code>HttpClient.Timeout</code> larger than the total timeout.</li>
+<li>A timeout surfaces as <code>TaskCanceledException</code> (with an inner <code>TimeoutException</code> in .NET 5+); a caller cancellation is <code>OperationCanceledException</code> with your token cancelled. Distinguish them:</li>
+</ul>
+<pre><code class="language-csharp">try
+{
+    return await http.GetFromJsonAsync&lt;NetworkHospital&gt;($&quot;hospitals/{id}&quot;, ct);
+}
+catch (OperationCanceledException) when (ct.IsCancellationRequested)
+{
+    throw;                                                    // client went away; let it bubble
+}
+catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+{
+    throw new HospitalNetworkException(&quot;Hospital network timed out.&quot;, ex);
+}
+</code></pre>
+<ul>
+<li>For a per-call deadline, link tokens:</li>
+</ul>
+<pre><code class="language-csharp">using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+cts.CancelAfter(TimeSpan.FromSeconds(3));
+var hospital = await client.GetHospitalAsync(1, cts.Token);
+</code></pre>
+<ul>
+<li>For large downloads use <code>HttpCompletionOption.ResponseHeadersRead</code> and stream the body rather than buffering it.</li>
+</ul>
+<h2>10. Refit (Briefly)</h2>
+<p><strong>Refit</strong> generates a typed client from an interface. Less boilerplate, same <code>IHttpClientFactory</code> underneath, so handlers and resilience still apply.</p>
+<pre><code class="language-bash">dotnet add package Refit.HttpClientFactory
+</code></pre>
+<pre><code class="language-csharp">public interface IHospitalNetworkApi
+{
+    [Get(&quot;/hospitals/{id}&quot;)]
+    Task&lt;ApiResponse&lt;NetworkHospital&gt;&gt; GetHospitalAsync(int id, CancellationToken ct = default);
+
+    [Get(&quot;/hospitals&quot;)]
+    Task&lt;List&lt;NetworkHospital&gt;&gt; SearchAsync([Query] string city, CancellationToken ct = default);
+
+    [Post(&quot;/claims/approved&quot;)]
+    Task NotifyApprovedAsync([Body] ClaimApprovedNotification body, CancellationToken ct = default);
+}
+
+builder.Services.AddRefitClient&lt;IHospitalNetworkApi&gt;()
+    .ConfigureHttpClient(c =&gt; c.BaseAddress = new Uri(&quot;https://api.hospitalnetwork.example/v1&quot;))
+    .AddHttpMessageHandler&lt;HospitalNetworkApiKeyHandler&gt;()
+    .AddStandardResilienceHandler();
+</code></pre>
+<p>Methods returning <code>Task&lt;T&gt;</code> throw <code>ApiException</code> on non-success; <code>ApiResponse&lt;T&gt;</code> lets you inspect status codes. Alternatives: generate clients from an OpenAPI document with NSwag or Kiota.</p>
+<h2>11. Testing HttpClient Code with a Fake Handler</h2>
+<p>Don&#39;t mock <code>HttpClient</code> (its methods aren&#39;t virtual). Give it a fake <code>HttpMessageHandler</code> instead.</p>
+<pre><code class="language-csharp">public sealed class FakeHttpMessageHandler(Func&lt;HttpRequestMessage, HttpResponseMessage&gt; respond) : HttpMessageHandler
+{
+    public List&lt;HttpRequestMessage&gt; Requests { get; } = [];
+
+    protected override Task&lt;HttpResponseMessage&gt; SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        Requests.Add(request);
+        return Task.FromResult(respond(request));
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">public class HospitalDirectoryClientTests
+{
+    private static HospitalDirectoryClient CreateClient(FakeHttpMessageHandler handler) =&gt;
+        new(new HttpClient(handler) { BaseAddress = new Uri(&quot;https://test.example/v1/&quot;) },
+            NullLogger&lt;HospitalDirectoryClient&gt;.Instance);
+
+    [Fact]
+    public async Task GetHospitalAsync_returns_hospital_on_200()
+    {
+        var handler = new FakeHttpMessageHandler(_ =&gt; new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(new NetworkHospital(1, &quot;City Care&quot;, &quot;Pune&quot;, true, &quot;Gold&quot;))
+        });
+
+        var result = await CreateClient(handler).GetHospitalAsync(1, CancellationToken.None);
+
+        Assert.Equal(&quot;City Care&quot;, result!.Name);
+        Assert.Equal(&quot;https://test.example/v1/hospitals/1&quot;, handler.Requests[0].RequestUri!.ToString());
+    }
+
+    [Fact]
+    public async Task GetHospitalAsync_returns_null_on_404()
+    {
+        var handler = new FakeHttpMessageHandler(_ =&gt; new HttpResponseMessage(HttpStatusCode.NotFound));
+
+        Assert.Null(await CreateClient(handler).GetHospitalAsync(99, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetHospitalAsync_throws_on_500()
+    {
+        var handler = new FakeHttpMessageHandler(_ =&gt; new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+        var ex = await Assert.ThrowsAsync&lt;HttpRequestException&gt;(
+            () =&gt; CreateClient(handler).GetHospitalAsync(1, CancellationToken.None));
+        Assert.Equal(HttpStatusCode.InternalServerError, ex.StatusCode);
+    }
+}
+</code></pre>
+<p><strong>Other options</strong></p>
+<ul>
+<li><strong>Integration tests</strong> of ClaimsApi with <code>WebApplicationFactory</code>: replace the primary handler in <code>ConfigureTestServices</code>:</li>
+</ul>
+<pre><code class="language-csharp">services.AddHttpClient&lt;HospitalDirectoryClient&gt;()
+    .ConfigurePrimaryHttpMessageHandler(() =&gt; new FakeHttpMessageHandler(_ =&gt;
+        new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new NetworkHospital(1, &quot;City Care&quot;, &quot;Pune&quot;, true, &quot;Gold&quot;)) }));
+</code></pre>
+<p>  Or mock the interface (<code>IHospitalDirectoryClient</code>) entirely.</p>
+<ul>
+<li><strong>WireMock.Net</strong> runs a real local HTTP server with stubbed responses — good for testing resilience (return 503 twice, then 200, and assert three requests).</li>
+<li>Libraries like <code>RichardSzalay.MockHttp</code> provide a fluent fake handler.</li>
+</ul>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Creating and disposing <code>HttpClient</code> per call causes socket exhaustion; a single static client without <code>PooledConnectionLifetime</code> ignores DNS changes.</li>
+<li><code>IHttpClientFactory</code> pools and recycles handlers; created <code>HttpClient</code>s are cheap and short-lived.</li>
+<li>Prefer typed clients: configured once, testable, intention-revealing methods. Don&#39;t capture them in singletons.</li>
+<li><code>GetFromJsonAsync</code> throws on non-success; use <code>GetAsync</code> + status checks when 404 etc. are normal outcomes.</li>
+<li>Classify downstream failures: 4xx (don&#39;t retry), 408/429/5xx/network (retry), and map them to your own API errors.</li>
+<li><code>DelegatingHandler</code>s add cross-cutting behaviour (auth, logging); register them transient.</li>
+<li><code>AddStandardResilienceHandler()</code> (.NET 8+, Polly v8) gives rate limiting, total timeout, retry with jittered backoff, circuit breaker and attempt timeout.</li>
+<li>Only retry idempotent operations, or use idempotency keys.</li>
+<li>Pass <code>CancellationToken</code> everywhere; know the 100 s default <code>HttpClient.Timeout</code>.</li>
+<li>Test with a fake <code>HttpMessageHandler</code>, not by mocking <code>HttpClient</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">builder.Services.AddTransient&lt;HospitalNetworkApiKeyHandler&gt;();
+builder.Services.AddHttpClient&lt;HospitalDirectoryClient&gt;(c =&gt;
+    {
+        c.BaseAddress = new Uri(&quot;https://api.hospitalnetwork.example/v1/&quot;);   // trailing slash
+        c.DefaultRequestHeaders.Accept.Add(new(&quot;application/json&quot;));
+    })
+    .AddHttpMessageHandler&lt;HospitalNetworkApiKeyHandler&gt;()
+    .AddStandardResilienceHandler(o =&gt; o.Retry.MaxRetryAttempts = 2);
+
+// In the typed client
+using var res = await http.GetAsync($&quot;hospitals/{id}&quot;, ct);
+if (res.StatusCode == HttpStatusCode.NotFound) return null;
+res.EnsureSuccessStatusCode();
+return await res.Content.ReadFromJsonAsync&lt;NetworkHospital&gt;(ct);
+
+await http.GetFromJsonAsync&lt;List&lt;NetworkHospital&gt;&gt;(&quot;hospitals&quot;, ct);   // throws on non-2xx
+await http.PostAsJsonAsync(&quot;claims/approved&quot;, body, ct);                // returns response
+
+// Handler
+protected override Task&lt;HttpResponseMessage&gt; SendAsync(HttpRequestMessage r, CancellationToken ct)
+{ r.Headers.Add(&quot;X-Api-Key&quot;, key); return base.SendAsync(r, ct); }
+
+// Test
+new HttpClient(new FakeHttpMessageHandler(_ =&gt; new HttpResponseMessage(HttpStatusCode.OK))) { BaseAddress = ... };
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain socket exhaustion and the stale DNS problem</li>
+<li><input disabled="" type="checkbox"> Register and use a named client and a typed <code>HospitalDirectoryClient</code></li>
+<li><input disabled="" type="checkbox"> Use <code>GetFromJsonAsync</code>, <code>PostAsJsonAsync</code> and <code>ReadFromJsonAsync</code> appropriately</li>
+<li><input disabled="" type="checkbox"> Handle 404, 4xx and 5xx responses deliberately and map them to your API&#39;s errors</li>
+<li><input disabled="" type="checkbox"> Write <code>DelegatingHandler</code>s for an API key and logging, in the right order</li>
+<li><input disabled="" type="checkbox"> Add the standard resilience handler and tune retry, timeout and circuit breaker</li>
+<li><input disabled="" type="checkbox"> Make retried POSTs safe with idempotency keys</li>
+<li><input disabled="" type="checkbox"> Propagate cancellation and distinguish timeouts from client cancellation</li>
+<li><input disabled="" type="checkbox"> Unit-test a typed client with a fake <code>HttpMessageHandler</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not create a new <code>HttpClient</code> per request?</strong> Each disposal leaves sockets in TIME_WAIT, causing socket exhaustion under load, and there&#39;s no connection reuse.</li>
+<li><strong>Why not one static <code>HttpClient</code> forever?</strong> Its pooled connections never refresh, so it misses DNS changes, unless you set <code>SocketsHttpHandler.PooledConnectionLifetime</code>.</li>
+<li><strong>What does <code>IHttpClientFactory</code> do?</strong> Manages pooled, periodically recycled message handlers, central configuration, handler pipelines and logging for <code>HttpClient</code>s.</li>
+<li><strong>Named vs typed clients?</strong> Named clients are configured by string name and used as raw <code>HttpClient</code>; typed clients wrap a configured <code>HttpClient</code> in a class with domain methods and are injected directly.</li>
+<li><strong>What lifetime do typed clients have, and what&#39;s the trap?</strong> Transient; injecting one into a singleton captures one <code>HttpClient</code> forever and defeats handler rotation.</li>
+<li><strong>Does <code>GetFromJsonAsync</code> throw on 404?</strong> Yes, it throws <code>HttpRequestException</code> for any non-success status.</li>
+<li><strong>What is a <code>DelegatingHandler</code>?</strong> A handler in the outgoing HttpClient pipeline that can modify requests and responses, used for auth headers, logging, correlation.</li>
+<li><strong>What does <code>AddStandardResilienceHandler</code> add?</strong> A rate limiter, total timeout, retries with exponential backoff and jitter, a circuit breaker and a per-attempt timeout, built on Polly v8.</li>
+<li><strong>Why add jitter to retries?</strong> To spread retries out so many clients don&#39;t retry at the same moment and overload the recovering service.</li>
+<li><strong>What is a circuit breaker?</strong> It stops calling a failing dependency for a period after failures exceed a threshold, failing fast and giving it time to recover.</li>
+<li><strong>Which requests are safe to retry?</strong> Idempotent ones (GET, PUT, DELETE by design); POST only with an idempotency key.</li>
+<li><strong>What is the default <code>HttpClient.Timeout</code>?</strong> 100 seconds.</li>
+<li><strong>How do you distinguish a timeout from a client cancellation?</strong> Check whether your own token is cancelled; a timeout throws <code>TaskCanceledException</code> with an inner <code>TimeoutException</code> while your token isn&#39;t cancelled.</li>
+<li><strong>What is Refit?</strong> A library that generates HttpClient-based typed clients from annotated interfaces, integrating with <code>IHttpClientFactory</code>.</li>
+<li><strong>How do you unit-test code that uses <code>HttpClient</code>?</strong> Construct <code>HttpClient</code> with a fake <code>HttpMessageHandler</code> returning canned responses, and assert on the requests it received.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/background-services/"><small>← Previous</small>Background Services</a>
+          <a class="next" href="../../webapi/clean-architecture-and-project-design/"><small>Next →</small>Clean Architecture &amp; Project Design</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

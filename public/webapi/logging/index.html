@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logging · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How ClaimsApi records what it is doing: ILogger&lt;T&gt;, log levels and categories, configuration in appsettings.json, structured logging with message templates…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/logging/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Logging · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How ClaimsApi records what it is doing: ILogger&lt;T&gt;, log levels and categories, configuration in appsettings.json, structured logging with message templates…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/logging/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Logging · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How ClaimsApi records what it is doing: ILogger&lt;T&gt;, log levels and categories, configuration in appsettings.json, structured logging with message templates…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Logging","item":"https://execrecall.vercel.app/webapi/logging/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Logging","description":"How ClaimsApi records what it is doing: ILogger\u003cT>, log levels and categories, configuration in appsettings.json, structured logging with message templates…","url":"https://execrecall.vercel.app/webapi/logging/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/" class="active"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Logging</span></div>
+          <article class="md" id="md"><h1>Logging</h1>
+<p>How ClaimsApi records what it is doing: <code>ILogger&lt;T&gt;</code>, log levels and categories, configuration in <code>appsettings.json</code>, structured logging with message templates, the <code>LoggerMessage</code> source generator, scopes, built-in providers, Serilog (console, file, Seq), request logging, correlation IDs, and what must never be logged.</p>
+<h2>1. ILogger&lt;T&gt; Basics</h2>
+<p>ASP.NET Core ships with <code>Microsoft.Extensions.Logging</code>. The host registers logging automatically, so any class can ask for an <code>ILogger&lt;T&gt;</code> through DI.</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public sealed class ClaimService(ClaimsDbContext db, ILogger&lt;ClaimService&gt; logger) : IClaimService
+{
+    public async Task&lt;ClaimDto&gt; ApproveAsync(int id, ApproveClaimRequest request, CancellationToken ct)
+    {
+        logger.LogInformation(&quot;Approving claim {ClaimId} for {ApprovedAmount}&quot;, id, request.ApprovedAmount);
+
+        var claim = await db.Claims.FindAsync([id], ct);
+        if (claim is null)
+        {
+            logger.LogWarning(&quot;Claim {ClaimId} not found during approval&quot;, id);
+            throw new NotFoundException($&quot;Claim {id} was not found.&quot;);
+        }
+
+        // ... rules, save
+        logger.LogInformation(&quot;Claim {ClaimId} approved; status {OldStatus} -&gt; {NewStatus}&quot;,
+            id, ClaimStatus.Pending, ClaimStatus.Approved);
+        return claim.ToDto();
+    }
+}
+</code></pre>
+<p>The pieces:</p>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ILogger&lt;T&gt;</code></td>
+<td>A logger whose <strong>category</strong> is the full type name of <code>T</code> (<code>ClaimsApi.Services.ClaimService</code>)</td>
+</tr>
+<tr>
+<td><code>ILoggerFactory</code></td>
+<td>Creates loggers with any category name: <code>factory.CreateLogger(&quot;ClaimsApi.Audit&quot;)</code></td>
+</tr>
+<tr>
+<td>Provider</td>
+<td>Where logs go (console, debug, EventSource, Serilog, Application Insights...)</td>
+</tr>
+<tr>
+<td>Log level</td>
+<td>Severity of each entry; filtered per category and provider</td>
+</tr>
+<tr>
+<td>Message template</td>
+<td>A string with named placeholders, rendered <strong>and</strong> stored as properties</td>
+</tr>
+</tbody></table>
+<p>In <code>Program.cs</code> before DI is available, use <code>app.Logger</code> (category is the application name):</p>
+<pre><code class="language-csharp">app.Logger.LogInformation(&quot;ClaimsApi starting in {Environment}&quot;, app.Environment.EnvironmentName);
+</code></pre>
+<h2>2. Log Levels and When to Use Each</h2>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Value</th>
+<th>Use for</th>
+<th>ClaimsApi example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Trace</code></td>
+<td>0</td>
+<td>Very detailed, possibly sensitive diagnostic data. Off in production</td>
+<td>Raw values while debugging a calculation</td>
+</tr>
+<tr>
+<td><code>Debug</code></td>
+<td>1</td>
+<td>Developer diagnostics, useful while investigating</td>
+<td>&quot;Built claim query with 3 filters&quot;</td>
+</tr>
+<tr>
+<td><code>Information</code></td>
+<td>2</td>
+<td>Normal flow and business events worth keeping</td>
+<td>&quot;Claim 1002 approved&quot;</td>
+</tr>
+<tr>
+<td><code>Warning</code></td>
+<td>3</td>
+<td>Unexpected but handled; something may need attention</td>
+<td>Claim not found, retry happened, slow query</td>
+</tr>
+<tr>
+<td><code>Error</code></td>
+<td>4</td>
+<td>The current operation failed</td>
+<td>Unhandled exception, DB save failed</td>
+</tr>
+<tr>
+<td><code>Critical</code></td>
+<td>5</td>
+<td>The whole app or a key dependency is down</td>
+<td>Cannot connect to the database at startup</td>
+</tr>
+<tr>
+<td><code>None</code></td>
+<td>6</td>
+<td>Used only in configuration, to turn a category off</td>
+<td><code>&quot;Microsoft.EntityFrameworkCore&quot;: &quot;None&quot;</code></td>
+</tr>
+</tbody></table>
+<p>A configured minimum level shows that level <strong>and everything above it</strong>. <code>Information</code> shows Information, Warning, Error and Critical.</p>
+<h2>3. Categories and Configuration in appsettings</h2>
+<p>Filtering is by <strong>category prefix</strong>: the most specific matching entry wins.</p>
+<pre><code class="language-json">// appsettings.json
+{
+  &quot;Logging&quot;: {
+    &quot;LogLevel&quot;: {
+      &quot;Default&quot;: &quot;Information&quot;,
+      &quot;Microsoft.AspNetCore&quot;: &quot;Warning&quot;,
+      &quot;Microsoft.EntityFrameworkCore.Database.Command&quot;: &quot;Warning&quot;,
+      &quot;ClaimsApi&quot;: &quot;Information&quot;
+    },
+    &quot;Console&quot;: {
+      &quot;FormatterName&quot;: &quot;json&quot;,
+      &quot;LogLevel&quot;: { &quot;Default&quot;: &quot;Information&quot; }
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">// appsettings.Development.json
+{
+  &quot;Logging&quot;: {
+    &quot;LogLevel&quot;: {
+      &quot;Default&quot;: &quot;Debug&quot;,
+      &quot;Microsoft.AspNetCore&quot;: &quot;Warning&quot;,
+      &quot;Microsoft.EntityFrameworkCore.Database.Command&quot;: &quot;Information&quot;
+    }
+  }
+}
+</code></pre>
+<ul>
+<li><code>Logging:LogLevel</code> applies to all providers; <code>Logging:Console:LogLevel</code> overrides for the console provider only.</li>
+<li>Setting <code>Microsoft.EntityFrameworkCore.Database.Command</code> to <code>Information</code> logs every SQL statement EF Core executes: great in Development, noisy and potentially sensitive in production.</li>
+<li>Configuration can be changed per environment, by environment variables (<code>Logging__LogLevel__Default=Warning</code>) or at runtime if the config source reloads.</li>
+</ul>
+<p><strong>Configuring in code</strong></p>
+<pre><code class="language-csharp">builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
+builder.Logging.AddFilter(&quot;Microsoft.EntityFrameworkCore&quot;, LogLevel.Warning);
+builder.Logging.SetMinimumLevel(LogLevel.Information);
+</code></pre>
+<h2>4. Message Templates and Structured Logging</h2>
+<p>A message template is <strong>not</strong> string formatting. Placeholders are named; values are stored as separate properties alongside the rendered text.</p>
+<pre><code class="language-csharp">// Good: structured
+logger.LogInformation(&quot;Claim {ClaimId} created for policy {PolicyId} with amount {Amount}&quot;,
+    claim.ClaimId, claim.PolicyId, claim.Amount);
+
+// Bad: string interpolation
+logger.LogInformation($&quot;Claim {claim.ClaimId} created for policy {claim.PolicyId} with amount {claim.Amount}&quot;);
+</code></pre>
+<p>What a structured sink (Seq, Elasticsearch, Application Insights) receives for the good version:</p>
+<pre><code class="language-json">{
+  &quot;@t&quot;: &quot;2025-11-05T10:15:22.481Z&quot;,
+  &quot;@mt&quot;: &quot;Claim {ClaimId} created for policy {PolicyId} with amount {Amount}&quot;,
+  &quot;@l&quot;: &quot;Information&quot;,
+  &quot;ClaimId&quot;: 1008,
+  &quot;PolicyId&quot;: 4,
+  &quot;Amount&quot;: 15000,
+  &quot;SourceContext&quot;: &quot;ClaimsApi.Services.ClaimService&quot;
+}
+</code></pre>
+<p><strong>Why not interpolation?</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Template</th>
+<th>Interpolation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Queryable properties (<code>ClaimId = 1008</code>)</td>
+<td>Yes</td>
+<td>No, just text</td>
+</tr>
+<tr>
+<td>Grouping by message type</td>
+<td>Yes (same template)</td>
+<td>No (every message is unique)</td>
+</tr>
+<tr>
+<td>Cost when the level is disabled</td>
+<td>Arguments boxed but string not built</td>
+<td>String always built</td>
+</tr>
+<tr>
+<td>Analyzer warning</td>
+<td>None</td>
+<td>CA2254 (&quot;template should be a static expression&quot;)</td>
+</tr>
+</tbody></table>
+<p>Rules: placeholders are matched <strong>by position</strong>, not by name; use PascalCase names; keep names consistent (<code>ClaimId</code> everywhere) so you can search across the app. Pass exceptions as the <strong>first</strong> argument: <code>logger.LogError(ex, &quot;Saving claim {ClaimId} failed&quot;, id);</code></p>
+<p>With Serilog, prefix with <code>@</code> to destructure an object (<code>{@Request}</code>); use carefully because it logs every property.</p>
+<h2>5. High-Performance Logging: the LoggerMessage Source Generator</h2>
+<p>Each <code>LogInformation(...)</code> call parses the template (cached), boxes value-type arguments into an <code>object[]</code>, and checks the level at runtime. On hot paths the <code>[LoggerMessage]</code> source generator (.NET 6+) produces strongly typed, allocation-free methods.</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public static partial class ClaimLog
+{
+    [LoggerMessage(EventId = 1001, Level = LogLevel.Information,
+        Message = &quot;Claim {ClaimId} approved for {ApprovedAmount}&quot;)]
+    public static partial void ClaimApproved(ILogger logger, int claimId, decimal approvedAmount);
+
+    [LoggerMessage(EventId = 1002, Level = LogLevel.Warning,
+        Message = &quot;Claim {ClaimId} not found&quot;)]
+    public static partial void ClaimNotFound(ILogger logger, int claimId);
+
+    [LoggerMessage(EventId = 1003, Level = LogLevel.Error,
+        Message = &quot;Failed to save claim {ClaimId}&quot;)]
+    public static partial void ClaimSaveFailed(ILogger logger, Exception ex, int claimId);
+}
+
+// usage
+ClaimLog.ClaimApproved(logger, id, request.ApprovedAmount);
+</code></pre>
+<p>An instance-method style also works in a <code>partial</code> class with a logger field or primary constructor parameter:</p>
+<pre><code class="language-csharp">public sealed partial class ClaimService(ClaimsDbContext db, ILogger&lt;ClaimService&gt; logger) : IClaimService
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = &quot;Claim {ClaimId} rejected&quot;)]
+    private partial void LogClaimRejected(int claimId);
+}
+</code></pre>
+<p>Benefits: no boxing, the <code>IsEnabled</code> check is generated, compile-time validation of placeholders vs parameters, consistent event IDs. Use it for code that runs on every request; plain <code>LogXxx</code> is fine elsewhere. If you compute something expensive only for a log line, guard it: <code>if (logger.IsEnabled(LogLevel.Debug)) { ... }</code>.</p>
+<h2>6. Scopes</h2>
+<p>A scope attaches properties to <strong>every</strong> log entry written inside it, without repeating them in each message.</p>
+<pre><code class="language-csharp">public async Task&lt;ClaimDto&gt; ApproveAsync(int id, ApproveClaimRequest request, CancellationToken ct)
+{
+    using var _ = logger.BeginScope(new Dictionary&lt;string, object&gt; { [&quot;ClaimId&quot;] = id, [&quot;Operation&quot;] = &quot;Approve&quot; });
+
+    logger.LogInformation(&quot;Loading claim&quot;);          // has ClaimId=1002, Operation=Approve
+    // ...
+    logger.LogInformation(&quot;Claim saved&quot;);            // same properties
+}
+</code></pre>
+<p>ASP.NET Core already creates a scope per request containing <code>RequestId</code>, <code>RequestPath</code>, <code>ConnectionId</code> and (with tracing) <code>TraceId</code>/<code>SpanId</code>. Scopes appear only if the provider supports them: the console provider needs <code>&quot;IncludeScopes&quot;: true</code> (<code>Logging:Console:FormatterOptions:IncludeScopes</code>); Serilog needs <code>.Enrich.FromLogContext()</code>.</p>
+<h2>7. Built-in Providers</h2>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Package / call</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Console</td>
+<td><code>AddConsole()</code> (default)</td>
+<td>Formatters: <code>simple</code>, <code>systemd</code>, <code>json</code>. Use <code>json</code> in containers</td>
+</tr>
+<tr>
+<td>Debug</td>
+<td><code>AddDebug()</code> (default)</td>
+<td>Visual Studio Output window</td>
+</tr>
+<tr>
+<td>EventSource</td>
+<td><code>AddEventSourceLogger()</code> (default)</td>
+<td>Cross-platform, read with <code>dotnet-trace</code></td>
+</tr>
+<tr>
+<td>EventLog</td>
+<td><code>AddEventLog()</code> (Windows)</td>
+<td>Windows Event Log; Warning+ by default</td>
+</tr>
+<tr>
+<td>Azure App Service</td>
+<td><code>Microsoft.Extensions.Logging.AzureAppServices</code></td>
+<td>Files/blob in App Service</td>
+</tr>
+<tr>
+<td>Application Insights</td>
+<td><code>Microsoft.Extensions.Logging.ApplicationInsights</code> (or Azure Monitor OpenTelemetry)</td>
+<td>Cloud telemetry</td>
+</tr>
+<tr>
+<td>OpenTelemetry</td>
+<td><code>OpenTelemetry.Extensions.Hosting</code> + <code>builder.Logging.AddOpenTelemetry()</code></td>
+<td>Vendor-neutral export via OTLP (see the Observability page)</td>
+</tr>
+</tbody></table>
+<p>There is <strong>no built-in file provider</strong>. For files, rolling, and rich sinks, use Serilog (or NLog).</p>
+<h2>8. Serilog Setup</h2>
+<pre><code class="language-bash">dotnet add package Serilog.AspNetCore
+dotnet add package Serilog.Sinks.Seq
+# Serilog.AspNetCore already brings Console, File (via dependencies) and Settings.Configuration
+</code></pre>
+<p><strong>Program.cs</strong></p>
+<pre><code class="language-csharp">using Serilog;
+
+// Bootstrap logger: captures errors during startup, before configuration is loaded
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    builder.Services.AddSerilog((services, lc) =&gt; lc
+        .ReadFrom.Configuration(builder.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .Enrich.WithProperty(&quot;Application&quot;, &quot;ClaimsApi&quot;));
+    // Older style, still common: builder.Host.UseSerilog((ctx, services, lc) =&gt; ...);
+
+    // ... services
+    var app = builder.Build();
+
+    app.UseSerilogRequestLogging();   // one summary line per request (section 9)
+    // ... middleware, endpoints
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, &quot;ClaimsApi terminated unexpectedly&quot;);
+}
+finally
+{
+    Log.CloseAndFlush();
+}
+</code></pre>
+<p><strong>Configuration (sinks in appsettings.json)</strong></p>
+<pre><code class="language-json">{
+  &quot;Serilog&quot;: {
+    &quot;Using&quot;: [ &quot;Serilog.Sinks.Console&quot;, &quot;Serilog.Sinks.File&quot;, &quot;Serilog.Sinks.Seq&quot; ],
+    &quot;MinimumLevel&quot;: {
+      &quot;Default&quot;: &quot;Information&quot;,
+      &quot;Override&quot;: {
+        &quot;Microsoft.AspNetCore&quot;: &quot;Warning&quot;,
+        &quot;Microsoft.EntityFrameworkCore&quot;: &quot;Warning&quot;
+      }
+    },
+    &quot;WriteTo&quot;: [
+      { &quot;Name&quot;: &quot;Console&quot; },
+      {
+        &quot;Name&quot;: &quot;File&quot;,
+        &quot;Args&quot;: {
+          &quot;path&quot;: &quot;logs/claimsapi-.log&quot;,
+          &quot;rollingInterval&quot;: &quot;Day&quot;,
+          &quot;retainedFileCountLimit&quot;: 14,
+          &quot;formatter&quot;: &quot;Serilog.Formatting.Compact.CompactJsonFormatter, Serilog.Formatting.Compact&quot;
+        }
+      },
+      { &quot;Name&quot;: &quot;Seq&quot;, &quot;Args&quot;: { &quot;serverUrl&quot;: &quot;http://localhost:5341&quot; } }
+    ],
+    &quot;Enrich&quot;: [ &quot;FromLogContext&quot;, &quot;WithMachineName&quot; ]
+  }
+}
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li>With Serilog, the <code>Serilog</code> section replaces <code>Logging:LogLevel</code> for level control.</li>
+<li><strong>Seq</strong> is a local/self-hosted log server with a UI for structured queries (<code>ClaimId = 1002 and @Level = &#39;Error&#39;</code>). Run it in Docker: <code>docker run -d -e ACCEPT_EULA=Y -p 5341:80 datalust/seq</code> (check Seq docs for current auth settings).</li>
+<li><code>WithMachineName</code> needs the <code>Serilog.Enrichers.Environment</code> package.</li>
+<li>Your code still uses <code>ILogger&lt;T&gt;</code>; Serilog plugs in as the provider. Avoid the static <code>Log.Information</code> in application code.</li>
+</ul>
+<h2>9. Request Logging</h2>
+<h3>Serilog request logging</h3>
+<p><code>UseSerilogRequestLogging()</code> writes <strong>one</strong> line per request instead of the several lines ASP.NET Core writes by default:</p>
+<pre><code class="language-text">[10:15:22 INF] HTTP GET /api/claims/1002 responded 200 in 18.4211 ms
+</code></pre>
+<p>Add properties to that line:</p>
+<pre><code class="language-csharp">app.UseSerilogRequestLogging(options =&gt;
+{
+    options.EnrichDiagnosticContext = (diag, http) =&gt;
+    {
+        diag.Set(&quot;UserId&quot;, http.User.FindFirst(&quot;sub&quot;)?.Value ?? &quot;anonymous&quot;);
+        diag.Set(&quot;ClientIp&quot;, http.Connection.RemoteIpAddress?.ToString());
+    };
+});
+</code></pre>
+<p>Place it <strong>after</strong> <code>UseStaticFiles</code> / health checks if you don&#39;t want those logged, and before the endpoints you want timed.</p>
+<h3>Built-in HTTP logging</h3>
+<p>Without Serilog, use the built-in HTTP logging middleware:</p>
+<pre><code class="language-csharp">builder.Services.AddHttpLogging(o =&gt;
+{
+    o.LoggingFields = HttpLoggingFields.RequestMethod | HttpLoggingFields.RequestPath
+                    | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration;
+    o.CombineLogs = true;   // one entry per request (.NET 8+)
+});
+
+app.UseHttpLogging();
+</code></pre>
+<p>Requires <code>&quot;Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware&quot;: &quot;Information&quot;</code> in <code>Logging:LogLevel</code>. It can log headers and bodies (<code>RequestBody</code>, <code>ResponseBody</code>), but <strong>don&#39;t</strong> enable bodies in production: claim bodies contain personal and medical data. Sensitive headers like <code>Authorization</code> are redacted unless you explicitly allow them. <code>AddW3CLogging()</code> writes W3C-format access log files.</p>
+<h2>10. Correlation IDs</h2>
+<p>A correlation id lets you find every log line (across services) for one request.</p>
+<ul>
+<li>ASP.NET Core already uses <strong>W3C Trace Context</strong>: an incoming <code>traceparent</code> header is honoured, and <code>Activity.Current.TraceId</code> is put into the logging scope. With OpenTelemetry the same id flows to downstream <code>HttpClient</code> calls automatically.</li>
+<li>Return the id to clients (ProblemDetails <code>traceId</code>, see the Error Handling page) so they can quote it.</li>
+<li>If your organisation uses a custom header such as <code>X-Correlation-ID</code>, a small middleware can read or create it and add it to a scope:</li>
+</ul>
+<pre><code class="language-csharp">namespace ClaimsApi.Middleware;
+
+public sealed class CorrelationIdMiddleware(RequestDelegate next, ILogger&lt;CorrelationIdMiddleware&gt; logger)
+{
+    private const string Header = &quot;X-Correlation-ID&quot;;
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var correlationId = context.Request.Headers[Header].FirstOrDefault()
+                            ?? System.Diagnostics.Activity.Current?.TraceId.ToString()
+                            ?? context.TraceIdentifier;
+
+        context.Response.OnStarting(() =&gt;
+        {
+            context.Response.Headers[Header] = correlationId;
+            return Task.CompletedTask;
+        });
+
+        using (logger.BeginScope(new Dictionary&lt;string, object&gt; { [&quot;CorrelationId&quot;] = correlationId }))
+        {
+            await next(context);
+        }
+    }
+}
+
+// Program.cs (early in the pipeline)
+app.UseMiddleware&lt;CorrelationIdMiddleware&gt;();
+</code></pre>
+<p>Validate the incoming header length/format so a client cannot inject huge or malicious values into your logs.</p>
+<h2>11. What Not to Log</h2>
+<p>ClaimsApi handles <strong>health insurance data</strong>: patient names, dates of birth, diagnoses, claim amounts tied to people. Logs are copied to many systems, kept for months and read by many people, so treat them as less protected than the database.</p>
+<table>
+<thead>
+<tr>
+<th>Never log</th>
+<th>Instead</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Patient names, DOB, addresses, phone, email (PII)</td>
+<td>Log <code>PatientId</code>, <code>ClaimId</code>, <code>PolicyId</code></td>
+</tr>
+<tr>
+<td>Medical details / diagnoses</td>
+<td>Log the claim id and status</td>
+</tr>
+<tr>
+<td>Passwords, JWTs, refresh tokens, API keys</td>
+<td>Log the user id (<code>sub</code>) or a key id</td>
+</tr>
+<tr>
+<td>Connection strings, client secrets</td>
+<td>Log the server/database name only if needed</td>
+</tr>
+<tr>
+<td>Full request/response bodies</td>
+<td>Log selected, non-sensitive fields</td>
+</tr>
+<tr>
+<td>Card or bank numbers, government IDs</td>
+<td>Never; mask if absolutely required (<code>****1234</code>)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Bad: patient name in logs
+logger.LogInformation(&quot;Claim {ClaimId} for patient {PatientName}&quot;, dto.ClaimId, dto.PatientName);
+
+// Good: an identifier you can look up with proper access control
+logger.LogInformation(&quot;Claim {ClaimId} for patient {PatientId}&quot;, claim.ClaimId, policy.PatientId);
+</code></pre>
+<p>Other safeguards: don&#39;t use <code>{@Dto}</code> destructuring on DTOs that contain names; keep <code>EnableSensitiveDataLogging()</code> in EF Core for Development only (it logs parameter values); consider the <code>Microsoft.Extensions.Compliance.Redaction</code> package for data classification and redaction on larger systems; restrict who can read production logs and set retention.</p>
+<h2>12. Log Levels by Environment</h2>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Development</th>
+<th>Staging</th>
+<th>Production</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Default</code> / <code>ClaimsApi</code></td>
+<td><code>Debug</code></td>
+<td><code>Information</code></td>
+<td><code>Information</code> (or <code>Warning</code> for very high traffic)</td>
+</tr>
+<tr>
+<td><code>Microsoft.AspNetCore</code></td>
+<td><code>Information</code> or <code>Warning</code></td>
+<td><code>Warning</code></td>
+<td><code>Warning</code></td>
+</tr>
+<tr>
+<td><code>Microsoft.EntityFrameworkCore.Database.Command</code></td>
+<td><code>Information</code> (see SQL)</td>
+<td><code>Warning</code></td>
+<td><code>Warning</code></td>
+</tr>
+<tr>
+<td><code>Microsoft.Hosting.Lifetime</code></td>
+<td><code>Information</code></td>
+<td><code>Information</code></td>
+<td><code>Information</code> (startup/shutdown)</td>
+</tr>
+<tr>
+<td>HTTP body logging</td>
+<td>Allowed with test data</td>
+<td>Off</td>
+<td>Off</td>
+</tr>
+<tr>
+<td><code>EnableSensitiveDataLogging</code></td>
+<td>On if needed</td>
+<td>Off</td>
+<td>Off</td>
+</tr>
+</tbody></table>
+<p>Turn levels up temporarily in production via configuration (environment variable or a reloadable config source) rather than redeploying.</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Inject <code>ILogger&lt;T&gt;</code>; the category is the type&#39;s full name and drives filtering.</li>
+<li>Levels: Trace &lt; Debug &lt; Information &lt; Warning &lt; Error &lt; Critical; the configured minimum and above are written.</li>
+<li>Use message templates with named placeholders, never string interpolation.</li>
+<li>Pass the exception as the first argument to <code>LogError</code>.</li>
+<li><code>[LoggerMessage]</code> source generator gives allocation-free, compile-checked logging for hot paths.</li>
+<li>Scopes add properties to every entry inside them; enable <code>IncludeScopes</code> or <code>Enrich.FromLogContext()</code>.</li>
+<li>No built-in file provider; Serilog adds sinks (console, file, Seq) and a single-line request log.</li>
+<li>Use the W3C trace id (or <code>X-Correlation-ID</code>) to tie logs together and return it to clients.</li>
+<li>Never log PII (patient names), secrets, tokens or full bodies.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">public class ClaimService(ILogger&lt;ClaimService&gt; logger)
+{
+    void Example(int id, Exception ex)
+    {
+        logger.LogInformation(&quot;Claim {ClaimId} approved&quot;, id);
+        logger.LogError(ex, &quot;Saving claim {ClaimId} failed&quot;, id);
+        using var scope = logger.BeginScope(new Dictionary&lt;string, object&gt; { [&quot;ClaimId&quot;] = id });
+        if (logger.IsEnabled(LogLevel.Debug)) logger.LogDebug(&quot;Expensive {Data}&quot;, Compute());
+    }
+}
+
+[LoggerMessage(Level = LogLevel.Information, Message = &quot;Claim {ClaimId} approved&quot;)]
+static partial void ClaimApproved(ILogger logger, int claimId);
+
+// appsettings: &quot;Logging&quot;: { &quot;LogLevel&quot;: { &quot;Default&quot;: &quot;Information&quot;, &quot;Microsoft.AspNetCore&quot;: &quot;Warning&quot; } }
+
+// Serilog
+builder.Services.AddSerilog((sp, lc) =&gt; lc.ReadFrom.Configuration(builder.Configuration).Enrich.FromLogContext());
+app.UseSerilogRequestLogging();
+
+// Built-in HTTP logging
+builder.Services.AddHttpLogging(o =&gt; o.CombineLogs = true);
+app.UseHttpLogging();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Inject <code>ILogger&lt;ClaimService&gt;</code> and log a business event with placeholders</li>
+<li><input disabled="" type="checkbox"> Configure <code>Logging:LogLevel</code> per category in appsettings and per environment</li>
+<li><input disabled="" type="checkbox"> Explain why <code>$&quot;...&quot;</code> in a log call is wrong (CA2254)</li>
+<li><input disabled="" type="checkbox"> Write a <code>[LoggerMessage]</code> partial method and use it</li>
+<li><input disabled="" type="checkbox"> Add a scope with <code>ClaimId</code> and see it in console JSON output</li>
+<li><input disabled="" type="checkbox"> Set up Serilog with console, rolling file and Seq sinks plus a bootstrap logger</li>
+<li><input disabled="" type="checkbox"> Enable request logging (Serilog or <code>UseHttpLogging</code>) without bodies</li>
+<li><input disabled="" type="checkbox"> Return and log a correlation/trace id</li>
+<li><input disabled="" type="checkbox"> Review logs for PII: replace patient names with ids</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a log category?</strong> A name attached to a logger (by default the full type name with <code>ILogger&lt;T&gt;</code>) used to filter levels per area of code.</li>
+<li><strong>List the log levels in order.</strong> Trace, Debug, Information, Warning, Error, Critical (and None to disable).</li>
+<li><strong>What is structured logging?</strong> Logging events with named properties (from a message template) that sinks store and query, not just text.</li>
+<li><strong>Why avoid string interpolation in log calls?</strong> It loses properties, builds the string even when the level is off, and breaks grouping by template.</li>
+<li><strong>What does <code>[LoggerMessage]</code> do?</strong> A source generator that creates strongly typed, allocation-free logging methods with built-in level checks.</li>
+<li><strong>What is a logging scope?</strong> A set of properties attached to all log entries created within a <code>using BeginScope(...)</code> block.</li>
+<li><strong>How do you change log levels without code changes?</strong> Configuration: <code>Logging:LogLevel</code> in appsettings, environment variables, or a reloadable config source.</li>
+<li><strong>Does ASP.NET Core have a file logger?</strong> No; use Serilog, NLog or a hosting provider.</li>
+<li><strong>What does <code>UseSerilogRequestLogging</code> do?</strong> Writes one summary event per request (method, path, status, elapsed) instead of several framework events.</li>
+<li><strong>Why use a bootstrap logger in Serilog?</strong> To capture failures during startup before configuration and DI are ready.</li>
+<li><strong>What is a correlation id?</strong> An id shared by all logs of one request (and downstream calls) so they can be found together; ASP.NET Core uses the W3C trace id.</li>
+<li><strong>What should never be logged?</strong> PII such as patient names, medical data, passwords, tokens, secrets, connection strings and full request bodies.</li>
+<li><strong>How do you log an exception properly?</strong> <code>logger.LogError(ex, &quot;Message {Id}&quot;, id)</code> so the stack trace is captured as structured data.</li>
+<li><strong>What levels would you use in production?</strong> Information for app code, Warning for Microsoft/EF Core categories, raising temporarily when diagnosing.</li>
+<li><strong>How does EF Core SQL logging work?</strong> The <code>Microsoft.EntityFrameworkCore.Database.Command</code> category at Information logs executed SQL; parameter values only with <code>EnableSensitiveDataLogging</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/error-handling/"><small>← Previous</small>Error Handling</a>
+          <a class="next" href="../../webapi/filtering-sorting-and-pagination/"><small>Next →</small>Filtering, Sorting &amp; Pagination</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

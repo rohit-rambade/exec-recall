@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Authentication with JWT · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How ClaimsApi knows who is calling: authentication vs authorization, JSON Web Token structure and claims, configuring AddJwtBearer, issuing tokens from an…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/authentication-with-jwt/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Authentication with JWT · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How ClaimsApi knows who is calling: authentication vs authorization, JSON Web Token structure and claims, configuring AddJwtBearer, issuing tokens from an…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/authentication-with-jwt/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Authentication with JWT · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How ClaimsApi knows who is calling: authentication vs authorization, JSON Web Token structure and claims, configuring AddJwtBearer, issuing tokens from an…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Authentication with JWT","item":"https://execrecall.vercel.app/webapi/authentication-with-jwt/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Authentication with JWT","description":"How ClaimsApi knows who is calling: authentication vs authorization, JSON Web Token structure and claims, configuring AddJwtBearer, issuing tokens from an…","url":"https://execrecall.vercel.app/webapi/authentication-with-jwt/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/" class="active"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Authentication with JWT</span></div>
+          <article class="md" id="md"><h1>Authentication with JWT</h1>
+<p>How ClaimsApi knows who is calling: authentication vs authorization, JSON Web Token structure and claims, configuring <code>AddJwtBearer</code>, issuing tokens from an <code>AuthController</code>, refresh tokens, Identity API endpoints, external identity providers, testing with <code>.http</code> files and <code>dotnet user-jwts</code>, and security tips. Roles and policies in depth are on the Authorization page.</p>
+<h2>1. Authentication vs Authorization</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Authentication (AuthN)</th>
+<th>Authorization (AuthZ)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Question</td>
+<td><strong>Who are you?</strong></td>
+<td><strong>What are you allowed to do?</strong></td>
+</tr>
+<tr>
+<td>Input</td>
+<td>Credentials or a token</td>
+<td>The authenticated user&#39;s claims (roles, ids) + the resource</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>A <code>ClaimsPrincipal</code> in <code>HttpContext.User</code></td>
+<td>Allow, or deny</td>
+</tr>
+<tr>
+<td>Failure status</td>
+<td><code>401 Unauthorized</code> (missing/invalid token)</td>
+<td><code>403 Forbidden</code> (valid user, not allowed)</td>
+</tr>
+<tr>
+<td>ASP.NET Core</td>
+<td><code>AddAuthentication</code>, <code>UseAuthentication</code>, schemes (JwtBearer, Cookies)</td>
+<td><code>AddAuthorization</code>, <code>UseAuthorization</code>, <code>[Authorize]</code>, policies</td>
+</tr>
+<tr>
+<td>ClaimsApi example</td>
+<td>The caller is <code>officer1</code> with role <code>ClaimsOfficer</code></td>
+<td>Only <code>ClaimsOfficer</code> or <code>Admin</code> may call <code>POST /api/claims/{id}/approve</code> (policy <code>CanApproveClaims</code>)</td>
+</tr>
+</tbody></table>
+<p>APIs are <strong>stateless</strong>: there is no login session or cookie (for non-browser clients). Every request carries proof of identity, usually a <strong>bearer token</strong> in the <code>Authorization</code> header:</p>
+<pre><code class="language-http">GET /api/claims/1002
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIy...
+</code></pre>
+<h2>2. JWT Structure and Claims</h2>
+<p>A <strong>JSON Web Token</strong> (RFC 7519) is three Base64Url-encoded parts separated by dots: <code>header.payload.signature</code>.</p>
+<p><strong>Header</strong>: algorithm and token type.</p>
+<pre><code class="language-json">{ &quot;alg&quot;: &quot;HS256&quot;, &quot;typ&quot;: &quot;JWT&quot; }
+</code></pre>
+<p><strong>Payload</strong>: the <strong>claims</strong> (statements about the user and the token).</p>
+<pre><code class="language-json">{
+  &quot;sub&quot;: &quot;2&quot;,
+  &quot;name&quot;: &quot;officer1&quot;,
+  &quot;email&quot;: &quot;officer1@example.com&quot;,
+  &quot;role&quot;: [ &quot;ClaimsOfficer&quot; ],
+  &quot;jti&quot;: &quot;5f0c1d1e-7a7b-4b8e-9f2b-3c4d5e6f7a8b&quot;,
+  &quot;iat&quot;: 1762333200,
+  &quot;nbf&quot;: 1762333200,
+  &quot;exp&quot;: 1762334100,
+  &quot;iss&quot;: &quot;https://claimsapi.example.com&quot;,
+  &quot;aud&quot;: &quot;claimsapi&quot;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sub</code></td>
+<td>Subject</td>
+<td>Unique, stable user id</td>
+</tr>
+<tr>
+<td><code>iss</code></td>
+<td>Issuer</td>
+<td>Who created the token; validated against <code>ValidIssuer</code></td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>Audience</td>
+<td>Who the token is for; validated against <code>ValidAudience</code></td>
+</tr>
+<tr>
+<td><code>exp</code></td>
+<td>Expiration</td>
+<td>Unix time after which the token is invalid</td>
+</tr>
+<tr>
+<td><code>nbf</code> / <code>iat</code></td>
+<td>Not before / Issued at</td>
+<td>Validity start / creation time</td>
+</tr>
+<tr>
+<td><code>jti</code></td>
+<td>JWT id</td>
+<td>Unique token id (useful for revocation lists)</td>
+</tr>
+<tr>
+<td><code>role</code>, <code>name</code>, <code>email</code>, custom</td>
+<td>Application claims</td>
+<td>Used for authorization and display</td>
+</tr>
+</tbody></table>
+<p><strong>Signature</strong>: <code>HMACSHA256(base64Url(header) + &quot;.&quot; + base64Url(payload), secretKey)</code> for HS256, or an RSA/ECDSA signature for RS256/ES256.</p>
+<p>Key points:</p>
+<ul>
+<li>The payload is <strong>encoded, not encrypted</strong>. Anyone can decode it (paste it into jwt.io). Never put secrets, passwords or patient data in it.</li>
+<li>The signature makes it <strong>tamper-proof</strong>: change <code>&quot;role&quot;</code> to <code>Admin</code> and validation fails.</li>
+<li><strong>Symmetric (HS256):</strong> one shared secret signs and validates; fine when the API issues its own tokens. <strong>Asymmetric (RS256/ES256):</strong> the identity provider signs with a private key, APIs validate with a public key (published at a JWKS endpoint). Use asymmetric keys when many services validate tokens.</li>
+<li>JWTs are <strong>self-contained</strong>: the API validates them without a database lookup. The flip side is that they can&#39;t easily be revoked before <code>exp</code>, which is why access tokens are short-lived.</li>
+</ul>
+<h2>3. Login Flow</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client (SPA / mobile / service)
+    participant A as ClaimsApi /api/auth
+    participant DB as Users store
+    participant R as ClaimsApi /api/claims
+    C-&gt;&gt;A: POST /api/auth/login { username, password }
+    A-&gt;&gt;DB: Find user, verify password hash
+    DB--&gt;&gt;A: User + roles
+    A--&gt;&gt;C: 200 { accessToken (15 min), refreshToken (7 days) }
+    C-&gt;&gt;R: GET /api/claims  Authorization: Bearer accessToken
+    R-&gt;&gt;R: JwtBearer validates signature, iss, aud, exp
+    R--&gt;&gt;C: 200 claims
+    Note over C,R: Later the access token expires
+    C-&gt;&gt;R: GET /api/claims (expired token)
+    R--&gt;&gt;C: 401 (WWW-Authenticate: Bearer error=&quot;invalid_token&quot;)
+    C-&gt;&gt;A: POST /api/auth/refresh { refreshToken }
+    A--&gt;&gt;C: 200 { new accessToken, new refreshToken }
+</code></pre>
+<h2>4. Configuring JWT Bearer Authentication</h2>
+<pre><code class="language-bash">dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
+</code></pre>
+<p><strong>Configuration</strong> (no secret in appsettings.json):</p>
+<pre><code class="language-json">// appsettings.json
+{
+  &quot;Jwt&quot;: {
+    &quot;Issuer&quot;: &quot;https://claimsapi.example.com&quot;,
+    &quot;Audience&quot;: &quot;claimsapi&quot;,
+    &quot;AccessTokenMinutes&quot;: 15,
+    &quot;RefreshTokenDays&quot;: 7
+  }
+}
+</code></pre>
+<pre><code class="language-bash"># Development: store the signing key in user secrets (at least 32 bytes for HS256)
+dotnet user-secrets init
+dotnet user-secrets set &quot;Jwt:SigningKey&quot; &quot;$(openssl rand -base64 48)&quot;
+</code></pre>
+<p>In production, supply <code>Jwt__SigningKey</code> from an environment variable or Azure Key Vault (see the Configuration page).</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public sealed class JwtOptions
+{
+    public const string Section = &quot;Jwt&quot;;
+    public required string Issuer { get; init; }
+    public required string Audience { get; init; }
+    public required string SigningKey { get; init; }
+    public int AccessTokenMinutes { get; init; } = 15;
+    public int RefreshTokenDays { get; init; } = 7;
+}
+</code></pre>
+<p><strong>Program.cs</strong></p>
+<pre><code class="language-csharp">using System.Text;
+using ClaimsApi.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get&lt;JwtOptions&gt;()
+          ?? throw new InvalidOperationException(&quot;Jwt configuration is missing.&quot;);
+builder.Services.Configure&lt;JwtOptions&gt;(builder.Configuration.GetSection(JwtOptions.Section));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)   // &quot;Bearer&quot; is the default scheme
+    .AddJwtBearer(options =&gt;
+    {
+        options.MapInboundClaims = false;   // keep &quot;sub&quot;, &quot;role&quot; as-is instead of long ClaimTypes URIs
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),   // default is 5 minutes
+            NameClaimType = &quot;name&quot;,
+            RoleClaimType = &quot;role&quot;
+        };
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(&quot;CanApproveClaims&quot;, p =&gt; p.RequireRole(&quot;ClaimsOfficer&quot;, &quot;Admin&quot;));
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseHttpsRedirection();
+app.UseAuthentication();    // 1. who is the caller? sets HttpContext.User
+app.UseAuthorization();     // 2. may they call this endpoint?
+app.MapControllers();
+app.Run();
+</code></pre>
+<p><strong>Settings explained</strong></p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ValidateIssuer</code> / <code>ValidIssuer</code></td>
+<td>Reject tokens from other issuers</td>
+</tr>
+<tr>
+<td><code>ValidateAudience</code> / <code>ValidAudience</code></td>
+<td>Reject tokens issued for a different API</td>
+</tr>
+<tr>
+<td><code>ValidateIssuerSigningKey</code> / <code>IssuerSigningKey</code></td>
+<td>Verify the signature with your key</td>
+</tr>
+<tr>
+<td><code>ValidateLifetime</code> + <code>ClockSkew</code></td>
+<td>Reject expired tokens; the default 5-minute skew makes a 15-minute token live 20 minutes</td>
+</tr>
+<tr>
+<td><code>MapInboundClaims = false</code></td>
+<td>By default, claims like <code>role</code> are mapped to <code>http://schemas.microsoft.com/ws/2008/06/identity/claims/role</code>; turning it off keeps short names</td>
+</tr>
+<tr>
+<td><code>NameClaimType</code> / <code>RoleClaimType</code></td>
+<td>Which claims feed <code>User.Identity.Name</code> and <code>User.IsInRole</code> / <code>[Authorize(Roles = ...)]</code></td>
+</tr>
+</tbody></table>
+<p>Since .NET 8, JwtBearer uses the newer <code>JsonWebTokenHandler</code> (<code>Microsoft.IdentityModel.JsonWebTokens</code>) internally, which is faster than the older <code>JwtSecurityTokenHandler</code>. If you use an identity provider, set <code>options.Authority</code> (e.g. <code>https://login.microsoftonline.com/{tenant}/v2.0</code>) instead of a signing key: the middleware downloads the provider&#39;s metadata and public keys automatically.</p>
+<p><strong>Middleware order matters:</strong> <code>UseAuthentication</code> before <code>UseAuthorization</code>, both after routing (implicit in <code>WebApplication</code>) and before the endpoints. Since .NET 7, <code>WebApplication</code> adds them automatically if you registered the services and didn&#39;t call them yourself, but writing them explicitly makes the order obvious.</p>
+<h2>5. Issuing Tokens in an AuthController</h2>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+public interface ITokenService
+{
+    string CreateAccessToken(AppUser user);
+    string CreateRefreshToken();
+}
+
+public sealed class TokenService(IOptions&lt;JwtOptions&gt; options, TimeProvider clock) : ITokenService
+{
+    private readonly JwtOptions _jwt = options.Value;
+
+    public string CreateAccessToken(AppUser user)
+    {
+        List&lt;Claim&gt; claims =
+        [
+            new(JwtRegisteredClaimNames.Sub, user.UserId.ToString()),
+            new(JwtRegisteredClaimNames.Name, user.UserName),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            .. user.Roles.Select(r =&gt; new Claim(&quot;role&quot;, r))
+        ];
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity(claims),
+            Issuer = _jwt.Issuer,
+            Audience = _jwt.Audience,
+            IssuedAt = now,
+            NotBefore = now,
+            Expires = now.AddMinutes(_jwt.AccessTokenMinutes),
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.SigningKey)),
+                SecurityAlgorithms.HmacSha256)
+        };
+
+        return new JsonWebTokenHandler().CreateToken(descriptor);
+    }
+
+    public string CreateRefreshToken() =&gt;
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));   // random, opaque, not a JWT
+}
+</code></pre>
+<p><code>AppUser</code> is a simple user entity for this page (<code>UserId</code>, <code>UserName</code>, <code>PasswordHash</code>, <code>Roles</code>). Hash passwords with <code>PasswordHasher&lt;TUser&gt;</code> from ASP.NET Core Identity (PBKDF2) or a similar slow hash; never store plain or fast-hashed (SHA-256) passwords.</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Controllers;
+
+public record LoginRequest(string UserName, string Password);
+public record TokenResponse(string AccessToken, int ExpiresIn, string RefreshToken);
+public record RefreshRequest(string RefreshToken);
+
+[ApiController]
+[Route(&quot;api/auth&quot;)]
+public class AuthController(IUserService users, ITokenService tokens, IOptions&lt;JwtOptions&gt; jwt) : ControllerBase
+{
+    [HttpPost(&quot;login&quot;)]
+    [AllowAnonymous]
+    [ProducesResponseType&lt;TokenResponse&gt;(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task&lt;ActionResult&lt;TokenResponse&gt;&gt; Login(LoginRequest request, CancellationToken ct)
+    {
+        var user = await users.ValidateCredentialsAsync(request.UserName, request.Password, ct);
+        if (user is null)
+            return Unauthorized();          // same response for unknown user and wrong password
+
+        var refresh = tokens.CreateRefreshToken();
+        await users.StoreRefreshTokenAsync(user.UserId, refresh, ct);
+
+        return new TokenResponse(tokens.CreateAccessToken(user), jwt.Value.AccessTokenMinutes * 60, refresh);
+    }
+}
+</code></pre>
+<pre><code class="language-http">POST /api/auth/login
+Content-Type: application/json
+
+{ &quot;userName&quot;: &quot;officer1&quot;, &quot;password&quot;: &quot;&lt;from your local test seed&gt;&quot; }
+
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  &quot;accessToken&quot;: &quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwibmFtZSI6Im9mZmljZXIxIi...&quot;,
+  &quot;expiresIn&quot;: 900,
+  &quot;refreshToken&quot;: &quot;q8Xv0m3P...base64...==&quot;
+}
+</code></pre>
+<h2>6. Protecting Endpoints and Reading the User</h2>
+<pre><code class="language-csharp">[ApiController]
+[Route(&quot;api/claims&quot;)]
+[Authorize]                                   // every action requires an authenticated user
+public class ClaimsController(IClaimService service) : ControllerBase
+{
+    [HttpGet]
+    [Authorize(Roles = &quot;Viewer,ClaimsOfficer,Admin&quot;)]
+    public async Task&lt;ActionResult&lt;PagedResult&lt;ClaimDto&gt;&gt;&gt; GetAll([FromQuery] ClaimQuery q, CancellationToken ct)
+        =&gt; Ok(await service.GetPagedAsync(q, ct));
+
+    [HttpPost(&quot;{id:int}/approve&quot;)]
+    [Authorize(Policy = &quot;CanApproveClaims&quot;)]
+    public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; Approve(int id, ApproveClaimRequest request, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub);   // &quot;sub&quot; because MapInboundClaims = false
+        var userName = User.Identity?.Name;                               // from the &quot;name&quot; claim
+        var isAdmin = User.IsInRole(&quot;Admin&quot;);
+
+        return Ok(await service.ApproveAsync(id, request, approvedBy: userId!, ct));
+    }
+
+    [HttpGet(&quot;public-stats&quot;)]
+    [AllowAnonymous]
+    public IActionResult Stats() =&gt; Ok(new { totalClaims = 7 });
+}
+</code></pre>
+<p>Minimal APIs:</p>
+<pre><code class="language-csharp">var claims = app.MapGroup(&quot;/api/claims&quot;).RequireAuthorization();
+claims.MapPost(&quot;/{id:int}/approve&quot;, Approve).RequireAuthorization(&quot;CanApproveClaims&quot;);
+
+static async Task&lt;IResult&gt; Approve(int id, ApproveClaimRequest req, ClaimsPrincipal user, IClaimService s, CancellationToken ct)
+{
+    var userId = user.FindFirstValue(&quot;sub&quot;);
+    return TypedResults.Ok(await s.ApproveAsync(id, req, userId!, ct));
+}
+</code></pre>
+<p><strong>Responses</strong></p>
+<pre><code class="language-http">GET /api/claims/1002
+(no Authorization header)
+
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer
+</code></pre>
+<pre><code class="language-http">POST /api/claims/1002/approve
+Authorization: Bearer &lt;token for a Viewer&gt;
+
+HTTP/1.1 403 Forbidden
+</code></pre>
+<p>If <code>User.FindFirstValue(ClaimTypes.NameIdentifier)</code> returns null, check <code>MapInboundClaims</code>: with the default mapping, <code>sub</code> becomes <code>ClaimTypes.NameIdentifier</code>; with mapping off, read <code>&quot;sub&quot;</code>.</p>
+<h2>7. Refresh Tokens</h2>
+<p>Short-lived access tokens are safer but would force users to log in every 15 minutes. A <strong>refresh token</strong> is a long-lived, random, opaque value used only to get a new access token.</p>
+<p><strong>Storage on the server</strong> (never store the raw token; store a hash):</p>
+<pre><code class="language-csharp">public class RefreshToken
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public required string TokenHash { get; set; }        // SHA-256 of the token
+    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? RevokedAtUtc { get; set; }
+    public string? ReplacedByTokenHash { get; set; }      // rotation chain
+    public bool IsActive =&gt; RevokedAtUtc is null &amp;&amp; DateTime.UtcNow &lt; ExpiresAtUtc;
+}
+</code></pre>
+<p><strong>Rotation</strong>: every refresh returns a <strong>new</strong> refresh token and revokes the old one. If an old (already rotated) token is presented again, it has probably been stolen: revoke the whole chain and force a login (<strong>reuse detection</strong>).</p>
+<pre><code class="language-csharp">[HttpPost(&quot;refresh&quot;)]
+[AllowAnonymous]
+public async Task&lt;ActionResult&lt;TokenResponse&gt;&gt; Refresh(RefreshRequest request, CancellationToken ct)
+{
+    var stored = await users.FindRefreshTokenAsync(Hash(request.RefreshToken), ct);
+    if (stored is null) return Unauthorized();
+
+    if (!stored.IsActive)
+    {
+        if (stored.RevokedAtUtc is not null)
+            await users.RevokeAllRefreshTokensAsync(stored.UserId, ct);   // reuse detected
+        return Unauthorized();
+    }
+
+    var user = await users.GetByIdAsync(stored.UserId, ct);
+    var newRefresh = tokens.CreateRefreshToken();
+    await users.RotateRefreshTokenAsync(stored, Hash(newRefresh), ct);   // revoke old, save new, one transaction
+
+    return new TokenResponse(tokens.CreateAccessToken(user!), jwt.Value.AccessTokenMinutes * 60, newRefresh);
+}
+
+[HttpPost(&quot;logout&quot;)]
+[Authorize]
+public async Task&lt;IActionResult&gt; Logout(RefreshRequest request, CancellationToken ct)
+{
+    await users.RevokeRefreshTokenAsync(Hash(request.RefreshToken), ct);
+    return NoContent();
+}
+
+private static string Hash(string token) =&gt;
+    Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+</code></pre>
+<p><strong>Where the client keeps tokens</strong></p>
+<table>
+<thead>
+<tr>
+<th>Client</th>
+<th>Access token</th>
+<th>Refresh token</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Server-to-server</td>
+<td>Memory</td>
+<td>Usually none (client credentials flow gets a new token)</td>
+</tr>
+<tr>
+<td>Mobile app</td>
+<td>Memory</td>
+<td>Secure OS storage (Keychain / Keystore)</td>
+</tr>
+<tr>
+<td>Browser SPA</td>
+<td>Memory (not <code>localStorage</code>, which XSS can read)</td>
+<td><code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Strict</code> cookie, or use a <strong>BFF</strong> (backend-for-frontend) so tokens never reach JavaScript</td>
+</tr>
+</tbody></table>
+<p><strong>Revocation</strong>: refresh tokens are revoked in the database. Access tokens can&#39;t be revoked individually without extra state; options are short lifetimes, a <code>jti</code> deny-list checked in <code>OnTokenValidated</code>, or a per-user &quot;security stamp&quot; claim compared with the database.</p>
+<h2>8. Token Lifetime Choices</h2>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Typical lifetime</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Access token</td>
+<td>5–60 minutes (ClaimsApi: 15)</td>
+<td>Shorter = smaller window if stolen, more refreshes</td>
+</tr>
+<tr>
+<td>Refresh token</td>
+<td>Hours to 30 days, sliding or absolute (ClaimsApi: 7 days)</td>
+<td>Longer = fewer logins, bigger risk; rotate and allow revocation</td>
+</tr>
+<tr>
+<td><code>ClockSkew</code></td>
+<td>0–5 minutes (default 5)</td>
+<td>Tolerates clock drift between servers; reduce for short tokens</td>
+</tr>
+<tr>
+<td>Admin / high-privilege sessions</td>
+<td>Shorter, re-authenticate for sensitive actions</td>
+<td>Security over convenience</td>
+</tr>
+</tbody></table>
+<p>Role or permission changes take effect only when a new access token is issued, another reason to keep it short.</p>
+<h2>9. ASP.NET Core Identity API Endpoints (.NET 8+)</h2>
+<p>If you don&#39;t want to write login, registration, password hashing and refresh yourself, ASP.NET Core Identity can expose ready-made endpoints.</p>
+<pre><code class="language-bash">dotnet add package Microsoft.AspNetCore.Identity.EntityFrameworkCore
+</code></pre>
+<pre><code class="language-csharp">public class AppIdentityDbContext(DbContextOptions&lt;AppIdentityDbContext&gt; options)
+    : IdentityDbContext&lt;IdentityUser&gt;(options);
+
+builder.Services.AddDbContext&lt;AppIdentityDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;ClaimsDb&quot;)));
+
+builder.Services.AddAuthorization();
+builder.Services.AddIdentityApiEndpoints&lt;IdentityUser&gt;()
+    .AddRoles&lt;IdentityRole&gt;()
+    .AddEntityFrameworkStores&lt;AppIdentityDbContext&gt;();
+
+var app = builder.Build();
+app.MapGroup(&quot;/api/account&quot;).MapIdentityApi&lt;IdentityUser&gt;();
+</code></pre>
+<p>This maps <code>POST /register</code>, <code>POST /login</code>, <code>POST /refresh</code>, <code>GET /confirmEmail</code>, <code>POST /forgotPassword</code>, <code>POST /resetPassword</code>, <code>POST /manage/2fa</code>, <code>GET/POST /manage/info</code> and more.</p>
+<p>Important differences from hand-written JWT:</p>
+<ul>
+<li><code>/login</code> returns a <strong>bearer token that is not a JWT</strong>: it&#39;s an opaque token protected by ASP.NET Core Data Protection, valid only for this app (or apps sharing its Data Protection keys). <code>/login?useCookies=true</code> issues a cookie instead.</li>
+<li>Good for first-party SPAs and mobile apps talking to <strong>one</strong> API. Not an OAuth/OpenID Connect server: no third-party clients, no single sign-on, no tokens other services can validate.</li>
+<li>For a full token server, use an identity provider (next section) or a product such as Duende IdentityServer or OpenIddict.</li>
+</ul>
+<h2>10. External Identity Providers</h2>
+<p>In most companies the API <strong>does not issue tokens</strong>. Users sign in with an identity provider (IdP) using OpenID Connect, the client gets an access token, and the API only <strong>validates</strong> it.</p>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Microsoft Entra ID</strong> (formerly Azure AD)</td>
+<td>Corporate users; <code>Microsoft.Identity.Web</code> adds <code>AddMicrosoftIdentityWebApi(...)</code>; roles via app roles</td>
+</tr>
+<tr>
+<td><strong>Entra External ID</strong> (successor to Azure AD B2C)</td>
+<td>Customer-facing sign-up/sign-in</td>
+</tr>
+<tr>
+<td><strong>Auth0</strong>, <strong>Okta</strong></td>
+<td>Hosted IdPs with social logins, MFA, rules</td>
+</tr>
+<tr>
+<td><strong>Keycloak</strong></td>
+<td>Open-source, self-hosted</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Validating Auth0 or any OIDC provider&#39;s tokens
+builder.Services.AddAuthentication().AddJwtBearer(options =&gt;
+{
+    options.Authority = &quot;https://your-tenant.auth0.com/&quot;;   // metadata + signing keys discovered automatically
+    options.Audience = &quot;https://claimsapi&quot;;
+});
+</code></pre>
+<p>Benefits: no passwords in your database, MFA and account recovery handled by specialists, single sign-on, asymmetric keys with automatic rotation. Service-to-service calls use the <strong>client credentials</strong> flow.</p>
+<h2>11. Testing: .http Files and dotnet user-jwts</h2>
+<h3>dotnet user-jwts</h3>
+<p>For local development you can skip the login endpoint and mint test tokens with the .NET CLI:</p>
+<pre><code class="language-bash">dotnet user-jwts create --name officer1 --role ClaimsOfficer
+dotnet user-jwts create --name viewer1 --role Viewer --valid-for 1h
+dotnet user-jwts list
+dotnet user-jwts print &lt;id&gt; --show-all
+</code></pre>
+<p>The tool stores a signing key in <strong>user secrets</strong> and writes an <code>Authentication:Schemes:Bearer</code> section (valid issuer and audiences) to <code>appsettings.Development.json</code>. <code>AddJwtBearer()</code> reads that section automatically (.NET 7+), so the generated tokens are accepted in Development with <strong>no code changes</strong>. If you configure <code>TokenValidationParameters</code> explicitly (section 4), make sure the issuer/audience/key from user-jwts are also accepted in Development, or test with tokens from your own <code>/api/auth/login</code>.</p>
+<h3>.http file</h3>
+<pre><code class="language-http">@baseUrl = https://localhost:7155
+
+### Login (test user from the local seed data)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ &quot;userName&quot;: &quot;officer1&quot;, &quot;password&quot;: &quot;{{$dotenv TEST_PASSWORD}}&quot; }
+
+### Use the token from the login response
+@token = {{login.response.body.$.accessToken}}
+
+GET {{baseUrl}}/api/claims?status=Pending
+Authorization: Bearer {{token}}
+
+### Approve as officer
+POST {{baseUrl}}/api/claims/1002/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ &quot;approvedAmount&quot;: 110000 }
+
+### No token: expect 401
+GET {{baseUrl}}/api/claims/1002
+</code></pre>
+<p>Request variables like <code>{{login.response.body.$.accessToken}}</code> are supported by recent Visual Studio versions and the VS Code REST Client; check your editor. Paste a token into <strong>jwt.io</strong> (or <code>dotnet user-jwts print</code>) to inspect its claims while debugging. In Scalar or Swagger UI, use the Authorize button added by the bearer security scheme transformer (see the API Documentation (OpenAPI) page).</p>
+<p><strong>Integration tests</strong> typically replace JWT validation with a test authentication handler (see the Testing page) rather than generating real tokens.</p>
+<h2>12. Security Tips</h2>
+<ul>
+<li><strong>HTTPS only.</strong> A bearer token is like cash: whoever holds it can use it. Use <code>UseHttpsRedirection</code> and HSTS; never send tokens over HTTP.</li>
+<li><strong>Short-lived access tokens</strong> (15 minutes or less) plus rotated, revocable refresh tokens.</li>
+<li><strong>Strong signing keys</strong>: at least 256 bits for HS256, kept in user secrets / Key Vault, never in source control. Prefer asymmetric keys (RS256/ES256) when several services validate tokens; plan key rotation (<code>kid</code> header).</li>
+<li><strong>Validate everything</strong>: issuer, audience, lifetime and signature. Never set <code>ValidateIssuerSigningKey = false</code> or accept <code>alg: none</code>.</li>
+<li><strong>No secrets or PII in the payload</strong>: it&#39;s only Base64Url-encoded. Use the user id, not the patient&#39;s name or policy details.</li>
+<li><strong>Don&#39;t log tokens</strong> (see the Logging page), and don&#39;t put them in URLs (they end up in logs and browser history).</li>
+<li><strong>Same error for unknown user and wrong password</strong>, plus rate limiting and lockout on <code>/login</code> to slow brute-force attacks.</li>
+<li><strong>Keep authorization server-side</strong>: claims in the token decide access, never a role sent in the request body.</li>
+<li>Use a proven IdP or Identity for password handling instead of rolling your own crypto.</li>
+</ul>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Authentication establishes identity (401 on failure); authorization decides access (403 on failure).</li>
+<li>A JWT is <code>header.payload.signature</code>; the payload is readable by anyone, the signature prevents tampering.</li>
+<li>Validate issuer, audience, signing key and lifetime in <code>TokenValidationParameters</code>; reduce <code>ClockSkew</code> from its 5-minute default.</li>
+<li><code>MapInboundClaims = false</code> keeps claim names like <code>sub</code> and <code>role</code> unchanged; set <code>NameClaimType</code>/<code>RoleClaimType</code> to match.</li>
+<li><code>UseAuthentication()</code> must come before <code>UseAuthorization()</code>.</li>
+<li>Issue tokens with <code>JsonWebTokenHandler</code> and a <code>SecurityTokenDescriptor</code>; keep the signing key in user secrets / Key Vault.</li>
+<li>Refresh tokens are random, stored hashed, rotated on every use, and revocable.</li>
+<li><code>MapIdentityApi</code> (.NET 8+) gives login/register/refresh endpoints but issues opaque tokens, not JWTs.</li>
+<li>In companies, an external IdP (Entra ID, Auth0) usually issues tokens and the API only validates them via <code>Authority</code>.</li>
+<li><code>dotnet user-jwts</code> creates development tokens that <code>AddJwtBearer()</code> accepts from configuration.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =&gt;
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new()
+        {
+            ValidIssuer = jwt.Issuer, ValidAudience = jwt.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidateIssuer = true, ValidateAudience = true, ValidateLifetime = true, ValidateIssuerSigningKey = true,
+            ClockSkew = TimeSpan.FromSeconds(30), NameClaimType = &quot;name&quot;, RoleClaimType = &quot;role&quot;
+        };
+    });
+builder.Services.AddAuthorizationBuilder().AddPolicy(&quot;CanApproveClaims&quot;, p =&gt; p.RequireRole(&quot;ClaimsOfficer&quot;, &quot;Admin&quot;));
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Issue
+var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+{
+    Subject = new ClaimsIdentity([new(&quot;sub&quot;, &quot;2&quot;), new(&quot;role&quot;, &quot;ClaimsOfficer&quot;)]),
+    Issuer = jwt.Issuer, Audience = jwt.Audience, Expires = DateTime.UtcNow.AddMinutes(15),
+    SigningCredentials = new(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256)
+});
+
+// Use
+[Authorize] [Authorize(Roles = &quot;Admin&quot;)] [Authorize(Policy = &quot;CanApproveClaims&quot;)] [AllowAnonymous]
+var userId = User.FindFirstValue(&quot;sub&quot;);
+
+// Identity API endpoints (.NET 8+)
+builder.Services.AddIdentityApiEndpoints&lt;IdentityUser&gt;().AddEntityFrameworkStores&lt;AppIdentityDbContext&gt;();
+app.MapGroup(&quot;/api/account&quot;).MapIdentityApi&lt;IdentityUser&gt;();
+
+// dotnet user-jwts create --name officer1 --role ClaimsOfficer
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain 401 vs 403 with ClaimsApi examples</li>
+<li><input disabled="" type="checkbox"> Decode a JWT and name the standard claims (<code>sub</code>, <code>iss</code>, <code>aud</code>, <code>exp</code>, <code>jti</code>)</li>
+<li><input disabled="" type="checkbox"> Configure <code>AddJwtBearer</code> with full <code>TokenValidationParameters</code> and the key in user secrets</li>
+<li><input disabled="" type="checkbox"> Build <code>TokenService</code> and a <code>POST /api/auth/login</code> endpoint</li>
+<li><input disabled="" type="checkbox"> Protect claims endpoints with <code>[Authorize]</code>, roles and the <code>CanApproveClaims</code> policy</li>
+<li><input disabled="" type="checkbox"> Read the user id with <code>User.FindFirstValue(&quot;sub&quot;)</code></li>
+<li><input disabled="" type="checkbox"> Implement refresh token rotation with hashed storage and reuse detection</li>
+<li><input disabled="" type="checkbox"> Try <code>MapIdentityApi</code> and explain why its token is not a JWT</li>
+<li><input disabled="" type="checkbox"> Test with <code>dotnet user-jwts</code> and a <code>.http</code> file (200, 401, 403)</li>
+<li><input disabled="" type="checkbox"> Review the security tips: HTTPS, short lifetimes, no secrets in the payload</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Authentication vs authorization?</strong> Authentication verifies who the caller is; authorization decides what that identity may do.</li>
+<li><strong>401 vs 403?</strong> 401: not authenticated (missing/invalid token). 403: authenticated but not permitted.</li>
+<li><strong>What are the three parts of a JWT?</strong> Header (algorithm, type), payload (claims) and signature, each Base64Url-encoded and dot-separated.</li>
+<li><strong>Is a JWT encrypted?</strong> No, a standard signed JWT (JWS) is only encoded; anyone can read the payload. Use JWE if you need encryption, and never put secrets in it.</li>
+<li><strong>What does the signature protect against?</strong> Tampering: any change to header or payload makes validation fail without the signing key.</li>
+<li><strong>HS256 vs RS256?</strong> HS256 uses one shared secret to sign and verify; RS256 signs with a private key and verifies with a public key, better when many services validate.</li>
+<li><strong>What must the API validate in a token?</strong> Signature, issuer, audience and lifetime (exp/nbf), with a small clock skew.</li>
+<li><strong>Why is middleware order important?</strong> <code>UseAuthentication</code> must set <code>HttpContext.User</code> before <code>UseAuthorization</code> evaluates policies.</li>
+<li><strong>What does <code>MapInboundClaims = false</code> do?</strong> Stops mapping short JWT claim names (<code>sub</code>, <code>role</code>) to long legacy <code>ClaimTypes</code> URIs.</li>
+<li><strong>Why use refresh tokens?</strong> To keep access tokens short-lived while avoiding frequent logins; refresh tokens are stored server-side and revocable.</li>
+<li><strong>What is refresh token rotation?</strong> Issuing a new refresh token on every refresh and invalidating the old one; reuse of an old token signals theft.</li>
+<li><strong>How do you revoke a JWT?</strong> You can&#39;t directly; keep it short-lived, revoke refresh tokens, or check a <code>jti</code> deny-list or security stamp on each request.</li>
+<li><strong>What is <code>MapIdentityApi</code>?</strong> A .NET 8+ feature exposing Identity endpoints (register, login, refresh, etc.) that issue opaque bearer tokens or cookies.</li>
+<li><strong>When use an external identity provider?</strong> For enterprise SSO, MFA, many clients or services, or when you don&#39;t want to store passwords; the API just validates tokens via <code>Authority</code>.</li>
+<li><strong>What does <code>dotnet user-jwts</code> do?</strong> Creates development JWTs and configures the app (user secrets + appsettings.Development.json) to accept them.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/async-programming-in-apis/"><small>← Previous</small>Async Programming in APIs</a>
+          <a class="next" href="../../webapi/authorization/"><small>Next →</small>Authorization</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caching · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="Caching stores the result of expensive work so the next request is served faster and the database does less. This page covers deciding what to cache…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/caching/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Caching · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="Caching stores the result of expensive work so the next request is served faster and the database does less. This page covers deciding what to cache…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/caching/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Caching · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="Caching stores the result of expensive work so the next request is served faster and the database does less. This page covers deciding what to cache…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Caching","item":"https://execrecall.vercel.app/webapi/caching/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Caching","description":"Caching stores the result of expensive work so the next request is served faster and the database does less. This page covers deciding what to cache…","url":"https://execrecall.vercel.app/webapi/caching/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/" class="active"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Caching</span></div>
+          <article class="md" id="md"><h1>Caching</h1>
+<p>Caching stores the result of expensive work so the next request is served faster and the database does less. This page covers deciding what to cache, <code>IMemoryCache</code>, <code>IDistributedCache</code> with Redis, <code>HybridCache</code> (.NET 9+), output caching, HTTP response caching headers, ETags and conditional requests, invalidation strategies, and a worked example caching <code>GET /api/hospitals</code> in ClaimsApi.</p>
+<h2>1. What to Cache (and What Not To)</h2>
+<p>Good cache candidates are <strong>read often, change rarely, and are expensive</strong> to produce.</p>
+<table>
+<thead>
+<tr>
+<th>Data in ClaimsApi</th>
+<th>Cache?</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /api/hospitals</code></td>
+<td><strong>Yes</strong>, minutes to hours</td>
+<td>Small, rarely changes, read by every claim form</td>
+</tr>
+<tr>
+<td>Policy details (<code>POL-1001</code> dates, sum insured)</td>
+<td>Yes, short TTL or invalidate on update</td>
+<td>Read during every claim validation; rarely change</td>
+</tr>
+<tr>
+<td>Configuration / reference data (statuses, cities)</td>
+<td>Yes</td>
+<td>Static</td>
+</tr>
+<tr>
+<td>A single claim <code>GET /api/claims/1007</code></td>
+<td>Carefully</td>
+<td>Status changes (Pending → Approved); stale data causes wrong decisions. Short TTL + invalidation, or ETags instead</td>
+</tr>
+<tr>
+<td><code>GET /api/claims</code> lists</td>
+<td>Usually no</td>
+<td>Filtered per user/hospital, paged, change constantly</td>
+</tr>
+<tr>
+<td>Patient details</td>
+<td>Avoid shared caches</td>
+<td>PII; per-user authorization; if cached, never in a shared HTTP cache</td>
+</tr>
+<tr>
+<td>Results of an external hospital directory API</td>
+<td>Yes</td>
+<td>Slow and maybe rate-limited (see the Calling Other APIs page)</td>
+</tr>
+<tr>
+<td>Anything per-user and authorization-dependent</td>
+<td>Only with the user in the cache key</td>
+<td>Otherwise user A sees user B&#39;s data</td>
+</tr>
+</tbody></table>
+<p><strong>Cache questions to ask:</strong> How stale can this be? Who can see it? How do I invalidate it? What happens when the cache is down?</p>
+<h2>2. In-Memory Cache: <code>IMemoryCache</code></h2>
+<p>Stores objects in the process memory. Fastest option; lost on restart; <strong>not shared</strong> between instances.</p>
+<pre><code class="language-csharp">builder.Services.AddMemoryCache(o =&gt; o.SizeLimit = 1024);   // optional size limit (units you define)
+</code></pre>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public class PolicyLookup(ClaimsDbContext db, IMemoryCache cache)
+{
+    public async Task&lt;Policy?&gt; GetPolicyAsync(int policyId, CancellationToken ct)
+    {
+        return await cache.GetOrCreateAsync($&quot;policy:{policyId}&quot;, async entry =&gt;
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+            entry.SlidingExpiration = TimeSpan.FromMinutes(5);
+            entry.Size = 1;                                  // required when SizeLimit is set
+            return await db.Policies.AsNoTracking()
+                .FirstOrDefaultAsync(p =&gt; p.PolicyId == policyId, ct);
+        });
+    }
+
+    public void Invalidate(int policyId) =&gt; cache.Remove($&quot;policy:{policyId}&quot;);
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AbsoluteExpiration</code> / <code>AbsoluteExpirationRelativeToNow</code></td>
+<td>Entry expires at a fixed time no matter what</td>
+</tr>
+<tr>
+<td><code>SlidingExpiration</code></td>
+<td>Expires if not accessed for this long; each access extends it. <strong>Always combine with an absolute expiration</strong>, or hot entries never refresh</td>
+</tr>
+<tr>
+<td><code>Size</code> + <code>SizeLimit</code></td>
+<td>Cache rejects new entries (doesn&#39;t evict LRU) when full; compaction removes low-priority/expired entries</td>
+</tr>
+<tr>
+<td><code>Priority</code></td>
+<td><code>Low</code>, <code>Normal</code>, <code>High</code>, <code>NeverRemove</code> for compaction</td>
+</tr>
+<tr>
+<td><code>RegisterPostEvictionCallback</code></td>
+<td>Run code when an entry is removed</td>
+</tr>
+<tr>
+<td><code>AddExpirationToken(IChangeToken)</code></td>
+<td>Expire when a token fires (e.g. a <code>CancellationChangeToken</code> you cancel to clear a group)</td>
+</tr>
+</tbody></table>
+<p>Gotchas:</p>
+<ul>
+<li><code>GetOrCreateAsync</code> is <strong>not</strong> stampede-safe: 100 concurrent misses run the factory 100 times. <code>HybridCache</code> fixes this.</li>
+<li>Cached objects are shared references. Mutating a cached <code>List&lt;Hospital&gt;</code> mutates it for everyone. Cache immutable records/DTOs.</li>
+<li>With <code>SizeLimit</code> set, every entry must have a <code>Size</code>, otherwise an exception is thrown.</li>
+<li>With 3 instances, each has its own copy; invalidating on one doesn&#39;t clear the others.</li>
+</ul>
+<h2>3. Distributed Cache: <code>IDistributedCache</code> with Redis</h2>
+<p>A shared external cache (Redis, SQL Server, NCache). All instances see the same data; survives app restarts. Values are <code>byte[]</code>, so you serialise yourself.</p>
+<pre><code class="language-bash">dotnet add package Microsoft.Extensions.Caching.StackExchangeRedis
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddStackExchangeRedisCache(o =&gt;
+{
+    o.Configuration = builder.Configuration.GetConnectionString(&quot;Redis&quot;);   // &quot;localhost:6379&quot;
+    o.InstanceName = &quot;ClaimsApi:&quot;;                                         // key prefix
+});
+</code></pre>
+<pre><code class="language-csharp">public class HospitalCache(IDistributedCache cache, ClaimsDbContext db)
+{
+    private const string Key = &quot;hospitals:all&quot;;
+
+    public async Task&lt;List&lt;HospitalDto&gt;&gt; GetAllAsync(CancellationToken ct)
+    {
+        var bytes = await cache.GetAsync(Key, ct);
+        if (bytes is not null)
+            return JsonSerializer.Deserialize&lt;List&lt;HospitalDto&gt;&gt;(bytes)!;
+
+        var hospitals = await db.Hospitals.AsNoTracking()
+            .OrderBy(h =&gt; h.Name)
+            .Select(h =&gt; new HospitalDto(h.HospitalId, h.Name, h.City))
+            .ToListAsync(ct);
+
+        await cache.SetAsync(Key, JsonSerializer.SerializeToUtf8Bytes(hospitals),
+            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1) }, ct);
+
+        return hospitals;
+    }
+}
+
+public record HospitalDto(int HospitalId, string Name, string City);
+</code></pre>
+<ul>
+<li><code>GetStringAsync</code>/<code>SetStringAsync</code> extensions exist for strings.</li>
+<li>Every read is a network call plus deserialisation: slower than memory, but shared.</li>
+<li>For local development, <code>AddDistributedMemoryCache()</code> gives an in-memory <code>IDistributedCache</code> (not actually distributed).</li>
+<li>Decide what happens if Redis is down: usually fall back to the database rather than failing the request.</li>
+</ul>
+<h2>4. <code>HybridCache</code> (.NET 9+)</h2>
+<p><code>HybridCache</code> (package <code>Microsoft.Extensions.Caching.Hybrid</code>, GA with .NET 9) combines both levels and fixes the common problems:</p>
+<ul>
+<li><strong>L1</strong> in-memory per instance + <strong>L2</strong> <code>IDistributedCache</code> (Redis) if one is registered.</li>
+<li><strong>Stampede protection:</strong> concurrent requests for the same key wait for a single factory call.</li>
+<li>Built-in serialisation (System.Text.Json by default; configurable).</li>
+<li><strong>Tags</strong> for group invalidation.</li>
+<li>One simple <code>GetOrCreateAsync</code> API.</li>
+</ul>
+<pre><code class="language-bash">dotnet add package Microsoft.Extensions.Caching.Hybrid
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddStackExchangeRedisCache(o =&gt; o.Configuration = &quot;localhost:6379&quot;);  // optional L2
+
+builder.Services.AddHybridCache(o =&gt;
+{
+    o.MaximumPayloadBytes = 1024 * 1024;
+    o.DefaultEntryOptions = new HybridCacheEntryOptions
+    {
+        Expiration = TimeSpan.FromMinutes(30),          // L2 (and overall)
+        LocalCacheExpiration = TimeSpan.FromMinutes(5)  // L1
+    };
+});
+</code></pre>
+<pre><code class="language-csharp">public class HospitalService(HybridCache cache, ClaimsDbContext db)
+{
+    public async Task&lt;List&lt;HospitalDto&gt;&gt; GetAllAsync(CancellationToken ct) =&gt;
+        await cache.GetOrCreateAsync(
+            &quot;hospitals:all&quot;,
+            async token =&gt; await db.Hospitals.AsNoTracking()
+                .OrderBy(h =&gt; h.Name)
+                .Select(h =&gt; new HospitalDto(h.HospitalId, h.Name, h.City))
+                .ToListAsync(token),
+            tags: [&quot;hospitals&quot;],
+            cancellationToken: ct);
+
+    public async Task&lt;PolicyDto?&gt; GetPolicyAsync(int id, CancellationToken ct) =&gt;
+        await cache.GetOrCreateAsync(
+            $&quot;policy:{id}&quot;,
+            (db, id),                                           // state overload avoids closure allocations
+            static async (s, token) =&gt; await s.db.Policies.AsNoTracking()
+                .Where(p =&gt; p.PolicyId == s.id)
+                .Select(p =&gt; new PolicyDto(p.PolicyId, p.PolicyNo, p.StartDate, p.EndDate, p.SumInsured))
+                .FirstOrDefaultAsync(token),
+            tags: [&quot;policies&quot;, $&quot;policy:{id}&quot;],
+            cancellationToken: ct);
+
+    public Task InvalidateHospitalsAsync(CancellationToken ct) =&gt;
+        cache.RemoveByTagAsync(&quot;hospitals&quot;, ct).AsTask();
+}
+
+public record PolicyDto(int PolicyId, string PolicyNo, DateOnly StartDate, DateOnly EndDate, decimal SumInsured);
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li><code>RemoveAsync(key)</code> and <code>RemoveByTagAsync(tag)</code> invalidate. Tag invalidation is logical (entries tagged before the invalidation are treated as misses) and applies to this instance&#39;s L1 and the L2; other instances&#39; L1 copies can stay until their <code>LocalCacheExpiration</code>. Keep L1 expiration short when data must be fresh across instances.</li>
+<li>Cached values must be serialisable; prefer records/DTOs, not EF entities with navigation cycles.</li>
+<li>Mark types <code>sealed</code> and <code>[ImmutableObject(true)]</code> to let HybridCache reuse instances instead of deserialising a copy each time (it assumes mutable otherwise).</li>
+</ul>
+<h2>5. Output Caching Middleware (.NET 7+)</h2>
+<p>Output caching stores the <strong>whole HTTP response</strong> on the server and serves it without running the endpoint. Unlike response caching, the server controls it (it ignores client <code>Cache-Control: no-cache</code> by default), supports policies, tags, and locking against stampedes.</p>
+<pre><code class="language-csharp">builder.Services.AddOutputCache(o =&gt;
+{
+    o.AddBasePolicy(b =&gt; b.Expire(TimeSpan.FromSeconds(30)));      // applies to every cacheable request (see note)
+    o.AddPolicy(&quot;Hospitals&quot;, b =&gt; b
+        .Expire(TimeSpan.FromHours(1))
+        .Tag(&quot;hospitals&quot;));
+    o.AddPolicy(&quot;ByCity&quot;, b =&gt; b
+        .Expire(TimeSpan.FromMinutes(10))
+        .SetVaryByQuery(&quot;city&quot;)
+        .Tag(&quot;hospitals&quot;));
+});
+
+// Optional: share the output cache across instances with Redis (.NET 8+)
+// builder.Services.AddStackExchangeRedisOutputCache(o =&gt; o.Configuration = &quot;localhost:6379&quot;);
+
+var app = builder.Build();
+app.UseCors();               // before output cache if used
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseOutputCache();        // after CORS/auth, before endpoints
+</code></pre>
+<p><strong>Base policy note:</strong> the base policy applies to every request the middleware considers cacheable (by default <code>GET</code>/<code>HEAD</code> with <code>200</code> responses and no <code>Authorization</code> header or cookies). Many teams skip <code>AddBasePolicy</code> and opt in per endpoint to avoid surprises.</p>
+<p>Apply per endpoint:</p>
+<pre><code class="language-csharp">// Minimal APIs
+app.MapGet(&quot;/api/hospitals&quot;, (HospitalService s, CancellationToken ct) =&gt; s.GetAllAsync(ct))
+   .CacheOutput(&quot;Hospitals&quot;);
+
+// Controllers
+[HttpGet]
+[OutputCache(PolicyName = &quot;Hospitals&quot;)]
+public async Task&lt;IActionResult&gt; GetAll(CancellationToken ct) =&gt; Ok(await hospitals.GetAllAsync(ct));
+
+[HttpGet(&quot;{id:int}&quot;)]
+[OutputCache(Duration = 60, VaryByRouteValueNames = [&quot;id&quot;])]
+public IActionResult Get(int id) =&gt; Ok();
+</code></pre>
+<p><strong>Tag-based eviction</strong> when data changes:</p>
+<pre><code class="language-csharp">app.MapPost(&quot;/api/hospitals&quot;, async (CreateHospitalRequest req, ClaimsDbContext db,
+    IOutputCacheStore store, CancellationToken ct) =&gt;
+{
+    // ... insert
+    await store.EvictByTagAsync(&quot;hospitals&quot;, ct);
+    return Results.Created();
+}).RequireAuthorization(&quot;AdminOnly&quot;);
+</code></pre>
+<p><strong>Defaults that protect you:</strong> by default output caching doesn&#39;t cache authenticated requests (requests with <code>Authorization</code> or cookies) or responses that set cookies. That&#39;s correct for per-user data. To cache a response that&#39;s the same for all authenticated users (the hospital list), write a custom <code>IOutputCachePolicy</code> that allows it — never for per-user data.</p>
+<h2>6. HTTP Response Caching Headers vs Output Caching</h2>
+<p><strong>HTTP caching</strong> tells <em>clients and proxies</em> (browsers, CDNs) to cache. The server sends headers; the cache is outside your app.</p>
+<pre><code class="language-csharp">[HttpGet]
+[ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]   // Cache-Control: public,max-age=3600
+public IActionResult GetHospitals() =&gt; Ok();
+
+[HttpGet(&quot;{id:int}&quot;)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]   // Cache-Control: no-store,no-cache
+public IActionResult GetPatient(int id) =&gt; Ok();
+</code></pre>
+<p>Minimal APIs set headers directly:</p>
+<pre><code class="language-csharp">app.MapGet(&quot;/api/hospitals&quot;, async (HttpContext ctx, HospitalService s, CancellationToken ct) =&gt;
+{
+    ctx.Response.Headers.CacheControl = &quot;public, max-age=3600&quot;;
+    return Results.Ok(await s.GetAllAsync(ct));
+});
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>Cache-Control</code> directive</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>public</code></td>
+<td>Any cache (CDN, proxy) may store it</td>
+</tr>
+<tr>
+<td><code>private</code></td>
+<td>Only the end user&#39;s browser may store it</td>
+</tr>
+<tr>
+<td><code>max-age=N</code></td>
+<td>Fresh for N seconds</td>
+</tr>
+<tr>
+<td><code>s-maxage=N</code></td>
+<td>Freshness for shared caches (CDN) only</td>
+</tr>
+<tr>
+<td><code>no-cache</code></td>
+<td>May store, but must revalidate (ETag) before use</td>
+</tr>
+<tr>
+<td><code>no-store</code></td>
+<td>Never store (patient data)</td>
+</tr>
+<tr>
+<td><code>must-revalidate</code></td>
+<td>Once stale, must revalidate</td>
+</tr>
+</tbody></table>
+<p>The <strong>Response Caching middleware</strong> (<code>AddResponseCaching</code>/<code>UseResponseCaching</code>) is an older server-side cache that obeys HTTP caching rules, including client <code>no-cache</code> headers. For server-side caching in new code, prefer <strong>output caching</strong>. <code>[ResponseCache]</code> is still useful just to emit headers.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Response caching headers</th>
+<th>Response Caching middleware</th>
+<th>Output caching</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Where cached</td>
+<td>Client / CDN</td>
+<td>Server memory</td>
+<td>Server memory or Redis (.NET 8+)</td>
+</tr>
+<tr>
+<td>Who controls</td>
+<td>HTTP rules + client</td>
+<td>HTTP rules + client headers</td>
+<td>Server policies</td>
+</tr>
+<tr>
+<td>Invalidation</td>
+<td>Only by expiry/revalidation</td>
+<td>Expiry only</td>
+<td>Tags, <code>EvictByTagAsync</code></td>
+</tr>
+<tr>
+<td>Stampede protection</td>
+<td>n/a</td>
+<td>No</td>
+<td>Yes (resource locking)</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Public, cacheable GETs</td>
+<td>Legacy</td>
+<td>Server-side caching of whole responses</td>
+</tr>
+</tbody></table>
+<h2>7. ETags and Conditional Requests</h2>
+<p>An <strong>ETag</strong> is a version identifier for a representation. Clients send it back to ask &quot;has it changed?&quot; (saving bandwidth) or &quot;only update if unchanged&quot; (optimistic concurrency).</p>
+<p><strong>Concurrency token on the entity</strong> — add a <code>rowversion</code> column:</p>
+<pre><code class="language-csharp">public class Claim
+{
+    // ...existing properties
+    [Timestamp] public byte[] RowVersion { get; set; } = [];
+}
+</code></pre>
+<p><strong><code>If-None-Match</code> → 304 Not Modified (caching)</strong></p>
+<pre><code class="language-csharp">[HttpGet(&quot;{id:int}&quot;)]
+public async Task&lt;IActionResult&gt; GetById(int id, CancellationToken ct)
+{
+    var claim = await db.Claims.AsNoTracking()
+        .Include(c =&gt; c.Policy).ThenInclude(p =&gt; p!.Patient).Include(c =&gt; c.Hospital)
+        .FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null) return NotFound();
+
+    var etag = new EntityTagHeaderValue($&quot;\&quot;{Convert.ToBase64String(claim.RowVersion)}\&quot;&quot;);
+
+    if (Request.GetTypedHeaders().IfNoneMatch.Any(t =&gt; t.Compare(etag, useStrongComparison: false)))
+        return StatusCode(StatusCodes.Status304NotModified);
+
+    Response.GetTypedHeaders().ETag = etag;
+    return Ok(claim.ToDto());                 // ToDto(): mapping extension method
+}
+</code></pre>
+<pre><code class="language-http">GET /api/claims/1007
+If-None-Match: &quot;AAAAAAAAB9E=&quot;
+
+HTTP/1.1 304 Not Modified
+ETag: &quot;AAAAAAAAB9E=&quot;
+</code></pre>
+<p><strong><code>If-Match</code> → 412 Precondition Failed (concurrency)</strong></p>
+<p>Two officers open claim 1007. Both edit. Without a check, the second save silently overwrites the first (&quot;lost update&quot;).</p>
+<pre><code class="language-csharp">[HttpPut(&quot;{id:int}&quot;)]
+public async Task&lt;IActionResult&gt; Update(int id, UpdateClaimRequest req, CancellationToken ct)
+{
+    var ifMatch = Request.GetTypedHeaders().IfMatch.FirstOrDefault();
+    if (ifMatch is null)
+        return StatusCode(StatusCodes.Status428PreconditionRequired);
+
+    var claim = await db.Claims.FindAsync([id], ct);
+    if (claim is null) return NotFound();
+
+    var current = $&quot;\&quot;{Convert.ToBase64String(claim.RowVersion)}\&quot;&quot;;
+    if (ifMatch.Tag.Value != current)
+        return StatusCode(StatusCodes.Status412PreconditionFailed);
+
+    // Tell EF the version the client saw, so the UPDATE&#39;s WHERE includes it (race-safe)
+    db.Entry(claim).Property(c =&gt; c.RowVersion).OriginalValue =
+        Convert.FromBase64String(ifMatch.Tag.Value.Trim(&#39;&quot;&#39;));
+
+    claim.HospitalId = req.HospitalId;
+    claim.ClaimDate = req.ClaimDate;
+    claim.Amount = req.Amount;
+
+    try { await db.SaveChangesAsync(ct); }
+    catch (DbUpdateConcurrencyException) { return StatusCode(StatusCodes.Status412PreconditionFailed); }
+
+    Response.GetTypedHeaders().ETag = new EntityTagHeaderValue($&quot;\&quot;{Convert.ToBase64String(claim.RowVersion)}\&quot;&quot;);
+    return NoContent();
+}
+</code></pre>
+<pre><code class="language-http">PUT /api/claims/1007
+If-Match: &quot;AAAAAAAAB9E=&quot;
+Content-Type: application/json
+
+{ &quot;hospitalId&quot;: 1, &quot;claimDate&quot;: &quot;2025-11-05&quot;, &quot;amount&quot;: 16000 }
+
+HTTP/1.1 412 Precondition Failed
+Content-Type: application/problem+json
+
+{ &quot;title&quot;: &quot;Precondition Failed&quot;, &quot;status&quot;: 412, &quot;detail&quot;: &quot;The claim was modified by someone else. Reload and try again.&quot; }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Sent by</th>
+<th>Server response if condition fails</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ETag</code></td>
+<td>Server</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>If-None-Match</code> (GET)</td>
+<td>Client</td>
+<td><code>304 Not Modified</code> (no body) if it matches</td>
+</tr>
+<tr>
+<td><code>If-Match</code> (PUT/PATCH/DELETE)</td>
+<td>Client</td>
+<td><code>412 Precondition Failed</code> if it doesn&#39;t match</td>
+</tr>
+<tr>
+<td>(missing <code>If-Match</code> when required)</td>
+<td>—</td>
+<td><code>428 Precondition Required</code></td>
+</tr>
+</tbody></table>
+<p>Remember to expose <code>ETag</code> via CORS (<code>WithExposedHeaders(&quot;ETag&quot;)</code>) for browser clients. Weak ETags (<code>W/&quot;...&quot;</code>) mean &quot;semantically equivalent&quot;; use strong ETags for <code>If-Match</code>.</p>
+<h2>8. Cache Invalidation Strategies</h2>
+<p>&quot;There are only two hard things in computer science: cache invalidation and naming things.&quot;</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How</th>
+<th>Good for</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Time-based (TTL)</strong></td>
+<td>Absolute expiration</td>
+<td>Reference data that can be a bit stale</td>
+<td>Stale until expiry</td>
+</tr>
+<tr>
+<td><strong>Explicit eviction on write</strong></td>
+<td><code>Remove(key)</code> / <code>RemoveByTagAsync</code> / <code>EvictByTagAsync</code> after save</td>
+<td>Data you control writes to</td>
+<td>Missed write paths (SQL jobs, other services) leave stale data</td>
+</tr>
+<tr>
+<td><strong>Tags / groups</strong></td>
+<td>Tag related entries, evict the tag</td>
+<td>Lists + detail entries of the same entity</td>
+<td>Need consistent tagging</td>
+</tr>
+<tr>
+<td><strong>Versioned keys</strong></td>
+<td>Key includes a version (<code>hospitals:v42</code>); bump version on change</td>
+<td>Distributed caches without delete-by-pattern</td>
+<td>Old entries linger until TTL</td>
+</tr>
+<tr>
+<td><strong>Event-driven</strong></td>
+<td>Publish &quot;HospitalChanged&quot; via a message bus; each instance evicts L1</td>
+<td>Multi-instance L1 caches</td>
+<td>More moving parts</td>
+</tr>
+<tr>
+<td><strong>Write-through</strong></td>
+<td>Update cache and DB together</td>
+<td>Read-after-write consistency</td>
+<td>Complex; partial failures</td>
+</tr>
+<tr>
+<td><strong>ETag revalidation</strong></td>
+<td>Client asks &quot;changed?&quot; every time</td>
+<td>Correctness-sensitive data (claims)</td>
+<td>Still hits server (cheaply)</td>
+</tr>
+</tbody></table>
+<p>Rules of thumb: always have a TTL as a safety net, even with explicit eviction. Evict <strong>after</strong> the database commit. Never cache data you can&#39;t afford to be stale (claim status for approval decisions — read it from the DB inside the approval transaction).</p>
+<h2>9. Comparison Table</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>IMemoryCache</code></th>
+<th><code>IDistributedCache</code> (Redis)</th>
+<th><code>HybridCache</code> (.NET 9+)</th>
+<th>Output caching</th>
+<th>HTTP caching headers</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Caches</td>
+<td>Any object</td>
+<td><code>byte[]</code></td>
+<td>Any serialisable object</td>
+<td>Whole responses</td>
+<td>Whole responses (client/CDN)</td>
+</tr>
+<tr>
+<td>Shared across instances</td>
+<td>No</td>
+<td>Yes</td>
+<td>L2 yes, L1 no</td>
+<td>Optional (Redis store, .NET 8+)</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Survives restart</td>
+<td>No</td>
+<td>Yes</td>
+<td>L2 yes</td>
+<td>With Redis</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Stampede protection</td>
+<td>No</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+<td>Yes</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Tags</td>
+<td>No (change tokens)</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+<td><strong>Yes</strong></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Serialisation</td>
+<td>None</td>
+<td>You</td>
+<td>Built-in</td>
+<td>Built-in</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Single instance, hot small data</td>
+<td>Shared state across instances</td>
+<td>New code needing data caching</td>
+<td>Public/semi-public GET endpoints</td>
+<td>Public data, CDNs, browsers</td>
+</tr>
+</tbody></table>
+<h2>10. Worked Example: Caching <code>GET /api/hospitals</code></h2>
+<p>Requirements: hospitals change a few times a year; the list is needed by every claim form; ClaimsApi runs on 3 instances; admins occasionally add hospitals.</p>
+<p><strong>Layer 1: data cache with HybridCache</strong> (protects the database, shared via Redis):</p>
+<pre><code class="language-csharp">builder.Services.AddStackExchangeRedisCache(o =&gt; o.Configuration = builder.Configuration.GetConnectionString(&quot;Redis&quot;));
+builder.Services.AddHybridCache();
+builder.Services.AddScoped&lt;HospitalService&gt;();
+</code></pre>
+<p><strong>Layer 2: output cache + HTTP headers</strong> (skips the endpoint entirely and lets browsers cache briefly):</p>
+<pre><code class="language-csharp">builder.Services.AddOutputCache(o =&gt;
+    o.AddPolicy(&quot;Hospitals&quot;, b =&gt; b.Expire(TimeSpan.FromMinutes(10)).Tag(&quot;hospitals&quot;)));
+
+app.UseOutputCache();
+
+app.MapGet(&quot;/api/hospitals&quot;, async (HttpContext http, HospitalService service, CancellationToken ct) =&gt;
+{
+    http.Response.Headers.CacheControl = &quot;public, max-age=300&quot;;
+    return Results.Ok(await service.GetAllAsync(ct));
+})
+.AllowAnonymous()
+.CacheOutput(&quot;Hospitals&quot;);
+</code></pre>
+<p><strong>Invalidation on write:</strong></p>
+<pre><code class="language-csharp">app.MapPost(&quot;/api/hospitals&quot;, async (CreateHospitalRequest req, ClaimsDbContext db,
+    HybridCache cache, IOutputCacheStore outputCache, CancellationToken ct) =&gt;
+{
+    var hospital = new Hospital { Name = req.Name, City = req.City };
+    db.Hospitals.Add(hospital);
+    await db.SaveChangesAsync(ct);                          // commit first
+
+    await cache.RemoveByTagAsync(&quot;hospitals&quot;, ct);          // data cache
+    await outputCache.EvictByTagAsync(&quot;hospitals&quot;, ct);     // response cache
+
+    return Results.Created($&quot;/api/hospitals/{hospital.HospitalId}&quot;,
+        new HospitalDto(hospital.HospitalId, hospital.Name, hospital.City));
+})
+.RequireAuthorization(&quot;AdminOnly&quot;);
+
+public record CreateHospitalRequest(string Name, string City);
+</code></pre>
+<pre><code class="language-http">GET /api/hospitals
+
+HTTP/1.1 200 OK
+Cache-Control: public, max-age=300
+Age: 42
+Content-Type: application/json; charset=utf-8
+
+[{&quot;hospitalId&quot;:3,&quot;name&quot;:&quot;Apollo Plus&quot;,&quot;city&quot;:&quot;Delhi&quot;},{&quot;hospitalId&quot;:1,&quot;name&quot;:&quot;City Care&quot;,&quot;city&quot;:&quot;Pune&quot;},{&quot;hospitalId&quot;:2,&quot;name&quot;:&quot;Lifeline&quot;,&quot;city&quot;:&quot;Mumbai&quot;},{&quot;hospitalId&quot;:4,&quot;name&quot;:&quot;Sunrise&quot;,&quot;city&quot;:&quot;Pune&quot;}]
+</code></pre>
+<p>Accepted staleness: browsers up to 5 minutes; other instances&#39; in-memory output caches until expiry (10 minutes) unless the output cache uses the Redis store. For hospitals that&#39;s fine. For claims it would not be.</p>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Cache data that is read often, changes rarely and is expensive; never cache per-user data under a shared key.</li>
+<li><code>IMemoryCache</code> is fast but per instance and not stampede-safe; combine sliding with absolute expiration.</li>
+<li><code>IDistributedCache</code> (Redis) is shared and survives restarts but costs a network hop and manual serialisation.</li>
+<li><code>HybridCache</code> (.NET 9+) gives L1 + L2, stampede protection, serialisation and tags. Prefer it for new data caching.</li>
+<li>Output caching (.NET 7+) caches whole responses server-side with policies, tags and locking; it skips authenticated requests by default.</li>
+<li><code>[ResponseCache]</code>/<code>Cache-Control</code> control client and CDN caching; use <code>no-store</code> for PII.</li>
+<li>ETag + <code>If-None-Match</code> → 304 saves bandwidth; ETag + <code>If-Match</code> → 412 prevents lost updates.</li>
+<li>Always have a TTL; evict after commit; tags make group invalidation easy.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">builder.Services.AddMemoryCache();
+cache.GetOrCreateAsync(&quot;key&quot;, e =&gt; { e.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30); return Load(); });
+
+builder.Services.AddStackExchangeRedisCache(o =&gt; o.Configuration = &quot;localhost:6379&quot;);
+await distributed.SetStringAsync(&quot;k&quot;, json, new() { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1) });
+
+builder.Services.AddHybridCache();
+await hybrid.GetOrCreateAsync(&quot;hospitals:all&quot;, async t =&gt; await Load(t), tags: [&quot;hospitals&quot;]);
+await hybrid.RemoveByTagAsync(&quot;hospitals&quot;);
+
+builder.Services.AddOutputCache(o =&gt; o.AddPolicy(&quot;Hospitals&quot;, b =&gt; b.Expire(TimeSpan.FromHours(1)).Tag(&quot;hospitals&quot;)));
+app.UseOutputCache();
+app.MapGet(&quot;/api/hospitals&quot;, h).CacheOutput(&quot;Hospitals&quot;);   [OutputCache(PolicyName = &quot;Hospitals&quot;)]
+await outputCacheStore.EvictByTagAsync(&quot;hospitals&quot;, ct);
+
+[ResponseCache(Duration = 3600)]  [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+
+// ETag: If-None-Match -&gt; 304, If-Match mismatch -&gt; 412, missing If-Match -&gt; 428
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Decide what to cache in ClaimsApi and justify staleness for each item</li>
+<li><input disabled="" type="checkbox"> Use <code>IMemoryCache</code> with absolute + sliding expiration and size limits</li>
+<li><input disabled="" type="checkbox"> Configure Redis as <code>IDistributedCache</code> and handle serialisation</li>
+<li><input disabled="" type="checkbox"> Use <code>HybridCache</code> with tags and explain stampede protection</li>
+<li><input disabled="" type="checkbox"> Add output caching with a named policy and tag-based eviction</li>
+<li><input disabled="" type="checkbox"> Emit correct <code>Cache-Control</code> headers, including <code>no-store</code> for patient data</li>
+<li><input disabled="" type="checkbox"> Return 304 with <code>If-None-Match</code> and 412 with <code>If-Match</code></li>
+<li><input disabled="" type="checkbox"> Choose an invalidation strategy and keep a TTL as safety net</li>
+<li><input disabled="" type="checkbox"> Explain what goes wrong with in-memory caches across multiple instances</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What makes data a good cache candidate?</strong> Frequently read, rarely changed, expensive to compute or fetch, and tolerant of some staleness.</li>
+<li><strong>Absolute vs sliding expiration?</strong> Absolute expires at a fixed time; sliding expires after a period without access. Combine them so hot entries still refresh.</li>
+<li><strong><code>IMemoryCache</code> vs <code>IDistributedCache</code>?</strong> Memory is in-process, fastest, per instance and lost on restart; distributed is shared across instances and survives restarts but needs serialisation and a network call.</li>
+<li><strong>What is a cache stampede?</strong> Many concurrent requests miss the same key and all hit the database at once; HybridCache and output caching prevent it by letting one request populate the entry.</li>
+<li><strong>What does HybridCache add?</strong> Two-level (memory + distributed) caching, stampede protection, built-in serialisation and tag-based invalidation (.NET 9+).</li>
+<li><strong>Output caching vs response caching?</strong> Output caching is server-controlled with policies, tags and eviction; response caching follows HTTP rules and client headers. Prefer output caching for server-side caching.</li>
+<li><strong>Does output caching cache authenticated requests?</strong> Not by default; requests with <code>Authorization</code> headers or cookies are skipped to avoid leaking per-user data.</li>
+<li><strong>What does <code>Cache-Control: no-store</code> mean?</strong> No cache may store the response at all; use it for sensitive data like patient details.</li>
+<li><strong>What is an ETag?</strong> An identifier for a version of a resource representation, used for conditional requests.</li>
+<li><strong>What happens with <code>If-None-Match</code>?</strong> If the ETag still matches, the server returns 304 Not Modified with no body.</li>
+<li><strong>What is <code>If-Match</code> used for?</strong> Optimistic concurrency on updates: if the ETag no longer matches, the server returns 412 Precondition Failed.</li>
+<li><strong>How do you invalidate cached data when it changes?</strong> Evict by key or tag after the database commit, keep a TTL as a safety net, and use events or short L1 TTLs across instances.</li>
+<li><strong>Why is caching per-user data dangerous?</strong> If the key doesn&#39;t include the user (and authorization context), one user can receive another&#39;s data.</li>
+<li><strong>Why cache DTOs instead of EF entities?</strong> DTOs are small, immutable and serialisable; entities carry navigation graphs, cycles and change-tracking concerns.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/api-versioning/"><small>← Previous</small>API Versioning</a>
+          <a class="next" href="../../webapi/background-services/"><small>Next →</small>Background Services</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

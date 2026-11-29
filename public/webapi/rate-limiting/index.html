@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rate Limiting · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="Rate limiting caps how many requests a client can make in a period, protecting the API from abuse, accidental overload and runaway clients. This page covers…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/rate-limiting/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Rate Limiting · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="Rate limiting caps how many requests a client can make in a period, protecting the API from abuse, accidental overload and runaway clients. This page covers…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/rate-limiting/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Rate Limiting · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="Rate limiting caps how many requests a client can make in a period, protecting the API from abuse, accidental overload and runaway clients. This page covers…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Rate Limiting","item":"https://execrecall.vercel.app/webapi/rate-limiting/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Rate Limiting","description":"Rate limiting caps how many requests a client can make in a period, protecting the API from abuse, accidental overload and runaway clients. This page covers…","url":"https://execrecall.vercel.app/webapi/rate-limiting/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/" class="active"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Rate Limiting</span></div>
+          <article class="md" id="md"><h1>Rate Limiting</h1>
+<p>Rate limiting caps how many requests a client can make in a period, protecting the API from abuse, accidental overload and runaway clients. This page covers the built-in <code>Microsoft.AspNetCore.RateLimiting</code> middleware (.NET 7+), the four limiter algorithms, applying limits per endpoint, partitioning by user, IP or API key, returning 429 with <code>Retry-After</code>, queueing, distributed limits across instances, and testing.</p>
+<h2>1. Why Rate Limit</h2>
+<table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>ClaimsApi example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Protect availability</td>
+<td>A buggy portal loop calling <code>GET /api/claims</code> 500 times a second</td>
+</tr>
+<tr>
+<td>Fair usage</td>
+<td>One partner hospital system shouldn&#39;t starve the others</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Slow down credential stuffing on the login endpoint, ID enumeration of <code>/api/claims/{id}</code>, scraping patient data</td>
+</tr>
+<tr>
+<td>Protect expensive resources</td>
+<td>Report endpoints that run heavy SQL; calls to a paid external API</td>
+</tr>
+<tr>
+<td>Cost control</td>
+<td>Cloud bills scale with requests and database load</td>
+</tr>
+<tr>
+<td>Business limits</td>
+<td>Free tier 100 requests/minute, paid tier 1,000</td>
+</tr>
+</tbody></table>
+<p>OWASP lists this as <strong>API4: Unrestricted Resource Consumption</strong> (see the API Security Essentials page).</p>
+<p>Rate limiting is not a complete DDoS defence. Volumetric attacks must be stopped earlier (CDN, WAF, cloud DDoS protection). In-app rate limiting handles per-client fairness and abuse.</p>
+<h2>2. The Built-In Middleware</h2>
+<p>The rate limiter is part of the shared framework since .NET 7 (namespace <code>Microsoft.AspNetCore.RateLimiting</code>, algorithms in <code>System.Threading.RateLimiting</code>). No NuGet package is needed.</p>
+<pre><code class="language-csharp">using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddRateLimiter(options =&gt;
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;   // default is 503!
+
+    options.AddFixedWindowLimiter(&quot;fixed&quot;, o =&gt;
+    {
+        o.PermitLimit = 100;
+        o.Window = TimeSpan.FromMinutes(1);
+        o.QueueLimit = 0;
+    });
+});
+
+var app = builder.Build();
+
+app.UseRouting();            // explicit so the order below is clear
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();        // after routing (endpoint policies) and after auth (per-user partitions)
+
+app.MapControllers().RequireRateLimiting(&quot;fixed&quot;);
+app.Run();
+</code></pre>
+<p><strong>Gotcha:</strong> the default <code>RejectionStatusCode</code> is <strong>503 Service Unavailable</strong>. Always set it to 429.</p>
+<h2>3. The Four Algorithms</h2>
+<h3>Fixed window</h3>
+<p>Counts requests in fixed time slots (e.g. 12:00:00–12:00:59). The counter resets at the boundary.</p>
+<pre><code class="language-csharp">options.AddFixedWindowLimiter(&quot;fixed&quot;, o =&gt;
+{
+    o.PermitLimit = 100;
+    o.Window = TimeSpan.FromMinutes(1);
+});
+</code></pre>
+<p>Problem: <strong>burst at the boundary</strong>. A client can send 100 at 12:00:59 and 100 at 12:01:00 — 200 in two seconds.</p>
+<pre><code class="language-text">Fixed window, limit 100 per minute
+
+12:00:00 ............................ 12:00:59 | 12:01:00 ............................ 12:01:59
+[ window 1: counter 0 -&gt; 100            ]    | [ window 2: counter resets to 0         ]
+                          100 requests at :59 | 100 requests at :00  =&gt; 200 in ~2 seconds
+</code></pre>
+<h3>Sliding window</h3>
+<p>Splits the window into segments. The window slides one segment at a time, and requests from the oldest segment expire as it moves. This smooths out the boundary burst.</p>
+<pre><code class="language-csharp">options.AddSlidingWindowLimiter(&quot;sliding&quot;, o =&gt;
+{
+    o.PermitLimit = 100;
+    o.Window = TimeSpan.FromMinutes(1);
+    o.SegmentsPerWindow = 6;            // 10-second segments
+});
+</code></pre>
+<pre><code class="language-text">Window = 60s, 6 segments of 10s, limit 100
+
+time:     |0-10|10-20|20-30|30-40|40-50|50-60|60-70|
+used:       20    10    30    15    15    10    ?
+At t=60 the 0-10 segment drops off: 20 permits come back.
+Available in 60-70 = 100 - (10+30+15+15+10) = 20
+</code></pre>
+<h3>Token bucket</h3>
+<p>A bucket holds up to <code>TokenLimit</code> tokens. Each request takes one. Every <code>ReplenishmentPeriod</code>, <code>TokensPerPeriod</code> tokens are added (up to the limit). Allows <strong>controlled bursts</strong> with a steady average rate.</p>
+<pre><code class="language-csharp">options.AddTokenBucketLimiter(&quot;token&quot;, o =&gt;
+{
+    o.TokenLimit = 20;                                   // max burst
+    o.TokensPerPeriod = 5;                               // refill
+    o.ReplenishmentPeriod = TimeSpan.FromSeconds(1);     // 5 req/s sustained
+    o.AutoReplenishment = true;
+});
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+    R[Refill: +5 tokens every 1s] --&gt; B[(Bucket&lt;br/&gt;max 20 tokens)]
+    Q[Request] --&gt;|take 1 token| B
+    B --&gt;|token available| OK[Process]
+    B --&gt;|empty| NO[429 / queue]
+</code></pre>
+<h3>Concurrency</h3>
+<p>Limits how many requests run <strong>at the same time</strong>, not per period. A permit is released when the request finishes.</p>
+<pre><code class="language-csharp">options.AddConcurrencyLimiter(&quot;reports&quot;, o =&gt;
+{
+    o.PermitLimit = 5;                                    // max 5 concurrent report queries
+    o.QueueLimit = 10;
+    o.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+});
+</code></pre>
+<h3>Comparison</h3>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Limits</th>
+<th>Burst behaviour</th>
+<th>Good for</th>
+<th>Watch out</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Fixed window</strong></td>
+<td>N requests per window</td>
+<td>Up to 2N around a boundary</td>
+<td>Simple quotas (&quot;1000/hour&quot;)</td>
+<td>Boundary bursts</td>
+</tr>
+<tr>
+<td><strong>Sliding window</strong></td>
+<td>N requests per rolling window</td>
+<td>Smoothed</td>
+<td>Fairer general API limits</td>
+<td>Slightly more memory/CPU</td>
+</tr>
+<tr>
+<td><strong>Token bucket</strong></td>
+<td>Average rate + max burst</td>
+<td>Bursts up to bucket size</td>
+<td>Interactive clients, partner APIs</td>
+<td>Two knobs to tune</td>
+</tr>
+<tr>
+<td><strong>Concurrency</strong></td>
+<td>N in-flight requests</td>
+<td>No time element</td>
+<td>Expensive endpoints, protecting the DB</td>
+<td>Long requests hold permits</td>
+</tr>
+</tbody></table>
+<p>You can also build chains: <code>PartitionedRateLimiter.CreateChained(...)</code> (.NET 8+) applies several limiters together, e.g. 10/second <strong>and</strong> 1000/hour.</p>
+<h2>4. Applying Limits per Endpoint</h2>
+<p><strong>Controllers</strong></p>
+<pre><code class="language-csharp">[ApiController]
+[Route(&quot;api/claims&quot;)]
+[EnableRateLimiting(&quot;sliding&quot;)]                      // whole controller
+public class ClaimsController : ControllerBase
+{
+    [HttpGet(&quot;report&quot;)]
+    [EnableRateLimiting(&quot;reports&quot;)]                   // overrides controller policy
+    public IActionResult Report() =&gt; Ok();
+
+    [HttpGet(&quot;{id:int}&quot;)]
+    [DisableRateLimiting]                             // no limit here
+    public IActionResult GetById(int id) =&gt; Ok();
+}
+</code></pre>
+<p><strong>Minimal APIs</strong></p>
+<pre><code class="language-csharp">app.MapGet(&quot;/api/hospitals&quot;, GetHospitals).RequireRateLimiting(&quot;token&quot;);
+app.MapGet(&quot;/health&quot;, () =&gt; Results.Ok()).DisableRateLimiting();
+
+var claims = app.MapGroup(&quot;/api/claims&quot;).RequireRateLimiting(&quot;sliding&quot;);
+</code></pre>
+<p><strong>Global limiter</strong> applies to every request in addition to endpoint policies (both must allow):</p>
+<pre><code class="language-csharp">options.GlobalLimiter = PartitionedRateLimiter.Create&lt;HttpContext, string&gt;(ctx =&gt;
+    RateLimitPartition.GetConcurrencyLimiter(&quot;global&quot;, _ =&gt; new ConcurrencyLimiterOptions
+    {
+        PermitLimit = 500,
+        QueueLimit = 0
+    }));
+</code></pre>
+<p><code>[DisableRateLimiting]</code> disables endpoint policies; whether it also bypasses the global limiter has varied and is easy to misread, so test it in your version if that matters.</p>
+<h2>5. Partitioned Limits: per User, IP or API Key</h2>
+<p>A named policy like <code>&quot;fixed&quot;</code> above is <strong>one shared counter for everyone</strong> unless you partition it. Usually you want a separate counter per client.</p>
+<pre><code class="language-csharp">builder.Services.AddRateLimiter(options =&gt;
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy(&quot;per-user&quot;, httpContext =&gt;
+    {
+        // Authenticated: limit by user id. Anonymous: limit by IP (stricter).
+        var userId = httpContext.User.FindFirst(&quot;sub&quot;)?.Value;
+        if (userId is not null)
+        {
+            return RateLimitPartition.GetTokenBucketLimiter($&quot;user:{userId}&quot;, _ =&gt; new TokenBucketRateLimiterOptions
+            {
+                TokenLimit = 50,
+                TokensPerPeriod = 10,
+                ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                QueueLimit = 0
+            });
+        }
+
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? &quot;unknown&quot;;
+        return RateLimitPartition.GetFixedWindowLimiter($&quot;ip:{ip}&quot;, _ =&gt; new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+});
+</code></pre>
+<p><strong>Per API key with tiers:</strong></p>
+<pre><code class="language-csharp">options.AddPolicy(&quot;partner&quot;, ctx =&gt;
+{
+    var apiKey = ctx.Request.Headers[&quot;X-Api-Key&quot;].ToString();
+    var tier = ctx.RequestServices.GetRequiredService&lt;IApiKeyStore&gt;().GetTier(apiKey);   // must be fast (cached)
+
+    return tier switch
+    {
+        &quot;premium&quot; =&gt; RateLimitPartition.GetSlidingWindowLimiter(apiKey, _ =&gt; new() { PermitLimit = 1000, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6 }),
+        &quot;basic&quot;   =&gt; RateLimitPartition.GetSlidingWindowLimiter(apiKey, _ =&gt; new() { PermitLimit = 100,  Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6 }),
+        _         =&gt; RateLimitPartition.GetNoLimiter(&quot;internal&quot;)   // or a very strict limiter for unknown keys
+    };
+});
+</code></pre>
+<p><strong>Exempting Admins:</strong></p>
+<pre><code class="language-csharp">if (httpContext.User.IsInRole(&quot;Admin&quot;))
+    return RateLimitPartition.GetNoLimiter(&quot;admin&quot;);
+</code></pre>
+<p><strong>Partitioning notes</strong></p>
+<ul>
+<li>The partition key must be cheap to compute and bounded. Partitioning by an attacker-controlled header creates unlimited partitions; unknown keys should share one strict partition.</li>
+<li>Behind a load balancer or reverse proxy, <code>RemoteIpAddress</code> is the proxy unless you configure <code>UseForwardedHeaders</code> with known proxies. Trusting <code>X-Forwarded-For</code> from anyone lets clients spoof their IP.</li>
+<li>Many users behind one corporate NAT share an IP; prefer user or key partitions for authenticated traffic.</li>
+<li>Idle partition limiters are cleaned up automatically.</li>
+</ul>
+<h2>6. Rejections: 429 and <code>Retry-After</code></h2>
+<pre><code class="language-csharp">options.OnRejected = async (context, cancellationToken) =&gt;
+{
+    var response = context.HttpContext.Response;
+    response.StatusCode = StatusCodes.Status429TooManyRequests;
+
+    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+    {
+        response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+    }
+
+    context.HttpContext.RequestServices.GetRequiredService&lt;ILoggerFactory&gt;()
+        .CreateLogger(&quot;RateLimiting&quot;)
+        .LogWarning(&quot;Rate limit hit for {User} on {Path}&quot;,
+            context.HttpContext.User.Identity?.Name ?? &quot;anonymous&quot;, context.HttpContext.Request.Path);
+
+    await context.HttpContext.RequestServices.GetRequiredService&lt;IProblemDetailsService&gt;()
+        .WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context.HttpContext,
+            ProblemDetails =
+            {
+                Status = StatusCodes.Status429TooManyRequests,
+                Title = &quot;Too many requests&quot;,
+                Detail = &quot;Rate limit exceeded. Retry after the time in the Retry-After header.&quot;
+            }
+        });
+};
+</code></pre>
+<p>(<code>IProblemDetailsService</code> requires <code>builder.Services.AddProblemDetails()</code>.)</p>
+<pre><code class="language-http">GET /api/claims
+Authorization: Bearer eyJ...
+
+HTTP/1.1 429 Too Many Requests
+Retry-After: 12
+Content-Type: application/problem+json
+
+{
+  &quot;type&quot;: &quot;https://tools.ietf.org/html/rfc6585#section-4&quot;,
+  &quot;title&quot;: &quot;Too many requests&quot;,
+  &quot;status&quot;: 429,
+  &quot;detail&quot;: &quot;Rate limit exceeded. Retry after the time in the Retry-After header.&quot;
+}
+</code></pre>
+<ul>
+<li><code>RetryAfter</code> metadata is available for fixed window, sliding window and token bucket leases; concurrency limiters can&#39;t predict it.</li>
+<li>Clients should honour <code>Retry-After</code> and back off (see the Calling Other APIs page; the standard resilience handler respects it).</li>
+<li>Some APIs also send informational headers like <code>X-RateLimit-Limit</code> / <code>X-RateLimit-Remaining</code>. The built-in middleware doesn&#39;t add them; there is an IETF draft (<code>RateLimit</code>/<code>RateLimit-Policy</code> headers) still evolving.</li>
+</ul>
+<h2>7. Queueing</h2>
+<p>When the limit is reached, a limiter can hold requests in a queue instead of rejecting immediately.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>QueueLimit</code></td>
+<td>How many requests (permits) may wait. <code>0</code> = reject immediately</td>
+</tr>
+<tr>
+<td><code>QueueProcessingOrder.OldestFirst</code></td>
+<td>FIFO — fair</td>
+</tr>
+<tr>
+<td><code>QueueProcessingOrder.NewestFirst</code></td>
+<td>LIFO — newest get served, oldest may be evicted/rejected; can be better when old requests are likely already abandoned</td>
+</tr>
+</tbody></table>
+<p>Trade-offs:</p>
+<ul>
+<li>Queueing smooths short spikes but adds latency and holds connections and memory.</li>
+<li>Queued requests still wait while the client may have timed out.</li>
+<li>For public APIs, rejecting quickly with 429 + <code>Retry-After</code> is usually better. Use queues for concurrency limiters protecting an internal resource (e.g. 5 concurrent report queries, queue 10).</li>
+</ul>
+<h2>8. Distributed Rate Limiting</h2>
+<p>The built-in limiters keep counters <strong>in memory per process</strong>. With 3 instances behind a load balancer, a &quot;100/min&quot; limit is effectively up to &quot;300/min&quot;, and it resets on restart.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>How</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Accept per-instance limits</td>
+<td>Divide limit by instance count</td>
+<td>Simple; approximate; breaks with autoscaling</td>
+</tr>
+<tr>
+<td><strong>API gateway / edge</strong></td>
+<td>Azure API Management, AWS API Gateway, YARP, Kong, NGINX, Cloudflare</td>
+<td>Best place for per-key quotas across all instances</td>
+</tr>
+<tr>
+<td><strong>Redis-backed limiter</strong></td>
+<td>Atomic counters (INCR + EXPIRE, or Lua scripts) shared by all instances</td>
+<td>Community packages exist (e.g. <code>RedisRateLimiting</code>); adds a Redis round-trip per request</td>
+</tr>
+<tr>
+<td>Hybrid</td>
+<td>Gateway for coarse quotas, in-app for endpoint-specific concurrency</td>
+<td>Common in practice</td>
+</tr>
+</tbody></table>
+<p>Concurrency limiters protecting a local resource (thread pool, DB connections of <em>this</em> instance) are naturally per-instance and don&#39;t need distribution.</p>
+<h2>9. Testing Rate Limits</h2>
+<p><strong>Integration test</strong> with <code>WebApplicationFactory</code>. Read limits from configuration so tests can shrink them:</p>
+<pre><code class="language-csharp">// Program.cs
+var hospitalsLimit = builder.Configuration.GetValue(&quot;RateLimits:Hospitals:PermitLimit&quot;, 100);
+
+builder.Services.AddRateLimiter(o =&gt;
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddFixedWindowLimiter(&quot;hospitals&quot;, l =&gt;
+    {
+        l.PermitLimit = hospitalsLimit;
+        l.Window = TimeSpan.FromMinutes(1);
+    });
+    // o.OnRejected = ... sets Retry-After (see section 6)
+});
+
+app.MapGet(&quot;/api/hospitals&quot;, GetHospitals).RequireRateLimiting(&quot;hospitals&quot;);
+</code></pre>
+<pre><code class="language-csharp">public class RateLimitTests(WebApplicationFactory&lt;Program&gt; factory)
+    : IClassFixture&lt;WebApplicationFactory&lt;Program&gt;&gt;
+{
+    [Fact]
+    public async Task Returns_429_with_RetryAfter_when_limit_exceeded()
+    {
+        var client = factory
+            .WithWebHostBuilder(b =&gt; b.UseSetting(&quot;RateLimits:Hospitals:PermitLimit&quot;, &quot;2&quot;))
+            .CreateClient();
+
+        var r1 = await client.GetAsync(&quot;/api/hospitals&quot;);
+        var r2 = await client.GetAsync(&quot;/api/hospitals&quot;);
+        var r3 = await client.GetAsync(&quot;/api/hospitals&quot;);
+
+        Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, r2.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, r3.StatusCode);
+        Assert.NotNull(r3.Headers.RetryAfter);
+    }
+}
+</code></pre>
+<p>Each <code>WithWebHostBuilder</code> creates a new host, so counters start fresh per test. Test that:</p>
+<ul>
+<li>Requests under the limit succeed, the next is rejected with 429 (not 503).</li>
+<li>Different users/keys get separate counters.</li>
+<li><code>[DisableRateLimiting]</code> endpoints (health) are never limited.</li>
+</ul>
+<p><strong>Limiter unit test</strong> without HTTP:</p>
+<pre><code class="language-csharp">using var limiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+{
+    PermitLimit = 2, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+});
+
+Assert.True(limiter.AttemptAcquire().IsAcquired);
+Assert.True(limiter.AttemptAcquire().IsAcquired);
+Assert.False(limiter.AttemptAcquire().IsAcquired);
+</code></pre>
+<p><strong>Load test</strong> with tools like k6, NBomber or <code>bombardier</code> to confirm behaviour under real concurrency.</p>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Built-in since .NET 7: <code>AddRateLimiter</code> + <code>UseRateLimiter</code>, no package needed.</li>
+<li>Set <code>RejectionStatusCode = 429</code>; the default is 503.</li>
+<li>Fixed window is simple but allows boundary bursts; sliding window smooths; token bucket allows controlled bursts; concurrency limits in-flight requests.</li>
+<li>A named policy without partitioning is one shared counter for all clients. Partition by user id, API key or IP.</li>
+<li>Place <code>UseRateLimiter</code> after routing (for endpoint policies) and after authentication (to partition by user).</li>
+<li>Return <code>Retry-After</code> from <code>OnRejected</code>; clients should honour it.</li>
+<li>Prefer rejecting fast over long queues for public APIs.</li>
+<li>In-memory limits are per instance; use a gateway or Redis for global limits.</li>
+<li>Behind proxies, configure forwarded headers before partitioning by IP.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">builder.Services.AddRateLimiter(o =&gt;
+{
+    o.RejectionStatusCode = 429;
+    o.AddFixedWindowLimiter(&quot;fixed&quot;, l =&gt; { l.PermitLimit = 100; l.Window = TimeSpan.FromMinutes(1); });
+    o.AddSlidingWindowLimiter(&quot;sliding&quot;, l =&gt; { l.PermitLimit = 100; l.Window = TimeSpan.FromMinutes(1); l.SegmentsPerWindow = 6; });
+    o.AddTokenBucketLimiter(&quot;token&quot;, l =&gt; { l.TokenLimit = 20; l.TokensPerPeriod = 5; l.ReplenishmentPeriod = TimeSpan.FromSeconds(1); });
+    o.AddConcurrencyLimiter(&quot;reports&quot;, l =&gt; { l.PermitLimit = 5; l.QueueLimit = 10; });
+    o.AddPolicy(&quot;per-user&quot;, ctx =&gt; RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.Identity?.Name ?? ctx.Connection.RemoteIpAddress?.ToString() ?? &quot;anon&quot;,
+        _ =&gt; new() { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+    o.OnRejected = (ctx, ct) =&gt;
+    {
+        if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var ra))
+            ctx.HttpContext.Response.Headers.RetryAfter = ((int)ra.TotalSeconds).ToString();
+        return ValueTask.CompletedTask;
+    };
+});
+
+app.UseAuthentication(); app.UseAuthorization(); app.UseRateLimiter();
+
+[EnableRateLimiting(&quot;per-user&quot;)]  [DisableRateLimiting]
+app.MapGroup(&quot;/api/claims&quot;).RequireRateLimiting(&quot;per-user&quot;);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why APIs need rate limiting and what it does not protect against</li>
+<li><input disabled="" type="checkbox"> Register the rate limiter and set the 429 rejection status</li>
+<li><input disabled="" type="checkbox"> Configure each of the four algorithms and pick one for a scenario</li>
+<li><input disabled="" type="checkbox"> Apply policies with <code>[EnableRateLimiting]</code>, <code>RequireRateLimiting</code> and <code>[DisableRateLimiting]</code></li>
+<li><input disabled="" type="checkbox"> Partition limits by user, API key and IP, with a bounded set of keys</li>
+<li><input disabled="" type="checkbox"> Return <code>Retry-After</code> and a ProblemDetails body from <code>OnRejected</code></li>
+<li><input disabled="" type="checkbox"> Decide when queueing helps and when to reject immediately</li>
+<li><input disabled="" type="checkbox"> Explain why in-memory limits don&#39;t work across instances and the alternatives</li>
+<li><input disabled="" type="checkbox"> Write an integration test that hits the limit</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What status code should a rate-limited request get?</strong> 429 Too Many Requests, ideally with a <code>Retry-After</code> header.</li>
+<li><strong>What is the default rejection status in ASP.NET Core&#39;s rate limiter?</strong> 503, so set <code>RejectionStatusCode</code> to 429.</li>
+<li><strong>Fixed vs sliding window?</strong> Fixed resets the counter at fixed boundaries (allowing bursts at the edge); sliding divides the window into segments and rolls forward, smoothing bursts.</li>
+<li><strong>How does a token bucket work?</strong> Requests consume tokens from a bucket that refills at a fixed rate up to a maximum, allowing bursts up to the bucket size and a steady average rate.</li>
+<li><strong>When would you use a concurrency limiter?</strong> To cap simultaneous executions of an expensive operation, like heavy report queries hitting the database.</li>
+<li><strong>What is a partitioned rate limiter?</strong> A limiter that keeps separate counters per key (user, IP, API key) instead of one global counter.</li>
+<li><strong>Where should <code>UseRateLimiter</code> go?</strong> After routing so endpoint policies apply, and after authentication if partitions use the user identity.</li>
+<li><strong>Why is partitioning by IP tricky?</strong> Proxies hide client IPs (need forwarded headers), NAT groups many users under one IP, and spoofed <code>X-Forwarded-For</code> can bypass limits.</li>
+<li><strong>What does <code>QueueLimit</code> do?</strong> Lets that many requests wait for a permit instead of being rejected immediately.</li>
+<li><strong>How do you rate limit across multiple instances?</strong> Use an API gateway or a shared store like Redis; built-in limiters are in-memory per process.</li>
+<li><strong>How do you exclude an endpoint from rate limiting?</strong> <code>[DisableRateLimiting]</code> or <code>.DisableRateLimiting()</code>.</li>
+<li><strong>Is rate limiting a DDoS solution?</strong> No; it handles per-client fairness and abuse. Large attacks must be stopped at the network/CDN/WAF layer.</li>
+<li><strong>Which OWASP API risk does rate limiting address?</strong> API4: Unrestricted Resource Consumption (and helps with API6 sensitive business flows and brute-force auth attacks).</li>
+<li><strong>How do you test rate limiting?</strong> Configure tiny limits in a <code>WebApplicationFactory</code> test, send N+1 requests, and assert 429 and <code>Retry-After</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/api-security-essentials/"><small>← Previous</small>API Security Essentials</a>
+          <a class="next" href="../../webapi/api-versioning/"><small>Next →</small>API Versioning</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filtering, Sorting &amp; Pagination · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How GET /api/claims lets clients ask for exactly the claims they need without downloading the whole table: query parameter design, a ClaimQuery record bound…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/filtering-sorting-and-pagination/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Filtering, Sorting &amp; Pagination · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How GET /api/claims lets clients ask for exactly the claims they need without downloading the whole table: query parameter design, a ClaimQuery record bound…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/filtering-sorting-and-pagination/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Filtering, Sorting &amp; Pagination · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How GET /api/claims lets clients ask for exactly the claims they need without downloading the whole table: query parameter design, a ClaimQuery record bound…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Filtering, Sorting & Pagination","item":"https://execrecall.vercel.app/webapi/filtering-sorting-and-pagination/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Filtering, Sorting & Pagination","description":"How GET /api/claims lets clients ask for exactly the claims they need without downloading the whole table: query parameter design, a ClaimQuery record bound…","url":"https://execrecall.vercel.app/webapi/filtering-sorting-and-pagination/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/" class="active"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Filtering, Sorting &amp; Pagination</span></div>
+          <article class="md" id="md"><h1>Filtering, Sorting &amp; Pagination</h1>
+<p>How <code>GET /api/claims</code> lets clients ask for exactly the claims they need without downloading the whole table: query parameter design, a <code>ClaimQuery</code> record bound from the query string, conditional <code>IQueryable</code> filters, safe dynamic sorting, offset and keyset pagination, response shapes and limits.</p>
+<h2>1. Why the List Endpoint Needs This</h2>
+<p><code>GET /api/claims</code> returning every row works with 7 seed claims and fails with 7 million: huge responses, slow queries, memory pressure on the server and the client. A production list endpoint should:</p>
+<ul>
+<li><strong>Filter</strong> on the server (<code>status=Pending</code>), so the database does the work with indexes.</li>
+<li><strong>Sort</strong> deterministically, so pages don&#39;t shuffle.</li>
+<li><strong>Paginate</strong>, returning a bounded number of rows plus enough metadata to fetch the next page.</li>
+<li><strong>Cap</strong> the page size, so no client can request 1,000,000 rows.</li>
+</ul>
+<h2>2. Query Parameter Design</h2>
+<p>The target request:</p>
+<pre><code class="language-http">GET /api/claims?status=Pending&amp;hospitalId=1&amp;minAmount=10000&amp;sortBy=amount&amp;sortDir=desc&amp;page=1&amp;pageSize=20
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>status</code></td>
+<td><code>ClaimStatus?</code></td>
+<td>Exact match (<code>Pending</code>, <code>Approved</code>, <code>Rejected</code>, <code>Settled</code>)</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>hospitalId</code></td>
+<td><code>int?</code></td>
+<td>Claims at this hospital</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>policyId</code></td>
+<td><code>int?</code></td>
+<td>Claims on this policy</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>minAmount</code>, <code>maxAmount</code></td>
+<td><code>decimal?</code></td>
+<td>Amount range, inclusive</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>fromDate</code>, <code>toDate</code></td>
+<td><code>DateOnly?</code></td>
+<td>ClaimDate range, inclusive</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td><code>string?</code></td>
+<td>Free text over policy number / hospital name</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>sortBy</code></td>
+<td><code>string?</code></td>
+<td><code>claimDate</code>, <code>amount</code>, <code>status</code>, <code>claimId</code></td>
+<td><code>claimDate</code></td>
+</tr>
+<tr>
+<td><code>sortDir</code></td>
+<td><code>string?</code></td>
+<td><code>asc</code> or <code>desc</code></td>
+<td><code>desc</code></td>
+</tr>
+<tr>
+<td><code>page</code></td>
+<td><code>int</code></td>
+<td>1-based page number</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>pageSize</code></td>
+<td><code>int</code></td>
+<td>Rows per page</td>
+<td><code>20</code>, max <code>100</code></td>
+</tr>
+</tbody></table>
+<p>Design guidelines:</p>
+<ul>
+<li>Filters are <strong>query string</strong> parameters on the collection resource, not separate routes (<code>/api/claims/pending</code>) and not a POST body.</li>
+<li>Use <strong>camelCase</strong> names that match the JSON property names.</li>
+<li>Every parameter is <strong>optional</strong>; absent means &quot;no filter&quot;.</li>
+<li>Combine filters with <strong>AND</strong>. If you need OR or complex expressions, consider a dedicated search endpoint or OData/GraphQL rather than inventing a query language.</li>
+<li>Use ranges (<code>minAmount</code>/<code>maxAmount</code>) rather than operators inside values (<code>amount=gt:10000</code>) unless your team has a standard.</li>
+<li>Return <code>400</code> for invalid values (unknown <code>sortBy</code>, <code>pageSize=0</code>), not silently ignore them.</li>
+</ul>
+<h2>3. The ClaimQuery Parameters Record</h2>
+<p>One type holds every query parameter, so the signature stays small and validation lives in one place.</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Dtos;
+
+using System.ComponentModel.DataAnnotations;
+
+public record ClaimQuery
+{
+    public ClaimStatus? Status { get; init; }
+    public int? HospitalId { get; init; }
+    public int? PolicyId { get; init; }
+
+    [Range(0, double.MaxValue)] public decimal? MinAmount { get; init; }
+    [Range(0, double.MaxValue)] public decimal? MaxAmount { get; init; }
+
+    public DateOnly? FromDate { get; init; }
+    public DateOnly? ToDate { get; init; }
+
+    [StringLength(50)] public string? Search { get; init; }
+
+    public string? SortBy { get; init; } = &quot;claimDate&quot;;
+    [RegularExpression(&quot;^(asc|desc)$&quot;, ErrorMessage = &quot;sortDir must be &#39;asc&#39; or &#39;desc&#39;.&quot;)]
+    public string? SortDir { get; init; } = &quot;desc&quot;;
+
+    [Range(1, int.MaxValue)] public int Page { get; init; } = 1;
+    [Range(1, 100)] public int PageSize { get; init; } = 20;
+
+    public const int MaxPageSize = 100;
+}
+</code></pre>
+<p>A non-positional record with <code>init</code> properties and defaults works for both controllers and minimal APIs; missing parameters keep their default values. Enum binding is case-insensitive (<code>status=pending</code> works).</p>
+<p><strong>Controller</strong></p>
+<pre><code class="language-csharp">[HttpGet]
+public async Task&lt;ActionResult&lt;PagedResult&lt;ClaimDto&gt;&gt;&gt; GetAll([FromQuery] ClaimQuery query, CancellationToken ct)
+    =&gt; Ok(await service.GetPagedAsync(query, ct));
+</code></pre>
+<p>With <code>[ApiController]</code>, a complex type on a GET would otherwise be inferred as body for some cases; <code>[FromQuery]</code> makes the source explicit, and the data annotations give an automatic 400 (see the Validation page).</p>
+<p><strong>Minimal API</strong></p>
+<pre><code class="language-csharp">group.MapGet(&quot;/&quot;, async ([AsParameters] ClaimQuery query, IClaimService service, CancellationToken ct) =&gt;
+    TypedResults.Ok(await service.GetPagedAsync(query, ct)));
+</code></pre>
+<p><code>[AsParameters]</code> (.NET 7+) binds each property of the type as if it were a separate parameter; simple types come from the query string by default. With .NET 10 <code>AddValidation()</code>, the annotations on <code>ClaimQuery</code> are validated too.</p>
+<h2>4. Building IQueryable Filters Conditionally</h2>
+<p><code>IQueryable&lt;T&gt;</code> composes a query <strong>without</strong> running it. Add <code>Where</code> clauses only for parameters that were supplied; EF Core translates the final expression into one SQL statement.</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Services;
+
+public static class ClaimQueryExtensions
+{
+    public static IQueryable&lt;Claim&gt; ApplyFilters(this IQueryable&lt;Claim&gt; claims, ClaimQuery q)
+    {
+        if (q.Status is not null)     claims = claims.Where(c =&gt; c.Status == q.Status);
+        if (q.HospitalId is not null) claims = claims.Where(c =&gt; c.HospitalId == q.HospitalId);
+        if (q.PolicyId is not null)   claims = claims.Where(c =&gt; c.PolicyId == q.PolicyId);
+        if (q.MinAmount is not null)  claims = claims.Where(c =&gt; c.Amount &gt;= q.MinAmount);
+        if (q.MaxAmount is not null)  claims = claims.Where(c =&gt; c.Amount &lt;= q.MaxAmount);
+        if (q.FromDate is not null)   claims = claims.Where(c =&gt; c.ClaimDate &gt;= q.FromDate);
+        if (q.ToDate is not null)     claims = claims.Where(c =&gt; c.ClaimDate &lt;= q.ToDate);
+
+        if (!string.IsNullOrWhiteSpace(q.Search))
+        {
+            var term = q.Search.Trim();
+            claims = claims.Where(c =&gt; c.Policy!.PolicyNo.Contains(term)
+                                    || c.Hospital!.Name.Contains(term));
+        }
+
+        return claims;
+    }
+}
+</code></pre>
+<p>A tidy alternative is a <code>WhereIf</code> helper:</p>
+<pre><code class="language-csharp">public static IQueryable&lt;T&gt; WhereIf&lt;T&gt;(this IQueryable&lt;T&gt; source, bool condition,
+    Expression&lt;Func&lt;T, bool&gt;&gt; predicate) =&gt; condition ? source.Where(predicate) : source;
+
+claims = claims.WhereIf(q.Status is not null, c =&gt; c.Status == q.Status)
+               .WhereIf(q.HospitalId is not null, c =&gt; c.HospitalId == q.HospitalId);
+</code></pre>
+<p><strong>Avoid</strong> the &quot;catch-all&quot; predicate <code>Where(c =&gt; q.Status == null || c.Status == q.Status)</code>: it works, but produces <code>(@p IS NULL OR Status = @p)</code> SQL that can get poor cached plans. Conditional <code>Where</code> calls produce clean, index-friendly SQL.</p>
+<p>Filter <strong>before</strong> <code>ToListAsync()</code>. Calling <code>ToListAsync()</code> (or <code>AsEnumerable()</code>) first and then filtering loads every row into memory.</p>
+<h2>5. Safe Dynamic Sorting (Whitelist)</h2>
+<p>Never pass <code>sortBy</code> straight into SQL or reflection: it invites injection and errors on unknown columns. Map allowed names to expressions.</p>
+<pre><code class="language-csharp">public static class ClaimSorting
+{
+    private static readonly Dictionary&lt;string, Expression&lt;Func&lt;Claim, object&gt;&gt;&gt; Columns =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            [&quot;claimId&quot;]   = c =&gt; c.ClaimId,
+            [&quot;claimDate&quot;] = c =&gt; c.ClaimDate,
+            [&quot;amount&quot;]    = c =&gt; c.Amount,
+            [&quot;status&quot;]    = c =&gt; c.Status,
+        };
+
+    public static bool IsValid(string? sortBy) =&gt; sortBy is null || Columns.ContainsKey(sortBy);
+
+    public static IQueryable&lt;Claim&gt; ApplySorting(this IQueryable&lt;Claim&gt; claims, string? sortBy, string? sortDir)
+    {
+        var key = Columns.GetValueOrDefault(sortBy ?? &quot;claimDate&quot;, Columns[&quot;claimDate&quot;]);
+        var desc = string.Equals(sortDir, &quot;desc&quot;, StringComparison.OrdinalIgnoreCase);
+
+        var ordered = desc ? claims.OrderByDescending(key) : claims.OrderBy(key);
+
+        // Tie-breaker: makes the order deterministic when values repeat
+        return desc ? ordered.ThenByDescending(c =&gt; c.ClaimId) : ordered.ThenBy(c =&gt; c.ClaimId);
+    }
+}
+</code></pre>
+<p>Points:</p>
+<ul>
+<li><code>Expression&lt;Func&lt;Claim, object&gt;&gt;</code> boxes value types; EF Core handles the resulting <code>Convert</code> and still translates to <code>ORDER BY [c].[Amount]</code>. A <code>switch</code> with typed <code>OrderBy</code> calls per column avoids it if you prefer.</li>
+<li><strong>Always add a unique tie-breaker</strong> (<code>ClaimId</code>). Without it, rows with equal amounts can appear on two pages or none, because SQL Server doesn&#39;t guarantee order for ties.</li>
+<li>Reject unknown columns with a 400 (validate with <code>ClaimSorting.IsValid</code> in a validator) rather than silently using the default.</li>
+<li>Multi-column sorting (<code>sortBy=status,-amount</code>) follows the same pattern: split, look up each, apply <code>OrderBy</code> then <code>ThenBy</code>.</li>
+</ul>
+<h2>6. Offset Pagination with Skip/Take and Total Count</h2>
+<pre><code class="language-csharp">public async Task&lt;PagedResult&lt;ClaimDto&gt;&gt; GetPagedAsync(ClaimQuery q, CancellationToken ct)
+{
+    var pageSize = Math.Clamp(q.PageSize, 1, ClaimQuery.MaxPageSize);
+    var page = Math.Max(q.Page, 1);
+
+    var filtered = db.Claims.AsNoTracking().ApplyFilters(q);
+
+    var totalCount = await filtered.CountAsync(ct);
+
+    var items = await filtered
+        .ApplySorting(q.SortBy, q.SortDir)
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .Select(c =&gt; new ClaimDto(
+            c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Hospital!.Name,
+            c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+        .ToListAsync(ct);
+
+    return new PagedResult&lt;ClaimDto&gt;(items, page, pageSize, totalCount);
+}
+</code></pre>
+<p>Generated SQL (simplified):</p>
+<pre><code class="language-sql">SELECT COUNT(*) FROM Claims AS c WHERE c.Status = @status AND c.HospitalId = @hospitalId AND c.Amount &gt;= @minAmount;
+
+SELECT c.ClaimId, p.PolicyNo, pt.Name, h.Name, c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status
+FROM Claims AS c
+JOIN Policies AS p ON c.PolicyId = p.PolicyId
+JOIN Patients AS pt ON p.PatientId = pt.PatientId
+JOIN Hospitals AS h ON c.HospitalId = h.HospitalId
+WHERE c.Status = @status AND c.HospitalId = @hospitalId AND c.Amount &gt;= @minAmount
+ORDER BY c.Amount DESC, c.ClaimId DESC
+OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY;
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li><code>Skip</code>/<code>Take</code> must come <strong>after</strong> <code>OrderBy</code>; EF Core warns about paging without ordering.</li>
+<li>Project to the DTO with <code>Select</code> so only needed columns are read (no <code>Include</code> needed).</li>
+<li>The count is a second query. For very large tables, consider dropping the exact total (return <code>hasNextPage</code> by fetching <code>pageSize + 1</code> rows) or caching it.</li>
+<li>A page beyond the end returns an empty <code>items</code> array with 200, not 404.</li>
+</ul>
+<h2>7. The PagedResult&lt;T&gt; Response Shape</h2>
+<pre><code class="language-csharp">namespace ClaimsApi.Dtos;
+
+public sealed record PagedResult&lt;T&gt;(IReadOnlyList&lt;T&gt; Items, int Page, int PageSize, int TotalCount)
+{
+    public int TotalPages =&gt; (int)Math.Ceiling(TotalCount / (double)PageSize);
+    public bool HasPreviousPage =&gt; Page &gt; 1;
+    public bool HasNextPage =&gt; Page &lt; TotalPages;
+}
+</code></pre>
+<p>System.Text.Json serializes the computed properties too, so the body is:</p>
+<pre><code class="language-json">{
+  &quot;items&quot;: [ ... ],
+  &quot;page&quot;: 1,
+  &quot;pageSize&quot;: 20,
+  &quot;totalCount&quot;: 1,
+  &quot;totalPages&quot;: 1,
+  &quot;hasPreviousPage&quot;: false,
+  &quot;hasNextPage&quot;: false
+}
+</code></pre>
+<h2>8. Metadata in the Body vs Headers</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Example</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Envelope in body</strong> (<code>PagedResult&lt;T&gt;</code>)</td>
+<td><code>{ &quot;items&quot;: [...], &quot;totalCount&quot;: 7 }</code></td>
+<td>Self-describing, easy for clients and OpenAPI</td>
+<td>Response is no longer a plain array</td>
+</tr>
+<tr>
+<td><strong><code>X-Pagination</code> header</strong></td>
+<td><code>X-Pagination: {&quot;page&quot;:1,&quot;pageSize&quot;:3,&quot;totalCount&quot;:7,&quot;totalPages&quot;:3}</code></td>
+<td>Body stays a plain array</td>
+<td>Custom header; must be exposed via CORS; less discoverable</td>
+</tr>
+<tr>
+<td><strong><code>Link</code> header</strong> (RFC 8288)</td>
+<td><code>Link: &lt;...page=2&gt;; rel=&quot;next&quot;, &lt;...page=3&gt;; rel=&quot;last&quot;</code></td>
+<td>Standard, used by GitHub API</td>
+<td>Clients must parse it; still need total elsewhere</td>
+</tr>
+</tbody></table>
+<p>Header version in a controller:</p>
+<pre><code class="language-csharp">[HttpGet]
+public async Task&lt;ActionResult&lt;IReadOnlyList&lt;ClaimDto&gt;&gt;&gt; GetAll([FromQuery] ClaimQuery query, CancellationToken ct)
+{
+    var result = await service.GetPagedAsync(query, ct);
+
+    Response.Headers[&quot;X-Pagination&quot;] = JsonSerializer.Serialize(
+        new { result.Page, result.PageSize, result.TotalCount, result.TotalPages },
+        JsonSerializerOptions.Web);
+
+    var links = new List&lt;string&gt;();
+    if (result.HasNextPage)
+        links.Add($&quot;&lt;{Url.Action(nameof(GetAll), null, query with { Page = result.Page + 1 }, Request.Scheme)}&gt;; rel=\&quot;next\&quot;&quot;);
+    if (result.HasPreviousPage)
+        links.Add($&quot;&lt;{Url.Action(nameof(GetAll), null, query with { Page = result.Page - 1 }, Request.Scheme)}&gt;; rel=\&quot;prev\&quot;&quot;);
+    if (links.Count &gt; 0)
+        Response.Headers.Link = string.Join(&quot;, &quot;, links);
+
+    return Ok(result.Items);
+}
+</code></pre>
+<p>For browser clients on another origin, add <code>.WithExposedHeaders(&quot;X-Pagination&quot;, &quot;Link&quot;)</code> to the CORS policy, or JavaScript can&#39;t read them. ClaimsApi uses the <strong>body envelope</strong> as its convention.</p>
+<h2>9. Keyset (Cursor) Pagination and Why It Scales</h2>
+<p><code>OFFSET 100000 ROWS</code> makes SQL Server read and discard 100,000 rows before returning 20. Deep pages get slower linearly, and rows inserted or deleted between requests cause duplicates or gaps.</p>
+<p><strong>Keyset pagination</strong> remembers the sort key of the last row and asks for rows <strong>after</strong> it:</p>
+<pre><code class="language-sql">-- Page after the last row (ClaimDate = 2025-07-15, ClaimId = 1003), newest first
+SELECT TOP (20) ...
+FROM Claims
+WHERE ClaimDate &lt; &#39;2025-07-15&#39; OR (ClaimDate = &#39;2025-07-15&#39; AND ClaimId &lt; 1003)
+ORDER BY ClaimDate DESC, ClaimId DESC;
+</code></pre>
+<p>With an index on <code>(ClaimDate DESC, ClaimId DESC)</code>, this is a seek: page 1 and page 50,000 cost the same.</p>
+<pre><code class="language-csharp">public sealed record CursorPage&lt;T&gt;(IReadOnlyList&lt;T&gt; Items, string? NextCursor);
+
+public async Task&lt;CursorPage&lt;ClaimDto&gt;&gt; GetPageAfterAsync(string? cursor, int pageSize, CancellationToken ct)
+{
+    pageSize = Math.Clamp(pageSize, 1, ClaimQuery.MaxPageSize);
+    IQueryable&lt;Claim&gt; query = db.Claims.AsNoTracking();
+
+    if (cursor is not null)
+    {
+        var (lastDate, lastId) = DecodeCursor(cursor);
+        query = query.Where(c =&gt; c.ClaimDate &lt; lastDate || (c.ClaimDate == lastDate &amp;&amp; c.ClaimId &lt; lastId));
+    }
+
+    var rows = await query
+        .OrderByDescending(c =&gt; c.ClaimDate).ThenByDescending(c =&gt; c.ClaimId)
+        .Take(pageSize + 1)                                   // one extra to detect &quot;has more&quot;
+        .Select(c =&gt; new { c.ClaimDate, c.ClaimId, Dto = new ClaimDto(
+            c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Hospital!.Name,
+            c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()) })
+        .ToListAsync(ct);
+
+    var hasMore = rows.Count &gt; pageSize;
+    var page = rows.Take(pageSize).ToList();
+    var next = hasMore ? EncodeCursor(page[^1].ClaimDate, page[^1].ClaimId) : null;
+    return new CursorPage&lt;ClaimDto&gt;([.. page.Select(r =&gt; r.Dto)], next);
+}
+
+static string EncodeCursor(DateOnly date, int id) =&gt;
+    Convert.ToBase64String(Encoding.UTF8.GetBytes($&quot;{date:yyyy-MM-dd}|{id}&quot;));
+
+static (DateOnly, int) DecodeCursor(string cursor)
+{
+    var parts = Encoding.UTF8.GetString(Convert.FromBase64String(cursor)).Split(&#39;|&#39;);
+    return (DateOnly.Parse(parts[0]), int.Parse(parts[1]));
+}
+</code></pre>
+<p>The cursor is <strong>opaque</strong> to clients (base64), so you can change its contents later. Validate it and return 400 if it can&#39;t be decoded.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Offset (<code>page</code>/<code>pageSize</code>)</th>
+<th>Keyset (cursor)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Jump to page N</td>
+<td>Yes</td>
+<td>No (next/previous only)</td>
+</tr>
+<tr>
+<td>Total pages</td>
+<td>Easy (extra COUNT)</td>
+<td>Usually not provided</td>
+</tr>
+<tr>
+<td>Deep page performance</td>
+<td>Degrades (reads and skips rows)</td>
+<td>Constant with the right index</td>
+</tr>
+<tr>
+<td>Stable under inserts/deletes</td>
+<td>No (duplicates/gaps)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Sorting on arbitrary columns</td>
+<td>Easy</td>
+<td>Needs a unique, indexed key combination per sort</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Admin grids, small/medium tables</td>
+<td>Infinite scroll, feeds, exports, large tables</td>
+</tr>
+</tbody></table>
+<h2>10. Max Page Size and Other Limits</h2>
+<ul>
+<li>Enforce a maximum (<code>[Range(1, 100)]</code> returns 400, or <code>Math.Clamp</code> silently caps; pick one and document it).</li>
+<li>Default <code>pageSize</code> should be sensible (20–50).</li>
+<li>Limit the length of <code>search</code> and the number of sort fields.</li>
+<li>Put timeouts and <code>CancellationToken</code> on queries so abandoned requests stop the database work (see the Async Programming in APIs page).</li>
+<li>Consider rate limiting expensive list endpoints (see the Rate Limiting page).</li>
+<li>Add indexes for common filters and sorts, e.g. <code>(Status, ClaimDate)</code> and <code>(HospitalId)</code>.</li>
+</ul>
+<h2>11. Searching with Contains and EF.Functions.Like</h2>
+<table>
+<thead>
+<tr>
+<th>LINQ</th>
+<th>SQL Server translation</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>c.Policy.PolicyNo.Contains(term)</code></td>
+<td><code>LIKE &#39;%&#39; + @term + &#39;%&#39;</code> (with escaping of <code>%</code>, <code>_</code>, <code>[</code>)</td>
+<td>Safe; can&#39;t use an index (leading wildcard)</td>
+</tr>
+<tr>
+<td><code>c.Policy.PolicyNo.StartsWith(term)</code></td>
+<td><code>LIKE @term + &#39;%&#39;</code></td>
+<td>Can use an index seek</td>
+</tr>
+<tr>
+<td><code>EF.Functions.Like(c.Hospital.Name, $&quot;%{term}%&quot;)</code></td>
+<td><code>LIKE @p</code></td>
+<td>You control the pattern; <strong>escape</strong> <code>%</code> and <code>_</code> in user input yourself</td>
+</tr>
+<tr>
+<td><code>EF.Functions.Contains(c.Notes, term)</code></td>
+<td><code>CONTAINS(...)</code></td>
+<td>SQL Server full-text search; needs a full-text index</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">static string EscapeLike(string s) =&gt; s.Replace(&quot;[&quot;, &quot;[[]&quot;).Replace(&quot;%&quot;, &quot;[%]&quot;).Replace(&quot;_&quot;, &quot;[_]&quot;);
+
+claims = claims.Where(c =&gt; EF.Functions.Like(c.Hospital!.Name, $&quot;%{EscapeLike(term)}%&quot;));
+</code></pre>
+<p>Case sensitivity follows the column&#39;s <strong>collation</strong> (SQL Server default collations are case-insensitive), not C# rules. Both forms are parameterised: no SQL injection. For larger search needs (ranking, fuzzy matching), use full-text search or a search engine such as Azure AI Search or Elasticsearch.</p>
+<h2>12. Full Worked Example with Seed Data</h2>
+<p>The seed claims (see the Sample Database page):</p>
+<table>
+<thead>
+<tr>
+<th>ClaimId</th>
+<th>PolicyNo</th>
+<th>Patient</th>
+<th>Hospital</th>
+<th>ClaimDate</th>
+<th>Amount</th>
+<th>Approved</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1001</td>
+<td>POL-1001</td>
+<td>Ravi Kumar</td>
+<td>City Care</td>
+<td>2025-05-10</td>
+<td>45000</td>
+<td>40000</td>
+<td>Settled</td>
+</tr>
+<tr>
+<td>1002</td>
+<td>POL-1001</td>
+<td>Ravi Kumar</td>
+<td>Lifeline</td>
+<td>2025-09-02</td>
+<td>120000</td>
+<td>NULL</td>
+<td>Pending</td>
+</tr>
+<tr>
+<td>1003</td>
+<td>POL-1002</td>
+<td>Sunita Shah</td>
+<td>Lifeline</td>
+<td>2025-07-15</td>
+<td>30000</td>
+<td>30000</td>
+<td>Approved</td>
+</tr>
+<tr>
+<td>1004</td>
+<td>POL-1002</td>
+<td>Sunita Shah</td>
+<td>City Care</td>
+<td>2025-12-01</td>
+<td>85000</td>
+<td>0</td>
+<td>Rejected</td>
+</tr>
+<tr>
+<td>1005</td>
+<td>POL-1003</td>
+<td>Arjun Mehta</td>
+<td>Apollo Plus</td>
+<td>2024-03-20</td>
+<td>250000</td>
+<td>230000</td>
+<td>Settled</td>
+</tr>
+<tr>
+<td>1006</td>
+<td>POL-1003</td>
+<td>Arjun Mehta</td>
+<td>Apollo Plus</td>
+<td>2024-08-11</td>
+<td>60000</td>
+<td>60000</td>
+<td>Settled</td>
+</tr>
+<tr>
+<td>1007</td>
+<td>POL-1004</td>
+<td>Kavya Nair</td>
+<td>City Care</td>
+<td>2025-11-05</td>
+<td>15000</td>
+<td>NULL</td>
+<td>Pending</td>
+</tr>
+</tbody></table>
+<p><strong>The target query</strong></p>
+<pre><code class="language-http">GET /api/claims?status=Pending&amp;hospitalId=1&amp;minAmount=10000&amp;sortBy=amount&amp;sortDir=desc&amp;page=1&amp;pageSize=20
+
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  &quot;items&quot;: [
+    { &quot;claimId&quot;: 1007, &quot;policyNo&quot;: &quot;POL-1004&quot;, &quot;patientName&quot;: &quot;Kavya Nair&quot;, &quot;hospitalName&quot;: &quot;City Care&quot;,
+      &quot;claimDate&quot;: &quot;2025-11-05&quot;, &quot;amount&quot;: 15000, &quot;approvedAmount&quot;: null, &quot;status&quot;: &quot;Pending&quot; }
+  ],
+  &quot;page&quot;: 1, &quot;pageSize&quot;: 20, &quot;totalCount&quot;: 1, &quot;totalPages&quot;: 1,
+  &quot;hasPreviousPage&quot;: false, &quot;hasNextPage&quot;: false
+}
+</code></pre>
+<p>(Claim 1002 is Pending but at Lifeline, hospital 2.)</p>
+<p><strong>Sorted and paged: all claims by amount, 3 per page</strong></p>
+<pre><code class="language-http">GET /api/claims?sortBy=amount&amp;sortDir=desc&amp;page=1&amp;pageSize=3
+
+HTTP/1.1 200 OK
+
+{
+  &quot;items&quot;: [
+    { &quot;claimId&quot;: 1005, &quot;policyNo&quot;: &quot;POL-1003&quot;, &quot;patientName&quot;: &quot;Arjun Mehta&quot;, &quot;hospitalName&quot;: &quot;Apollo Plus&quot;,
+      &quot;claimDate&quot;: &quot;2024-03-20&quot;, &quot;amount&quot;: 250000, &quot;approvedAmount&quot;: 230000, &quot;status&quot;: &quot;Settled&quot; },
+    { &quot;claimId&quot;: 1002, &quot;policyNo&quot;: &quot;POL-1001&quot;, &quot;patientName&quot;: &quot;Ravi Kumar&quot;, &quot;hospitalName&quot;: &quot;Lifeline&quot;,
+      &quot;claimDate&quot;: &quot;2025-09-02&quot;, &quot;amount&quot;: 120000, &quot;approvedAmount&quot;: null, &quot;status&quot;: &quot;Pending&quot; },
+    { &quot;claimId&quot;: 1004, &quot;policyNo&quot;: &quot;POL-1002&quot;, &quot;patientName&quot;: &quot;Sunita Shah&quot;, &quot;hospitalName&quot;: &quot;City Care&quot;,
+      &quot;claimDate&quot;: &quot;2025-12-01&quot;, &quot;amount&quot;: 85000, &quot;approvedAmount&quot;: 0, &quot;status&quot;: &quot;Rejected&quot; }
+  ],
+  &quot;page&quot;: 1, &quot;pageSize&quot;: 3, &quot;totalCount&quot;: 7, &quot;totalPages&quot;: 3,
+  &quot;hasPreviousPage&quot;: false, &quot;hasNextPage&quot;: true
+}
+</code></pre>
+<p>Page 2 returns 1006 (60000), 1001 (45000), 1003 (30000); page 3 returns 1007 (15000) with <code>hasNextPage: false</code>.</p>
+<p><strong>Range filter</strong></p>
+<pre><code class="language-http">GET /api/claims?minAmount=50000&amp;maxAmount=150000&amp;sortBy=claimDate&amp;sortDir=asc
+
+HTTP/1.1 200 OK
+
+{
+  &quot;items&quot;: [
+    { &quot;claimId&quot;: 1006, &quot;claimDate&quot;: &quot;2024-08-11&quot;, &quot;amount&quot;: 60000,  &quot;status&quot;: &quot;Settled&quot;,  ... },
+    { &quot;claimId&quot;: 1002, &quot;claimDate&quot;: &quot;2025-09-02&quot;, &quot;amount&quot;: 120000, &quot;status&quot;: &quot;Pending&quot;,  ... },
+    { &quot;claimId&quot;: 1004, &quot;claimDate&quot;: &quot;2025-12-01&quot;, &quot;amount&quot;: 85000,  &quot;status&quot;: &quot;Rejected&quot;, ... }
+  ],
+  &quot;page&quot;: 1, &quot;pageSize&quot;: 20, &quot;totalCount&quot;: 3, &quot;totalPages&quot;: 1,
+  &quot;hasPreviousPage&quot;: false, &quot;hasNextPage&quot;: false
+}
+</code></pre>
+<p><strong>Search</strong></p>
+<pre><code class="language-http">GET /api/claims?search=apollo
+
+-&gt; claims 1006 and 1005 (newest first by default), totalCount 2
+</code></pre>
+<p><strong>Invalid input</strong></p>
+<pre><code class="language-http">GET /api/claims?sortBy=patientName&amp;pageSize=500
+
+HTTP/1.1 400 Bad Request
+Content-Type: application/problem+json
+
+{
+  &quot;title&quot;: &quot;One or more validation errors occurred.&quot;,
+  &quot;status&quot;: 400,
+  &quot;errors&quot;: {
+    &quot;SortBy&quot;: [ &quot;sortBy must be one of: claimId, claimDate, amount, status.&quot; ],
+    &quot;PageSize&quot;: [ &quot;The field PageSize must be between 1 and 100.&quot; ]
+  }
+}
+</code></pre>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Filter, sort and paginate in the database via <code>IQueryable</code>, before <code>ToListAsync</code>.</li>
+<li>Bind all list parameters into one <code>ClaimQuery</code> type with <code>[FromQuery]</code> (controllers) or <code>[AsParameters]</code> (minimal APIs).</li>
+<li>Add <code>Where</code> clauses conditionally; avoid <code>x == null || ...</code> catch-all predicates.</li>
+<li>Whitelist sort columns via a dictionary; never pass client strings into SQL.</li>
+<li>Always add a unique tie-breaker (<code>ClaimId</code>) to the sort for stable pages.</li>
+<li>Offset pagination: <code>OrderBy</code> then <code>Skip((page-1)*size).Take(size)</code> plus a <code>CountAsync</code>.</li>
+<li>Cap <code>pageSize</code> (e.g. 100) and validate inputs with a 400.</li>
+<li>Keyset pagination is constant-time for deep pages and stable under inserts, but can&#39;t jump to page N.</li>
+<li>Expose pagination headers via CORS if you use <code>X-Pagination</code> or <code>Link</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Binding
+public async Task&lt;IActionResult&gt; GetAll([FromQuery] ClaimQuery q, CancellationToken ct) { ... }
+group.MapGet(&quot;/&quot;, ([AsParameters] ClaimQuery q, IClaimService s, CancellationToken ct) =&gt; s.GetPagedAsync(q, ct));
+
+// Filter
+if (q.Status is not null) claims = claims.Where(c =&gt; c.Status == q.Status);
+
+// Sort (whitelist + tie-breaker)
+var key = Columns.GetValueOrDefault(q.SortBy ?? &quot;claimDate&quot;, Columns[&quot;claimDate&quot;]);
+claims = (desc ? claims.OrderByDescending(key) : claims.OrderBy(key)).ThenBy(c =&gt; c.ClaimId);
+
+// Offset page
+var total = await filtered.CountAsync(ct);
+var items = await sorted.Skip((page - 1) * size).Take(size).Select(c =&gt; new ClaimDto(...)).ToListAsync(ct);
+return new PagedResult&lt;ClaimDto&gt;(items, page, size, total);
+
+// Keyset page
+query.Where(c =&gt; c.ClaimDate &lt; lastDate || (c.ClaimDate == lastDate &amp;&amp; c.ClaimId &lt; lastId))
+     .OrderByDescending(c =&gt; c.ClaimDate).ThenByDescending(c =&gt; c.ClaimId).Take(size + 1);
+
+// Search
+claims.Where(c =&gt; c.Hospital!.Name.Contains(term));
+claims.Where(c =&gt; EF.Functions.Like(c.Hospital!.Name, $&quot;%{EscapeLike(term)}%&quot;));
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Design query parameters for the claims list (filters, sort, page)</li>
+<li><input disabled="" type="checkbox"> Create <code>ClaimQuery</code> with defaults and validation attributes</li>
+<li><input disabled="" type="checkbox"> Bind it with <code>[FromQuery]</code> and with <code>[AsParameters]</code></li>
+<li><input disabled="" type="checkbox"> Apply filters conditionally and check the generated SQL</li>
+<li><input disabled="" type="checkbox"> Implement whitelisted sorting with a tie-breaker; reject unknown columns with 400</li>
+<li><input disabled="" type="checkbox"> Return <code>PagedResult&lt;T&gt;</code> with total count and page flags</li>
+<li><input disabled="" type="checkbox"> Add <code>X-Pagination</code> and <code>Link</code> headers and expose them via CORS</li>
+<li><input disabled="" type="checkbox"> Implement keyset pagination with an opaque cursor</li>
+<li><input disabled="" type="checkbox"> Enforce a maximum page size</li>
+<li><input disabled="" type="checkbox"> Verify the seed-data examples: Pending at hospital 1 returns only claim 1007</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why filter in the database instead of in memory?</strong> It uses indexes, transfers only matching rows and keeps memory bounded; filtering after <code>ToList</code> loads the whole table.</li>
+<li><strong>How do you bind many query parameters cleanly?</strong> A parameter object: <code>[FromQuery] ClaimQuery</code> in controllers, <code>[AsParameters] ClaimQuery</code> in minimal APIs.</li>
+<li><strong>How do you build optional filters with EF Core?</strong> Start from <code>IQueryable&lt;T&gt;</code> and add <code>Where</code> only for supplied parameters; EF Core composes one SQL query.</li>
+<li><strong>How do you make dynamic sorting safe?</strong> Map allowed column names to expressions (whitelist) and reject anything else; never concatenate into SQL.</li>
+<li><strong>Why add a tie-breaker to the sort?</strong> Without a unique final key, rows with equal values have no guaranteed order, causing duplicates or missing rows across pages.</li>
+<li><strong>How does offset pagination work in EF Core?</strong> <code>OrderBy(...).Skip((page-1)*pageSize).Take(pageSize)</code>, translated to <code>OFFSET ... FETCH NEXT ...</code>.</li>
+<li><strong>What&#39;s wrong with offset pagination on large tables?</strong> Deep pages scan and discard all skipped rows, and concurrent inserts/deletes shift rows between pages.</li>
+<li><strong>What is keyset (cursor) pagination?</strong> Fetching rows after the last seen sort key (<code>WHERE (date, id) &lt; (lastDate, lastId)</code>), giving index seeks and stable pages.</li>
+<li><strong>Downside of keyset pagination?</strong> No random access to page N and usually no total count; each sort order needs its own key and index.</li>
+<li><strong>Pagination metadata: body or headers?</strong> Body envelope is simpler and self-describing; headers (<code>X-Pagination</code>, <code>Link</code>) keep the body an array but need CORS exposure.</li>
+<li><strong>Why cap the page size?</strong> To protect the server and database from huge responses and denial-of-service.</li>
+<li><strong>What does <code>Contains</code> translate to on SQL Server?</strong> <code>LIKE &#39;%term%&#39;</code> with escaped wildcards; it&#39;s parameterised but can&#39;t use an index seek.</li>
+<li><strong>When use <code>EF.Functions.Like</code>?</strong> When you need to control the LIKE pattern (e.g. prefix or custom wildcards); escape user-supplied <code>%</code>, <code>_</code> and <code>[</code>.</li>
+<li><strong>What should a page past the end return?</strong> 200 with an empty items array (and correct totals), not 404.</li>
+<li><strong>Is the total count free?</strong> No, it&#39;s a separate COUNT query; for big tables consider omitting it and using <code>pageSize + 1</code> to detect a next page.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/logging/"><small>← Previous</small>Logging</a>
+          <a class="next" href="../../webapi/api-documentation-openapi/"><small>Next →</small>API Documentation (OpenAPI)</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
