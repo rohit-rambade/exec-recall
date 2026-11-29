@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gRPC Services · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="How to expose ClaimsApi operations over gRPC: what gRPC is, when to choose it over REST, writing claims.proto, implementing the service on top of…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/grpc-services/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="gRPC Services · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="How to expose ClaimsApi operations over gRPC: what gRPC is, when to choose it over REST, writing claims.proto, implementing the service on top of…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/grpc-services/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="gRPC Services · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="How to expose ClaimsApi operations over gRPC: what gRPC is, when to choose it over REST, writing claims.proto, implementing the service on top of…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"gRPC Services","item":"https://execrecall.vercel.app/webapi/grpc-services/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"gRPC Services","description":"How to expose ClaimsApi operations over gRPC: what gRPC is, when to choose it over REST, writing claims.proto, implementing the service on top of…","url":"https://execrecall.vercel.app/webapi/grpc-services/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/grpc-services/" class="active"><span>gRPC Services</span></a></li><li><a href="../../webapi/graphql-with-hot-chocolate/"><span>GraphQL with Hot Chocolate</span></a></li><li><a href="../../webapi/microservices-with-dotnet-aspire/"><span>Microservices with .NET Aspire</span></a></li><li><a href="../../webapi/capstone-building-the-complete-claims-api/"><span>Capstone: Building the Complete Claims API</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>gRPC Services</span></div>
+          <article class="md" id="md"><h1>gRPC Services</h1>
+<p>How to expose ClaimsApi operations over gRPC: what gRPC is, when to choose it over REST, writing <code>claims.proto</code>, implementing the service on top of <code>IClaimService</code>, the four call types, .NET clients, deadlines, errors, interceptors, JWT auth, gRPC-Web and JSON transcoding for browsers, reflection, health checks and performance.</p>
+<h2>1. What gRPC Is</h2>
+<p><strong>gRPC</strong> is a high-performance RPC (remote procedure call) framework originally from Google, now a CNCF project. Instead of designing URLs and verbs, you define <strong>services with methods</strong> and <strong>messages</strong> in a <code>.proto</code> file, and tooling generates strongly typed server base classes and client stubs.</p>
+<p>Three building blocks:</p>
+<table>
+<thead>
+<tr>
+<th>Building block</th>
+<th>What it gives you</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>HTTP/2</strong></td>
+<td>One long-lived TCP connection, many concurrent streams (multiplexing), binary framing, header compression (HPACK), bidirectional streaming</td>
+</tr>
+<tr>
+<td><strong>Protocol Buffers (protobuf)</strong></td>
+<td>A compact binary serialization format and an interface definition language (IDL). Messages are much smaller and faster to (de)serialize than JSON</td>
+</tr>
+<tr>
+<td><strong>Contract-first</strong></td>
+<td>The <code>.proto</code> file is the contract. Server and clients in any language are generated from it, so they cannot drift apart</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">flowchart LR
+    P[claims.proto] --&gt;|Grpc.Tools codegen| S[Server: Claims.ClaimsBase]
+    P --&gt;|Grpc.Tools codegen| C[.NET client: Claims.ClaimsClient]
+    P --&gt;|protoc| G[Go / Java / Python clients]
+    C -- HTTP/2 + protobuf --&gt; S
+    G -- HTTP/2 + protobuf --&gt; S
+</code></pre>
+<p>ASP.NET Core hosts gRPC natively (since .NET Core 3.0) through <code>Grpc.AspNetCore</code>. gRPC services run in the same Kestrel process, pipeline, DI container, logging, auth and health checks as your controllers, so ClaimsApi can serve REST and gRPC side by side.</p>
+<h2>2. REST vs gRPC</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>REST (JSON over HTTP)</th>
+<th>gRPC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Contract</td>
+<td>Optional (OpenAPI), often written after the code</td>
+<td>Required <code>.proto</code>, contract-first</td>
+</tr>
+<tr>
+<td>Payload</td>
+<td>JSON text, human-readable</td>
+<td>Protobuf binary, compact, not human-readable</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>HTTP/1.1 or HTTP/2</td>
+<td>HTTP/2 required (HTTP/3 supported in recent .NET)</td>
+</tr>
+<tr>
+<td>Style</td>
+<td>Resources + verbs (<code>GET /api/claims/1001</code>)</td>
+<td>Methods (<code>Claims.GetClaim</code>)</td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td>Limited (SSE, chunked responses, WebSockets separately)</td>
+<td>Built-in server, client and bidirectional streaming</td>
+</tr>
+<tr>
+<td>Code generation</td>
+<td>Optional (NSwag, Kiota, OpenAPI generators)</td>
+<td>Built in, first-class in every major language</td>
+</tr>
+<tr>
+<td>Browser support</td>
+<td>Native</td>
+<td>Needs gRPC-Web or JSON transcoding</td>
+</tr>
+<tr>
+<td>Caching</td>
+<td>HTTP caching, ETags, CDNs</td>
+<td>No HTTP caching (everything is POST)</td>
+</tr>
+<tr>
+<td>Tooling for humans</td>
+<td>curl, browser, Postman</td>
+<td>grpcurl, Postman, reflection</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td>HTTP status codes + ProblemDetails</td>
+<td>gRPC status codes + <code>RpcException</code></td>
+</tr>
+</tbody></table>
+<p><strong>Use gRPC when:</strong></p>
+<ul>
+<li><strong>Internal service-to-service calls</strong> (microservices behind a gateway), where latency and payload size matter and you control both ends.</li>
+<li><strong>Streaming</strong>: pushing a feed of claim updates, uploading many records in one call, two-way conversations.</li>
+<li><strong>Polyglot systems</strong>: a .NET claims service called by a Go fraud-scoring service and a Python analytics job, all generated from one <code>.proto</code>.</li>
+<li><strong>Strict contracts</strong> across teams, with code generation instead of hand-written HTTP clients.</li>
+<li>Constrained networks (mobile, IoT) where smaller payloads help.</li>
+</ul>
+<p><strong>Prefer REST when:</strong> the API is public or consumed by browsers and third parties, you want HTTP caching and CDNs, humans need to explore it with curl, or the team and tooling are REST-centric. A common setup: <strong>REST (or GraphQL) at the edge, gRPC inside</strong>.</p>
+<h2>3. Creating a gRPC Project</h2>
+<pre><code class="language-bash">dotnet new grpc -n ClaimsGrpc        # standalone gRPC service template
+</code></pre>
+<p>The template creates <code>Protos/greet.proto</code>, <code>Services/GreeterService.cs</code>, a csproj referencing <code>Grpc.AspNetCore</code>, and an <code>appsettings.json</code> that sets Kestrel endpoints to HTTP/2:</p>
+<pre><code class="language-json">{
+  &quot;Kestrel&quot;: {
+    &quot;EndpointDefaults&quot;: { &quot;Protocols&quot;: &quot;Http2&quot; }
+  }
+}
+</code></pre>
+<p>To add gRPC to the <strong>existing ClaimsApi</strong> instead, add the package and map the service next to the controllers:</p>
+<pre><code class="language-bash">dotnet add package Grpc.AspNetCore
+</code></pre>
+<pre><code class="language-csharp">// Program.cs
+builder.Services.AddGrpc();
+// ...
+app.MapControllers();
+app.MapGrpcService&lt;ClaimsGrpcService&gt;();
+</code></pre>
+<p><strong>HTTP/2 without TLS:</strong> gRPC needs HTTP/2. Over HTTPS, Kestrel negotiates HTTP/2 via ALPN automatically. Over plain HTTP (common inside a cluster), an endpoint must be HTTP/2-only, because Kestrel cannot negotiate HTTP/1.1 vs HTTP/2 without TLS. If REST and gRPC share one app over plain HTTP, use two ports:</p>
+<pre><code class="language-json">{
+  &quot;Kestrel&quot;: {
+    &quot;Endpoints&quot;: {
+      &quot;Rest&quot;: { &quot;Url&quot;: &quot;http://*:5000&quot;, &quot;Protocols&quot;: &quot;Http1AndHttp2&quot; },
+      &quot;Grpc&quot;: { &quot;Url&quot;: &quot;http://*:5001&quot;, &quot;Protocols&quot;: &quot;Http2&quot; }
+    }
+  }
+}
+</code></pre>
+<h2>4. Writing claims.proto</h2>
+<pre><code class="language-protobuf">// Protos/claims.proto
+syntax = &quot;proto3&quot;;
+
+option csharp_namespace = &quot;ClaimsApi.Grpc&quot;;
+
+package claims.v1;
+
+import &quot;google/protobuf/timestamp.proto&quot;;
+import &quot;google/protobuf/wrappers.proto&quot;;
+import &quot;google/protobuf/empty.proto&quot;;
+
+service Claims {
+  // Unary
+  rpc GetClaim (GetClaimRequest) returns (ClaimReply);
+  rpc CreateClaim (CreateClaimMessage) returns (ClaimReply);
+  rpc ApproveClaim (ApproveClaimMessage) returns (ClaimReply);
+
+  // Server streaming
+  rpc StreamClaimsByStatus (StreamClaimsRequest) returns (stream ClaimReply);
+
+  // Client streaming
+  rpc BulkCreateClaims (stream CreateClaimMessage) returns (BulkCreateSummary);
+
+  // Bidirectional streaming
+  rpc ReviewClaims (stream ReviewDecision) returns (stream ReviewResult);
+}
+
+enum ClaimStatus {
+  CLAIM_STATUS_UNSPECIFIED = 0;   // proto3 enums must start at 0
+  CLAIM_STATUS_PENDING = 1;
+  CLAIM_STATUS_APPROVED = 2;
+  CLAIM_STATUS_REJECTED = 3;
+  CLAIM_STATUS_SETTLED = 4;
+}
+
+// protobuf has no decimal type: units + nanos, never double for money
+message DecimalValue {
+  int64 units = 1;
+  sfixed32 nanos = 2;
+}
+
+message GetClaimRequest {
+  int32 claim_id = 1;
+}
+
+message ClaimReply {
+  int32 claim_id = 1;
+  string policy_no = 2;
+  string patient_name = 3;
+  string hospital_name = 4;
+  string claim_date = 5;               // ISO &quot;2025-05-10&quot; (no DateOnly in protobuf)
+  DecimalValue amount = 6;
+  DecimalValue approved_amount = 7;    // message field: null when not set
+  ClaimStatus status = 8;
+}
+
+message CreateClaimMessage {
+  int32 policy_id = 1;
+  int32 hospital_id = 2;
+  string claim_date = 3;
+  DecimalValue amount = 4;
+}
+
+message ApproveClaimMessage {
+  int32 claim_id = 1;
+  DecimalValue approved_amount = 2;
+}
+
+message StreamClaimsRequest {
+  ClaimStatus status = 1;
+  google.protobuf.Int32Value hospital_id = 2;   // optional filter (wrapper type)
+}
+
+message BulkCreateSummary {
+  int32 created = 1;
+  int32 failed = 2;
+  repeated string errors = 3;
+}
+
+message ReviewDecision {
+  int32 claim_id = 1;
+  oneof decision {
+    DecimalValue approve_amount = 2;
+    string reject_reason = 3;
+  }
+}
+
+message ReviewResult {
+  int32 claim_id = 1;
+  bool success = 2;
+  string message = 3;
+  google.protobuf.Timestamp processed_at = 4;
+}
+</code></pre>
+<h3>Syntax essentials</h3>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>package claims.v1;</code></td>
+<td>Namespaces the service on the wire: full method name is <code>/claims.v1.Claims/GetClaim</code>. Version in the package, not the method</td>
+</tr>
+<tr>
+<td><code>option csharp_namespace</code></td>
+<td>C# namespace of generated code</td>
+</tr>
+<tr>
+<td>Scalars</td>
+<td><code>int32</code>, <code>int64</code>, <code>uint32</code>, <code>bool</code>, <code>string</code>, <code>bytes</code>, <code>double</code>, <code>float</code>, <code>sint32</code> (efficient negatives), <code>fixed64</code>...</td>
+</tr>
+<tr>
+<td><code>repeated</code></td>
+<td>A list (<code>RepeatedField&lt;T&gt;</code> in C#, read-only property you <code>Add</code>/<code>AddRange</code> to)</td>
+</tr>
+<tr>
+<td><code>map&lt;string, int32&gt;</code></td>
+<td>Dictionary (<code>MapField&lt;K,V&gt;</code>)</td>
+</tr>
+<tr>
+<td><code>oneof</code></td>
+<td>At most one of several fields is set; C# gets a <code>DecisionCase</code> enum</td>
+</tr>
+<tr>
+<td><code>enum</code></td>
+<td>First value must be <code>0</code> and should mean &quot;unspecified&quot;. The C# generator strips the prefix: <code>CLAIM_STATUS_PENDING</code> becomes <code>ClaimStatus.Pending</code></td>
+</tr>
+<tr>
+<td><code>stream</code></td>
+<td>Marks a streaming request or response</td>
+</tr>
+<tr>
+<td>Naming</td>
+<td><code>snake_case</code> fields become <code>PascalCase</code> C# properties (<code>claim_id</code> → <code>ClaimId</code>) and <code>camelCase</code> JSON names (<code>claimId</code>)</td>
+</tr>
+</tbody></table>
+<h3>Field numbers and evolution rules</h3>
+<p>The <strong>field number</strong>, not the name, identifies a field on the wire. That is what makes protobuf compact and evolvable.</p>
+<ul>
+<li><strong>Never change the number or type</strong> of an existing field.</li>
+<li><strong>Never reuse</strong> a deleted field&#39;s number or name. Mark them <code>reserved</code>:</li>
+</ul>
+<pre><code class="language-protobuf">message ClaimReply {
+  reserved 9, 10;
+  reserved &quot;old_notes&quot;;
+  // ...
+}
+</code></pre>
+<ul>
+<li><strong>Adding fields is safe.</strong> Old clients ignore unknown fields; new clients see default values from old servers.</li>
+<li>Numbers 1–15 take one byte to encode: use them for frequent fields.</li>
+<li>Renaming a field is wire-compatible but breaks JSON transcoding and generated code; treat it as breaking for clients.</li>
+<li>For breaking changes, create a new package version (<code>claims.v2</code>) and run both side by side.</li>
+</ul>
+<h3>Defaults, presence, wrappers and optional</h3>
+<p>In proto3, scalar fields have <strong>no null</strong>: an unset <code>int32</code> reads as <code>0</code>, an unset <code>string</code> as <code>&quot;&quot;</code>. You cannot tell &quot;not sent&quot; from &quot;zero&quot; unless you add presence:</p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Option</th>
+<th>C# type</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Nullable scalar</td>
+<td><code>google.protobuf.Int32Value hospital_id = 2;</code> (wrappers.proto)</td>
+<td><code>int?</code></td>
+</tr>
+<tr>
+<td>Nullable scalar (modern)</td>
+<td><code>optional int32 hospital_id = 2;</code></td>
+<td><code>int</code> plus <code>HasHospitalId</code> / <code>ClearHospitalId()</code></td>
+</tr>
+<tr>
+<td>Nullable object</td>
+<td>Any message field (e.g. <code>DecimalValue approved_amount</code>)</td>
+<td>Reference type, <code>null</code> when unset</td>
+</tr>
+<tr>
+<td>Timestamp</td>
+<td><code>google.protobuf.Timestamp</code></td>
+<td><code>Timestamp</code>, convert with <code>ToDateTime()</code> / <code>Timestamp.FromDateTime(utc)</code></td>
+</tr>
+<tr>
+<td>Duration</td>
+<td><code>google.protobuf.Duration</code></td>
+<td><code>Duration</code>, <code>ToTimeSpan()</code></td>
+</tr>
+<tr>
+<td>No parameters/result</td>
+<td><code>google.protobuf.Empty</code></td>
+<td><code>Empty</code></td>
+</tr>
+</tbody></table>
+<p><code>Timestamp.FromDateTime</code> requires <code>DateTimeKind.Utc</code>; <code>Timestamp.FromDateTimeOffset</code> avoids that trap.</p>
+<p><strong>Money:</strong> never use <code>double</code> for amounts. The <code>DecimalValue</code> message above is the pattern from the Microsoft docs; add conversions in a partial class (generated classes are <code>partial</code>):</p>
+<pre><code class="language-csharp">// Grpc/DecimalValue.cs
+namespace ClaimsApi.Grpc;
+
+public partial class DecimalValue
+{
+    private const decimal NanoFactor = 1_000_000_000;
+
+    public DecimalValue(long units, int nanos) { Units = units; Nanos = nanos; }
+
+    public static implicit operator decimal(DecimalValue v) =&gt; v.Units + v.Nanos / NanoFactor;
+
+    public static implicit operator DecimalValue(decimal value)
+    {
+        var units = decimal.ToInt64(value);
+        var nanos = decimal.ToInt32((value - units) * NanoFactor);
+        return new DecimalValue(units, nanos);
+    }
+}
+</code></pre>
+<h2>5. Code Generation</h2>
+<p><code>Grpc.AspNetCore</code> brings <code>Grpc.Tools</code>, which runs <code>protoc</code> at build time. Register each <code>.proto</code> in the csproj and choose what to generate:</p>
+<pre><code class="language-xml">&lt;ItemGroup&gt;
+  &lt;PackageReference Include=&quot;Grpc.AspNetCore&quot; Version=&quot;2.*&quot; /&gt;
+&lt;/ItemGroup&gt;
+
+&lt;ItemGroup&gt;
+  &lt;Protobuf Include=&quot;Protos\claims.proto&quot; GrpcServices=&quot;Server&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>GrpcServices</code></th>
+<th>Generates</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Server</code></td>
+<td>Message classes + abstract <code>Claims.ClaimsBase</code></td>
+</tr>
+<tr>
+<td><code>Client</code></td>
+<td>Message classes + <code>Claims.ClaimsClient</code></td>
+</tr>
+<tr>
+<td><code>Both</code></td>
+<td>Both (e.g. integration tests in the same project)</td>
+</tr>
+<tr>
+<td><code>None</code></td>
+<td>Messages only (shared contracts library)</td>
+</tr>
+</tbody></table>
+<p>Generated code lands in <code>obj/</code> and is rebuilt on every build; never edit it. To share contracts, put the <code>.proto</code> files in one place (a shared folder, a NuGet package, or a git submodule) and reference them from each project, e.g. <code>&lt;Protobuf Include=&quot;..\Contracts\claims.proto&quot; GrpcServices=&quot;Client&quot; Link=&quot;Protos\claims.proto&quot; /&gt;</code>.</p>
+<h2>6. Implementing ClaimsGrpcService</h2>
+<p>The gRPC service is a thin adapter, exactly like a controller: map protobuf messages to DTOs, call <code>IClaimService</code>, map results back. Business rules stay in the service layer.</p>
+<pre><code class="language-csharp">// Grpc/ClaimsGrpcService.cs
+using ClaimsApi.Data;
+using ClaimsApi.Dtos;
+using ClaimsApi.Services;
+using Google.Protobuf.WellKnownTypes;
+using Grpc.Core;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClaimsApi.Grpc;
+
+public class ClaimsGrpcService(
+    IClaimService claims,
+    ClaimsDbContext db,
+    ILogger&lt;ClaimsGrpcService&gt; logger) : Claims.ClaimsBase
+{
+    public override async Task&lt;ClaimReply&gt; GetClaim(GetClaimRequest request, ServerCallContext context)
+    {
+        var dto = await claims.GetByIdAsync(request.ClaimId, context.CancellationToken)
+            ?? throw new RpcException(new Status(StatusCode.NotFound, $&quot;Claim {request.ClaimId} not found.&quot;));
+        return ClaimMapping.ToReply(dto);
+    }
+
+    public override async Task&lt;ClaimReply&gt; CreateClaim(CreateClaimMessage request, ServerCallContext context)
+    {
+        var result = await claims.CreateAsync(ClaimMapping.ToRequest(request), context.CancellationToken);
+        return ClaimMapping.ToReply(result.Unwrap());
+    }
+
+    public override async Task&lt;ClaimReply&gt; ApproveClaim(ApproveClaimMessage request, ServerCallContext context)
+    {
+        var result = await claims.ApproveAsync(
+            request.ClaimId, new ApproveClaimRequest(request.ApprovedAmount), context.CancellationToken);
+        return ClaimMapping.ToReply(result.Unwrap());
+    }
+}
+</code></pre>
+<p>Mapping helpers:</p>
+<pre><code class="language-csharp">// Grpc/ClaimMapping.cs
+using System.Globalization;
+using ClaimsApi.Dtos;
+using Grpc.Core;
+using ProtoClaimStatus = ClaimsApi.Grpc.ClaimStatus;
+
+namespace ClaimsApi.Grpc;
+
+public static class ClaimMapping
+{
+    public static ClaimReply ToReply(ClaimDto d) =&gt; new()
+    {
+        ClaimId = d.ClaimId,
+        PolicyNo = d.PolicyNo,
+        PatientName = d.PatientName,
+        HospitalName = d.HospitalName,
+        ClaimDate = d.ClaimDate.ToString(&quot;yyyy-MM-dd&quot;, CultureInfo.InvariantCulture),
+        Amount = d.Amount,                                   // implicit decimal -&gt; DecimalValue
+        ApprovedAmount = d.ApprovedAmount is { } a ? a : null,
+        Status = Enum.Parse&lt;ProtoClaimStatus&gt;(d.Status)      // &quot;Settled&quot; -&gt; ClaimStatus.Settled
+    };
+
+    public static CreateClaimRequest ToRequest(CreateClaimMessage m) =&gt; new(
+        m.PolicyId,
+        m.HospitalId,
+        DateOnly.ParseExact(m.ClaimDate, &quot;yyyy-MM-dd&quot;, CultureInfo.InvariantCulture),
+        m.Amount ?? throw new RpcException(new Status(StatusCode.InvalidArgument, &quot;amount is required.&quot;)));
+}
+</code></pre>
+<p>Things to note:</p>
+<ul>
+<li>Override methods take the request and a <strong><code>ServerCallContext</code></strong> (cancellation token, deadline, request headers, peer, <code>GetHttpContext()</code>).</li>
+<li>Services are registered <strong>scoped</strong> by default (one instance per call), so injecting a scoped <code>ClaimsDbContext</code> is fine.</li>
+<li>Setting a message field to <code>null</code> is allowed (it means &quot;not set&quot;), but assigning <code>null</code> to a <strong>string</strong> or <strong>repeated</strong> field throws. Use <code>&quot;&quot;</code> or skip the assignment.</li>
+<li>Inside <code>namespace ClaimsApi.Grpc</code>, a qualified name starting with <code>Grpc.</code> resolves to <code>ClaimsApi.Grpc</code>, not the <code>Grpc.Core</code> library. Import <code>Grpc.Core</code> with a <code>using</code> at the top of the file (as above) instead of writing <code>Grpc.Core.Status</code> inline, or pick a namespace such as <code>ClaimsApi.GrpcServices</code>.</li>
+<li><code>Models.ClaimStatus</code> (the entity enum) and the generated <code>ClaimsApi.Grpc.ClaimStatus</code> share a name; qualify one or use an alias such as <code>using ProtoClaimStatus = ClaimsApi.Grpc.ClaimStatus;</code>.</li>
+<li>Invalid <code>claim_date</code> strings throw <code>FormatException</code>; validate first or let the error interceptor convert it (section 10).</li>
+</ul>
+<h2>7. The Four Call Types</h2>
+<pre><code class="language-mermaid">flowchart LR
+    subgraph Unary
+      A1[1 request] --&gt; A2[1 response]
+    end
+    subgraph ServerStreaming[Server streaming]
+      B1[1 request] --&gt; B2[many responses]
+    end
+    subgraph ClientStreaming[Client streaming]
+      C1[many requests] --&gt; C2[1 response]
+    end
+    subgraph Bidi[Bidirectional]
+      D1[many requests] &lt;--&gt; D2[many responses]
+    end
+</code></pre>
+<p><strong>Unary</strong> (<code>GetClaim</code>): shown above. Request in, response out; the gRPC equivalent of a REST call.</p>
+<p><strong>Server streaming</strong>: stream every claim with a given status. The server writes to an <code>IServerStreamWriter&lt;T&gt;</code> as rows arrive from SQL Server, so memory stays flat even for large result sets.</p>
+<pre><code class="language-csharp">public override async Task StreamClaimsByStatus(
+    StreamClaimsRequest request,
+    IServerStreamWriter&lt;ClaimReply&gt; responseStream,
+    ServerCallContext context)
+{
+    var status = Enum.Parse&lt;Models.ClaimStatus&gt;(request.Status.ToString());   // Pending, Approved...
+    var query = db.Claims.AsNoTracking().Where(c =&gt; c.Status == status);
+    if (request.HospitalId is int hospitalId)                                   // Int32Value -&gt; int?
+        query = query.Where(c =&gt; c.HospitalId == hospitalId);
+
+    var rows = query
+        .OrderBy(c =&gt; c.ClaimId)
+        .Select(c =&gt; new ClaimDto(c.ClaimId, c.Policy!.PolicyNo, c.Policy.Patient!.Name, c.Hospital!.Name,
+                                  c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+        .AsAsyncEnumerable();
+
+    await foreach (var dto in rows.WithCancellation(context.CancellationToken))
+        await responseStream.WriteAsync(ClaimMapping.ToReply(dto), context.CancellationToken);
+}
+</code></pre>
+<p>Only one write may be in progress at a time on a stream; always <code>await</code> each <code>WriteAsync</code>. The method returning ends the stream.</p>
+<p><strong>Client streaming</strong>: bulk upload claims from a hospital system. The client sends many messages; the server replies once at the end.</p>
+<pre><code class="language-csharp">public override async Task&lt;BulkCreateSummary&gt; BulkCreateClaims(
+    IAsyncStreamReader&lt;CreateClaimMessage&gt; requestStream,
+    ServerCallContext context)
+{
+    var summary = new BulkCreateSummary();
+    await foreach (var msg in requestStream.ReadAllAsync(context.CancellationToken))
+    {
+        var result = await claims.CreateAsync(ClaimMapping.ToRequest(msg), context.CancellationToken);
+        if (result.Ok) summary.Created++;
+        else { summary.Failed++; summary.Errors.Add($&quot;policy {msg.PolicyId}: {result.Message}&quot;); }
+    }
+    return summary;
+}
+</code></pre>
+<p><strong>Bidirectional streaming</strong>: a claims officer&#39;s review screen sends approve/reject decisions and gets a result for each one immediately, on one open call. Reading and writing are independent; here we respond per message.</p>
+<pre><code class="language-csharp">public override async Task ReviewClaims(
+    IAsyncStreamReader&lt;ReviewDecision&gt; requestStream,
+    IServerStreamWriter&lt;ReviewResult&gt; responseStream,
+    ServerCallContext context)
+{
+    await foreach (var d in requestStream.ReadAllAsync(context.CancellationToken))
+    {
+        var result = d.DecisionCase switch
+        {
+            ReviewDecision.DecisionOneofCase.ApproveAmount =&gt;
+                await claims.ApproveAsync(d.ClaimId, new ApproveClaimRequest(d.ApproveAmount), context.CancellationToken),
+            ReviewDecision.DecisionOneofCase.RejectReason =&gt;
+                await claims.RejectAsync(d.ClaimId, context.CancellationToken),
+            _ =&gt; ServiceResult&lt;ClaimDto&gt;.Invalid(&quot;No decision supplied.&quot;)
+        };
+
+        await responseStream.WriteAsync(new ReviewResult
+        {
+            ClaimId = d.ClaimId,
+            Success = result.Ok,
+            Message = result.Ok ? $&quot;Claim {d.ClaimId} is now {result.Value!.Status}&quot; : result.Message ?? result.Error.ToString(),
+            ProcessedAt = Timestamp.FromDateTimeOffset(DateTimeOffset.UtcNow)
+        }, context.CancellationToken);
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Call type</th>
+<th>ClaimsApi example</th>
+<th>Alternative in REST</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unary</td>
+<td><code>GetClaim</code>, <code>ApproveClaim</code></td>
+<td>Normal request/response</td>
+</tr>
+<tr>
+<td>Server streaming</td>
+<td><code>StreamClaimsByStatus</code>, live status feed</td>
+<td>Pagination, SSE</td>
+</tr>
+<tr>
+<td>Client streaming</td>
+<td><code>BulkCreateClaims</code></td>
+<td>Batch endpoint with a JSON array, file upload</td>
+</tr>
+<tr>
+<td>Bidirectional</td>
+<td><code>ReviewClaims</code></td>
+<td>WebSockets / SignalR</td>
+</tr>
+</tbody></table>
+<h2>8. A .NET Client with the Client Factory</h2>
+<p>Packages for a client project (for example a <code>ClaimsPortal</code> app that calls ClaimsApi):</p>
+<pre><code class="language-bash">dotnet add package Grpc.Net.ClientFactory   # includes Grpc.Net.Client
+dotnet add package Google.Protobuf
+dotnet add package Grpc.Tools               # codegen at build time (PrivateAssets=all)
+</code></pre>
+<pre><code class="language-xml">&lt;Protobuf Include=&quot;Protos\claims.proto&quot; GrpcServices=&quot;Client&quot; /&gt;
+</code></pre>
+<p><strong>Register with <code>AddGrpcClient</code></strong>: this integrates with <code>IHttpClientFactory</code>, so channels and handlers are pooled and reused, and you get logging and <code>DelegatingHandler</code> support.</p>
+<pre><code class="language-csharp">using ClaimsApi.Grpc;
+
+builder.Services
+    .AddGrpcClient&lt;Claims.ClaimsClient&gt;(o =&gt;
+    {
+        o.Address = new Uri(builder.Configuration[&quot;Services:ClaimsApi&quot;]!);   // https://claims-api:5001
+    })
+    .EnableCallContextPropagation(o =&gt; o.SuppressContextNotFoundErrors = true) // forward deadline + cancellation when called inside a gRPC call
+    .AddStandardResilienceHandler();                                           // optional, see Calling Other APIs page
+</code></pre>
+<p>Inject and call:</p>
+<pre><code class="language-csharp">public class ClaimsReportService(Claims.ClaimsClient client)
+{
+    public async Task&lt;ClaimReply&gt; GetAsync(int id, CancellationToken ct) =&gt;
+        await client.GetClaimAsync(new GetClaimRequest { ClaimId = id }, cancellationToken: ct);
+
+    // Server streaming
+    public async Task&lt;List&lt;ClaimReply&gt;&gt; PendingAsync(CancellationToken ct)
+    {
+        using var call = client.StreamClaimsByStatus(new StreamClaimsRequest { Status = ClaimStatus.Pending }, cancellationToken: ct);
+        var list = new List&lt;ClaimReply&gt;();
+        await foreach (var claim in call.ResponseStream.ReadAllAsync(ct))
+            list.Add(claim);
+        return list;          // 1002, 1007
+    }
+
+    // Client streaming
+    public async Task&lt;BulkCreateSummary&gt; UploadAsync(IEnumerable&lt;CreateClaimMessage&gt; rows, CancellationToken ct)
+    {
+        using var call = client.BulkCreateClaims(cancellationToken: ct);
+        foreach (var row in rows)
+            await call.RequestStream.WriteAsync(row, ct);
+        await call.RequestStream.CompleteAsync();   // tell the server we are done
+        return await call;                          // AsyncClientStreamingCall is awaitable
+    }
+
+    // Bidirectional
+    public async Task ReviewAsync(CancellationToken ct)
+    {
+        using var call = client.ReviewClaims(cancellationToken: ct);
+        var reader = Task.Run(async () =&gt;
+        {
+            await foreach (var r in call.ResponseStream.ReadAllAsync(ct))
+                Console.WriteLine($&quot;{r.ClaimId}: {r.Message}&quot;);
+        }, ct);
+
+        await call.RequestStream.WriteAsync(new ReviewDecision { ClaimId = 1002, ApproveAmount = 100000m }, ct);
+        await call.RequestStream.WriteAsync(new ReviewDecision { ClaimId = 1007, RejectReason = &quot;Not covered&quot; }, ct);
+        await call.RequestStream.CompleteAsync();
+        await reader;
+    }
+}
+</code></pre>
+<p>Every unary method has a sync version (<code>GetClaim</code>) and an async one (<code>GetClaimAsync</code>); always use async in server code.</p>
+<p><strong>Without DI</strong> (console apps, tests), create a channel once and reuse it; channels are expensive, clients are cheap:</p>
+<pre><code class="language-csharp">using var channel = GrpcChannel.ForAddress(&quot;https://localhost:5001&quot;);
+var client = new Claims.ClaimsClient(channel);
+var claim = await client.GetClaimAsync(new GetClaimRequest { ClaimId = 1001 });
+Console.WriteLine($&quot;{claim.ClaimId} {claim.Status} {(decimal)claim.Amount}&quot;);  // 1001 Settled 45000
+</code></pre>
+<h2>9. Deadlines and Cancellation</h2>
+<p>gRPC has no default timeout: a call without a deadline can wait forever. Set a <strong>deadline</strong> (an absolute UTC time) on every call:</p>
+<pre><code class="language-csharp">try
+{
+    var claim = await client.GetClaimAsync(
+        new GetClaimRequest { ClaimId = 1002 },
+        deadline: DateTime.UtcNow.AddSeconds(3),
+        cancellationToken: ct);
+}
+catch (RpcException ex) when (ex.StatusCode == StatusCode.DeadlineExceeded)
+{
+    logger.LogWarning(&quot;ClaimsApi did not answer within 3 seconds&quot;);
+}
+</code></pre>
+<ul>
+<li>The deadline is sent to the server in the <code>grpc-timeout</code> header. When it passes, the server&#39;s <code>context.CancellationToken</code> fires, so passing that token to EF Core and <code>HttpClient</code> stops wasted work.</li>
+<li><code>context.Deadline</code> on the server tells you how much time is left.</li>
+<li><strong>Deadline propagation</strong>: with <code>EnableCallContextPropagation()</code>, a gRPC service that calls another gRPC service passes on the remaining deadline and cancellation automatically.</li>
+<li>Cancelling the client <code>CancellationToken</code> sends a cancellation to the server and the client sees <code>StatusCode.Cancelled</code>.</li>
+<li>A default deadline can be applied with a client interceptor, or a <code>MaxTimeout</code>-style policy via <code>HttpClient.Timeout</code> (less precise; prefer per-call deadlines).</li>
+</ul>
+<h2>10. Status Codes and Error Handling</h2>
+<p>gRPC calls return a <strong>status code</strong> plus an optional detail string and trailers, not an HTTP status. On the server you signal errors by throwing <strong><code>RpcException</code></strong>; unhandled exceptions become <code>StatusCode.Unknown</code> with a generic message (details are hidden unless <code>EnableDetailedErrors</code> is on, which you only do in development).</p>
+<table>
+<thead>
+<tr>
+<th>gRPC status</th>
+<th>Meaning</th>
+<th>Closest HTTP</th>
+<th>ClaimsApi use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>OK</code></td>
+<td>Success</td>
+<td>200</td>
+<td></td>
+</tr>
+<tr>
+<td><code>InvalidArgument</code></td>
+<td>Bad input regardless of state</td>
+<td>400</td>
+<td>Amount ≤ 0, bad date format</td>
+</tr>
+<tr>
+<td><code>FailedPrecondition</code></td>
+<td>Valid input, wrong state</td>
+<td>400/409</td>
+<td>Approving a claim that is not <code>Pending</code></td>
+</tr>
+<tr>
+<td><code>NotFound</code></td>
+<td>Entity missing</td>
+<td>404</td>
+<td>Claim 9999</td>
+</tr>
+<tr>
+<td><code>AlreadyExists</code></td>
+<td>Duplicate</td>
+<td>409</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Unauthenticated</code></td>
+<td>No/invalid credentials</td>
+<td>401</td>
+<td>Missing JWT</td>
+</tr>
+<tr>
+<td><code>PermissionDenied</code></td>
+<td>Authenticated but not allowed</td>
+<td>403</td>
+<td><code>Viewer</code> tries to approve</td>
+</tr>
+<tr>
+<td><code>ResourceExhausted</code></td>
+<td>Quota/rate limit, message too large</td>
+<td>429</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DeadlineExceeded</code></td>
+<td>Deadline passed</td>
+<td>504</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Cancelled</code></td>
+<td>Caller cancelled</td>
+<td>499</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Unavailable</code></td>
+<td>Server down, transient; safe to retry</td>
+<td>503</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Internal</code> / <code>Unknown</code></td>
+<td>Server bug</td>
+<td>500</td>
+<td>Unhandled exception</td>
+</tr>
+<tr>
+<td><code>Unimplemented</code></td>
+<td>Method not implemented</td>
+<td>501</td>
+<td>Calling a method the server does not override</td>
+</tr>
+</tbody></table>
+<p>Map the <code>ServiceResult&lt;T&gt;</code> from the Building a CRUD API page in one place:</p>
+<pre><code class="language-csharp">// Grpc/ServiceResultExtensions.cs
+using ClaimsApi.Services;
+using Grpc.Core;
+
+namespace ClaimsApi.Grpc;
+
+public static class ServiceResultExtensions
+{
+    public static T Unwrap&lt;T&gt;(this ServiceResult&lt;T&gt; r) =&gt; r.Error switch
+    {
+        ServiceError.None     =&gt; r.Value!,
+        ServiceError.NotFound =&gt; throw new RpcException(new Status(StatusCode.NotFound, r.Message ?? &quot;Not found.&quot;)),
+        ServiceError.Invalid  =&gt; throw new RpcException(new Status(StatusCode.InvalidArgument, r.Message!)),
+        ServiceError.Conflict =&gt; throw new RpcException(new Status(StatusCode.FailedPrecondition, r.Message!)),
+        _ =&gt; throw new RpcException(new Status(StatusCode.Internal, &quot;Unexpected error.&quot;))
+    };
+}
+</code></pre>
+<p>Client side:</p>
+<pre><code class="language-csharp">try
+{
+    await client.ApproveClaimAsync(new ApproveClaimMessage { ClaimId = 1001, ApprovedAmount = 40000m });
+}
+catch (RpcException ex)
+{
+    Console.WriteLine($&quot;{ex.StatusCode}: {ex.Status.Detail}&quot;);
+    // FailedPrecondition: Only a pending claim can be approved.
+}
+</code></pre>
+<p>For structured error details (field violations, retry info), the <code>Grpc.StatusProto</code> package supports Google&#39;s rich error model (<code>google.rpc.Status</code> in trailers) via <code>RpcException</code> helpers.</p>
+<p><strong>Retries</strong>: configure a retry policy for transient codes on the channel with <code>ServiceConfig</code> (<code>MethodConfig</code> + <code>RetryPolicy</code> with <code>RetryableStatusCodes = { StatusCode.Unavailable }</code>). Only retry idempotent methods; <code>GetClaim</code> yes, <code>CreateClaim</code> no.</p>
+<h2>11. Interceptors</h2>
+<p>Interceptors are gRPC&#39;s middleware: they wrap calls for logging, metrics, error mapping or auth. Server interceptors derive from <code>Grpc.Core.Interceptors.Interceptor</code> and override the handler for each call type.</p>
+<pre><code class="language-csharp">// Grpc/LoggingInterceptor.cs
+using System.Diagnostics;
+using Grpc.Core;
+using Grpc.Core.Interceptors;
+
+namespace ClaimsApi.Grpc;
+
+public class LoggingInterceptor(ILogger&lt;LoggingInterceptor&gt; logger) : Interceptor
+{
+    public override async Task&lt;TResponse&gt; UnaryServerHandler&lt;TRequest, TResponse&gt;(
+        TRequest request, ServerCallContext context, UnaryServerMethod&lt;TRequest, TResponse&gt; continuation)
+    {
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            var response = await continuation(request, context);
+            logger.LogInformation(&quot;gRPC {Method} OK in {Elapsed} ms&quot;, context.Method, sw.ElapsedMilliseconds);
+            return response;
+        }
+        catch (RpcException ex)
+        {
+            logger.LogWarning(&quot;gRPC {Method} {Status}: {Detail}&quot;, context.Method, ex.StatusCode, ex.Status.Detail);
+            throw;
+        }
+        catch (Exception ex) when (ex is FormatException or ArgumentException)
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, ex.Message));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, &quot;gRPC {Method} failed&quot;, context.Method);
+            throw new RpcException(new Status(StatusCode.Internal, &quot;An unexpected error occurred.&quot;));
+        }
+    }
+
+    // Also override ServerStreamingServerHandler, ClientStreamingServerHandler, DuplexStreamingServerHandler as needed
+}
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddGrpc(o =&gt;
+{
+    o.Interceptors.Add&lt;LoggingInterceptor&gt;();     // global, resolved from DI
+    o.EnableDetailedErrors = builder.Environment.IsDevelopment();
+    o.MaxReceiveMessageSize = 4 * 1024 * 1024;    // 4 MB is the default
+});
+
+// or per service
+builder.Services.AddGrpc().AddServiceOptions&lt;ClaimsGrpcService&gt;(o =&gt; o.Interceptors.Add&lt;LoggingInterceptor&gt;());
+</code></pre>
+<p>Client interceptors override <code>AsyncUnaryCall</code> etc. and are added with <code>.AddInterceptor&lt;T&gt;()</code> on <code>AddGrpcClient</code>. Because gRPC runs inside ASP.NET Core, normal middleware also sees each call (as an HTTP/2 POST to <code>/claims.v1.Claims/GetClaim</code>), but interceptors see typed messages and gRPC status codes.</p>
+<h2>12. Authentication and Authorization with JWT</h2>
+<p>gRPC uses the same authentication and authorization as the rest of ClaimsApi (see the Authentication with JWT and Authorization pages). The token travels as <strong>metadata</strong> (gRPC&#39;s name for headers): <code>authorization: Bearer &lt;token&gt;</code>.</p>
+<p><strong>Server</strong>: nothing gRPC-specific beyond attributes.</p>
+<pre><code class="language-csharp">app.UseAuthentication();
+app.UseAuthorization();
+app.MapGrpcService&lt;ClaimsGrpcService&gt;();
+
+[Authorize]
+public class ClaimsGrpcService(...) : Claims.ClaimsBase
+{
+    [Authorize(Policy = &quot;CanApproveClaims&quot;)]
+    public override async Task&lt;ClaimReply&gt; ApproveClaim(ApproveClaimMessage request, ServerCallContext context)
+    {
+        var user = context.GetHttpContext().User;     // ClaimsPrincipal
+        logger.LogInformation(&quot;{User} approving claim {ClaimId}&quot;, user.Identity?.Name, request.ClaimId);
+        // ...
+    }
+}
+</code></pre>
+<p>Failed authentication returns <code>Unauthenticated</code>; failed authorization returns <code>PermissionDenied</code>.</p>
+<p><strong>Client, per call</strong> with metadata:</p>
+<pre><code class="language-csharp">var headers = new Metadata { { &quot;Authorization&quot;, $&quot;Bearer {token}&quot; } };
+var claim = await client.GetClaimAsync(new GetClaimRequest { ClaimId = 1002 }, headers);
+</code></pre>
+<p><strong>Client, every call</strong> with call credentials on the factory:</p>
+<pre><code class="language-csharp">builder.Services
+    .AddGrpcClient&lt;Claims.ClaimsClient&gt;(o =&gt; o.Address = new Uri(&quot;https://claims-api:5001&quot;))
+    .AddCallCredentials(async (context, metadata, sp) =&gt;
+    {
+        var tokens = sp.GetRequiredService&lt;ITokenProvider&gt;();
+        metadata.Add(&quot;Authorization&quot;, $&quot;Bearer {await tokens.GetTokenAsync()}&quot;);
+    });
+</code></pre>
+<p>Call credentials are only sent over TLS by default; for plain HTTP inside a trusted network you must opt in (<code>UnsafeUseInsecureChannelCallCredentials</code> on the channel/client options). Client certificates (mTLS) are another common option for service-to-service gRPC.</p>
+<h2>13. Browsers: gRPC-Web and JSON Transcoding</h2>
+<p>Browsers cannot control HTTP/2 framing or read trailers, so they cannot speak native gRPC. Two solutions:</p>
+<h3>gRPC-Web</h3>
+<p>A variant of the protocol that works over HTTP/1.1 and HTTP/2 and that browser JavaScript can call through a generated gRPC-Web client (or Blazor WebAssembly with <code>GrpcWebHandler</code>). Server streaming works; client and bidirectional streaming do not.</p>
+<pre><code class="language-bash">dotnet add package Grpc.AspNetCore.Web
+</code></pre>
+<pre><code class="language-csharp">app.UseGrpcWeb(new GrpcWebOptions { DefaultEnabled = true });   // after UseRouting, before endpoints
+app.MapGrpcService&lt;ClaimsGrpcService&gt;();                        // or .EnableGrpcWeb() per service
+// Browsers on another origin also need CORS that exposes grpc-status, grpc-message, grpc-encoding
+</code></pre>
+<h3>JSON transcoding (.NET 7+)</h3>
+<p><code>Microsoft.AspNetCore.Grpc.JsonTranscoding</code> exposes the <strong>same</strong> gRPC service as a RESTful JSON API, driven by <code>google.api.http</code> annotations in the <code>.proto</code>. One implementation, two protocols.</p>
+<pre><code class="language-bash">dotnet add package Microsoft.AspNetCore.Grpc.JsonTranscoding
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddGrpc().AddJsonTranscoding();
+</code></pre>
+<p>Copy <code>google/api/annotations.proto</code> and <code>google/api/http.proto</code> (from the googleapis repo) into <code>Protos/google/api/</code>, then annotate:</p>
+<pre><code class="language-protobuf">import &quot;google/api/annotations.proto&quot;;
+
+service Claims {
+  rpc GetClaim (GetClaimRequest) returns (ClaimReply) {
+    option (google.api.http) = { get: &quot;/v1/claims/{claim_id}&quot; };
+  }
+  rpc ApproveClaim (ApproveClaimMessage) returns (ClaimReply) {
+    option (google.api.http) = { post: &quot;/v1/claims/{claim_id}/approve&quot;, body: &quot;*&quot; };
+  }
+  rpc StreamClaimsByStatus (StreamClaimsRequest) returns (stream ClaimReply) {
+    option (google.api.http) = { get: &quot;/v1/claims:stream&quot; };   // status=... as query string
+  }
+}
+</code></pre>
+<pre><code class="language-http">GET /v1/claims/1001
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  &quot;claimId&quot;: 1001,
+  &quot;policyNo&quot;: &quot;POL-1001&quot;,
+  &quot;patientName&quot;: &quot;Ravi Kumar&quot;,
+  &quot;hospitalName&quot;: &quot;City Care&quot;,
+  &quot;claimDate&quot;: &quot;2025-05-10&quot;,
+  &quot;amount&quot;: { &quot;units&quot;: &quot;45000&quot;, &quot;nanos&quot;: 0 },
+  &quot;approvedAmount&quot;: { &quot;units&quot;: &quot;40000&quot;, &quot;nanos&quot;: 0 },
+  &quot;status&quot;: &quot;CLAIM_STATUS_SETTLED&quot;
+}
+</code></pre>
+<p>Notice the protobuf JSON conventions: <code>int64</code> serializes as a string, enums use their proto names, and <code>DecimalValue</code> is an object. That is why public REST APIs are usually still hand-written controllers; transcoding fits internal or partner APIs where &quot;good enough REST&quot; from the gRPC contract is valuable. Server streaming is transcoded as a stream of JSON objects; client and bidirectional streaming are not supported. OpenAPI for transcoded endpoints is available through <code>Microsoft.AspNetCore.Grpc.Swagger</code> (Swashbuckle-based); check current docs for built-in OpenAPI support in your .NET version.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Native gRPC</th>
+<th>gRPC-Web</th>
+<th>JSON transcoding</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Clients</td>
+<td>Any gRPC client</td>
+<td>Browser JS / Blazor WASM with gRPC-Web client</td>
+<td>Anything that speaks HTTP + JSON</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>Protobuf</td>
+<td>Protobuf (or base64 text)</td>
+<td>JSON</td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td>All four</td>
+<td>Server streaming only</td>
+<td>Server streaming only</td>
+</tr>
+<tr>
+<td>Extra setup</td>
+<td>None</td>
+<td><code>UseGrpcWeb</code>, CORS</td>
+<td>Annotations, google/api protos</td>
+</tr>
+</tbody></table>
+<h2>14. Reflection and Testing with grpcurl and Postman</h2>
+<p><strong>Server reflection</strong> lets tools discover services and message shapes at runtime, so they do not need the <code>.proto</code> file. Enable it in development only:</p>
+<pre><code class="language-bash">dotnet add package Grpc.AspNetCore.Server.Reflection
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddGrpcReflection();
+// ...
+if (app.Environment.IsDevelopment())
+    app.MapGrpcReflectionService();
+</code></pre>
+<p><strong>grpcurl</strong> (curl for gRPC):</p>
+<pre><code class="language-bash">grpcurl localhost:5001 list
+# claims.v1.Claims
+# grpc.reflection.v1alpha.ServerReflection
+
+grpcurl localhost:5001 describe claims.v1.Claims
+
+grpcurl -d &#39;{&quot;claim_id&quot;: 1001}&#39; localhost:5001 claims.v1.Claims/GetClaim
+
+grpcurl -d &#39;{&quot;status&quot;: &quot;CLAIM_STATUS_PENDING&quot;}&#39; localhost:5001 claims.v1.Claims/StreamClaimsByStatus
+
+# plain-text HTTP/2 endpoint: add -plaintext; with JWT:
+grpcurl -plaintext -H &quot;authorization: Bearer $TOKEN&quot; -d &#39;{&quot;claim_id&quot;: 1002}&#39; localhost:5001 claims.v1.Claims/GetClaim
+</code></pre>
+<p>Without reflection, pass the contract: <code>grpcurl -import-path Protos -proto claims.proto ...</code>.</p>
+<p><strong>Postman</strong> has a gRPC request type: enter the server URL, load the <code>.proto</code> or use reflection, pick the method, and edit the message as JSON. It supports all four call types and metadata. <strong>grpcui</strong> gives a browser UI on top of reflection.</p>
+<p><strong>Integration tests</strong> use <code>WebApplicationFactory</code> (see the Testing Web APIs page) with a channel over the in-memory test server:</p>
+<pre><code class="language-csharp">var channel = GrpcChannel.ForAddress(factory.Server.BaseAddress,
+    new GrpcChannelOptions { HttpHandler = factory.Server.CreateHandler() });
+var client = new Claims.ClaimsClient(channel);
+var reply = await client.GetClaimAsync(new GetClaimRequest { ClaimId = 1001 });
+Assert.Equal(ClaimStatus.Settled, reply.Status);
+</code></pre>
+<h2>15. Health Checks</h2>
+<p>The standard gRPC health checking protocol (<code>grpc.health.v1.Health</code>, implemented in <code>Grpc.HealthCheck</code>) is what Kubernetes gRPC probes, load balancers and grpcurl understand. <code>Grpc.AspNetCore.HealthChecks</code> wires it to ASP.NET Core health checks, so the same checks from the Health Checks &amp; Observability page report over gRPC:</p>
+<pre><code class="language-bash">dotnet add package Grpc.AspNetCore.HealthChecks
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddGrpcHealthChecks()
+    .AddDbContextCheck&lt;ClaimsDbContext&gt;(&quot;claims-db&quot;);
+
+app.MapGrpcHealthChecksService();
+</code></pre>
+<pre><code class="language-bash">grpcurl -plaintext localhost:5001 grpc.health.v1.Health/Check
+# { &quot;status&quot;: &quot;SERVING&quot; }
+</code></pre>
+<pre><code class="language-yaml"># Kubernetes probe (native gRPC probes)
+livenessProbe:
+  grpc:
+    port: 5001
+</code></pre>
+<h2>16. Performance Notes</h2>
+<ul>
+<li><strong>Reuse channels.</strong> A <code>GrpcChannel</code> holds HTTP/2 connections; creating one per call is the most common performance bug. <code>AddGrpcClient</code> handles this for you.</li>
+<li><strong>Connection concurrency limit.</strong> An HTTP/2 connection allows a limited number of concurrent streams (often 100). Under heavy load set <code>SocketsHttpHandler.EnableMultipleHttp2Connections = true</code> so the client opens more connections instead of queuing.</li>
+<li><strong>Keepalive pings</strong> (<code>KeepAlivePingDelay</code>, <code>KeepAlivePingTimeout</code> on <code>SocketsHttpHandler</code>) keep idle connections alive through proxies and detect dead ones, useful for long-lived streams.</li>
+<li><strong>Load balancing.</strong> HTTP/2 connections are long-lived, so L4 (TCP) load balancers pin a client to one pod. Use an L7 proxy that understands gRPC (Envoy, YARP, Linkerd/Istio) or client-side load balancing (<code>dns:///</code> addresses with a load-balancing policy in Grpc.Net.Client).</li>
+<li><strong>Message size</strong>: default max receive size is 4 MB. For big data, stream chunks rather than raising limits.</li>
+<li><strong>Streaming vs many unary calls</strong>: streams avoid per-call overhead for high-frequency messages, but they are harder to load-balance and retry. Prefer unary unless you need streaming.</li>
+<li><strong>Compression</strong>: <code>ResponseCompressionAlgorithm = &quot;gzip&quot;</code> reduces bandwidth for large text-heavy messages at some CPU cost.</li>
+<li><strong>Avoid <code>double</code> for money, but do use protobuf types</strong> rather than embedding JSON strings in <code>string</code> fields; that throws away the benefits.</li>
+<li>Typical results: protobuf messages are several times smaller than JSON and gRPC has lower latency per call, but for chatty CRUD over the internet the difference is often dominated by network and database time. Measure (see the Performance page) before switching.</li>
+</ul>
+<h2>17. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>gRPC = HTTP/2 + Protocol Buffers + contract-first code generation; best for internal, streaming and polyglot service-to-service calls.</li>
+<li>The <code>.proto</code> file is the contract; field <strong>numbers</strong> identify fields on the wire. Never change or reuse them; use <code>reserved</code>.</li>
+<li>proto3 scalars have no null; use wrappers, <code>optional</code>, or message fields for presence. Enums start at 0 (<code>UNSPECIFIED</code>).</li>
+<li>No decimal or date types in protobuf: use a <code>DecimalValue</code> message for money and strings or <code>google.type.Date</code> for dates; <code>Timestamp</code> for instants.</li>
+<li><code>&lt;Protobuf Include=&quot;...&quot; GrpcServices=&quot;Server|Client|Both&quot; /&gt;</code> generates <code>Claims.ClaimsBase</code> and <code>Claims.ClaimsClient</code>.</li>
+<li>The gRPC service is an adapter over <code>IClaimService</code>; map <code>ServiceResult</code> errors to <code>RpcException</code> status codes.</li>
+<li>Four call types: unary, server streaming, client streaming, bidirectional.</li>
+<li>Always set deadlines; pass <code>context.CancellationToken</code> downstream; enable call context propagation.</li>
+<li>Same auth as REST: <code>[Authorize]</code>, JWT in <code>authorization</code> metadata.</li>
+<li>Browsers need gRPC-Web or JSON transcoding; neither supports client or bidirectional streaming.</li>
+<li>Reflection for grpcurl/Postman in development; gRPC health checking protocol for probes.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Server
+builder.Services.AddGrpc(o =&gt; { o.Interceptors.Add&lt;LoggingInterceptor&gt;(); o.EnableDetailedErrors = isDev; });
+builder.Services.AddGrpcReflection();
+builder.Services.AddGrpcHealthChecks().AddDbContextCheck&lt;ClaimsDbContext&gt;();
+builder.Services.AddGrpc().AddJsonTranscoding();         // Microsoft.AspNetCore.Grpc.JsonTranscoding
+app.UseGrpcWeb(new GrpcWebOptions { DefaultEnabled = true });
+app.MapGrpcService&lt;ClaimsGrpcService&gt;();
+app.MapGrpcReflectionService();
+app.MapGrpcHealthChecksService();
+
+public class ClaimsGrpcService(IClaimService claims) : Claims.ClaimsBase
+{
+    public override async Task&lt;ClaimReply&gt; GetClaim(GetClaimRequest r, ServerCallContext ctx) =&gt;
+        ClaimMapping.ToReply(await claims.GetByIdAsync(r.ClaimId, ctx.CancellationToken)
+            ?? throw new RpcException(new Status(StatusCode.NotFound, &quot;Not found&quot;)));
+}
+// streaming signatures
+Task M(Req r, IServerStreamWriter&lt;Res&gt; responseStream, ServerCallContext ctx);          // server streaming
+Task&lt;Res&gt; M(IAsyncStreamReader&lt;Req&gt; requestStream, ServerCallContext ctx);             // client streaming
+Task M(IAsyncStreamReader&lt;Req&gt; requestStream, IServerStreamWriter&lt;Res&gt; responseStream, ServerCallContext ctx); // bidi
+
+// Client
+builder.Services.AddGrpcClient&lt;Claims.ClaimsClient&gt;(o =&gt; o.Address = new Uri(url))
+    .EnableCallContextPropagation()
+    .AddCallCredentials((ctx, md) =&gt; { md.Add(&quot;Authorization&quot;, $&quot;Bearer {token}&quot;); return Task.CompletedTask; });
+await client.GetClaimAsync(req, deadline: DateTime.UtcNow.AddSeconds(3), cancellationToken: ct);
+await foreach (var c in call.ResponseStream.ReadAllAsync(ct)) { }
+await call.RequestStream.WriteAsync(msg); await call.RequestStream.CompleteAsync();
+</code></pre>
+<pre><code class="language-xml">&lt;Protobuf Include=&quot;Protos\claims.proto&quot; GrpcServices=&quot;Server&quot; /&gt;
+</code></pre>
+<pre><code class="language-bash">dotnet new grpc -n ClaimsGrpc
+grpcurl -plaintext -d &#39;{&quot;claim_id&quot;:1001}&#39; localhost:5001 claims.v1.Claims/GetClaim
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write <code>claims.proto</code> with a package version, enums starting at 0, and a <code>DecimalValue</code> for money</li>
+<li><input disabled="" type="checkbox"> Generate server code with <code>&lt;Protobuf GrpcServices=&quot;Server&quot;&gt;</code> and implement <code>ClaimsGrpcService</code> over <code>IClaimService</code></li>
+<li><input disabled="" type="checkbox"> Implement server streaming (<code>StreamClaimsByStatus</code>) with <code>AsAsyncEnumerable</code></li>
+<li><input disabled="" type="checkbox"> Implement client streaming (<code>BulkCreateClaims</code>) and bidirectional streaming (<code>ReviewClaims</code>)</li>
+<li><input disabled="" type="checkbox"> Map <code>ServiceResult</code> errors to <code>RpcException</code> status codes and add a logging interceptor</li>
+<li><input disabled="" type="checkbox"> Register a typed client with <code>AddGrpcClient</code> and always pass a deadline</li>
+<li><input disabled="" type="checkbox"> Protect methods with <code>[Authorize]</code> and send the JWT via call credentials</li>
+<li><input disabled="" type="checkbox"> Expose <code>GetClaim</code> over REST with JSON transcoding, or enable gRPC-Web for a browser</li>
+<li><input disabled="" type="checkbox"> Enable reflection in development and call methods with grpcurl or Postman</li>
+<li><input disabled="" type="checkbox"> Add gRPC health checks and a Kubernetes gRPC probe</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is gRPC?</strong> An RPC framework using HTTP/2 for transport and Protocol Buffers for contracts and binary serialization, with generated clients and servers in many languages.</li>
+<li><strong>When would you choose gRPC over REST?</strong> Internal service-to-service calls needing low latency and strict contracts, streaming scenarios, and polyglot systems. REST stays better for public and browser-facing APIs.</li>
+<li><strong>Why does gRPC need HTTP/2?</strong> It relies on multiplexed streams, binary framing, and trailers (for the final status), which HTTP/1.1 does not provide.</li>
+<li><strong>What is the role of field numbers in protobuf?</strong> They identify fields in the binary encoding; names are not sent. Changing or reusing a number breaks compatibility.</li>
+<li><strong>How do you remove a field safely?</strong> Delete it and add its number and name to <code>reserved</code> so they are never reused.</li>
+<li><strong>How do you represent null in proto3?</strong> Wrapper types (<code>Int32Value</code>), the <code>optional</code> keyword, or a message-typed field; plain scalars default to zero values.</li>
+<li><strong>How do you send a decimal amount?</strong> Protobuf has no decimal; use a custom <code>units</code> + <code>nanos</code> message (or a string), never <code>double</code> for money.</li>
+<li><strong>What are the four gRPC call types?</strong> Unary, server streaming, client streaming, and bidirectional streaming.</li>
+<li><strong>How do you report an error from a gRPC service?</strong> Throw <code>RpcException</code> with a <code>Status(StatusCode, detail)</code>; the client catches <code>RpcException</code> and reads <code>StatusCode</code>.</li>
+<li><strong>What is a deadline and why set one?</strong> An absolute time by which the call must finish; without it a call can hang forever. The server sees it as a cancelled <code>CancellationToken</code>, and it can propagate to downstream calls.</li>
+<li><strong>What is an interceptor?</strong> gRPC middleware that wraps calls (per call type) on the server or client, for logging, metrics, error mapping, or adding headers.</li>
+<li><strong>How do you authenticate gRPC calls?</strong> Same ASP.NET Core auth: send <code>authorization: Bearer &lt;jwt&gt;</code> as metadata (often via call credentials) and use <code>[Authorize]</code> on the service or methods. mTLS is also common.</li>
+<li><strong>How can a browser call a gRPC service?</strong> Through gRPC-Web (<code>UseGrpcWeb</code>) or JSON transcoding (<code>AddJsonTranscoding</code> with <code>google.api.http</code> annotations). Neither supports client or bidirectional streaming.</li>
+<li><strong>Why should you reuse <code>GrpcChannel</code>?</strong> It owns HTTP/2 connections; creating one per call wastes connections and adds latency. <code>AddGrpcClient</code> manages this.</li>
+<li><strong>Why can gRPC load balancing be tricky?</strong> Long-lived HTTP/2 connections pin to one backend with L4 balancers; use an L7 gRPC-aware proxy or client-side load balancing.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/deployment/"><small>← Previous</small>Deployment</a>
+          <a class="next" href="../../webapi/graphql-with-hot-chocolate/"><small>Next →</small>GraphQL with Hot Chocolate</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

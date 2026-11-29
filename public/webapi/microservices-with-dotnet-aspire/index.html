@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microservices with .NET Aspire · ASP.NET Core Web API · Exec Recall</title>
+  <meta name="description" content="When (and when not) to split ClaimsApi into microservices, how the pieces talk to each other (HTTP, gRPC, messaging with RabbitMQ or Azure Service Bus), the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/webapi/microservices-with-dotnet-aspire/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Microservices with .NET Aspire · ASP.NET Core Web API · Exec Recall">
+  <meta property="og:description" content="When (and when not) to split ClaimsApi into microservices, how the pieces talk to each other (HTTP, gRPC, messaging with RabbitMQ or Azure Service Bus), the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/webapi/microservices-with-dotnet-aspire/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Microservices with .NET Aspire · ASP.NET Core Web API · Exec Recall">
+  <meta name="twitter:description" content="When (and when not) to split ClaimsApi into microservices, how the pieces talk to each other (HTTP, gRPC, messaging with RabbitMQ or Azure Service Bus), the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"ASP.NET Core Web API","item":"https://execrecall.vercel.app/webapi/"},{"@type":"ListItem","position":3,"name":"Microservices with .NET Aspire","item":"https://execrecall.vercel.app/webapi/microservices-with-dotnet-aspire/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Microservices with .NET Aspire","description":"When (and when not) to split ClaimsApi into microservices, how the pieces talk to each other (HTTP, gRPC, messaging with RabbitMQ or Azure Service Bus), the…","url":"https://execrecall.vercel.app/webapi/microservices-with-dotnet-aspire/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab active" href="../../webapi/">ASP.NET Core Web API</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">API</span><span><h3>ASP.NET Core Web API</h3></span></div>
+      <ul class="side-list"><li><a href="../../webapi/introduction-to-aspnet-core-web-api/"><span>Introduction to ASP.NET Core Web API</span></a></li><li><a href="../../webapi/http-fundamentals-for-apis/"><span>HTTP Fundamentals for APIs</span></a></li><li><a href="../../webapi/project-structure-and-program-cs/"><span>Project Structure &amp; Program.cs</span></a></li><li><a href="../../webapi/controllers-and-routing/"><span>Controllers &amp; Routing</span></a></li><li><a href="../../webapi/minimal-apis/"><span>Minimal APIs</span></a></li><li><a href="../../webapi/model-binding/"><span>Model Binding</span></a></li><li><a href="../../webapi/returning-responses-and-status-codes/"><span>Returning Responses &amp; Status Codes</span></a></li><li><a href="../../webapi/building-a-crud-api/"><span>Building a CRUD API</span></a></li><li><a href="../../webapi/dependency-injection/"><span>Dependency Injection</span></a></li><li><a href="../../webapi/configuration-and-options-pattern/"><span>Configuration &amp; the Options Pattern</span></a></li><li><a href="../../webapi/middleware-and-request-pipeline/"><span>Middleware &amp; the Request Pipeline</span></a></li><li><a href="../../webapi/entity-framework-core-with-sql-server/"><span>Entity Framework Core with SQL Server</span></a></li><li><a href="../../webapi/ef-core-in-depth/"><span>EF Core in Depth</span></a></li><li><a href="../../webapi/dtos-and-mapping/"><span>DTOs &amp; Mapping</span></a></li><li><a href="../../webapi/validation/"><span>Validation</span></a></li><li><a href="../../webapi/error-handling/"><span>Error Handling</span></a></li><li><a href="../../webapi/logging/"><span>Logging</span></a></li><li><a href="../../webapi/filtering-sorting-and-pagination/"><span>Filtering, Sorting &amp; Pagination</span></a></li><li><a href="../../webapi/api-documentation-openapi/"><span>API Documentation (OpenAPI)</span></a></li><li><a href="../../webapi/async-programming-in-apis/"><span>Async Programming in APIs</span></a></li><li><a href="../../webapi/authentication-with-jwt/"><span>Authentication with JWT</span></a></li><li><a href="../../webapi/authorization/"><span>Authorization</span></a></li><li><a href="../../webapi/api-security-essentials/"><span>API Security Essentials</span></a></li><li><a href="../../webapi/rate-limiting/"><span>Rate Limiting</span></a></li><li><a href="../../webapi/api-versioning/"><span>API Versioning</span></a></li><li><a href="../../webapi/caching/"><span>Caching</span></a></li><li><a href="../../webapi/background-services/"><span>Background Services</span></a></li><li><a href="../../webapi/calling-other-apis/"><span>Calling Other APIs</span></a></li><li><a href="../../webapi/clean-architecture-and-project-design/"><span>Clean Architecture &amp; Project Design</span></a></li><li><a href="../../webapi/testing-web-apis/"><span>Testing Web APIs</span></a></li><li><a href="../../webapi/health-checks-and-observability/"><span>Health Checks &amp; Observability</span></a></li><li><a href="../../webapi/performance/"><span>Performance</span></a></li><li><a href="../../webapi/real-time-and-files/"><span>Real-Time &amp; Files</span></a></li><li><a href="../../webapi/deployment/"><span>Deployment</span></a></li><li><a href="../../webapi/grpc-services/"><span>gRPC Services</span></a></li><li><a href="../../webapi/graphql-with-hot-chocolate/"><span>GraphQL with Hot Chocolate</span></a></li><li><a href="../../webapi/microservices-with-dotnet-aspire/" class="active"><span>Microservices with .NET Aspire</span></a></li><li><a href="../../webapi/capstone-building-the-complete-claims-api/"><span>Capstone: Building the Complete Claims API</span></a></li><li><a href="../../webapi/web-api-interview-questions-and-practice/"><span>Web API Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../webapi/">ASP.NET Core Web API</a><span>/</span><span>Microservices with .NET Aspire</span></div>
+          <article class="md" id="md"><h1>Microservices with .NET Aspire</h1>
+<p>When (and when not) to split ClaimsApi into microservices, how the pieces talk to each other (HTTP, gRPC, messaging with RabbitMQ or Azure Service Bus), the outbox pattern, idempotent consumers, an API gateway with YARP, and how .NET Aspire runs, wires up and observes the whole thing locally and deploys it to Azure.</p>
+<h2>1. Monolith vs Modular Monolith vs Microservices</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Monolith</th>
+<th>Modular monolith</th>
+<th>Microservices</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment unit</td>
+<td>One app</td>
+<td>One app, strict internal modules</td>
+<td>Many independently deployed services</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>One</td>
+<td>One, but each module owns its tables/schema</td>
+<td>One per service</td>
+</tr>
+<tr>
+<td>Calls between parts</td>
+<td>In-process method calls</td>
+<td>In-process calls through module interfaces</td>
+<td>Network calls (HTTP/gRPC) and messages</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>Simple ACID</td>
+<td>Simple ACID</td>
+<td>No cross-service transactions; eventual consistency</td>
+</tr>
+<tr>
+<td>Debugging</td>
+<td>Easy, one process</td>
+<td>Easy</td>
+<td>Hard: distributed tracing needed</td>
+</tr>
+<tr>
+<td>Scaling</td>
+<td>Scale the whole app</td>
+<td>Scale the whole app</td>
+<td>Scale each service independently</td>
+</tr>
+<tr>
+<td>Team independence</td>
+<td>Low (one codebase, one release)</td>
+<td>Medium</td>
+<td>High (each team ships on its own)</td>
+</tr>
+<tr>
+<td>Operational cost</td>
+<td>Low</td>
+<td>Low</td>
+<td>High: CI/CD per service, gateway, broker, monitoring</td>
+</tr>
+<tr>
+<td>Failure modes</td>
+<td>Process down = all down</td>
+<td>Same</td>
+<td>Partial failures, timeouts, retries, duplicates</td>
+</tr>
+</tbody></table>
+<p><strong>Honest trade-off:</strong> microservices solve an <em>organisational</em> problem (many teams stepping on each other in one codebase) and a <em>scaling</em> problem (one part needs very different resources). They do not make code cleaner on their own; a badly structured monolith becomes a badly structured <em>distributed</em> system.</p>
+<p><strong>When NOT to use microservices</strong></p>
+<ul>
+<li>A small team (one or two teams) can ship the whole product. ClaimsApi as built in this section is in this category.</li>
+<li>The domain boundaries are not yet clear. Splitting on wrong boundaries means constant cross-service changes.</li>
+<li>You have no automated CI/CD, containerisation, centralised logging or tracing yet.</li>
+<li>The parts need strong consistency with each other (a single transaction across them).</li>
+<li>The motivation is &quot;it is modern&quot; or a CV line.</li>
+</ul>
+<p><strong>A sensible path:</strong> start with a modular monolith (Clean Architecture with clear module boundaries, see the Clean Architecture &amp; Project Design page). Extract a module into a service only when you have a concrete reason: different scaling, a separate team, a different release cadence, or isolating a risky dependency.</p>
+<h2>2. Splitting ClaimsApi into Services</h2>
+<p>Suppose ClaimsApi grows: an underwriting team owns policies, a claims team owns claims, and notifications (email/SMS to patients) are slow and flaky. A reasonable split:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Owns</th>
+<th>Main endpoints / events</th>
+<th>Database</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Claims service</strong></td>
+<td>Claims, hospitals</td>
+<td><code>/api/claims</code>, <code>/api/hospitals</code>; publishes <code>ClaimApproved</code>, <code>ClaimRejected</code></td>
+<td><code>ClaimsDb</code></td>
+</tr>
+<tr>
+<td><strong>Policy service</strong></td>
+<td>Patients, policies</td>
+<td><code>/api/policies/{id}</code>, gRPC <code>GetPolicy</code> for coverage checks</td>
+<td><code>PolicyDb</code></td>
+</tr>
+<tr>
+<td><strong>Notification service</strong></td>
+<td>Notification log, templates</td>
+<td>No public API; consumes <code>ClaimApproved</code>/<code>ClaimRejected</code></td>
+<td><code>NotificationDb</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">flowchart LR
+    C[Client / SPA] --&gt; G[API Gateway&lt;br/&gt;YARP]
+    G --&gt;|/api/claims, /api/hospitals| CS[Claims service]
+    G --&gt;|/api/policies| PS[Policy service]
+    CS --&gt;|gRPC GetPolicy&lt;br/&gt;sync| PS
+    CS --&gt;|publish ClaimApproved&lt;br/&gt;async| MB[(RabbitMQ /&lt;br/&gt;Azure Service Bus)]
+    MB --&gt; NS[Notification service]
+    CS --- CDB[(ClaimsDb)]
+    PS --- PDB[(PolicyDb)]
+    NS --- NDB[(NotificationDb)]
+    CS -. cache .- R[(Redis)]
+</code></pre>
+<h2>3. Service Boundaries and Database-per-Service</h2>
+<p><strong>Boundaries</strong> follow business capabilities (Domain-Driven Design &quot;bounded contexts&quot;), not technical layers. &quot;Claims&quot;, &quot;Policies&quot; and &quot;Notifications&quot; are capabilities; &quot;DataAccessService&quot; or &quot;ValidationService&quot; are not.</p>
+<p>Good boundary signs:</p>
+<ul>
+<li>Most changes touch one service only.</li>
+<li>A service can answer most of its requests from its own data.</li>
+<li>The service has a clear owner team.</li>
+</ul>
+<p><strong>Database-per-service:</strong> each service owns its data and no other service reads its tables directly. The Claims service stores <code>PolicyId</code> as a plain number, not a foreign key into another database.</p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Monolith way</th>
+<th>Microservice way</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Claim needs policy dates</td>
+<td><code>JOIN Policies</code></td>
+<td>Call Policy service (gRPC) or keep a local read-only copy updated by <code>PolicyUpdated</code> events</td>
+</tr>
+<tr>
+<td>Show <code>patientName</code> on a claim</td>
+<td><code>Include(c =&gt; c.Policy!.Patient)</code></td>
+<td>Store a denormalised <code>PatientName</code> on the claim at creation, or compose in the gateway/BFF</td>
+</tr>
+<tr>
+<td>Approve claim + log notification</td>
+<td>One transaction</td>
+<td>Claims commits; Notification reacts to an event later (eventual consistency)</td>
+</tr>
+</tbody></table>
+<p><strong>Why not share one database?</strong> A shared database couples deployments (a column rename breaks three services), hides dependencies, and stops each team from choosing its own schema and migrations. It is the most common way to end up with a &quot;distributed monolith&quot;.</p>
+<h2>4. Synchronous vs Asynchronous Communication</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Synchronous (HTTP/REST, gRPC)</th>
+<th>Asynchronous (messaging)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Shape</td>
+<td>Request/response, caller waits</td>
+<td>Fire an event or command, carry on</td>
+</tr>
+<tr>
+<td>Coupling</td>
+<td>Temporal: callee must be up now</td>
+<td>Decoupled in time: broker stores the message</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Queries needed to answer <em>this</em> request (policy coverage check)</td>
+<td>Side effects and notifications (send email after approval)</td>
+</tr>
+<tr>
+<td>Failure handling</td>
+<td>Timeouts, retries, circuit breakers</td>
+<td>Retries, dead-letter queues, idempotent consumers</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Immediate</td>
+<td>Eventual</td>
+</tr>
+<tr>
+<td>Latency for caller</td>
+<td>Sum of all downstream calls</td>
+<td>Only the local work + publish</td>
+</tr>
+</tbody></table>
+<p><strong>Rule of thumb:</strong> query synchronously, react asynchronously. Keep synchronous call chains short (one hop is fine; Claims → Policy → Patient → Audit is a smell).</p>
+<p><strong>HTTP call from Claims to Policy</strong> (typed client, see the Calling Other APIs page):</p>
+<pre><code class="language-csharp">builder.Services.AddHttpClient&lt;PolicyClient&gt;(c =&gt;
+    c.BaseAddress = new Uri(&quot;https+http://policy-service&quot;));   // resolved by service discovery
+
+public sealed class PolicyClient(HttpClient http)
+{
+    public Task&lt;PolicyDto?&gt; GetAsync(int policyId, CancellationToken ct) =&gt;
+        http.GetFromJsonAsync&lt;PolicyDto&gt;($&quot;/api/policies/{policyId}&quot;, ct);
+}
+</code></pre>
+<p><strong>gRPC alternative</strong> (contract-first, binary, HTTP/2; see the gRPC Services page):</p>
+<pre><code class="language-csharp">builder.Services.AddGrpcClient&lt;PolicyLookup.PolicyLookupClient&gt;(o =&gt;
+    o.Address = new Uri(&quot;https://policy-service&quot;));
+</code></pre>
+<h2>5. Messaging: Publishing <code>ClaimApproved</code></h2>
+<p>The event is a contract shared between services. Put it in a small contracts library (or duplicate it; some teams prefer copying contracts to avoid a shared package). Events are named in the past tense and carry what consumers need, so they do not have to call back.</p>
+<pre><code class="language-csharp">namespace ClaimsApi.Contracts;
+
+public record ClaimApproved(
+    Guid EventId,
+    int ClaimId,
+    string PolicyNo,
+    string PatientName,
+    decimal ApprovedAmount,
+    DateTimeOffset ApprovedAt);
+</code></pre>
+<h3>Brokers</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>RabbitMQ</th>
+<th>Azure Service Bus</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hosting</td>
+<td>Self-hosted / container / CloudAMQP</td>
+<td>Fully managed Azure PaaS</td>
+</tr>
+<tr>
+<td>Model</td>
+<td>Exchanges → queues (fanout, topic, direct)</td>
+<td>Queues and topics/subscriptions</td>
+</tr>
+<tr>
+<td>Local dev</td>
+<td>Docker container (Aspire <code>AddRabbitMQ</code>)</td>
+<td>Real namespace or the emulator (Aspire <code>AddAzureServiceBus(...).RunAsEmulator()</code> in recent versions)</td>
+</tr>
+<tr>
+<td>Extras</td>
+<td>Very flexible routing</td>
+<td>Sessions (ordering), scheduled messages, duplicate detection, dead-lettering built in</td>
+</tr>
+</tbody></table>
+<h3>Option A: MassTransit</h3>
+<p>MassTransit is a popular abstraction over RabbitMQ, Azure Service Bus, Amazon SQS and others: it handles serialisation, topology, retries, the outbox and consumers.</p>
+<blockquote>
+<p><strong>Licensing note:</strong> MassTransit announced that <strong>v9 moves to a commercial licence</strong>, while <strong>v8 stays open source</strong> (Apache 2.0) with support for a limited period. Check the current licence terms before adopting it; alternatives include Wolverine, NServiceBus (commercial), Rebus, or the raw broker SDKs (Option B).</p>
+</blockquote>
+<pre><code class="language-bash">dotnet add package MassTransit.RabbitMQ
+</code></pre>
+<pre><code class="language-csharp">// Claims service: Program.cs
+builder.Services.AddMassTransit(x =&gt;
+{
+    x.UsingRabbitMq((ctx, cfg) =&gt;
+    {
+        cfg.Host(builder.Configuration.GetConnectionString(&quot;messaging&quot;));   // injected by Aspire
+        cfg.ConfigureEndpoints(ctx);
+    });
+});
+</code></pre>
+<pre><code class="language-csharp">// Claims service: ClaimService.ApproveAsync
+public async Task&lt;ClaimDto&gt; ApproveAsync(int id, ApproveClaimRequest req, CancellationToken ct)
+{
+    var claim = await db.Claims.FindAsync([id], ct)
+        ?? throw new NotFoundException($&quot;Claim {id} was not found.&quot;);
+
+    claim.Approve(req.ApprovedAmount);              // domain rule: only Pending, 0 &lt; amount &lt;= Amount
+
+    // PolicyNo and PatientName are denormalised onto Claim in this service (no JOIN to PolicyDb)
+    await publisher.Publish(new ClaimApproved(
+        Guid.NewGuid(), claim.ClaimId, claim.PolicyNo, claim.PatientName,
+        req.ApprovedAmount, timeProvider.GetUtcNow()), ct);   // IPublishEndpoint publisher
+
+    await db.SaveChangesAsync(ct);                  // with the EF outbox, publish + save are atomic (section 6)
+    return claim.ToDto();
+}
+</code></pre>
+<pre><code class="language-csharp">// Notification service: the consumer
+public sealed class ClaimApprovedConsumer(
+    NotificationDbContext db, IEmailSender email, ILogger&lt;ClaimApprovedConsumer&gt; logger)
+    : IConsumer&lt;ClaimApproved&gt;
+{
+    public async Task Consume(ConsumeContext&lt;ClaimApproved&gt; context)
+    {
+        var e = context.Message;
+        logger.LogInformation(&quot;Claim {ClaimId} approved for {Amount}&quot;, e.ClaimId, e.ApprovedAmount);
+
+        await email.SendAsync(e.PatientName,
+            $&quot;Your claim {e.ClaimId} on {e.PolicyNo} was approved for {e.ApprovedAmount:N0}.&quot;,
+            context.CancellationToken);
+    }
+}
+
+// Notification service: Program.cs
+builder.Services.AddMassTransit(x =&gt;
+{
+    x.AddConsumer&lt;ClaimApprovedConsumer&gt;();
+    x.UsingRabbitMq((ctx, cfg) =&gt;
+    {
+        cfg.Host(builder.Configuration.GetConnectionString(&quot;messaging&quot;));
+        cfg.UseMessageRetry(r =&gt; r.Exponential(5, TimeSpan.FromSeconds(1),
+                                               TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(5)));
+        cfg.ConfigureEndpoints(ctx);              // creates a queue bound to the ClaimApproved exchange
+    });
+});
+</code></pre>
+<p>Failed messages, after retries, go to an <code>_error</code> queue (RabbitMQ) or the dead-letter queue (Service Bus) for inspection and replay.</p>
+<h3>Option B: Azure Service Bus SDK directly</h3>
+<pre><code class="language-csharp">// Claims service (publisher): topic &quot;claim-events&quot;
+builder.AddAzureServiceBusClient(&quot;messaging&quot;);          // Aspire client integration; or new ServiceBusClient(...)
+
+public sealed class ClaimEventPublisher(ServiceBusClient client)
+{
+    private readonly ServiceBusSender _sender = client.CreateSender(&quot;claim-events&quot;);
+
+    public Task PublishAsync(ClaimApproved e, CancellationToken ct) =&gt;
+        _sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(e))
+        {
+            MessageId = e.EventId.ToString(),      // enables broker duplicate detection
+            Subject = nameof(ClaimApproved),
+        }, ct);
+}
+</code></pre>
+<pre><code class="language-csharp">// Notification service (consumer): run a processor inside a BackgroundService
+await using var processor = client.CreateProcessor(&quot;claim-events&quot;, &quot;notifications&quot;,
+    new ServiceBusProcessorOptions { AutoCompleteMessages = false, MaxConcurrentCalls = 4 });
+
+processor.ProcessMessageAsync += async args =&gt;
+{
+    var e = args.Message.Body.ToObjectFromJson&lt;ClaimApproved&gt;()!;
+    await using var scope = scopes.CreateAsyncScope();             // scoped DbContext per message
+    await scope.ServiceProvider.GetRequiredService&lt;ClaimApprovedHandler&gt;().HandleAsync(e, args.CancellationToken);
+    await args.CompleteMessageAsync(args.Message, args.CancellationToken);   // only after success
+};
+processor.ProcessErrorAsync += args =&gt; { logger.LogError(args.Exception, &quot;Service Bus error&quot;); return Task.CompletedTask; };
+
+await processor.StartProcessingAsync(stoppingToken);
+</code></pre>
+<p>Unfinished messages are redelivered and, after <code>MaxDeliveryCount</code> attempts, moved to the subscription&#39;s dead-letter queue.</p>
+<p>With RabbitMQ directly, use <code>RabbitMQ.Client</code> (v7 has an async-only API: <code>CreateConnectionAsync</code>, <code>CreateChannelAsync</code>, <code>BasicPublishAsync</code>, <code>AsyncEventingBasicConsumer</code>). You then own exchange/queue declaration, acknowledgements and retries yourself, which is why many teams use a library.</p>
+<h2>6. The Outbox Pattern and Idempotent Consumers</h2>
+<h3>The dual-write problem</h3>
+<p><code>SaveChangesAsync()</code> and <code>Publish()</code> are two different systems. Either order can fail half-way:</p>
+<ul>
+<li>Save, then publish fails → claim is Approved but no one is notified.</li>
+<li>Publish, then save fails → patient is told &quot;approved&quot; but the claim is still Pending.</li>
+</ul>
+<h3>Transactional outbox</h3>
+<p>Write the event into an <code>OutboxMessages</code> table <strong>in the same database transaction</strong> as the business change. A background relay reads unsent rows and publishes them, marking them sent.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant API as Claims service
+    participant DB as ClaimsDb
+    participant R as Outbox relay
+    participant MB as Broker
+    API-&gt;&gt;DB: one transaction: UPDATE Claims + INSERT OutboxMessages
+    loop every few seconds
+        R-&gt;&gt;DB: SELECT unsent rows
+        R-&gt;&gt;MB: publish
+        R-&gt;&gt;DB: mark sent
+    end
+</code></pre>
+<pre><code class="language-csharp">public class OutboxMessage
+{
+    public Guid Id { get; set; }
+    public required string Type { get; set; }
+    public required string Payload { get; set; }      // JSON
+    public DateTimeOffset OccurredAt { get; set; }
+    public DateTimeOffset? SentAt { get; set; }
+}
+
+// In ApproveAsync, instead of publishing directly:
+db.OutboxMessages.Add(new OutboxMessage
+{
+    Id = evt.EventId, Type = nameof(ClaimApproved),
+    Payload = JsonSerializer.Serialize(evt), OccurredAt = evt.ApprovedAt,
+});
+await db.SaveChangesAsync(ct);    // claim + outbox row in ONE transaction
+</code></pre>
+<p>The relay is a <code>BackgroundService</code> with a <code>PeriodicTimer</code> (see the Background Services page). With MassTransit you get this built in:</p>
+<pre><code class="language-csharp">builder.Services.AddMassTransit(x =&gt;
+{
+    x.AddEntityFrameworkOutbox&lt;ClaimsDbContext&gt;(o =&gt;
+    {
+        o.UseSqlServer();
+        o.UseBusOutbox();          // IPublishEndpoint.Publish writes to the outbox table
+    });
+    x.UsingRabbitMq((ctx, cfg) =&gt; cfg.ConfigureEndpoints(ctx));
+});
+
+// ClaimsDbContext.OnModelCreating
+modelBuilder.AddInboxStateEntity();
+modelBuilder.AddOutboxMessageEntity();
+modelBuilder.AddOutboxStateEntity();
+</code></pre>
+<h3>Idempotent consumers</h3>
+<p>The outbox gives <strong>at-least-once</strong> delivery: a relay can crash after publishing but before marking sent, so the same message may arrive twice. Brokers also redeliver after a consumer crash. Consumers must therefore be <strong>idempotent</strong>: processing a message twice has the same effect as once.</p>
+<pre><code class="language-csharp">public sealed class ClaimApprovedHandler(NotificationDbContext db, IEmailSender email)
+{
+    public async Task HandleAsync(ClaimApproved e, CancellationToken ct)
+    {
+        // ProcessedMessages has a primary key on MessageId
+        if (await db.ProcessedMessages.AnyAsync(m =&gt; m.MessageId == e.EventId, ct))
+            return;                                       // already handled
+
+        await email.SendAsync(e.PatientName, $&quot;Claim {e.ClaimId} approved.&quot;, ct);
+
+        db.ProcessedMessages.Add(new ProcessedMessage { MessageId = e.EventId, ProcessedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync(ct);                    // a duplicate insert fails on the PK: safe
+    }
+}
+</code></pre>
+<p>Other idempotency techniques: natural keys (<code>INSERT ... WHERE NOT EXISTS</code>), upserts, state checks (&quot;already Approved → ignore&quot;), and broker duplicate detection (Service Bus <code>MessageId</code>). MassTransit&#39;s inbox (<code>AddInboxStateEntity</code>) deduplicates consumers for you.</p>
+<h2>7. API Gateway with YARP</h2>
+<p>Clients should not know about every service&#39;s address. An <strong>API gateway</strong> is the single entry point: routing, TLS, authentication, rate limiting, CORS, and sometimes response aggregation. <strong>YARP</strong> (Yet Another Reverse Proxy) is Microsoft&#39;s reverse-proxy library, hosted inside a normal ASP.NET Core app.</p>
+<pre><code class="language-bash">dotnet new web -n ClaimsApi.Gateway
+dotnet add ClaimsApi.Gateway package Yarp.ReverseProxy
+</code></pre>
+<pre><code class="language-csharp">// ClaimsApi.Gateway/Program.cs
+var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+
+builder.Services.AddReverseProxy()
+    .LoadFromConfig(builder.Configuration.GetSection(&quot;ReverseProxy&quot;))
+    .AddServiceDiscoveryDestinationResolver();      // resolve &quot;https+http://claims-service&quot;
+
+builder.Services.AddAuthentication().AddJwtBearer();   // validate tokens once at the edge (optional)
+builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(o =&gt; o.AddFixedWindowLimiter(&quot;edge&quot;, l =&gt;
+    { l.PermitLimit = 100; l.Window = TimeSpan.FromSeconds(10); }));
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+app.MapReverseProxy();
+app.MapDefaultEndpoints();
+app.Run();
+</code></pre>
+<pre><code class="language-json">{
+  &quot;ReverseProxy&quot;: {
+    &quot;Routes&quot;: {
+      &quot;claims&quot;:    { &quot;ClusterId&quot;: &quot;claims&quot;,   &quot;RateLimiterPolicy&quot;: &quot;edge&quot;, &quot;Match&quot;: { &quot;Path&quot;: &quot;/api/claims/{**rest}&quot; } },
+      &quot;hospitals&quot;: { &quot;ClusterId&quot;: &quot;claims&quot;,   &quot;Match&quot;: { &quot;Path&quot;: &quot;/api/hospitals/{**rest}&quot; } },
+      &quot;policies&quot;:  { &quot;ClusterId&quot;: &quot;policies&quot;, &quot;Match&quot;: { &quot;Path&quot;: &quot;/api/policies/{**rest}&quot; } }
+    },
+    &quot;Clusters&quot;: {
+      &quot;claims&quot;:   { &quot;Destinations&quot;: { &quot;d1&quot;: { &quot;Address&quot;: &quot;https+http://claims-service&quot; } } },
+      &quot;policies&quot;: { &quot;Destinations&quot;: { &quot;d1&quot;: { &quot;Address&quot;: &quot;https+http://policy-service&quot; } } }
+    }
+  }
+}
+</code></pre>
+<p>Points:</p>
+<ul>
+<li>Each service should still validate the JWT (defence in depth); the gateway forwards the <code>Authorization</code> header by default.</li>
+<li>YARP also does load balancing, health checks of destinations, and request/response transforms.</li>
+<li>Alternatives: Azure API Management, Ocelot, Envoy, NGINX, Kong. A <strong>BFF</strong> (Backend for Frontend) is a gateway tailored to one client (web vs mobile).</li>
+<li>Recent Aspire versions also offer a YARP hosting integration (<code>AddYarp</code>) so the gateway can be declared in the AppHost; check your version&#39;s docs.</li>
+</ul>
+<h2>8. What .NET Aspire Is</h2>
+<p><strong>.NET Aspire</strong> (renamed simply <strong>&quot;Aspire&quot;</strong> in recent releases, which also introduced the <code>aspire</code> CLI; naming and versioning have changed quickly, so check the current docs) is an opinionated, code-first toolkit for building, running and deploying distributed apps. For a developer it gives:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>What you get</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Orchestration</strong> (AppHost)</td>
+<td>One <code>dotnet run</code> (or <code>aspire run</code>) starts every service plus SQL Server, RabbitMQ and Redis containers, in the right order</td>
+</tr>
+<tr>
+<td><strong>Service discovery</strong></td>
+<td>Services call each other by name (<code>https+http://policy-service</code>); ports are assigned and injected for you</td>
+</tr>
+<tr>
+<td><strong>Integrations</strong></td>
+<td>NuGet packages that add a resource to the AppHost and configure the matching client (health check, telemetry, retries) in the service</td>
+</tr>
+<tr>
+<td><strong>ServiceDefaults</strong></td>
+<td>One shared method that wires OpenTelemetry, health checks, resilience and service discovery into every service</td>
+</tr>
+<tr>
+<td><strong>Dashboard</strong></td>
+<td>Local UI with resources, console logs, structured logs, distributed traces and metrics</td>
+</tr>
+<tr>
+<td><strong>Deployment</strong></td>
+<td>Describes the app model so tools like <code>azd</code> can provision Azure Container Apps, or publishers can generate Docker Compose / Kubernetes artefacts</td>
+</tr>
+</tbody></table>
+<p>Aspire is mainly about the <strong>inner loop</strong> (local dev and debugging). It does not replace Kubernetes or your production platform; it describes the app so it can be deployed there.</p>
+<h3>Templates and CLI</h3>
+<pre><code class="language-bash"># Templates (install once; recent versions ship them as a NuGet template pack)
+dotnet new install Aspire.ProjectTemplates
+
+dotnet new aspire-starter -n ClaimsPlatform        # AppHost + ServiceDefaults + sample API + web
+dotnet new aspire-apphost -n ClaimsPlatform.AppHost
+dotnet new aspire-servicedefaults -n ClaimsPlatform.ServiceDefaults
+
+# The Aspire CLI (recent versions)
+aspire new          # interactive template picker
+aspire run          # finds the AppHost, runs it, prints the dashboard URL
+aspire add redis    # adds a hosting integration package to the AppHost
+</code></pre>
+<p>Typical solution:</p>
+<pre><code class="language-text">ClaimsPlatform.slnx
+  ClaimsPlatform.AppHost/            -&gt; orchestration (AppHost.cs)
+  ClaimsPlatform.ServiceDefaults/    -&gt; AddServiceDefaults(), MapDefaultEndpoints()
+  Claims.Api/                        -&gt; Claims service
+  Policy.Api/                        -&gt; Policy service
+  Notification.Worker/               -&gt; Notification service (dotnet new worker)
+  ClaimsPlatform.Gateway/            -&gt; YARP gateway
+  ClaimsApi.Contracts/               -&gt; ClaimApproved and other events
+</code></pre>
+<h2>9. The AppHost</h2>
+<p>The AppHost is a small C# project (it uses the <code>Aspire.AppHost.Sdk</code>) that references every service project and declares resources. Hosting packages: <code>Aspire.Hosting.SqlServer</code>, <code>Aspire.Hosting.RabbitMQ</code>, <code>Aspire.Hosting.Redis</code>.</p>
+<pre><code class="language-csharp">// ClaimsPlatform.AppHost/AppHost.cs (Program.cs in older templates)
+var builder = DistributedApplication.CreateBuilder(args);
+
+// Infrastructure resources (run as containers locally)
+var sql = builder.AddSqlServer(&quot;sql&quot;)
+                 .WithDataVolume();                  // keep data between runs
+var claimsDb       = sql.AddDatabase(&quot;ClaimsDb&quot;);
+var policyDb       = sql.AddDatabase(&quot;PolicyDb&quot;);
+var notificationDb = sql.AddDatabase(&quot;NotificationDb&quot;);
+
+var messaging = builder.AddRabbitMQ(&quot;messaging&quot;)
+                       .WithManagementPlugin();      // RabbitMQ UI, linked from the dashboard
+var cache = builder.AddRedis(&quot;cache&quot;);
+
+// Services
+var policyService = builder.AddProject&lt;Projects.Policy_Api&gt;(&quot;policy-service&quot;)
+    .WithReference(policyDb)
+    .WaitFor(policyDb);
+
+var claimsService = builder.AddProject&lt;Projects.Claims_Api&gt;(&quot;claims-service&quot;)
+    .WithReference(claimsDb).WaitFor(claimsDb)
+    .WithReference(messaging).WaitFor(messaging)
+    .WithReference(cache)
+    .WithReference(policyService);                   // enables https+http://policy-service
+
+builder.AddProject&lt;Projects.Notification_Worker&gt;(&quot;notification-service&quot;)
+    .WithReference(notificationDb).WaitFor(notificationDb)
+    .WithReference(messaging).WaitFor(messaging);
+
+builder.AddProject&lt;Projects.ClaimsPlatform_Gateway&gt;(&quot;gateway&quot;)
+    .WithReference(claimsService)
+    .WithReference(policyService)
+    .WithExternalHttpEndpoints();                    // the only public entry point when deployed
+
+builder.Build().Run();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AddProject&lt;Projects.X&gt;(&quot;name&quot;)</code></td>
+<td>Run a .NET project; <code>Projects.X</code> is generated from the project reference (dots become underscores)</td>
+</tr>
+<tr>
+<td><code>AddSqlServer(&quot;sql&quot;).AddDatabase(&quot;ClaimsDb&quot;)</code></td>
+<td>SQL Server container + a logical database resource</td>
+</tr>
+<tr>
+<td><code>AddRabbitMQ(&quot;messaging&quot;)</code> / <code>AddRedis(&quot;cache&quot;)</code></td>
+<td>Broker and cache containers</td>
+</tr>
+<tr>
+<td><code>WithReference(resource)</code></td>
+<td>Inject its connection string (<code>ConnectionStrings__ClaimsDb</code>) or service endpoint (<code>services__policy-service__https__0</code>) as environment variables</td>
+</tr>
+<tr>
+<td><code>WaitFor(resource)</code></td>
+<td>Do not start until the resource is healthy (Aspire 9+)</td>
+</tr>
+<tr>
+<td><code>WithExternalHttpEndpoints()</code></td>
+<td>Expose publicly when deployed; other services stay internal</td>
+</tr>
+<tr>
+<td><code>WithReplicas(n)</code></td>
+<td>Run several instances locally</td>
+</tr>
+</tbody></table>
+<p>Generated passwords (SQL <code>sa</code>, RabbitMQ) are stored as AppHost parameters/user secrets, so nothing is hard-coded.</p>
+<h2>10. ServiceDefaults</h2>
+<p>The <code>ServiceDefaults</code> project contains one extension class that every service calls. A trimmed version of what the template generates:</p>
+<pre><code class="language-csharp">public static class Extensions
+{
+    public static TBuilder AddServiceDefaults&lt;TBuilder&gt;(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
+    {
+        builder.ConfigureOpenTelemetry();          // logs, traces, metrics -&gt; OTLP (the dashboard)
+        builder.AddDefaultHealthChecks();          // &quot;self&quot; liveness check
+
+        builder.Services.AddServiceDiscovery();
+        builder.Services.ConfigureHttpClientDefaults(http =&gt;
+        {
+            http.AddStandardResilienceHandler();   // retry, timeout, circuit breaker (Polly v8)
+            http.AddServiceDiscovery();            // resolve https+http://name
+        });
+        return builder;
+    }
+
+    public static WebApplication MapDefaultEndpoints(this WebApplication app)
+    {
+        if (app.Environment.IsDevelopment())       // template maps them in Development only
+        {
+            app.MapHealthChecks(&quot;/health&quot;);        // all checks: readiness
+            app.MapHealthChecks(&quot;/alive&quot;, new() { Predicate = r =&gt; r.Tags.Contains(&quot;live&quot;) });
+        }
+        return app;
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">// Claims.Api/Program.cs
+var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+// ... integrations and services
+var app = builder.Build();
+app.MapDefaultEndpoints();
+</code></pre>
+<p>Review the generated health endpoint code before production: decide which endpoints are exposed and protect detailed output (see the Health Checks &amp; Observability page).</p>
+<h2>11. Integrations (Client Packages)</h2>
+<p>Each hosting integration has a matching <strong>client integration</strong> used inside the service. It reads the connection string injected by <code>WithReference</code>, registers the client in DI, and adds health checks, logging, tracing and (where relevant) retries.</p>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>AppHost (hosting) package</th>
+<th>Service (client) package</th>
+<th>Service registration</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL Server + EF Core</td>
+<td><code>Aspire.Hosting.SqlServer</code></td>
+<td><code>Aspire.Microsoft.EntityFrameworkCore.SqlServer</code></td>
+<td><code>builder.AddSqlServerDbContext&lt;ClaimsDbContext&gt;(&quot;ClaimsDb&quot;)</code></td>
+</tr>
+<tr>
+<td>RabbitMQ</td>
+<td><code>Aspire.Hosting.RabbitMQ</code></td>
+<td><code>Aspire.RabbitMQ.Client</code></td>
+<td><code>builder.AddRabbitMQClient(&quot;messaging&quot;)</code></td>
+</tr>
+<tr>
+<td>Redis (<code>IConnectionMultiplexer</code>)</td>
+<td><code>Aspire.Hosting.Redis</code></td>
+<td><code>Aspire.StackExchange.Redis</code></td>
+<td><code>builder.AddRedisClient(&quot;cache&quot;)</code></td>
+</tr>
+<tr>
+<td>Redis as <code>IDistributedCache</code></td>
+<td><code>Aspire.Hosting.Redis</code></td>
+<td><code>Aspire.StackExchange.Redis.DistributedCaching</code></td>
+<td><code>builder.AddRedisDistributedCache(&quot;cache&quot;)</code></td>
+</tr>
+<tr>
+<td>Azure Service Bus</td>
+<td><code>Aspire.Hosting.Azure.ServiceBus</code></td>
+<td><code>Aspire.Azure.Messaging.ServiceBus</code></td>
+<td><code>builder.AddAzureServiceBusClient(&quot;messaging&quot;)</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Claims.Api/Program.cs
+builder.AddServiceDefaults();
+builder.AddSqlServerDbContext&lt;ClaimsDbContext&gt;(&quot;ClaimsDb&quot;);   // replaces AddDbContext + UseSqlServer
+builder.AddRedisDistributedCache(&quot;cache&quot;);                    // L2 for HybridCache
+builder.Services.AddHybridCache();
+</code></pre>
+<p>The name string (<code>&quot;ClaimsDb&quot;</code>, <code>&quot;cache&quot;</code>) must match the resource name in the AppHost. If you need <code>AddDbContextPool</code> options or migrations assembly settings, <code>AddSqlServerDbContext</code> accepts a configure callback, or you can keep your own <code>AddDbContext</code> and use <code>builder.EnrichSqlServerDbContext&lt;ClaimsDbContext&gt;()</code> to add the Aspire telemetry and health checks.</p>
+<h2>12. The Dashboard</h2>
+<p>Running the AppHost opens the dashboard (URL printed in the console, with a login token):</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Shows</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Resources</strong></td>
+<td>Every project and container, state, endpoints, env vars</td>
+<td>&quot;Is RabbitMQ up? Which port did claims-service get?&quot;</td>
+</tr>
+<tr>
+<td><strong>Console logs</strong></td>
+<td>Raw stdout per resource</td>
+<td>Startup errors</td>
+</tr>
+<tr>
+<td><strong>Structured logs</strong></td>
+<td><code>ILogger</code> output with properties, filterable</td>
+<td><code>ClaimId = 1002</code> across all services</td>
+</tr>
+<tr>
+<td><strong>Traces</strong></td>
+<td>Distributed traces as waterfalls</td>
+<td>Gateway → Claims → Policy (gRPC) → SQL, and the RabbitMQ publish</td>
+</tr>
+<tr>
+<td><strong>Metrics</strong></td>
+<td>Request rates, durations, runtime, custom meters</td>
+<td><code>claims_created</code> counter, p95 latency</td>
+</tr>
+</tbody></table>
+<p>The dashboard receives telemetry over OTLP, which ServiceDefaults configures through the <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> variable that the AppHost injects. It can also run standalone as a container to view OTLP data from any app.</p>
+<h2>13. Service Discovery</h2>
+<p><code>WithReference(policyService)</code> injects configuration like:</p>
+<pre><code class="language-text">services__policy-service__https__0 = https://localhost:7243
+services__policy-service__http__0  = http://localhost:5243
+</code></pre>
+<p>Service discovery (<code>Microsoft.Extensions.ServiceDiscovery</code>) resolves logical URLs from that configuration:</p>
+<table>
+<thead>
+<tr>
+<th>URL</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>https://policy-service</code></td>
+<td>Use the HTTPS endpoint only</td>
+</tr>
+<tr>
+<td><code>http://policy-service</code></td>
+<td>Use the HTTP endpoint only</td>
+</tr>
+<tr>
+<td><code>https+http://policy-service</code></td>
+<td>Prefer HTTPS, fall back to HTTP (common default; in containers internal traffic is often HTTP)</td>
+</tr>
+<tr>
+<td><code>https://_grpc.policy-service</code></td>
+<td>A named endpoint called <code>grpc</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">builder.Services.AddHttpClient&lt;PolicyClient&gt;(c =&gt; c.BaseAddress = new(&quot;https+http://policy-service&quot;));
+</code></pre>
+<p>In Azure Container Apps the same names resolve through the platform&#39;s internal DNS, so code does not change between local and cloud.</p>
+<h2>14. Deploying: <code>azd</code>, Azure Container Apps and Manifests</h2>
+<p><strong>Azure Developer CLI (<code>azd</code>)</strong> understands the Aspire app model:</p>
+<pre><code class="language-bash">azd init          # detects the AppHost, creates azure.yaml
+azd up            # provision (Container Apps environment, registry, Log Analytics, ...) + build + deploy
+azd deploy        # redeploy code only
+azd down          # tear everything down
+</code></pre>
+<p>What happens:</p>
+<ul>
+<li>Each project becomes a container image pushed to Azure Container Registry and runs as an Azure Container App.</li>
+<li>Container resources (SQL Server, RabbitMQ, Redis) are deployed as containers by default; for production you usually switch to managed services in the AppHost: <code>builder.AddAzureSqlServer(...)</code>, <code>builder.AddAzureServiceBus(...)</code>, <code>builder.AddAzureRedis(...)</code> (exact method names vary by Aspire version).</li>
+<li>Only resources with <code>WithExternalHttpEndpoints()</code> get public ingress.</li>
+<li>An Aspire dashboard is available in the Container Apps environment.</li>
+</ul>
+<p><strong>Manifests and publishers:</strong> older Aspire versions produce a JSON <strong>manifest</strong> of the app model that deployment tools consume:</p>
+<pre><code class="language-bash">dotnet run --project ClaimsPlatform.AppHost -- --publisher manifest --output-path aspire-manifest.json
+</code></pre>
+<p>Recent versions add <code>aspire publish</code> / <code>aspire deploy</code> with publishers for Docker Compose, Kubernetes and Azure (Bicep). Tools like Aspir8 also generate Kubernetes YAML. Check which approach your Aspire version supports.</p>
+<h2>15. Distributed Tracing Across Services</h2>
+<p>OpenTelemetry propagates the W3C <code>traceparent</code> header on every outgoing <code>HttpClient</code> and gRPC call, so one TraceId spans the gateway, Claims and Policy services. Messaging libraries propagate it in message headers (MassTransit and the Aspire RabbitMQ/Service Bus integrations emit spans), so the Notification service&#39;s consumer span links back to the original approve request.</p>
+<pre><code class="language-csharp">// A custom span inside the Claims service (register the source in AddServiceDefaults or ConfigureOpenTelemetry)
+private static readonly ActivitySource Source = new(&quot;Claims.Api&quot;);
+
+using var activity = Source.StartActivity(&quot;ApproveClaim&quot;);
+activity?.SetTag(&quot;claim.id&quot;, id);
+activity?.SetTag(&quot;claim.approved_amount&quot;, req.ApprovedAmount);
+</code></pre>
+<pre><code class="language-csharp">// ServiceDefaults: add your own sources and meters
+builder.Services.AddOpenTelemetry()
+    .WithTracing(t =&gt; t.AddSource(&quot;Claims.Api&quot;).AddSource(&quot;MassTransit&quot;))
+    .WithMetrics(m =&gt; m.AddMeter(&quot;Claims.Api&quot;));
+</code></pre>
+<p>In the dashboard, one trace for <code>POST /api/claims/1002/approve</code> shows: gateway proxy span → Claims HTTP span → gRPC <code>GetPolicy</code> → SQL <code>UPDATE</code> → <code>publish ClaimApproved</code> → (later) Notification <code>consume</code> span. In production the same data goes to Application Insights, Grafana/Tempo, Jaeger or similar.</p>
+<h2>16. Resilience and Failure Handling</h2>
+<p>In a distributed system something is always failing. Design for it:</p>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Where</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Timeouts</strong></td>
+<td>Every network call</td>
+<td><code>AddStandardResilienceHandler()</code> sets total and per-attempt timeouts; always pass <code>CancellationToken</code></td>
+</tr>
+<tr>
+<td><strong>Retries with backoff + jitter</strong></td>
+<td>Idempotent calls (GET, gRPC queries)</td>
+<td>Standard handler retries transient errors (5xx, 408, 429, network)</td>
+</tr>
+<tr>
+<td><strong>Circuit breaker</strong></td>
+<td>Calls to a failing dependency</td>
+<td>Stop calling for a while; fail fast instead of piling up threads</td>
+</tr>
+<tr>
+<td><strong>Fallbacks</strong></td>
+<td>Non-critical data</td>
+<td>Show cached policy data or omit an optional field</td>
+</tr>
+<tr>
+<td><strong>Bulkhead / concurrency limit</strong></td>
+<td>Expensive downstream calls</td>
+<td>Rate limiter or <code>SemaphoreSlim</code></td>
+</tr>
+<tr>
+<td><strong>Messaging retries + dead-letter</strong></td>
+<td>Consumers</td>
+<td>Broker redelivery, retry policy, DLQ for poison messages</td>
+</tr>
+<tr>
+<td><strong>Idempotency</strong></td>
+<td>Consumers and retried POSTs</td>
+<td>Processed-message table, idempotency keys</td>
+</tr>
+<tr>
+<td><strong>Health checks + readiness</strong></td>
+<td>Every service</td>
+<td>Orchestrator stops routing to unhealthy instances</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Customising resilience for one client
+builder.Services.AddHttpClient&lt;PolicyClient&gt;(c =&gt; c.BaseAddress = new(&quot;https+http://policy-service&quot;))
+    .AddStandardResilienceHandler(o =&gt;
+    {
+        o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
+        o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
+        o.Retry.MaxRetryAttempts = 3;
+        o.CircuitBreaker.FailureRatio = 0.5;
+    });
+</code></pre>
+<p>Retries multiply load: three layers each retrying three times turn one failure into 27 calls. Retry at one layer (usually the outermost client call), and never retry non-idempotent operations without an idempotency key.</p>
+<p><strong>Sagas</strong> coordinate multi-step business processes across services with compensating actions instead of distributed transactions (e.g. &quot;approve claim → reserve payout → if payout fails, mark claim PaymentFailed&quot;). Use orchestration (a coordinator, e.g. a MassTransit state machine) or choreography (services react to each other&#39;s events).</p>
+<h2>17. Microservice Pitfalls Checklist</h2>
+<table>
+<thead>
+<tr>
+<th>Pitfall</th>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Distributed monolith</strong></td>
+<td>Every feature needs coordinated deploys of several services</td>
+<td>Re-draw boundaries around capabilities; merge services that always change together</td>
+</tr>
+<tr>
+<td><strong>Shared database</strong></td>
+<td>Services read each other&#39;s tables; one migration breaks three services</td>
+<td>Database-per-service; integrate through APIs/events</td>
+</tr>
+<tr>
+<td><strong>Chatty calls</strong></td>
+<td>One request makes 20 HTTP calls; latency explodes</td>
+<td>Coarser APIs, batch endpoints, local read models fed by events</td>
+</tr>
+<tr>
+<td><strong>Long sync chains</strong></td>
+<td>A → B → C → D; one slow service stalls all</td>
+<td>Async messaging; cache; fewer hops</td>
+</tr>
+<tr>
+<td><strong>No idempotency</strong></td>
+<td>Duplicate emails, double payouts</td>
+<td>Idempotent consumers, outbox, idempotency keys</td>
+</tr>
+<tr>
+<td><strong>Dual writes</strong></td>
+<td>DB and broker disagree</td>
+<td>Transactional outbox</td>
+</tr>
+<tr>
+<td><strong>Missing observability</strong></td>
+<td>&quot;It is slow somewhere&quot;</td>
+<td>OpenTelemetry tracing, correlation IDs, central logs</td>
+</tr>
+<tr>
+<td><strong>Retry storms</strong></td>
+<td>Outage gets worse under retries</td>
+<td>Backoff + jitter, circuit breakers, retry at one layer</td>
+</tr>
+<tr>
+<td><strong>Too many tiny services</strong></td>
+<td>More services than developers</td>
+<td>Merge; start with a modular monolith</td>
+</tr>
+<tr>
+<td><strong>Shared &quot;common&quot; library with business logic</strong></td>
+<td>Lock-step upgrades of every service</td>
+<td>Share only contracts and technical plumbing</td>
+</tr>
+<tr>
+<td><strong>Breaking contracts</strong></td>
+<td>Consumers fail after a deploy</td>
+<td>Version APIs and events; additive changes; consumer-driven contract tests</td>
+</tr>
+</tbody></table>
+<h2>18. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Microservices trade code simplicity for team independence and independent scaling; they add network failures, eventual consistency and heavy operational cost.</li>
+<li>Start with a modular monolith; extract a service only for a concrete reason.</li>
+<li>Boundaries follow business capabilities; each service owns its data (database-per-service).</li>
+<li>Query synchronously (HTTP/gRPC), react asynchronously (events); keep sync chains short.</li>
+<li>Use the transactional outbox to avoid dual writes; assume at-least-once delivery and make consumers idempotent.</li>
+<li>MassTransit simplifies messaging, but v9 is commercially licensed (v8 remains open source); check terms.</li>
+<li>YARP is a programmable reverse proxy for an API gateway; services still validate tokens.</li>
+<li>Aspire (formerly .NET Aspire): AppHost orchestrates, ServiceDefaults adds OTel/health/resilience/discovery, integrations configure clients, the dashboard shows logs/traces/metrics.</li>
+<li><code>WithReference</code> injects connection strings and endpoints; <code>WaitFor</code> orders startup; <code>https+http://name</code> is resolved by service discovery.</li>
+<li><code>azd up</code> deploys an Aspire app to Azure Container Apps; recent versions add <code>aspire publish</code>/<code>deploy</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// AppHost
+var sql = builder.AddSqlServer(&quot;sql&quot;).WithDataVolume();
+var claimsDb = sql.AddDatabase(&quot;ClaimsDb&quot;);
+var mq = builder.AddRabbitMQ(&quot;messaging&quot;);
+var cache = builder.AddRedis(&quot;cache&quot;);
+var policy = builder.AddProject&lt;Projects.Policy_Api&gt;(&quot;policy-service&quot;);
+builder.AddProject&lt;Projects.Claims_Api&gt;(&quot;claims-service&quot;)
+       .WithReference(claimsDb).WaitFor(claimsDb)
+       .WithReference(mq).WaitFor(mq)
+       .WithReference(cache).WithReference(policy);
+
+// Service
+builder.AddServiceDefaults();
+builder.AddSqlServerDbContext&lt;ClaimsDbContext&gt;(&quot;ClaimsDb&quot;);
+builder.AddRedisDistributedCache(&quot;cache&quot;);
+builder.Services.AddHttpClient&lt;PolicyClient&gt;(c =&gt; c.BaseAddress = new(&quot;https+http://policy-service&quot;));
+app.MapDefaultEndpoints();
+
+// Messaging (MassTransit)
+x.AddConsumer&lt;ClaimApprovedConsumer&gt;();
+x.AddEntityFrameworkOutbox&lt;ClaimsDbContext&gt;(o =&gt; { o.UseSqlServer(); o.UseBusOutbox(); });
+await publishEndpoint.Publish(new ClaimApproved(...), ct);
+
+// Gateway (YARP)
+builder.Services.AddReverseProxy().LoadFromConfig(cfg.GetSection(&quot;ReverseProxy&quot;));
+app.MapReverseProxy();
+
+// CLI: aspire run (or dotnet run --project ClaimsPlatform.AppHost); azd init &amp;&amp; azd up
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain monolith vs modular monolith vs microservices and when not to split</li>
+<li><input disabled="" type="checkbox"> Draw the Claims / Policy / Notification split with data ownership</li>
+<li><input disabled="" type="checkbox"> Call another service with a typed <code>HttpClient</code> using <code>https+http://</code> service discovery</li>
+<li><input disabled="" type="checkbox"> Publish <code>ClaimApproved</code> and consume it in the Notification service</li>
+<li><input disabled="" type="checkbox"> Implement a transactional outbox and an idempotent consumer</li>
+<li><input disabled="" type="checkbox"> Put a YARP gateway in front of the services</li>
+<li><input disabled="" type="checkbox"> Create an AppHost with SQL Server, RabbitMQ, Redis, <code>WithReference</code> and <code>WaitFor</code></li>
+<li><input disabled="" type="checkbox"> Add ServiceDefaults to every service and view a cross-service trace in the dashboard</li>
+<li><input disabled="" type="checkbox"> Deploy with <code>azd up</code> and identify which services are public</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>When would you not use microservices?</strong> Small team, unclear domain boundaries, no CI/CD or observability maturity, or parts that need strong transactional consistency. A modular monolith is usually better there.</li>
+<li><strong>What is a modular monolith?</strong> One deployable with strictly separated modules that own their data and talk through interfaces; it keeps the option to extract services later.</li>
+<li><strong>Why database-per-service?</strong> Independent schema changes and deployments, clear ownership, no hidden coupling through shared tables.</li>
+<li><strong>How do you get data owned by another service?</strong> Call its API (HTTP/gRPC) or keep a local read model updated from its events; never read its tables.</li>
+<li><strong>Sync vs async communication?</strong> Sync for queries needed to answer now (temporal coupling); async messaging for side effects and decoupling, with eventual consistency.</li>
+<li><strong>What is the dual-write problem and the outbox pattern?</strong> Saving to the DB and publishing to a broker are not atomic; the outbox writes the event to a table in the same transaction and a relay publishes it later.</li>
+<li><strong>Why must consumers be idempotent?</strong> Delivery is at-least-once (retries, redelivery, relay crashes), so the same message can arrive more than once.</li>
+<li><strong>What does an API gateway do?</strong> Single entry point: routing, TLS, auth, rate limiting, aggregation; YARP, Azure API Management or Ocelot are options.</li>
+<li><strong>What is .NET Aspire?</strong> A code-first toolkit (now branded Aspire) for orchestrating distributed apps locally (AppHost), wiring telemetry/health/resilience (ServiceDefaults), configuring clients (integrations) and deploying.</li>
+<li><strong>What do <code>WithReference</code> and <code>WaitFor</code> do?</strong> <code>WithReference</code> injects connection strings or service endpoints as configuration; <code>WaitFor</code> delays startup until the dependency is healthy.</li>
+<li><strong>What does <code>https+http://policy-service</code> mean?</strong> A service-discovery URL: resolve the <code>policy-service</code> endpoint, preferring HTTPS and falling back to HTTP.</li>
+<li><strong>How does a trace cross services?</strong> OpenTelemetry propagates the W3C <code>traceparent</code> header in HTTP/gRPC calls and message headers, so all spans share one TraceId.</li>
+<li><strong>What is a distributed monolith?</strong> Services that must be changed and deployed together (shared DB, chatty sync calls); all the costs of microservices with none of the benefits.</li>
+<li><strong>How do you handle a failing downstream service?</strong> Timeouts, retries with backoff and jitter for idempotent calls, circuit breaker, fallback or cached data, and async messaging where possible.</li>
+<li><strong>What is a saga?</strong> A sequence of local transactions across services with compensating actions on failure, coordinated by an orchestrator or by events (choreography).</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../webapi/graphql-with-hot-chocolate/"><small>← Previous</small>GraphQL with Hot Chocolate</a>
+          <a class="next" href="../../webapi/capstone-building-the-complete-claims-api/"><small>Next →</small>Capstone: Building the Complete Claims API</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
