@@ -1,0 +1,73 @@
+# Upcoming Topics (planning list)
+
+Private backlog for Rohit and Claude. This file is NOT part of the website: only `public/` is deployed, and build.js reads only `content/`. Pick an item, add it, then tick it here.
+
+**How to add an item:** new section → `content/<name>/` with `_meta.json` + numbered `.md` pages (same style as the existing sections), credit Claude in `_meta.json` if Claude writes it, run `node build.js`, check in the browser, commit and push (Vercel deploys).
+
+## Suggested order
+
+1. Design Patterns in C#
+2. Git & GitHub
+3. System Design
+4. Quizzes + Flashcards
+5. Azure for .NET Developers
+
+## New learning sections
+
+- [ ] 1. **Git & GitHub**: branching, rebase vs merge, conflicts, pull requests, GitHub Actions basics
+- [ ] 2. **Design Patterns in C#**: SOLID, creational / structural / behavioural patterns with real examples
+- [ ] 3. **Entity Framework Core (standalone)**: deeper than the Web API pages: modelling, migrations, performance, Dapper side by side
+- [ ] 4. **Azure for .NET Developers**: App Service, Azure SQL, Blob Storage, Key Vault, Functions, Service Bus, App Insights
+- [ ] 5. **Docker & Kubernetes**: images, compose, volumes, then Kubernetes basics for .NET apps
+- [ ] 6. **System Design**: scalability, caching, queues, load balancing, CAP, classic interview designs
+- [ ] 7. **Data Structures & Algorithms in C#**: arrays to graphs, Big-O, common problem patterns with C# solutions
+- [ ] 8. **Angular or React**: a front end for the APIs (Angular fits .NET shops well)
+- [ ] 9. **Blazor**: full-stack C# without JavaScript
+- [ ] 10. **Unit Testing & TDD (standalone)**: xUnit, mocking, test design, coverage, TDD katas
+- [ ] 11. **Microservices & Messaging (deep dive)**: RabbitMQ, Kafka, sagas, event sourcing
+- [ ] 12. **Security for Developers**: OWASP Top 10, OAuth 2.0 / OpenID Connect, secrets, threat modelling
+- [ ] 13. **LINQ & SQL Practice Problems**: a large exercise bank with solutions
+- [ ] 14. **AI for .NET Developers**: LLM APIs from C#, Semantic Kernel, RAG basics, vector search in SQL Server 2025
+
+## Interview preparation
+
+- [ ] 15. **Interview Prep hub**: all sections' interview questions in one place, plus HR / behavioural questions
+- [ ] 16. **Cheat Sheets section**: one printable page per technology (C#, SQL, Web API, Git, Docker)
+- [ ] 17. **Coding Challenges**: small timed problems with click-to-reveal solutions
+- [ ] 18. **Mock interview sets**: "30-minute C# round", "SQL round", "system design round" with model answers
+
+## Site features
+
+- [ ] 19. **Quizzes**: multiple-choice questions at the end of each topic with score tracking
+- [ ] 20. **Flashcards**: interview questions as flip cards with spaced repetition
+- [ ] 21. **Learning roadmap page**: visual path from beginner to job-ready across all sections
+- [ ] 22. **Progress dashboard**: revised topics, streaks, per-section completion (browser storage)
+- [ ] 23. **Bookmarks & personal notes**: star topics, private notes per page (browser storage)
+- [ ] 24. **Run online buttons**: open C# snippets in an online playground
+- [ ] 25. **Search upgrades**: filter by section, highlight matches on the page
+- [ ] 26. **Glossary**: terms like DI, idempotent, ACID, N+1, linked from pages
+- [ ] 27. **Related topics**: "Read next" links between C#, SQL and Web API pages
+- [ ] 28. **Share image (og:image)**: branded 1200×630 preview card for shared links
+- [ ] 29. **PWA / offline mode**: install like an app, read without internet
+- [ ] 30. **Print / PDF export per topic**: clean printable version
+
+## Community and growth
+
+- [ ] 31. **CONTRIBUTING.md + issue templates**
+- [ ] 32. **Changelog / What's new page**
+- [ ] 33. **Newsletter or RSS feed**
+- [ ] 34. **Comments / discussions**: GitHub Discussions via giscus on each page
+- [ ] 35. **Custom domain**: e.g. `execrecall.dev` (then update `"url"` in `content/_site.json` and rebuild)
+
+## Small fixes noticed
+
+- [ ] Overview page titles read "Projects Notes" / "ASP.NET Core Web API Notes": consider dropping "Notes" for Projects
+- [ ] Job Board project (`content/projects/16-...`) has a deliberate search bug as an exercise: keep or replace with correct code
+
+## Done
+
+- [x] C# & .NET (35 topics)
+- [x] SQL Server (28 topics)
+- [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
+- [x] Projects (how-to guide + 15 project ideas)
+- [x] SEO (real URLs, sitemap, meta tags), Vercel Web Analytics, credits page, GitHub links
