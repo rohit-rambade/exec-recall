@@ -21,7 +21,8 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [ ] 5. **Docker & Kubernetes**: images, compose, volumes, then Kubernetes basics for .NET apps
 - [ ] 6. **System Design**: scalability, caching, queues, load balancing, CAP, classic interview designs
 - [ ] 7. **Data Structures & Algorithms in C#**: arrays to graphs, Big-O, common problem patterns with C# solutions
-- [ ] 8. **Angular or React**: a front end for the APIs (Angular fits .NET shops well)
+- [x] 8a. **React with Redux** (done 2026-11-30, 34 topics: React 19 + TypeScript + Vite, hooks, Router 7, RHF + Zod, Redux Toolkit, RTK Query, testing, Next.js, Claims Portal capstone)
+- [ ] 8b. **Angular**: a second front-end option (Angular fits .NET shops well)
 - [ ] 9. **Blazor**: full-stack C# without JavaScript
 - [ ] 10. **Unit Testing & TDD (standalone)**: xUnit, mocking, test design, coverage, TDD katas
 - [ ] 11. **Microservices & Messaging (deep dive)**: RabbitMQ, Kafka, sagas, event sourcing
@@ -62,6 +63,8 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 ## Small fixes noticed
 
 - [x] Header tabs: short labels added ("Web API", "Patterns") via `shortTitle` in `_meta.json` so five tabs fit
+- [x] Header: below 1200px wide the search box shrinks to its icon so six tabs fit
+- [ ] React: auth action names differ between pages (`loggedIn`/`loggedOut` vs `setCredentials`/`logout` on the Authentication page; a note explains it) — could unify
 - [ ] Overview page titles read "Projects Notes" / "ASP.NET Core Web API Notes": consider dropping "Notes" for Projects
 - [ ] Job Board project (`content/projects/16-...`) has a deliberate search bug as an exercise: keep or replace with correct code
 
@@ -71,5 +74,6 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] SQL Server (28 topics)
 - [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
 - [x] Projects (how-to guide + 15 project ideas)
+- [x] React with Redux (34 topics, Claims Portal front end for the Web API section)
 - [x] Design Patterns in C# (36 topics: SOLID, all 23 GoF patterns, enterprise patterns, anti-patterns, interview practice)
 - [x] SEO (real URLs, sitemap, meta tags), Vercel Web Analytics, credits page, GitHub links

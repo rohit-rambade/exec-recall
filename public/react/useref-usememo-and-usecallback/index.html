@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>useRef, useMemo &amp; useCallback · React with Redux · Exec Recall</title>
+  <meta name="description" content="Three hooks for things state cannot do well: useRef for DOM access and mutable values that should not re-render, useMemo for caching calculations and object…">
+  <link rel="canonical" href="https://execrecall.vercel.app/react/useref-usememo-and-usecallback/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="useRef, useMemo &amp; useCallback · React with Redux · Exec Recall">
+  <meta property="og:description" content="Three hooks for things state cannot do well: useRef for DOM access and mutable values that should not re-render, useMemo for caching calculations and object…">
+  <meta property="og:url" content="https://execrecall.vercel.app/react/useref-usememo-and-usecallback/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="useRef, useMemo &amp; useCallback · React with Redux · Exec Recall">
+  <meta name="twitter:description" content="Three hooks for things state cannot do well: useRef for DOM access and mutable values that should not re-render, useMemo for caching calculations and object…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-30">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"React with Redux","item":"https://execrecall.vercel.app/react/"},{"@type":"ListItem","position":3,"name":"useRef, useMemo & useCallback","item":"https://execrecall.vercel.app/react/useref-usememo-and-usecallback/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"useRef, useMemo & useCallback","description":"Three hooks for things state cannot do well: useRef for DOM access and mutable values that should not re-render, useMemo for caching calculations and object…","url":"https://execrecall.vercel.app/react/useref-usememo-and-usecallback/","dateModified":"2026-11-30","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab active" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">RE</span><span><h3>React with Redux</h3></span></div>
+      <ul class="side-list"><li><a href="../../react/introduction-to-react/"><span>Introduction to React</span></a></li><li><a href="../../react/modern-javascript-for-react/"><span>Modern JavaScript for React</span></a></li><li><a href="../../react/typescript-for-react/"><span>TypeScript for React</span></a></li><li><a href="../../react/project-setup-with-vite/"><span>Project Setup with Vite</span></a></li><li><a href="../../react/jsx-and-rendering/"><span>JSX &amp; Rendering</span></a></li><li><a href="../../react/components-and-props/"><span>Components &amp; Props</span></a></li><li><a href="../../react/state-with-usestate/"><span>State with useState</span></a></li><li><a href="../../react/handling-events-and-forms/"><span>Handling Events &amp; Forms</span></a></li><li><a href="../../react/styling-in-react/"><span>Styling in React</span></a></li><li><a href="../../react/useeffect-and-side-effects/"><span>useEffect &amp; Side Effects</span></a></li><li><a href="../../react/useref-usememo-and-usecallback/" class="active"><span>useRef, useMemo &amp; useCallback</span></a></li><li><a href="../../react/usecontext-and-context-api/"><span>useContext &amp; Context API</span></a></li><li><a href="../../react/usereducer/"><span>useReducer</span></a></li><li><a href="../../react/custom-hooks/"><span>Custom Hooks</span></a></li><li><a href="../../react/react-router/"><span>React Router</span></a></li><li><a href="../../react/fetching-data-from-apis/"><span>Fetching Data from APIs</span></a></li><li><a href="../../react/forms-with-react-hook-form-and-zod/"><span>Forms with React Hook Form &amp; Zod</span></a></li><li><a href="../../react/introduction-to-redux/"><span>Introduction to Redux</span></a></li><li><a href="../../react/redux-toolkit-basics/"><span>Redux Toolkit Basics</span></a></li><li><a href="../../react/async-logic-with-createasyncthunk/"><span>Async Logic with createAsyncThunk</span></a></li><li><a href="../../react/rtk-query/"><span>RTK Query</span></a></li><li><a href="../../react/redux-advanced-patterns/"><span>Redux Advanced Patterns</span></a></li><li><a href="../../react/state-management-choices/"><span>State Management Choices</span></a></li><li><a href="../../react/authentication-and-authorization/"><span>Authentication &amp; Authorization</span></a></li><li><a href="../../react/performance-optimization/"><span>Performance Optimization</span></a></li><li><a href="../../react/react-19-features/"><span>React 19 Features</span></a></li><li><a href="../../react/error-handling-and-suspense/"><span>Error Handling &amp; Suspense</span></a></li><li><a href="../../react/advanced-component-patterns/"><span>Advanced Component Patterns</span></a></li><li><a href="../../react/testing-react-apps/"><span>Testing React Apps</span></a></li><li><a href="../../react/server-side-rendering-and-nextjs/"><span>Server-Side Rendering &amp; Next.js</span></a></li><li><a href="../../react/accessibility-and-best-practices/"><span>Accessibility &amp; Best Practices</span></a></li><li><a href="../../react/building-and-deploying/"><span>Building &amp; Deploying</span></a></li><li><a href="../../react/capstone-claims-portal-with-react-and-redux/"><span>Capstone: Claims Portal with React &amp; Redux</span></a></li><li><a href="../../react/react-and-redux-interview-questions-and-practice/"><span>React &amp; Redux Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../react/">React with Redux</a><span>/</span><span>useRef, useMemo &amp; useCallback</span></div>
+          <article class="md" id="md"><h1>useRef, useMemo &amp; useCallback</h1>
+<p>Three hooks for things state cannot do well: <code>useRef</code> for DOM access and mutable values that should not re-render, <code>useMemo</code> for caching calculations and object identities, and <code>useCallback</code> for stable functions, plus when memoisation is wasted and how the React Compiler changes the picture.</p>
+<h2>1. useRef Basics</h2>
+<p><code>useRef(initial)</code> returns a plain object <code>{ current: initial }</code> that React keeps for the whole life of the component. You can read and write <code>ref.current</code> freely, and <strong>changing it does not trigger a re-render</strong>.</p>
+<pre><code class="language-tsx">import { useRef } from &#39;react&#39;;
+
+const renderCount = useRef(0);
+renderCount.current += 1;     // allowed, but see the rule below
+</code></pre>
+<p><strong>Rule:</strong> do not read or write <code>ref.current</code> during rendering (except lazy initialisation). Refs are for event handlers and effects. Reading a ref in JSX gives stale output because changing it does not re-render.</p>
+<p><strong>C# comparison:</strong> a ref is like a private field on a class instance that is not data-bound to the view: you can change it at any time and the UI does not care.</p>
+<h2>2. useRef for DOM Access: Focus the Search Box</h2>
+<p>Pass a ref object to an element&#39;s <code>ref</code> prop; React sets <code>ref.current</code> to the DOM node after mounting and back to <code>null</code> on unmount.</p>
+<pre><code class="language-tsx">import { useEffect, useRef } from &#39;react&#39;;
+
+export function ClaimsSearch({ value, onChange }: { value: string; onChange: (v: string) =&gt; void }) {
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null);
+
+  useEffect(() =&gt; {
+    inputRef.current?.focus();          // focus on mount
+  }, []);
+
+  return (
+    &lt;div&gt;
+      &lt;input
+        ref={inputRef}
+        type=&quot;search&quot;
+        value={value}
+        onChange={e =&gt; onChange(e.target.value)}
+        aria-label=&quot;Search claims&quot;
+      /&gt;
+      &lt;button type=&quot;button&quot; onClick={() =&gt; { onChange(&#39;&#39;); inputRef.current?.focus(); }}&gt;
+        Clear
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+<p><strong>Typing:</strong> <code>useRef&lt;HTMLInputElement&gt;(null)</code> gives <code>RefObject&lt;HTMLInputElement | null&gt;</code> in React 19 types (<code>current</code> may be <code>null</code> before mount, so use <code>?.</code>). Other common types: <code>HTMLDivElement</code>, <code>HTMLTableRowElement</code>, <code>HTMLFormElement</code>, <code>HTMLDialogElement</code>.</p>
+<p>Other DOM uses: scroll a row into view (<code>rowRef.current?.scrollIntoView({ block: &#39;nearest&#39; })</code>), measure size, open a native <code>&lt;dialog&gt;</code> (<code>dialogRef.current?.showModal()</code>), integrate a chart library that needs a container element.</p>
+<p><strong>Ref callbacks</strong> handle lists or need to run code when a node attaches. In React 19 a ref callback can return a cleanup function:</p>
+<pre><code class="language-tsx">&lt;tr
+  ref={node =&gt; {
+    if (node &amp;&amp; c.claimId === highlightId) node.scrollIntoView({ block: &#39;center&#39; });
+    return () =&gt; { /* runs when the node detaches (React 19) */ };
+  }}
+/&gt;
+</code></pre>
+<h2>3. useRef for Mutable Values That Do Not Re-render</h2>
+<p><strong>Timer id (debounced search)</strong></p>
+<pre><code class="language-tsx">export function useDebouncedCallback&lt;T extends unknown[]&gt;(fn: (...args: T) =&gt; void, delay = 300) {
+  const timerRef = useRef&lt;ReturnType&lt;typeof setTimeout&gt; | null&gt;(null);
+
+  useEffect(() =&gt; () =&gt; { if (timerRef.current) clearTimeout(timerRef.current); }, []);  // clear on unmount
+
+  return (...args: T) =&gt; {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() =&gt; fn(...args), delay);
+  };
+}
+</code></pre>
+<p>The timer id is needed between renders but never shown on screen, so it is a ref, not state.</p>
+<p><strong>Previous value</strong></p>
+<pre><code class="language-tsx">export function usePrevious&lt;T&gt;(value: T): T | undefined {
+  const ref = useRef&lt;T | undefined&gt;(undefined);
+  useEffect(() =&gt; {
+    ref.current = value;       // updated after render, so during render it still holds the old value
+  }, [value]);
+  return ref.current;
+}
+
+// Usage: highlight when a claim&#39;s status changed
+const prevStatus = usePrevious(claim.status);
+const justChanged = prevStatus !== undefined &amp;&amp; prevStatus !== claim.status;
+</code></pre>
+<p>Note: this classic hook reads a ref during render, which the React docs discourage and which the React Compiler may flag. A render-safe alternative stores the previous value in <strong>state</strong> and compares during render:</p>
+<pre><code class="language-tsx">const [prev, setPrev] = useState(claim.status);
+if (prev !== claim.status) {
+  setPrev(claim.status);     // allowed: setting state during render for the same component
+  // react to the change here, e.g. setHighlight(true)
+}
+</code></pre>
+<p>Other good ref uses: an <code>AbortController</code> for the current request, a &quot;has the user edited this form&quot; flag that does not affect rendering, a WebSocket instance, the latest callback for an interval.</p>
+<h2>4. Ref vs State</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>useState</code></th>
+<th><code>useRef</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Returns</td>
+<td><code>[value, setValue]</code></td>
+<td><code>{ current }</code></td>
+</tr>
+<tr>
+<td>Changing it re-renders</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Mutable</td>
+<td>No (replace via setter)</td>
+<td>Yes (<code>ref.current = x</code>)</td>
+</tr>
+<tr>
+<td>Value updated</td>
+<td>On next render (snapshot)</td>
+<td>Immediately</td>
+</tr>
+<tr>
+<td>Read during render</td>
+<td>Yes</td>
+<td>Avoid (except DOM refs in effects/handlers)</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Anything shown in the UI</td>
+<td>DOM nodes, timer ids, instances, values only handlers/effects need</td>
+</tr>
+</tbody></table>
+<p><strong>Question to ask:</strong> &quot;Does the screen need to change when this value changes?&quot; Yes: state. No: ref.</p>
+<h2>5. Ref as a Prop in React 19 (No forwardRef)</h2>
+<p>Before React 19, a function component could not receive <code>ref</code> as a normal prop; you had to wrap it in <code>forwardRef</code>. In React 19, <code>ref</code> is an ordinary prop for function components.</p>
+<pre><code class="language-tsx">// React 19: src/components/TextInput.tsx
+import type { ComponentProps } from &#39;react&#39;;
+
+type TextInputProps = ComponentProps&lt;&#39;input&#39;&gt; &amp; { label: string };   // includes ref
+
+export function TextInput({ label, ref, ...rest }: TextInputProps) {
+  return (
+    &lt;label className=&quot;field&quot;&gt;
+      {label}
+      &lt;input ref={ref} {...rest} /&gt;
+    &lt;/label&gt;
+  );
+}
+
+// Parent
+const searchRef = useRef&lt;HTMLInputElement&gt;(null);
+&lt;TextInput label=&quot;Search&quot; ref={searchRef} /&gt;
+</code></pre>
+<pre><code class="language-tsx">// React 18 and earlier (legacy, still works in 19 but planned for deprecation)
+import { forwardRef } from &#39;react&#39;;
+
+export const TextInput = forwardRef&lt;HTMLInputElement, { label: string }&gt;(
+  ({ label, ...rest }, ref) =&gt; &lt;input ref={ref} {...rest} /&gt;
+);
+</code></pre>
+<p>You will still see <code>forwardRef</code> in older code and component libraries that support React 18. A codemod exists to migrate.</p>
+<h2>6. useImperativeHandle (Briefly)</h2>
+<p>Exposes a <strong>custom, limited API</strong> through a ref instead of the raw DOM node. Useful for reusable widgets (a form exposing <code>reset()</code>, a dialog exposing <code>open()</code>/<code>close()</code>), but prefer props for most communication.</p>
+<pre><code class="language-tsx">import { useImperativeHandle, useRef, type Ref } from &#39;react&#39;;
+
+export interface SearchBoxHandle { focus(): void; clear(): void; }
+
+export function SearchBox({ ref, onChange }: { ref?: Ref&lt;SearchBoxHandle&gt;; onChange: (v: string) =&gt; void }) {
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null);
+
+  useImperativeHandle(ref, () =&gt; ({
+    focus: () =&gt; inputRef.current?.focus(),
+    clear: () =&gt; { if (inputRef.current) inputRef.current.value = &#39;&#39;; onChange(&#39;&#39;); },
+  }), [onChange]);
+
+  return &lt;input ref={inputRef} onChange={e =&gt; onChange(e.target.value)} /&gt;;
+}
+
+// Parent
+const boxRef = useRef&lt;SearchBoxHandle&gt;(null);
+&lt;button onClick={() =&gt; boxRef.current?.clear()}&gt;Reset filters&lt;/button&gt;
+</code></pre>
+<p><strong>C# comparison:</strong> like exposing an interface (<code>ISearchBox</code>) rather than the concrete class.</p>
+<h2>7. useMemo for Expensive Calculations</h2>
+<p><code>useMemo(fn, deps)</code> runs <code>fn</code> during render and <strong>caches the result</strong>, re-running only when a dependency changes (by <code>Object.is</code>).</p>
+<pre><code class="language-tsx">import { useMemo } from &#39;react&#39;;
+
+interface StatusTotal { status: ClaimStatus; count: number; amount: number; }
+
+export function ClaimsSummary({ claims }: { claims: Claim[] }) {
+  const totals = useMemo&lt;StatusTotal[]&gt;(() =&gt; {
+    const map = new Map&lt;ClaimStatus, StatusTotal&gt;();
+    for (const c of claims) {
+      const t = map.get(c.status) ?? { status: c.status, count: 0, amount: 0 };
+      t.count += 1;
+      t.amount += c.amount;
+      map.set(c.status, t);
+    }
+    return [...map.values()].toSorted((a, b) =&gt; b.amount - a.amount);
+  }, [claims]);
+
+  const inr = new Intl.NumberFormat(&#39;en-IN&#39;, { style: &#39;currency&#39;, currency: &#39;INR&#39;, maximumFractionDigits: 0 });
+
+  return (
+    &lt;ul&gt;
+      {totals.map(t =&gt; (
+        &lt;li key={t.status}&gt;{t.status}: {t.count} claims, {inr.format(t.amount)}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}
+</code></pre>
+<p>With the seven sample claims:</p>
+<pre><code class="language-text">Settled: 3 claims, ₹3,55,000
+Pending: 2 claims, ₹1,35,000
+Rejected: 1 claims, ₹85,000
+Approved: 1 claims, ₹30,000
+</code></pre>
+<p>For seven claims this is cheap and <code>useMemo</code> is unnecessary. It starts paying off with thousands of rows, sorting/grouping on every keystroke, or heavy computations (charts, fuzzy search). If the <code>claims</code> array is recreated on every render (new reference), the memo never hits: make sure the input itself is stable (state, Redux selector, query result).</p>
+<p><strong>Not a semantic guarantee:</strong> React may throw the cache away (for example in development or future features). Code must work correctly without <code>useMemo</code>; it is only a performance hint.</p>
+<h2>8. useMemo for Stable Object Identities</h2>
+<p>The second reason for <code>useMemo</code>: keep an object or array <strong>the same reference</strong> between renders so that something comparing by reference does not see a change.</p>
+<pre><code class="language-tsx">// New object every render: the effect re-runs every render and the memo&#39;d child always re-renders
+const query = { status, page, pageSize: 20 };
+
+// Same reference until status or page changes
+const query = useMemo(() =&gt; ({ status, page, pageSize: 20 }), [status, page]);
+
+useEffect(() =&gt; { fetchClaims(query); }, [query]);
+&lt;ClaimsTable query={query} /&gt;          // ClaimsTable wrapped in React.memo
+</code></pre>
+<p>Also common: the <code>value</code> object passed to a Context provider (see useContext &amp; Context API), and options objects for third-party hooks.</p>
+<p>Often a simpler fix exists: depend on primitives (<code>[status, page]</code>) or move constant objects outside the component.</p>
+<h2>9. useCallback for Stable Function Identity</h2>
+<p>Functions declared in a component are new objects every render. <code>useCallback(fn, deps)</code> returns the <strong>same function</strong> until a dependency changes. It is exactly <code>useMemo(() =&gt; fn, deps)</code>.</p>
+<p>It only helps when something <strong>compares</strong> the function by reference:</p>
+<ol>
+<li>A child wrapped in <code>React.memo</code> receiving the function as a prop.</li>
+<li>A dependency array of <code>useEffect</code>/<code>useMemo</code>/another hook.</li>
+</ol>
+<pre><code class="language-tsx">import { memo, useCallback, useState } from &#39;react&#39;;
+
+interface ClaimRowProps {
+  claim: Claim;
+  isSelected: boolean;
+  onToggle: (claimId: number) =&gt; void;
+}
+
+const ClaimRow = memo(function ClaimRow({ claim, isSelected, onToggle }: ClaimRowProps) {
+  console.log(&#39;render row&#39;, claim.claimId);
+  return (
+    &lt;tr&gt;
+      &lt;td&gt;&lt;input type=&quot;checkbox&quot; checked={isSelected} onChange={() =&gt; onToggle(claim.claimId)} /&gt;&lt;/td&gt;
+      &lt;td&gt;{claim.patientName}&lt;/td&gt;
+      &lt;td&gt;{claim.status}&lt;/td&gt;
+    &lt;/tr&gt;
+  );
+});
+
+export function ClaimsTable({ claims }: { claims: Claim[] }) {
+  const [selectedIds, setSelectedIds] = useState&lt;Set&lt;number&gt;&gt;(() =&gt; new Set());
+
+  const handleToggle = useCallback((claimId: number) =&gt; {
+    setSelectedIds(prev =&gt; {
+      const next = new Set(prev);
+      if (next.has(claimId)) next.delete(claimId); else next.add(claimId);
+      return next;
+    });
+  }, []);                     // no deps thanks to the functional update
+
+  return (
+    &lt;table&gt;&lt;tbody&gt;
+      {claims.map(c =&gt; (
+        &lt;ClaimRow key={c.claimId} claim={c} isSelected={selectedIds.has(c.claimId)} onToggle={handleToggle} /&gt;
+      ))}
+    &lt;/tbody&gt;&lt;/table&gt;
+  );
+}
+</code></pre>
+<p>Ticking claim 1003:</p>
+<pre><code class="language-text">without useCallback: render row 1001 ... render row 1007   (all 7 rows)
+with useCallback:    render row 1003                       (only the changed row)
+</code></pre>
+<p><strong><code>React.memo</code></strong> skips re-rendering a component when all its props are shallowly equal (<code>Object.is</code> per prop) to last time. It is useless if any prop is a new object/function every render, which is why <code>memo</code>, <code>useMemo</code> and <code>useCallback</code> usually come together. A custom comparison can be passed as the second argument to <code>memo</code>, but it is rarely worth it.</p>
+<h2>10. When Memoisation Is Wasted</h2>
+<p>Memoising has a cost: extra code, dependency arrays to maintain (and get wrong), memory, and the comparison itself. It is wasted when:</p>
+<ul>
+<li>The calculation is cheap (filtering tens or hundreds of items, string formatting).</li>
+<li>The function is passed to a plain DOM element (<code>&lt;button onClick={...}&gt;</code>): DOM elements do not compare props.</li>
+<li>The child is not wrapped in <code>memo</code>, so it re-renders anyway.</li>
+<li>A dependency changes on every render (e.g. an inline object), so the cache never hits.</li>
+<li>The component re-renders rarely.</li>
+<li>The memo&#39;d child receives <code>children</code> JSX, which is a new object every render.</li>
+</ul>
+<p><strong>Cheaper fixes often beat memoisation:</strong></p>
+<ul>
+<li><strong>Move state down:</strong> keep the search text inside the search component so typing does not re-render the whole page.</li>
+<li><strong>Lift content up / pass children:</strong> a component that changes state but renders <code>{children}</code> does not re-render those children (they were created by the parent).</li>
+<li><strong>Avoid unnecessary effects and derived state</strong> (see useEffect &amp; Side Effects).</li>
+<li><strong>Virtualise</strong> long lists (TanStack Virtual, react-window) instead of memoising thousands of rows.</li>
+</ul>
+<h2>11. The React Compiler</h2>
+<p>The <strong>React Compiler</strong> (formerly &quot;React Forget&quot;) is a build-time tool that analyses components and hooks and <strong>automatically inserts memoisation</strong>, roughly equivalent to wrapping values in <code>useMemo</code>, functions in <code>useCallback</code>, and JSX in <code>memo</code>, but at a finer grain. It reached a stable 1.0 release in 2025.</p>
+<p><strong>Setup with Vite</strong> (via the Babel plugin; check the React docs for the current recommended setup, which has been evolving):</p>
+<pre><code class="language-bash">npm install -D babel-plugin-react-compiler
+</code></pre>
+<pre><code class="language-ts">// vite.config.ts
+import react from &#39;@vitejs/plugin-react&#39;;
+
+export default defineConfig({
+  plugins: [
+    react({ babel: { plugins: [&#39;babel-plugin-react-compiler&#39;] } }),
+  ],
+});
+</code></pre>
+<p><strong>What it means for you</strong></p>
+<ul>
+<li>In compiled code, most manual <code>useMemo</code>, <code>useCallback</code> and <code>memo</code> become unnecessary. New code can usually be written without them.</li>
+<li>It only works on code that follows the <strong>Rules of React</strong> (pure render, no mutation of props/state, hooks at top level, no reading refs during render). Code that breaks the rules is skipped, not miscompiled. The ESLint plugin (<code>eslint-plugin-react-hooks</code> recommended rules include the compiler checks in recent versions) reports violations.</li>
+<li>Existing <code>useMemo</code>/<code>useCallback</code> still work alongside it; you do not need to remove them, though leaving them adds noise.</li>
+<li>Manual memoisation is still useful as an <strong>escape hatch</strong>: controlling exactly when an effect dependency changes, or in libraries and codebases not using the compiler.</li>
+<li>You can opt in incrementally (per directory or with a <code>&#39;use memo&#39;</code> directive) and opt out per function with <code>&#39;use no memo&#39;</code>.</li>
+</ul>
+<p><strong>Adoption hedge:</strong> as of late 2026 the compiler is stable and used in large production apps and enabled by default in some framework templates (Expo, Next.js support), but many existing codebases have not enabled it. In interviews, know both: how to memoise by hand and that the compiler automates it.</p>
+<h2>12. Measure Before Optimising</h2>
+<p>Do not add memoisation on suspicion. Measure first:</p>
+<ol>
+<li><strong>React DevTools Profiler</strong>: record an interaction, see which components rendered, how long each took and <em>why</em> (&quot;props changed: onToggle&quot;). Enable &quot;Highlight updates when components render&quot; for a quick visual.</li>
+<li><strong>Production build</strong>: development mode is slower (StrictMode double renders, extra checks); measure with <code>npm run build &amp;&amp; npm run preview</code>.</li>
+<li><strong>Browser Performance panel</strong>: long tasks, layout thrashing, and React&#39;s own performance tracks (added in React 19.2; hedge on availability in your browser/DevTools).</li>
+<li><strong>CPU throttling</strong> in DevTools (4x or 6x slowdown) to simulate real devices.</li>
+<li><code>console.time(&#39;totals&#39;)</code> around a suspicious calculation: if it takes under about 1 ms, <code>useMemo</code> will not help noticeably.</li>
+</ol>
+<p><strong>Order of fixes:</strong> remove unnecessary work (effects, derived state) -&gt; restructure (move state down, children) -&gt; virtualise long lists -&gt; memoise the specific hot spot -&gt; enable the compiler for broad gains.</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>useRef</code> returns a persistent <code>{ current }</code> box; changing it does not re-render.</li>
+<li>Use refs for DOM nodes, timer ids, controllers and other values the UI does not display.</li>
+<li>Do not read or write refs during render; use them in effects and handlers.</li>
+<li>React 19 passes <code>ref</code> as a normal prop to function components; <code>forwardRef</code> is legacy.</li>
+<li><code>useImperativeHandle</code> exposes a small custom API through a ref; prefer props when possible.</li>
+<li><code>useMemo</code> caches a calculated value; <code>useCallback</code> caches a function; both depend on correct dependency arrays.</li>
+<li>Memoisation matters only when something compares by reference: <code>memo</code> children or hook dependencies.</li>
+<li><code>React.memo</code> does a shallow prop comparison; new objects/functions/children defeat it.</li>
+<li>The React Compiler (stable since 2025) automates memoisation for code that follows the Rules of React.</li>
+<li>Measure with the React DevTools Profiler in a production build before optimising.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-tsx">const inputRef = useRef&lt;HTMLInputElement&gt;(null);         // DOM ref
+&lt;input ref={inputRef} /&gt;; inputRef.current?.focus();
+const timerRef = useRef&lt;ReturnType&lt;typeof setTimeout&gt; | null&gt;(null);  // mutable value
+
+function TextInput({ ref, ...rest }: ComponentProps&lt;&#39;input&#39;&gt;) { return &lt;input ref={ref} {...rest} /&gt;; } // React 19
+
+useImperativeHandle(ref, () =&gt; ({ focus: () =&gt; inputRef.current?.focus() }), []);
+
+const totals = useMemo(() =&gt; computeTotals(claims), [claims]);           // expensive value
+const query = useMemo(() =&gt; ({ status, page }), [status, page]);         // stable object
+const onToggle = useCallback((id: number) =&gt; setSel(s =&gt; toggle(s, id)), []); // stable function
+const Row = memo(function Row(props: RowProps) { /* ... */ });          // skip equal-prop renders
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Focus the search box on mount and after Clear using a DOM ref</li>
+<li><input disabled="" type="checkbox"> Store a timer id in a ref and clear it on unmount</li>
+<li><input disabled="" type="checkbox"> Explain ref vs state with the &quot;does the screen change?&quot; test</li>
+<li><input disabled="" type="checkbox"> Write a component that accepts <code>ref</code> as a prop (React 19) and the <code>forwardRef</code> equivalent</li>
+<li><input disabled="" type="checkbox"> Compute claim totals by status with <code>useMemo</code> and explain when it is worth it</li>
+<li><input disabled="" type="checkbox"> Stabilise a callback with <code>useCallback</code> so a <code>memo</code> row does not re-render</li>
+<li><input disabled="" type="checkbox"> List four situations where memoisation is wasted</li>
+<li><input disabled="" type="checkbox"> Explain what the React Compiler does and its requirements</li>
+<li><input disabled="" type="checkbox"> Profile a slow interaction with the React DevTools Profiler</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is <code>useRef</code>?</strong> A hook returning a mutable <code>{ current }</code> object that persists across renders without causing re-renders.</li>
+<li><strong>Ref vs state?</strong> State changes re-render and are snapshots; refs are mutable, update immediately and never re-render.</li>
+<li><strong>How do you access a DOM element in React?</strong> Create a ref with <code>useRef&lt;HTMLElement&gt;(null)</code>, pass it to the element&#39;s <code>ref</code> prop and use <code>ref.current</code> in effects or handlers.</li>
+<li><strong>Why shouldn&#39;t you read <code>ref.current</code> during render?</strong> Changes to it do not trigger a render, so the output can be stale and the component impure.</li>
+<li><strong>What changed with refs in React 19?</strong> Function components receive <code>ref</code> as a regular prop, so <code>forwardRef</code> is no longer needed; ref callbacks can return cleanup functions.</li>
+<li><strong>What is <code>useImperativeHandle</code> for?</strong> Exposing a custom imperative API (like <code>focus()</code> or <code>reset()</code>) through a ref instead of the raw DOM node.</li>
+<li><strong>What does <code>useMemo</code> do?</strong> Caches the result of a calculation between renders and recomputes only when dependencies change.</li>
+<li><strong><code>useMemo</code> vs <code>useCallback</code>?</strong> <code>useMemo</code> caches a value; <code>useCallback</code> caches a function (<code>useCallback(fn, deps)</code> equals <code>useMemo(() =&gt; fn, deps)</code>).</li>
+<li><strong>What is <code>React.memo</code>?</strong> A wrapper that skips re-rendering a component if its props are shallowly equal to the previous props.</li>
+<li><strong>Why might <code>useCallback</code> have no effect?</strong> The child is not memoised, the function goes to a DOM element, or another prop changes every render anyway.</li>
+<li><strong>When should you use <code>useMemo</code>?</strong> For measurably expensive calculations or to keep object identity stable for memoised children or hook dependencies.</li>
+<li><strong>What is the React Compiler?</strong> A build-time tool that automatically memoises components and hooks that follow the Rules of React, making most manual <code>useMemo</code>/<code>useCallback</code>/<code>memo</code> unnecessary.</li>
+<li><strong>Should you wrap everything in <code>useMemo</code>?</strong> No; it adds overhead and complexity. Measure first and fix structure before memoising.</li>
+<li><strong>How do you find unnecessary re-renders?</strong> React DevTools Profiler (&quot;why did this render&quot;), highlight updates, and profiling a production build.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../react/useeffect-and-side-effects/"><small>← Previous</small>useEffect &amp; Side Effects</a>
+          <a class="next" href="../../react/usecontext-and-context-api/"><small>Next →</small>useContext &amp; Context API</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

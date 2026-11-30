@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Authentication &amp; Authorization · React with Redux · Exec Recall</title>
+  <meta name="description" content="How the Claims Portal logs users in against the ClaimsApi, where it keeps the JWT, how every request gets the token, how it refreshes an expired token without…">
+  <link rel="canonical" href="https://execrecall.vercel.app/react/authentication-and-authorization/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Authentication &amp; Authorization · React with Redux · Exec Recall">
+  <meta property="og:description" content="How the Claims Portal logs users in against the ClaimsApi, where it keeps the JWT, how every request gets the token, how it refreshes an expired token without…">
+  <meta property="og:url" content="https://execrecall.vercel.app/react/authentication-and-authorization/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Authentication &amp; Authorization · React with Redux · Exec Recall">
+  <meta name="twitter:description" content="How the Claims Portal logs users in against the ClaimsApi, where it keeps the JWT, how every request gets the token, how it refreshes an expired token without…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-30">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"React with Redux","item":"https://execrecall.vercel.app/react/"},{"@type":"ListItem","position":3,"name":"Authentication & Authorization","item":"https://execrecall.vercel.app/react/authentication-and-authorization/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Authentication & Authorization","description":"How the Claims Portal logs users in against the ClaimsApi, where it keeps the JWT, how every request gets the token, how it refreshes an expired token without…","url":"https://execrecall.vercel.app/react/authentication-and-authorization/","dateModified":"2026-11-30","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab active" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">RE</span><span><h3>React with Redux</h3></span></div>
+      <ul class="side-list"><li><a href="../../react/introduction-to-react/"><span>Introduction to React</span></a></li><li><a href="../../react/modern-javascript-for-react/"><span>Modern JavaScript for React</span></a></li><li><a href="../../react/typescript-for-react/"><span>TypeScript for React</span></a></li><li><a href="../../react/project-setup-with-vite/"><span>Project Setup with Vite</span></a></li><li><a href="../../react/jsx-and-rendering/"><span>JSX &amp; Rendering</span></a></li><li><a href="../../react/components-and-props/"><span>Components &amp; Props</span></a></li><li><a href="../../react/state-with-usestate/"><span>State with useState</span></a></li><li><a href="../../react/handling-events-and-forms/"><span>Handling Events &amp; Forms</span></a></li><li><a href="../../react/styling-in-react/"><span>Styling in React</span></a></li><li><a href="../../react/useeffect-and-side-effects/"><span>useEffect &amp; Side Effects</span></a></li><li><a href="../../react/useref-usememo-and-usecallback/"><span>useRef, useMemo &amp; useCallback</span></a></li><li><a href="../../react/usecontext-and-context-api/"><span>useContext &amp; Context API</span></a></li><li><a href="../../react/usereducer/"><span>useReducer</span></a></li><li><a href="../../react/custom-hooks/"><span>Custom Hooks</span></a></li><li><a href="../../react/react-router/"><span>React Router</span></a></li><li><a href="../../react/fetching-data-from-apis/"><span>Fetching Data from APIs</span></a></li><li><a href="../../react/forms-with-react-hook-form-and-zod/"><span>Forms with React Hook Form &amp; Zod</span></a></li><li><a href="../../react/introduction-to-redux/"><span>Introduction to Redux</span></a></li><li><a href="../../react/redux-toolkit-basics/"><span>Redux Toolkit Basics</span></a></li><li><a href="../../react/async-logic-with-createasyncthunk/"><span>Async Logic with createAsyncThunk</span></a></li><li><a href="../../react/rtk-query/"><span>RTK Query</span></a></li><li><a href="../../react/redux-advanced-patterns/"><span>Redux Advanced Patterns</span></a></li><li><a href="../../react/state-management-choices/"><span>State Management Choices</span></a></li><li><a href="../../react/authentication-and-authorization/" class="active"><span>Authentication &amp; Authorization</span></a></li><li><a href="../../react/performance-optimization/"><span>Performance Optimization</span></a></li><li><a href="../../react/react-19-features/"><span>React 19 Features</span></a></li><li><a href="../../react/error-handling-and-suspense/"><span>Error Handling &amp; Suspense</span></a></li><li><a href="../../react/advanced-component-patterns/"><span>Advanced Component Patterns</span></a></li><li><a href="../../react/testing-react-apps/"><span>Testing React Apps</span></a></li><li><a href="../../react/server-side-rendering-and-nextjs/"><span>Server-Side Rendering &amp; Next.js</span></a></li><li><a href="../../react/accessibility-and-best-practices/"><span>Accessibility &amp; Best Practices</span></a></li><li><a href="../../react/building-and-deploying/"><span>Building &amp; Deploying</span></a></li><li><a href="../../react/capstone-claims-portal-with-react-and-redux/"><span>Capstone: Claims Portal with React &amp; Redux</span></a></li><li><a href="../../react/react-and-redux-interview-questions-and-practice/"><span>React &amp; Redux Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../react/">React with Redux</a><span>/</span><span>Authentication &amp; Authorization</span></div>
+          <article class="md" id="md"><h1>Authentication &amp; Authorization</h1>
+<p>How the Claims Portal logs users in against the ClaimsApi, where it keeps the JWT, how every request gets the token, how it refreshes an expired token without logging the user out, and how routes and buttons are shown or hidden by role.</p>
+<h2>1. The Auth Flow</h2>
+<p>The ClaimsApi issues a short-lived <strong>access token</strong> (a JWT) and a long-lived <strong>refresh token</strong> from <code>POST /api/auth/login</code>. The React app stores them, attaches the access token to every API call as <code>Authorization: Bearer &lt;token&gt;</code>, and when the API answers <code>401 Unauthorized</code> it swaps the refresh token for a new access token and retries.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as User
+    participant R as React app
+    participant S as Redux store (authSlice)
+    participant A as ClaimsApi
+    U-&gt;&gt;R: Enter email + password
+    R-&gt;&gt;A: POST /api/auth/login
+    A--&gt;&gt;R: { accessToken, refreshToken, expiresIn }
+    R-&gt;&gt;S: dispatch(setCredentials)
+    R-&gt;&gt;A: GET /api/claims (Authorization: Bearer accessToken)
+    A--&gt;&gt;R: 200 OK + claims
+    Note over R,A: ...access token expires...
+    R-&gt;&gt;A: GET /api/claims (expired token)
+    A--&gt;&gt;R: 401 Unauthorized
+    R-&gt;&gt;A: POST /api/auth/refresh { refreshToken }
+    A--&gt;&gt;R: new accessToken
+    R-&gt;&gt;S: dispatch(setCredentials)
+    R-&gt;&gt;A: retry GET /api/claims
+    A--&gt;&gt;R: 200 OK
+</code></pre>
+<p><strong>Authentication vs authorization</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Authentication</th>
+<th>Authorization</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Question</td>
+<td>Who are you?</td>
+<td>What are you allowed to do?</td>
+</tr>
+<tr>
+<td>Front end</td>
+<td>Login page, token storage, attaching the token</td>
+<td>Hiding routes and buttons by role</td>
+</tr>
+<tr>
+<td>Back end</td>
+<td>Validates the JWT signature and expiry</td>
+<td><code>[Authorize(Roles = &quot;ClaimsOfficer,Admin&quot;)]</code>, policies</td>
+</tr>
+<tr>
+<td>Failure code</td>
+<td><code>401 Unauthorized</code></td>
+<td><code>403 Forbidden</code></td>
+</tr>
+</tbody></table>
+<p>The refresh endpoint name (<code>/api/auth/refresh</code>) is assumed here; match whatever your API exposes. The Web API section&#39;s JWT page shows the server side.</p>
+<h2>2. The Login Page (React Hook Form + Zod)</h2>
+<pre><code class="language-ts">// src/features/auth/types.ts
+export interface LoginRequest { email: string; password: string; }
+export interface LoginResponse { accessToken: string; refreshToken: string; expiresIn: number; }
+export type Role = &#39;Admin&#39; | &#39;ClaimsOfficer&#39; | &#39;Viewer&#39;;
+export interface AuthUser { id: string; name: string; email: string; }
+</code></pre>
+<pre><code class="language-tsx">// src/features/auth/LoginPage.tsx
+import { useForm } from &#39;react-hook-form&#39;;
+import { zodResolver } from &#39;@hookform/resolvers/zod&#39;;
+import { z } from &#39;zod&#39;;
+import { useLocation, useNavigate } from &#39;react-router&#39;;
+import { useLoginMutation } from &#39;./authApi&#39;;
+import { useAppDispatch } from &#39;../../app/hooks&#39;;
+import { setCredentials } from &#39;./authSlice&#39;;
+
+const schema = z.object({
+  email: z.string().email(&#39;Enter a valid email&#39;),
+  password: z.string().min(6, &#39;At least 6 characters&#39;),
+});
+type FormValues = z.infer&lt;typeof schema&gt;;
+
+export default function LoginPage() {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from ?? &#39;/claims&#39;;
+  const [login, { isLoading, error }] = useLoginMutation();
+
+  const { register, handleSubmit, formState: { errors } } =
+    useForm&lt;FormValues&gt;({ resolver: zodResolver(schema) });
+
+  const onSubmit = async (values: FormValues) =&gt; {
+    try {
+      const tokens = await login(values).unwrap();   // throws on 4xx/5xx
+      dispatch(setCredentials(tokens));
+      navigate(from, { replace: true });             // back to where they were going
+    } catch {
+      /* error is shown from the mutation state below */
+    }
+  };
+
+  return (
+    &lt;form onSubmit={handleSubmit(onSubmit)} noValidate&gt;
+      &lt;h1&gt;Sign in to Claims Portal&lt;/h1&gt;
+      &lt;label&gt;Email &lt;input type=&quot;email&quot; autoComplete=&quot;username&quot; {...register(&#39;email&#39;)} /&gt;&lt;/label&gt;
+      {errors.email &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{errors.email.message}&lt;/p&gt;}
+
+      &lt;label&gt;Password &lt;input type=&quot;password&quot; autoComplete=&quot;current-password&quot; {...register(&#39;password&#39;)} /&gt;&lt;/label&gt;
+      {errors.password &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{errors.password.message}&lt;/p&gt;}
+
+      {error &amp;&amp; &lt;p role=&quot;alert&quot;&gt;Invalid email or password.&lt;/p&gt;}
+      &lt;button type=&quot;submit&quot; disabled={isLoading}&gt;{isLoading ? &#39;Signing in...&#39; : &#39;Sign in&#39;}&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}
+</code></pre>
+<pre><code class="language-ts">// src/features/auth/authApi.ts : login endpoint injected into the shared claimsApi
+import { claimsApi } from &#39;../claims/claimsApi&#39;;
+import type { LoginRequest, LoginResponse } from &#39;./types&#39;;
+
+export const authApi = claimsApi.injectEndpoints({
+  endpoints: (build) =&gt; ({
+    login: build.mutation&lt;LoginResponse, LoginRequest&gt;({
+      query: (body) =&gt; ({ url: &#39;/api/auth/login&#39;, method: &#39;POST&#39;, body }),
+    }),
+  }),
+});
+export const { useLoginMutation } = authApi;
+</code></pre>
+<p>Never show &quot;user not found&quot; vs &quot;wrong password&quot; separately: one generic message stops account enumeration.</p>
+<h2>3. Where to Store Tokens</h2>
+<p>This is the most common interview question on front-end auth. There is no perfect answer, only trade-offs.</p>
+<table>
+<thead>
+<tr>
+<th>Storage</th>
+<th>Survives refresh?</th>
+<th>Readable by JS (XSS risk)</th>
+<th>Sent automatically (CSRF risk)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>In memory (Redux state)</td>
+<td>No</td>
+<td>Yes, but only while the page runs</td>
+<td>No</td>
+<td>Safest for the access token; lost on F5, so pair with a refresh mechanism</td>
+</tr>
+<tr>
+<td><code>localStorage</code></td>
+<td>Yes</td>
+<td>Yes: any injected script can steal it</td>
+<td>No</td>
+<td>Simple; a single XSS bug leaks a long-lived token</td>
+</tr>
+<tr>
+<td><code>sessionStorage</code></td>
+<td>Per tab only</td>
+<td>Yes</td>
+<td>No</td>
+<td>Same XSS risk, shorter lifetime</td>
+</tr>
+<tr>
+<td><code>httpOnly; Secure; SameSite</code> cookie</td>
+<td>Yes</td>
+<td><strong>No</strong></td>
+<td>Yes</td>
+<td>Best for the refresh token; needs CSRF protection and same-site or CORS-with-credentials setup</td>
+</tr>
+</tbody></table>
+<p><strong>XSS (cross-site scripting):</strong> an attacker gets script running in your page (via unescaped HTML, a compromised npm package, a third-party script). That script can read <code>localStorage</code> and anything in JS memory, and send it away. React escapes JSX output by default, but <code>dangerouslySetInnerHTML</code>, <code>href=&quot;javascript:...&quot;</code> and third-party code are still holes.</p>
+<p><strong>CSRF (cross-site request forgery):</strong> another site makes the browser send a request to your API, and the browser attaches your cookies automatically. Bearer tokens in headers are immune; cookies need <code>SameSite=Lax/Strict</code> and/or an anti-forgery token.</p>
+<p><strong>Recommended setup for the Claims Portal</strong></p>
+<ul>
+<li>Access token: <strong>in memory</strong> (Redux <code>authSlice</code>), short life (5 to 15 minutes).</li>
+<li>Refresh token: <strong>httpOnly, Secure, SameSite=Strict cookie</strong> set by the API, scoped to <code>/api/auth/refresh</code>.</li>
+<li>On app start, call the refresh endpoint once to get a fresh access token (the cookie is sent automatically), so a page reload does not log the user out.</li>
+<li>If you cannot change the API and must use <code>localStorage</code>, keep the access token short-lived and harden against XSS with a Content Security Policy.</li>
+</ul>
+<p>The rest of this page keeps <code>refreshToken</code> in Redux too, because the brief&#39;s login response returns it in the body. Treat that as the simple version and the cookie as the production version.</p>
+<h2>4. The authSlice</h2>
+<blockquote>
+<p><strong>Naming note:</strong> this is the full version of the <code>authSlice</code> first sketched on the Redux Toolkit Basics page. Other pages in this section (Redux Toolkit Basics, Fetching Data from APIs, Testing React Apps and the Capstone) call the same actions <code>loggedIn</code> / <code>tokenRefreshed</code> / <code>loggedOut</code>; here they are <code>setCredentials</code> / <code>logout</code>. Pick one naming style in your own app and use it everywhere: the behaviour is the same.</p>
+</blockquote>
+<pre><code class="language-ts">// src/features/auth/authSlice.ts
+import { createSlice, type PayloadAction } from &#39;@reduxjs/toolkit&#39;;
+import { jwtDecode } from &#39;jwt-decode&#39;;
+import type { AuthUser, LoginResponse, Role } from &#39;./types&#39;;
+import type { RootState } from &#39;../../app/store&#39;;
+
+interface AuthState {
+  user: AuthUser | null;
+  accessToken: string | null;
+  refreshToken: string | null;
+  roles: Role[];
+  expiresAt: number | null;      // epoch ms
+}
+
+const initialState: AuthState = {
+  user: null, accessToken: null, refreshToken: null, roles: [], expiresAt: null,
+};
+
+// Shape of the claims inside the ClaimsApi token (see section 7)
+interface ClaimsJwt {
+  sub: string; name: string; email: string; exp: number;
+  role?: Role | Role[];
+}
+
+const authSlice = createSlice({
+  name: &#39;auth&#39;,
+  initialState,
+  reducers: {
+    setCredentials(state, action: PayloadAction&lt;LoginResponse&gt;) {
+      const { accessToken, refreshToken } = action.payload;
+      const jwt = jwtDecode&lt;ClaimsJwt&gt;(accessToken);
+      state.accessToken = accessToken;
+      state.refreshToken = refreshToken ?? state.refreshToken;
+      state.user = { id: jwt.sub, name: jwt.name, email: jwt.email };
+      state.roles = jwt.role ? (Array.isArray(jwt.role) ? jwt.role : [jwt.role]) : [];
+      state.expiresAt = jwt.exp * 1000;
+    },
+    logout() {
+      return initialState;
+    },
+  },
+});
+
+export const { setCredentials, logout } = authSlice.actions;
+export default authSlice.reducer;
+
+// Selectors
+export const selectCurrentUser = (s: RootState) =&gt; s.auth.user;
+export const selectAccessToken = (s: RootState) =&gt; s.auth.accessToken;
+export const selectRoles = (s: RootState) =&gt; s.auth.roles;
+export const selectIsAuthenticated = (s: RootState) =&gt; s.auth.accessToken !== null;
+export const selectHasRole = (s: RootState, ...roles: Role[]) =&gt;
+  s.auth.roles.some((r) =&gt; roles.includes(r));
+</code></pre>
+<p>When logging out, also clear cached server data so the next user does not see the previous user&#39;s claims:</p>
+<pre><code class="language-ts">// src/features/auth/useLogout.ts
+import { useNavigate } from &#39;react-router&#39;;
+import { useAppDispatch } from &#39;../../app/hooks&#39;;
+import { claimsApi } from &#39;../claims/claimsApi&#39;;
+import { logout } from &#39;./authSlice&#39;;
+
+export function useLogout() {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  return () =&gt; {
+    dispatch(logout());
+    dispatch(claimsApi.util.resetApiState());   // wipe RTK Query cache
+    navigate(&#39;/login&#39;, { replace: true });
+  };
+}
+</code></pre>
+<h2>5. Attaching the Token to Requests</h2>
+<h3>RTK Query: <code>prepareHeaders</code></h3>
+<pre><code class="language-ts">// src/features/claims/rawBaseQuery.ts
+import { fetchBaseQuery } from &#39;@reduxjs/toolkit/query/react&#39;;
+import type { RootState } from &#39;../../app/store&#39;;
+
+export const rawBaseQuery = fetchBaseQuery({
+  baseUrl: import.meta.env.VITE_API_URL,          // https://localhost:7080
+  prepareHeaders: (headers, { getState }) =&gt; {
+    const token = (getState() as RootState).auth.accessToken;
+    if (token) headers.set(&#39;Authorization&#39;, `Bearer ${token}`);
+    return headers;
+  },
+  // credentials: &#39;include&#39;,   // only if the refresh token lives in a cookie
+});
+</code></pre>
+<h3>Axios: request interceptor</h3>
+<p>If parts of the app use Axios (see Fetching Data from APIs), the same idea is an interceptor on the shared client:</p>
+<pre><code class="language-ts">// src/lib/apiClient.ts
+import axios from &#39;axios&#39;;
+import { store } from &#39;../app/store&#39;;
+
+export const apiClient = axios.create({ baseURL: import.meta.env.VITE_API_URL });
+
+apiClient.interceptors.request.use((config) =&gt; {
+  const token = store.getState().auth.accessToken;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+</code></pre>
+<p>Importing the store into <code>apiClient.ts</code> can create a circular import (store -&gt; slice -&gt; api -&gt; store). A common fix is an <code>injectStore(store)</code> function called from <code>main.tsx</code>, which sets a module-level variable.</p>
+<p><strong>C# comparison:</strong> this is the same job as a <code>DelegatingHandler</code> on an <code>HttpClient</code> that adds the bearer header.</p>
+<h2>6. Refresh Token Flow with <code>baseQueryWithReauth</code></h2>
+<p>Wrap the raw base query: if a request returns 401, call the refresh endpoint, store the new token, and retry the original request once. If refresh also fails, log out.</p>
+<p><strong>The race problem:</strong> the Claims list page may fire three queries at once (claims, hospitals, current user). All three get 401, and without coordination all three call refresh. With refresh-token rotation, the second and third refresh calls use an already-consumed token and fail, logging the user out. A <strong>mutex</strong> makes only the first caller refresh; the others wait and then retry with the new token.</p>
+<pre><code class="language-bash">npm install async-mutex
+</code></pre>
+<pre><code class="language-ts">// src/features/claims/baseQueryWithReauth.ts
+import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from &#39;@reduxjs/toolkit/query&#39;;
+import { Mutex } from &#39;async-mutex&#39;;
+import { rawBaseQuery } from &#39;./rawBaseQuery&#39;;
+import { setCredentials, logout } from &#39;../auth/authSlice&#39;;
+import type { RootState } from &#39;../../app/store&#39;;
+import type { LoginResponse } from &#39;../auth/types&#39;;
+
+const mutex = new Mutex();
+
+export const baseQueryWithReauth: BaseQueryFn&lt;
+  string | FetchArgs, unknown, FetchBaseQueryError
+&gt; = async (args, api, extraOptions) =&gt; {
+  await mutex.waitForUnlock();                       // a refresh is in progress: wait
+  let result = await rawBaseQuery(args, api, extraOptions);
+
+  if (result.error?.status === 401) {
+    if (!mutex.isLocked()) {
+      const release = await mutex.acquire();
+      try {
+        const refreshToken = (api.getState() as RootState).auth.refreshToken;
+        const refresh = await rawBaseQuery(
+          { url: &#39;/api/auth/refresh&#39;, method: &#39;POST&#39;, body: { refreshToken } },
+          api, extraOptions,
+        );
+        if (refresh.data) {
+          api.dispatch(setCredentials(refresh.data as LoginResponse));
+          result = await rawBaseQuery(args, api, extraOptions);   // retry original
+        } else {
+          api.dispatch(logout());
+        }
+      } finally {
+        release();
+      }
+    } else {
+      await mutex.waitForUnlock();                   // someone else refreshed
+      result = await rawBaseQuery(args, api, extraOptions);
+    }
+  }
+  return result;
+};
+</code></pre>
+<pre><code class="language-ts">// src/features/claims/claimsApi.ts
+import { createApi } from &#39;@reduxjs/toolkit/query/react&#39;;
+import { baseQueryWithReauth } from &#39;./baseQueryWithReauth&#39;;
+
+export const claimsApi = createApi({
+  reducerPath: &#39;claimsApi&#39;,
+  baseQuery: baseQueryWithReauth,
+  tagTypes: [&#39;Claim&#39;, &#39;Hospital&#39;],
+  endpoints: () =&gt; ({}),      // endpoints defined on the RTK Query page
+});
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li>This pattern follows the &quot;automatic re-authorization&quot; example in the RTK Query docs, which uses <code>async-mutex</code>. Check the current docs if the API has moved; the library is small and stable (<code>Mutex</code>, <code>acquire</code>, <code>isLocked</code>, <code>waitForUnlock</code>).</li>
+<li>Never retry the refresh call itself on 401, or you get an infinite loop. Make sure <code>/api/auth/login</code> and <code>/api/auth/refresh</code> 401s are not treated as &quot;expired token&quot;.</li>
+<li><strong>Axios equivalent:</strong> a response interceptor that catches 401, keeps a single shared <code>refreshPromise</code> (same idea as the mutex), awaits it, sets the new header and calls <code>apiClient(originalRequest)</code> with a <code>_retry</code> flag to avoid loops.</li>
+</ul>
+<h2>7. Decoding the JWT for User and Roles</h2>
+<p>A JWT is three base64url parts: <code>header.payload.signature</code>. The payload is <strong>readable by anyone</strong>; it is signed, not encrypted. The browser only decodes it for display and UI decisions. It cannot verify the signature (it does not have the key) and does not need to: the API verifies it on every request.</p>
+<pre><code class="language-bash">npm install jwt-decode
+</code></pre>
+<pre><code class="language-ts">import { jwtDecode } from &#39;jwt-decode&#39;;   // v4: named export (v3 used a default export)
+
+const payload = jwtDecode&lt;{ sub: string; role: string | string[]; exp: number }&gt;(token);
+const isExpired = payload.exp * 1000 &lt; Date.now();
+</code></pre>
+<pre><code class="language-text">Decoded payload for a claims officer:
+{
+  &quot;sub&quot;: &quot;42&quot;,
+  &quot;name&quot;: &quot;Priya Iyer&quot;,
+  &quot;email&quot;: &quot;priya@claims.local&quot;,
+  &quot;role&quot;: [&quot;ClaimsOfficer&quot;],
+  &quot;exp&quot;: 1764512345
+}
+</code></pre>
+<p>ASP.NET Core often emits roles under the long claim type <code>http://schemas.microsoft.com/ws/2008/06/identity/claims/role</code> unless you map it to <code>role</code> when creating the token. Check the actual token at jwt.io (with a test token only) and adjust the interface.</p>
+<h2>8. Protected Routes and Role-Based UI</h2>
+<h3>Requiring login</h3>
+<pre><code class="language-tsx">// src/components/RequireAuth.tsx
+import { Navigate, Outlet, useLocation } from &#39;react-router&#39;;
+import { useAppSelector } from &#39;../app/hooks&#39;;
+import { selectIsAuthenticated } from &#39;../features/auth/authSlice&#39;;
+
+export function RequireAuth() {
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const location = useLocation();
+  if (!isAuthenticated) {
+    return &lt;Navigate to=&quot;/login&quot; replace state={{ from: location.pathname }} /&gt;;
+  }
+  return &lt;Outlet /&gt;;
+}
+</code></pre>
+<h3>Requiring a role</h3>
+<pre><code class="language-tsx">// src/components/RequireRole.tsx
+import type { ReactNode } from &#39;react&#39;;
+import { useAppSelector } from &#39;../app/hooks&#39;;
+import type { Role } from &#39;../features/auth/types&#39;;
+
+interface Props { roles: Role[]; children: ReactNode; fallback?: ReactNode; }
+
+export function RequireRole({ roles, children, fallback = null }: Props) {
+  const userRoles = useAppSelector((s) =&gt; s.auth.roles);
+  const allowed = userRoles.some((r) =&gt; roles.includes(r));
+  return &lt;&gt;{allowed ? children : fallback}&lt;/&gt;;
+}
+
+// Hook form for logic
+export function useHasRole(...roles: Role[]) {
+  return useAppSelector((s) =&gt; s.auth.roles.some((r) =&gt; roles.includes(r)));
+}
+</code></pre>
+<h3>Router configuration</h3>
+<pre><code class="language-tsx">// src/app/router.tsx
+import { createBrowserRouter } from &#39;react-router&#39;;
+import { RequireAuth } from &#39;../components/RequireAuth&#39;;
+import { RequireRole } from &#39;../components/RequireRole&#39;;
+import AppLayout from &#39;../components/AppLayout&#39;;
+import LoginPage from &#39;../features/auth/LoginPage&#39;;
+import ClaimsList from &#39;../features/claims/ClaimsList&#39;;
+import ClaimDetails from &#39;../features/claims/ClaimDetails&#39;;
+import AdminPage from &#39;../features/admin/AdminPage&#39;;
+import Forbidden from &#39;../components/Forbidden&#39;;
+
+export const router = createBrowserRouter([
+  { path: &#39;/login&#39;, element: &lt;LoginPage /&gt; },
+  {
+    element: &lt;RequireAuth /&gt;,                 // everything below needs login
+    children: [{
+      element: &lt;AppLayout /&gt;,
+      children: [
+        { path: &#39;/claims&#39;, element: &lt;ClaimsList /&gt; },
+        { path: &#39;/claims/:id&#39;, element: &lt;ClaimDetails /&gt; },
+        {
+          path: &#39;/admin&#39;,
+          element: &lt;RequireRole roles={[&#39;Admin&#39;]} fallback={&lt;Forbidden /&gt;}&gt;&lt;AdminPage /&gt;&lt;/RequireRole&gt;,
+        },
+      ],
+    }],
+  },
+]);
+</code></pre>
+<h3>Hiding the Approve button for Viewers</h3>
+<pre><code class="language-tsx">// inside ClaimDetails.tsx
+&lt;RequireRole roles={[&#39;ClaimsOfficer&#39;, &#39;Admin&#39;]}&gt;
+  {claim.status === &#39;Pending&#39; &amp;&amp; (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; approve({ id: claim.claimId, approvedAmount })}&gt;Approve&lt;/button&gt;
+      &lt;button onClick={() =&gt; reject(claim.claimId)}&gt;Reject&lt;/button&gt;
+    &lt;/&gt;
+  )}
+&lt;/RequireRole&gt;
+</code></pre>
+<pre><code class="language-text">Logged in as Viewer, claim 1002 (Pending):        no buttons
+Logged in as ClaimsOfficer, claim 1002 (Pending): [Approve] [Reject]
+Logged in as ClaimsOfficer, claim 1001 (Settled): no buttons
+</code></pre>
+<p>Hide, or disable with a tooltip (&quot;Only claims officers can approve&quot;)? Hiding keeps the UI clean; disabling explains why. Pick one per app and be consistent.</p>
+<h2>9. Logging Out When the Token Expires</h2>
+<p>Three layers, from simplest to most proactive:</p>
+<ol>
+<li><strong>Reactive:</strong> <code>baseQueryWithReauth</code> logs out when refresh fails (section 6).</li>
+<li><strong>On load:</strong> if the stored token&#39;s <code>exp</code> is past and there is no refresh token, log out before rendering protected routes.</li>
+<li><strong>Timer:</strong> schedule a logout (or a silent refresh a minute early) using <code>expiresAt</code>.</li>
+</ol>
+<pre><code class="language-tsx">// src/features/auth/useAutoLogout.ts
+import { useEffect } from &#39;react&#39;;
+import { useAppSelector } from &#39;../../app/hooks&#39;;
+import { useLogout } from &#39;./useLogout&#39;;
+
+export function useAutoLogout() {
+  const expiresAt = useAppSelector((s) =&gt; s.auth.expiresAt);
+  const hasRefresh = useAppSelector((s) =&gt; s.auth.refreshToken !== null);
+  const doLogout = useLogout();
+
+  useEffect(() =&gt; {
+    if (!expiresAt || hasRefresh) return;          // refresh flow handles it
+    const ms = expiresAt - Date.now();
+    if (ms &lt;= 0) { doLogout(); return; }
+    const id = setTimeout(doLogout, ms);
+    return () =&gt; clearTimeout(id);                 // cleanup on token change/unmount
+  }, [expiresAt, hasRefresh, doLogout]);
+}
+</code></pre>
+<p>Also consider idle timeout (log out after N minutes without activity) for an insurance back-office app, and syncing logout across tabs with the <code>storage</code> event or a <code>BroadcastChannel</code>.</p>
+<h2>10. The Backend Must Still Enforce Authorization</h2>
+<p>Everything in the browser can be changed by the user: Redux state in DevTools, the JS bundle, the request in Postman. Role-based UI is <strong>a convenience, not security</strong>.</p>
+<pre><code class="language-csharp">// ClaimsApi: the real gate
+[Authorize(Roles = &quot;ClaimsOfficer,Admin&quot;)]
+[HttpPost(&quot;{id:int}/approve&quot;)]
+public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; Approve(int id, ApproveClaimRequest req) { ... }
+</code></pre>
+<ul>
+<li>A Viewer who calls <code>POST /api/claims/1002/approve</code> directly must get <code>403 Forbidden</code>.</li>
+<li>Data-level rules (an officer can only approve claims for their region, approval limit per role) also live on the server.</li>
+<li>The front end should handle <code>403</code> gracefully: show &quot;You don&#39;t have permission&quot; rather than a crash (see Error Handling &amp; Suspense).</li>
+</ul>
+<h2>11. OAuth / OpenID Connect, MSAL, Auth0 and the BFF Pattern</h2>
+<p>In larger companies you rarely build <code>/api/auth/login</code> yourself. Users sign in with an identity provider (IdP): Microsoft Entra ID (formerly Azure AD), Auth0, Okta, Keycloak.</p>
+<ul>
+<li><strong>OAuth 2.0</strong> is for authorization (getting an access token for an API). <strong>OpenID Connect (OIDC)</strong> adds authentication on top (an ID token describing the user).</li>
+<li>SPAs use the <strong>Authorization Code flow with PKCE</strong>. The implicit flow is deprecated.</li>
+<li>The app redirects to the IdP login page, gets back a code, exchanges it for tokens. The SDK handles silent renewal.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>For</th>
+<th>Key APIs (check current docs)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>@azure/msal-browser</code> + <code>@azure/msal-react</code></td>
+<td>Microsoft Entra ID</td>
+<td><code>PublicClientApplication</code>, <code>MsalProvider</code>, <code>useMsal</code>, <code>acquireTokenSilent</code>, <code>AuthenticatedTemplate</code></td>
+</tr>
+<tr>
+<td><code>@auth0/auth0-react</code></td>
+<td>Auth0</td>
+<td><code>Auth0Provider</code>, <code>useAuth0</code>, <code>loginWithRedirect</code>, <code>getAccessTokenSilently</code></td>
+</tr>
+<tr>
+<td><code>oidc-client-ts</code> / <code>react-oidc-context</code></td>
+<td>Any OIDC provider</td>
+<td><code>AuthProvider</code>, <code>useAuth</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-tsx">// Sketch with MSAL: getting a token for RTK Query
+const { instance, accounts } = useMsal();
+const result = await instance.acquireTokenSilent({
+  scopes: [&#39;api://claims-api/Claims.ReadWrite&#39;],
+  account: accounts[0],
+});
+// result.accessToken -&gt; Authorization header
+</code></pre>
+<p><strong>BFF (Backend for Frontend)</strong></p>
+<p>The most secure pattern keeps tokens out of the browser entirely. A small server (often ASP.NET Core with YARP, or the Duende BFF library) does the OIDC login, holds the tokens server side, and gives the browser only an httpOnly session cookie. The SPA calls <code>/bff/api/claims</code>; the BFF attaches the access token and forwards to the ClaimsApi.</p>
+<pre><code class="language-mermaid">flowchart LR
+    B[Browser SPA] -- &quot;cookie (httpOnly, SameSite)&quot; --&gt; F[BFF on same domain]
+    F -- &quot;Bearer access token&quot; --&gt; A[ClaimsApi]
+    F &lt;-- &quot;OIDC code flow&quot; --&gt; I[Identity provider]
+</code></pre>
+<p>Benefits: no token theft via XSS, simpler SPA code. Cost: one more server to run, and CSRF protection is required because cookies are used. Current security guidance (the OAuth &quot;browser-based apps&quot; BCP) recommends BFF for sensitive apps.</p>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Authentication = who you are (401); authorization = what you may do (403).</li>
+<li>Keep the access token short-lived and in memory; put the refresh token in an httpOnly, Secure, SameSite cookie when you control the API.</li>
+<li><code>localStorage</code> is readable by any script on the page, so XSS steals it; cookies are sent automatically, so they need CSRF protection.</li>
+<li>Attach tokens in one place: RTK Query <code>prepareHeaders</code> or an Axios request interceptor.</li>
+<li>Wrap the base query to refresh on 401 and retry once; use a mutex so parallel requests trigger only one refresh.</li>
+<li><code>jwt-decode</code> only decodes; it does not verify. The server verifies.</li>
+<li>Clear the RTK Query cache (<code>resetApiState</code>) on logout.</li>
+<li>Role checks in React are UX only; the API must enforce <code>[Authorize(Roles = ...)]</code>.</li>
+<li>For enterprise SSO use OIDC Authorization Code + PKCE via MSAL/Auth0, or a BFF to keep tokens out of the browser.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-ts">// store token
+dispatch(setCredentials({ accessToken, refreshToken, expiresIn }));
+
+// attach token (RTK Query)
+fetchBaseQuery({ baseUrl, prepareHeaders: (h, { getState }) =&gt; {
+  const t = (getState() as RootState).auth.accessToken;
+  if (t) h.set(&#39;Authorization&#39;, `Bearer ${t}`);
+  return h;
+}});
+
+// attach token (Axios)
+apiClient.interceptors.request.use(c =&gt; { c.headers.Authorization = `Bearer ${token}`; return c; });
+
+// refresh on 401 (shape)
+let r = await raw(args, api, x);
+if (r.error?.status === 401) { /* mutex -&gt; refresh -&gt; setCredentials -&gt; retry, else logout */ }
+
+// decode
+const { role, exp } = jwtDecode&lt;MyJwt&gt;(accessToken);
+
+// guard
+&lt;Route element={&lt;RequireAuth /&gt;}&gt; ... &lt;/Route&gt;
+&lt;RequireRole roles={[&#39;ClaimsOfficer&#39;, &#39;Admin&#39;]}&gt;&lt;ApproveButton /&gt;&lt;/RequireRole&gt;
+
+// logout
+dispatch(logout()); dispatch(claimsApi.util.resetApiState());
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Build a login form with React Hook Form + Zod that calls <code>/api/auth/login</code></li>
+<li><input disabled="" type="checkbox"> Explain memory vs <code>localStorage</code> vs httpOnly cookie, with XSS and CSRF</li>
+<li><input disabled="" type="checkbox"> Write <code>authSlice</code> with <code>setCredentials</code> and <code>logout</code></li>
+<li><input disabled="" type="checkbox"> Attach the bearer token with <code>prepareHeaders</code> and with an Axios interceptor</li>
+<li><input disabled="" type="checkbox"> Implement <code>baseQueryWithReauth</code> with a mutex</li>
+<li><input disabled="" type="checkbox"> Decode roles from a JWT with <code>jwt-decode</code></li>
+<li><input disabled="" type="checkbox"> Protect routes with <code>RequireAuth</code> and redirect back after login</li>
+<li><input disabled="" type="checkbox"> Hide Approve/Reject for Viewers with <code>RequireRole</code></li>
+<li><input disabled="" type="checkbox"> Explain why the API must still enforce roles</li>
+<li><input disabled="" type="checkbox"> Describe OIDC + PKCE and the BFF pattern</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Where should a SPA store a JWT?</strong> Access token in memory, refresh token in an httpOnly, Secure, SameSite cookie; avoid long-lived tokens in <code>localStorage</code> because XSS can read it.</li>
+<li><strong>What is XSS and why does it matter for tokens?</strong> Injected script running in your page; it can read <code>localStorage</code> and JS memory and exfiltrate tokens.</li>
+<li><strong>What is CSRF and which storage is exposed to it?</strong> A foreign site making the browser send authenticated requests; cookies are exposed because browsers attach them automatically. Mitigate with <code>SameSite</code> and anti-forgery tokens.</li>
+<li><strong>How do you add the token to every RTK Query request?</strong> <code>prepareHeaders</code> in <code>fetchBaseQuery</code>, reading the token from <code>getState()</code>.</li>
+<li><strong>How does refresh-on-401 work?</strong> A custom base query catches 401, calls the refresh endpoint, dispatches the new credentials, retries the original request, and logs out if refresh fails.</li>
+<li><strong>Why a mutex in the reauth base query?</strong> Parallel requests would each trigger a refresh; with rotating refresh tokens the extra calls fail. The mutex lets one refresh happen while others wait.</li>
+<li><strong>Does <code>jwt-decode</code> validate the token?</strong> No. It only base64-decodes the payload; signature validation happens on the server.</li>
+<li><strong>How do you protect a route in React Router 7?</strong> A layout route element (<code>RequireAuth</code>) that renders <code>&lt;Outlet/&gt;</code> or <code>&lt;Navigate to=&quot;/login&quot; state={{ from }} /&gt;</code>.</li>
+<li><strong>Is hiding the Approve button enough security?</strong> No. It is UX only; the API must enforce roles and return 403.</li>
+<li><strong>401 vs 403?</strong> 401: not authenticated or token invalid/expired. 403: authenticated but not allowed.</li>
+<li><strong>What should logout do?</strong> Clear auth state, reset the RTK Query cache, revoke the refresh token on the server if possible, and redirect to login.</li>
+<li><strong>What is PKCE?</strong> Proof Key for Code Exchange: the SPA sends a hashed random verifier with the authorization request and the raw verifier with the code exchange, so a stolen code is useless. Required for public clients like SPAs.</li>
+<li><strong>What is the BFF pattern?</strong> A server on the same site handles OIDC and holds tokens; the browser only has a session cookie and calls APIs through the BFF.</li>
+<li><strong>Why are access tokens short-lived?</strong> A stolen token is useful only for minutes; refresh tokens can be revoked server-side.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../react/state-management-choices/"><small>← Previous</small>State Management Choices</a>
+          <a class="next" href="../../react/performance-optimization/"><small>Next →</small>Performance Optimization</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

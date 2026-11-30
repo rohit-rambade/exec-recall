@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performance Optimization · React with Redux · Exec Recall</title>
+  <meta name="description" content="How to find and fix slow spots in the Claims Portal: measuring first with the Profiler and browser tools, understanding why components re-render, memoisation…">
+  <link rel="canonical" href="https://execrecall.vercel.app/react/performance-optimization/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Performance Optimization · React with Redux · Exec Recall">
+  <meta property="og:description" content="How to find and fix slow spots in the Claims Portal: measuring first with the Profiler and browser tools, understanding why components re-render, memoisation…">
+  <meta property="og:url" content="https://execrecall.vercel.app/react/performance-optimization/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Performance Optimization · React with Redux · Exec Recall">
+  <meta name="twitter:description" content="How to find and fix slow spots in the Claims Portal: measuring first with the Profiler and browser tools, understanding why components re-render, memoisation…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-30">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"React with Redux","item":"https://execrecall.vercel.app/react/"},{"@type":"ListItem","position":3,"name":"Performance Optimization","item":"https://execrecall.vercel.app/react/performance-optimization/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Performance Optimization","description":"How to find and fix slow spots in the Claims Portal: measuring first with the Profiler and browser tools, understanding why components re-render, memoisation…","url":"https://execrecall.vercel.app/react/performance-optimization/","dateModified":"2026-11-30","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab active" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">RE</span><span><h3>React with Redux</h3></span></div>
+      <ul class="side-list"><li><a href="../../react/introduction-to-react/"><span>Introduction to React</span></a></li><li><a href="../../react/modern-javascript-for-react/"><span>Modern JavaScript for React</span></a></li><li><a href="../../react/typescript-for-react/"><span>TypeScript for React</span></a></li><li><a href="../../react/project-setup-with-vite/"><span>Project Setup with Vite</span></a></li><li><a href="../../react/jsx-and-rendering/"><span>JSX &amp; Rendering</span></a></li><li><a href="../../react/components-and-props/"><span>Components &amp; Props</span></a></li><li><a href="../../react/state-with-usestate/"><span>State with useState</span></a></li><li><a href="../../react/handling-events-and-forms/"><span>Handling Events &amp; Forms</span></a></li><li><a href="../../react/styling-in-react/"><span>Styling in React</span></a></li><li><a href="../../react/useeffect-and-side-effects/"><span>useEffect &amp; Side Effects</span></a></li><li><a href="../../react/useref-usememo-and-usecallback/"><span>useRef, useMemo &amp; useCallback</span></a></li><li><a href="../../react/usecontext-and-context-api/"><span>useContext &amp; Context API</span></a></li><li><a href="../../react/usereducer/"><span>useReducer</span></a></li><li><a href="../../react/custom-hooks/"><span>Custom Hooks</span></a></li><li><a href="../../react/react-router/"><span>React Router</span></a></li><li><a href="../../react/fetching-data-from-apis/"><span>Fetching Data from APIs</span></a></li><li><a href="../../react/forms-with-react-hook-form-and-zod/"><span>Forms with React Hook Form &amp; Zod</span></a></li><li><a href="../../react/introduction-to-redux/"><span>Introduction to Redux</span></a></li><li><a href="../../react/redux-toolkit-basics/"><span>Redux Toolkit Basics</span></a></li><li><a href="../../react/async-logic-with-createasyncthunk/"><span>Async Logic with createAsyncThunk</span></a></li><li><a href="../../react/rtk-query/"><span>RTK Query</span></a></li><li><a href="../../react/redux-advanced-patterns/"><span>Redux Advanced Patterns</span></a></li><li><a href="../../react/state-management-choices/"><span>State Management Choices</span></a></li><li><a href="../../react/authentication-and-authorization/"><span>Authentication &amp; Authorization</span></a></li><li><a href="../../react/performance-optimization/" class="active"><span>Performance Optimization</span></a></li><li><a href="../../react/react-19-features/"><span>React 19 Features</span></a></li><li><a href="../../react/error-handling-and-suspense/"><span>Error Handling &amp; Suspense</span></a></li><li><a href="../../react/advanced-component-patterns/"><span>Advanced Component Patterns</span></a></li><li><a href="../../react/testing-react-apps/"><span>Testing React Apps</span></a></li><li><a href="../../react/server-side-rendering-and-nextjs/"><span>Server-Side Rendering &amp; Next.js</span></a></li><li><a href="../../react/accessibility-and-best-practices/"><span>Accessibility &amp; Best Practices</span></a></li><li><a href="../../react/building-and-deploying/"><span>Building &amp; Deploying</span></a></li><li><a href="../../react/capstone-claims-portal-with-react-and-redux/"><span>Capstone: Claims Portal with React &amp; Redux</span></a></li><li><a href="../../react/react-and-redux-interview-questions-and-practice/"><span>React &amp; Redux Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../react/">React with Redux</a><span>/</span><span>Performance Optimization</span></div>
+          <article class="md" id="md"><h1>Performance Optimization</h1>
+<p>How to find and fix slow spots in the Claims Portal: measuring first with the Profiler and browser tools, understanding why components re-render, memoisation (by hand and with the React Compiler), virtualising long lists, code splitting, and keeping typing and filtering responsive with <code>useTransition</code> and <code>useDeferredValue</code>.</p>
+<h2>1. Measure First</h2>
+<p>Most React apps are fast enough by default. Optimise only what you have measured; memoising everything &quot;just in case&quot; adds complexity and can even slow things down.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it tells you</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>React DevTools <strong>Profiler</strong></td>
+<td>Which components rendered, how long each took, and <strong>why</strong> they rendered</td>
+<td>Profiler tab -&gt; record -&gt; interact -&gt; stop. Enable &quot;Record why each component rendered&quot; in settings</td>
+</tr>
+<tr>
+<td>React DevTools <strong>Highlight updates</strong></td>
+<td>Flashes a border around components as they re-render</td>
+<td>Components tab -&gt; settings (gear) -&gt; &quot;Highlight updates when components render&quot;</td>
+</tr>
+<tr>
+<td>Chrome <strong>Performance</strong> panel</td>
+<td>Long tasks (&gt;50 ms), scripting vs layout vs paint, main-thread blocking</td>
+<td>Record while interacting; use CPU throttling (4x) to simulate a slow laptop</td>
+</tr>
+<tr>
+<td><strong>Lighthouse</strong></td>
+<td>Load performance score, bundle size issues, unused JS, image problems</td>
+<td>Chrome DevTools -&gt; Lighthouse, run against a production build</td>
+</tr>
+<tr>
+<td><strong>Web Vitals</strong></td>
+<td>Real-user metrics: LCP, INP, CLS</td>
+<td><code>web-vitals</code> npm package, or Chrome&#39;s Performance panel live metrics</td>
+</tr>
+<tr>
+<td><code>rollup-plugin-visualizer</code></td>
+<td>What is inside your bundle</td>
+<td>Section 10</td>
+</tr>
+</tbody></table>
+<p><strong>Core Web Vitals</strong></p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Measures</th>
+<th>Good</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LCP (Largest Contentful Paint)</td>
+<td>Load speed: when the main content appears</td>
+<td>&lt; 2.5 s</td>
+</tr>
+<tr>
+<td>INP (Interaction to Next Paint)</td>
+<td>Responsiveness to clicks and typing (replaced FID in 2024)</td>
+<td>&lt; 200 ms</td>
+</tr>
+<tr>
+<td>CLS (Cumulative Layout Shift)</td>
+<td>Visual stability: things jumping around</td>
+<td>&lt; 0.1</td>
+</tr>
+</tbody></table>
+<pre><code class="language-ts">// src/main.tsx : report real-user metrics (send to your analytics endpoint)
+import { onCLS, onINP, onLCP } from &#39;web-vitals&#39;;
+onCLS(console.log); onINP(console.log); onLCP(console.log);
+</code></pre>
+<p>Always profile a <strong>production build</strong> (<code>npm run build &amp;&amp; npm run preview</code>). Development mode includes extra checks and StrictMode double renders, so it is much slower and misleading.</p>
+<h2>2. What Causes a Re-render</h2>
+<p>A component re-renders when:</p>
+<ol>
+<li><strong>Its own state changes</strong> (<code>useState</code>, <code>useReducer</code> setter called with a new value).</li>
+<li><strong>Its parent re-renders</strong>: by default, all children re-render, even if their props did not change.</li>
+<li><strong>A context it consumes changes</strong> (<code>useContext(X)</code> where the Provider&#39;s <code>value</code> changed by reference).</li>
+<li><strong>A subscribed external store changes</strong>: <code>useAppSelector</code> re-renders when the selected value changes by <code>===</code> reference.</li>
+</ol>
+<p>Props changing is <strong>not</strong> itself a trigger: props only change because the parent re-rendered.</p>
+<pre><code class="language-mermaid">flowchart TD
+    A[ClaimsPage state: search text changes] --&gt; B[ClaimsPage re-renders]
+    B --&gt; C[SearchBox re-renders]
+    B --&gt; D[ClaimsTable re-renders]
+    D --&gt; E[ClaimRow x 500 re-render]
+    B --&gt; F[Sidebar re-renders]
+</code></pre>
+<p>Typing one character in the search box re-renders 500 rows. That is the kind of problem worth fixing.</p>
+<p><strong>Re-rendering is not the same as updating the DOM.</strong> React renders (calls your function), diffs the result, and only touches the DOM where something changed. A re-render is wasted work only when it is expensive or very frequent.</p>
+<p><strong>Cheapest fixes first (no memo needed)</strong></p>
+<ul>
+<li><strong>Move state down:</strong> keep the search text inside <code>SearchBox</code> if only it needs it.</li>
+<li><strong>Lift content up / pass children:</strong> a component that receives <code>children</code> does not re-render those children when its own state changes, because they were created by the parent.</li>
+</ul>
+<pre><code class="language-tsx">// Before: Sidebar re-renders on every scroll position change
+function Layout() {
+  const [scrollY, setScrollY] = useState(0);
+  return &lt;div onScroll={(e) =&gt; setScrollY(e.currentTarget.scrollTop)}&gt;&lt;Sidebar /&gt;&lt;Main /&gt;&lt;/div&gt;;
+}
+
+// After: ScrollTracker owns the state; Sidebar and Main are children created by App
+function ScrollTracker({ children }: { children: React.ReactNode }) {
+  const [scrollY, setScrollY] = useState(0);
+  return &lt;div onScroll={(e) =&gt; setScrollY(e.currentTarget.scrollTop)}&gt;{children}&lt;/div&gt;;
+}
+// &lt;ScrollTracker&gt;&lt;Sidebar /&gt;&lt;Main /&gt;&lt;/ScrollTracker&gt;
+</code></pre>
+<h2>3. <code>React.memo</code></h2>
+<p><code>memo</code> wraps a component so it skips re-rendering when its props are shallowly equal (<code>Object.is</code> on each prop) to last time.</p>
+<pre><code class="language-tsx">// src/features/claims/ClaimRow.tsx
+import { memo } from &#39;react&#39;;
+import type { Claim } from &#39;./types&#39;;
+import { formatInr } from &#39;../../lib/format&#39;;
+
+interface Props { claim: Claim; onSelect: (id: number) =&gt; void; }
+
+export const ClaimRow = memo(function ClaimRow({ claim, onSelect }: Props) {
+  return (
+    &lt;tr onClick={() =&gt; onSelect(claim.claimId)}&gt;
+      &lt;td&gt;{claim.claimId}&lt;/td&gt;
+      &lt;td&gt;{claim.patientName}&lt;/td&gt;
+      &lt;td&gt;{claim.hospitalName}&lt;/td&gt;
+      &lt;td&gt;{formatInr(claim.amount)}&lt;/td&gt;
+      &lt;td&gt;{claim.status}&lt;/td&gt;
+    &lt;/tr&gt;
+  );
+});
+</code></pre>
+<p><strong><code>memo</code> is broken by unstable props.</strong> If the parent passes <code>onSelect={(id) =&gt; navigate(...)}</code>, that is a new function every render, so the shallow compare fails and <code>memo</code> does nothing. Same for inline objects (<code>style={{...}}</code>) and arrays. This is what <code>useCallback</code> and <code>useMemo</code> are for.</p>
+<h2>4. <code>useMemo</code> and <code>useCallback</code>, Used Correctly</h2>
+<pre><code class="language-tsx">// src/features/claims/ClaimsTable.tsx
+import { useCallback, useMemo } from &#39;react&#39;;
+import { useNavigate } from &#39;react-router&#39;;
+
+function ClaimsTable({ claims, status }: { claims: Claim[]; status: ClaimStatus | &#39;All&#39; }) {
+  const navigate = useNavigate();
+
+  // 1. Cache an expensive calculation
+  const visible = useMemo(
+    () =&gt; (status === &#39;All&#39; ? claims : claims.filter((c) =&gt; c.status === status))
+            .toSorted((a, b) =&gt; b.amount - a.amount),
+    [claims, status],
+  );
+
+  // 2. Keep a stable function identity so memo(ClaimRow) can skip
+  const handleSelect = useCallback((id: number) =&gt; navigate(`/claims/${id}`), [navigate]);
+
+  return &lt;tbody&gt;{visible.map((c) =&gt; &lt;ClaimRow key={c.claimId} claim={c} onSelect={handleSelect} /&gt;)}&lt;/tbody&gt;;
+}
+</code></pre>
+<p><strong>When they help</strong></p>
+<table>
+<thead>
+<tr>
+<th>Use</th>
+<th>Helps when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>useMemo(fn, deps)</code></td>
+<td>The calculation is measurably expensive (filter/sort thousands of items), or the result is passed to a <code>memo</code> child or used as an effect dependency</td>
+</tr>
+<tr>
+<td><code>useCallback(fn, deps)</code></td>
+<td>The function is passed to a <code>memo</code> child, or is a dependency of <code>useEffect</code>/another hook</td>
+</tr>
+<tr>
+<td><code>memo(Component)</code></td>
+<td>The component renders often with the same props and its render is not trivial</td>
+</tr>
+</tbody></table>
+<p><strong>When they do not help</strong></p>
+<ul>
+<li>Memoising cheap values (<code>a + b</code>, a small array literal used locally): the dependency compare costs about the same as recomputing.</li>
+<li><code>useCallback</code> on a handler passed to a plain <code>&lt;button&gt;</code>: DOM elements do not care about identity.</li>
+<li><code>useCallback</code> passed to a child that is <strong>not</strong> wrapped in <code>memo</code>: the child re-renders anyway.</li>
+<li>Missing or wrong dependencies: stale values. Let the <code>react-hooks/exhaustive-deps</code> ESLint rule guide you.</li>
+</ul>
+<p><strong>C# comparison:</strong> <code>useMemo</code> is like a <code>Lazy&lt;T&gt;</code> that is invalidated when its inputs change; <code>memo</code> is like overriding <code>Equals</code> so the framework can skip work.</p>
+<h2>5. The React Compiler</h2>
+<p>The React Compiler (released as stable 1.0 in late 2025) is a build-time tool that analyses your components and hooks and <strong>inserts memoisation automatically</strong>: it caches JSX, computed values and callbacks at a finer grain than you would by hand. With it, most manual <code>useMemo</code>, <code>useCallback</code> and <code>memo</code> becomes unnecessary.</p>
+<p><strong>What it requires:</strong> your code must follow the Rules of React (pure render, no mutation of props/state, hooks called unconditionally). Components it cannot prove safe are skipped, not broken.</p>
+<p><strong>Enabling it in Vite</strong></p>
+<pre><code class="language-bash">npm install -D babel-plugin-react-compiler eslint-plugin-react-hooks
+</code></pre>
+<pre><code class="language-ts">// vite.config.ts
+import { defineConfig } from &#39;vite&#39;;
+import react from &#39;@vitejs/plugin-react&#39;;
+
+export default defineConfig({
+  plugins: [
+    react({
+      babel: {
+        plugins: [&#39;babel-plugin-react-compiler&#39;],   // should run first in the Babel pipeline
+      },
+    }),
+  ],
+});
+</code></pre>
+<p>Config details move between releases, so check react.dev&#39;s &quot;React Compiler -&gt; Installation&quot; page. Things that have varied: the option for gradual adoption (<code>compilationMode: &#39;annotation&#39;</code> with a <code>&#39;use memo&#39;</code> directive per component), the <code>target</code> option for React 17/18 (which also needs the <code>react-compiler-runtime</code> package), and whether the lint rules live in <code>eslint-plugin-react-compiler</code> or have been folded into <code>eslint-plugin-react-hooks</code> (recent versions of the hooks plugin include the compiler rules in its recommended config). If you use <code>@vitejs/plugin-react-swc</code>, the Babel option is not available in the same way; check the Vite plugin docs.</p>
+<p><strong>Checking it works:</strong> React DevTools shows a &quot;Memo ✨&quot; badge on compiled components.</p>
+<p><strong>Opting out a component:</strong> add the <code>&#39;use no memo&#39;</code> directive at the top of the function while you fix the problem.</p>
+<p><strong>Should you still learn <code>useMemo</code>/<code>useCallback</code>?</strong> Yes. Existing codebases are full of them, interviewers ask about them, and they remain an escape hatch (for example, to control an effect dependency precisely).</p>
+<h2>6. Keys and List Stability</h2>
+<p>Keys tell React which item is which between renders.</p>
+<pre><code class="language-tsx">// Good: stable id from the data
+{claims.map((c) =&gt; &lt;ClaimRow key={c.claimId} claim={c} onSelect={handleSelect} /&gt;)}
+
+// Bad: index as key when the list can be sorted, filtered or inserted into
+{claims.map((c, i) =&gt; &lt;ClaimRow key={i} claim={c} onSelect={handleSelect} /&gt;)}
+
+// Very bad: a new key every render -&gt; every row unmounts and remounts
+{claims.map((c) =&gt; &lt;ClaimRow key={crypto.randomUUID()} claim={c} onSelect={handleSelect} /&gt;)}
+</code></pre>
+<p>With index keys, sorting by amount makes React think row 0 is &quot;the same row&quot; with new props, so any row state (an expanded section, an input value) sticks to the wrong claim, and memoised rows all re-render. Random keys destroy DOM and state every render.</p>
+<p><strong>Changing a key on purpose</strong> resets a component: <code>&lt;ClaimForm key={claimId} /&gt;</code> gives a fresh form when you move to another claim.</p>
+<h2>7. Virtualising Long Claim Lists</h2>
+<p>Rendering 10,000 <code>&lt;tr&gt;</code> elements is slow no matter how well you memoise. <strong>Virtualisation</strong> renders only the rows visible in the viewport (plus a small overscan) and uses spacer height for the rest.</p>
+<pre><code class="language-bash">npm install @tanstack/react-virtual
+</code></pre>
+<pre><code class="language-tsx">// src/features/claims/VirtualClaimsList.tsx
+import { useRef } from &#39;react&#39;;
+import { useVirtualizer } from &#39;@tanstack/react-virtual&#39;;
+import type { Claim } from &#39;./types&#39;;
+
+export function VirtualClaimsList({ claims }: { claims: Claim[] }) {
+  const parentRef = useRef&lt;HTMLDivElement&gt;(null);
+
+  const virtualizer = useVirtualizer({
+    count: claims.length,
+    getScrollElement: () =&gt; parentRef.current,
+    estimateSize: () =&gt; 48,          // row height in px
+    overscan: 10,
+  });
+
+  return (
+    &lt;div ref={parentRef} style={{ height: 600, overflow: &#39;auto&#39; }}&gt;
+      &lt;div style={{ height: virtualizer.getTotalSize(), position: &#39;relative&#39; }}&gt;
+        {virtualizer.getVirtualItems().map((row) =&gt; {
+          const claim = claims[row.index];
+          return (
+            &lt;div
+              key={claim.claimId}
+              style={{ position: &#39;absolute&#39;, top: 0, left: 0, width: &#39;100%&#39;,
+                       height: row.size, transform: `translateY(${row.start}px)` }}
+            &gt;
+              {claim.claimId} | {claim.patientName} | {claim.status}
+            &lt;/div&gt;
+          );
+        })}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+<pre><code class="language-text">10,000 claims, viewport 600px / 48px rows -&gt; about 13 visible + 20 overscan = ~33 DOM rows
+</code></pre>
+<p><strong>Alternatives:</strong> server-side paging (the ClaimsApi already supports <code>page</code> and <code>pageSize</code>, which is usually the better first answer for a back-office grid), infinite scroll with paging, <code>react-window</code>. Virtualise when users genuinely need to scroll through thousands of loaded rows.</p>
+<h2>8. Code Splitting with <code>React.lazy</code> and <code>Suspense</code></h2>
+<p>By default Vite bundles the whole app into one JS file. A Viewer who never opens the Admin page still downloads it. <code>lazy</code> + dynamic <code>import()</code> makes Vite emit a separate chunk loaded on demand.</p>
+<pre><code class="language-tsx">// src/app/router.tsx
+import { lazy, Suspense } from &#39;react&#39;;
+import { createBrowserRouter } from &#39;react-router&#39;;
+import AppLayout from &#39;../components/AppLayout&#39;;
+import PageSkeleton from &#39;../components/PageSkeleton&#39;;
+
+const ClaimsList   = lazy(() =&gt; import(&#39;../features/claims/ClaimsList&#39;));
+const ClaimDetails = lazy(() =&gt; import(&#39;../features/claims/ClaimDetails&#39;));
+const AdminPage    = lazy(() =&gt; import(&#39;../features/admin/AdminPage&#39;));
+const ReportsPage  = lazy(() =&gt; import(&#39;../features/reports/ReportsPage&#39;));   // heavy chart library
+
+export const router = createBrowserRouter([{
+  element: &lt;AppLayout /&gt;,
+  children: [
+    { path: &#39;/claims&#39;, element: &lt;ClaimsList /&gt; },
+    { path: &#39;/claims/:id&#39;, element: &lt;ClaimDetails /&gt; },
+    { path: &#39;/admin&#39;, element: &lt;AdminPage /&gt; },
+    { path: &#39;/reports&#39;, element: &lt;ReportsPage /&gt; },
+  ],
+}]);
+
+// AppLayout.tsx : one Suspense boundary around the routed content
+// &lt;main&gt;&lt;Suspense fallback={&lt;PageSkeleton /&gt;}&gt;&lt;Outlet /&gt;&lt;/Suspense&gt;&lt;/main&gt;
+</code></pre>
+<ul>
+<li><code>lazy</code> needs a module with a <strong>default export</strong> (or map it: <code>lazy(() =&gt; import(&#39;./X&#39;).then(m =&gt; ({ default: m.X })))</code>).</li>
+<li>React Router 7 also has a route-level <code>lazy</code> property (<code>{ path: &#39;/admin&#39;, lazy: () =&gt; import(&#39;./admin/route&#39;) }</code>) that loads the component <strong>and</strong> its loader in parallel; prefer it in data mode.</li>
+<li>Split by route first, then by heavy widgets (charts, rich text editors, PDF viewers). Do not split tiny components: each chunk is an extra request.</li>
+<li><strong>Prefetch</strong> likely next routes on hover: call the import function in <code>onMouseEnter</code> so the chunk is cached before the click.</li>
+</ul>
+<h2>9. Debouncing the Search Input</h2>
+<p>Searching claims by patient name should not call the API on every keystroke.</p>
+<pre><code class="language-ts">// src/hooks/useDebouncedValue.ts
+import { useEffect, useState } from &#39;react&#39;;
+
+export function useDebouncedValue&lt;T&gt;(value: T, delayMs = 300): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() =&gt; {
+    const id = setTimeout(() =&gt; setDebounced(value), delayMs);
+    return () =&gt; clearTimeout(id);        // reset timer on each change
+  }, [value, delayMs]);
+  return debounced;
+}
+</code></pre>
+<pre><code class="language-tsx">function ClaimsSearch() {
+  const [text, setText] = useState(&#39;&#39;);
+  const search = useDebouncedValue(text, 300);
+  const { data } = useGetClaimsQuery({ search, page: 1, pageSize: 20 }, { skip: search.length &lt; 2 });
+  return &lt;input value={text} onChange={(e) =&gt; setText(e.target.value)} placeholder=&quot;Search patient&quot; /&gt;;
+}
+</code></pre>
+<pre><code class="language-text">User types &quot;Ravi&quot; quickly -&gt; 1 request (search=Ravi), not 4 (R, Ra, Rav, Ravi)
+</code></pre>
+<p>Debouncing reduces <strong>network</strong> work. For <strong>render</strong> work on data already loaded, use <code>useDeferredValue</code> (next section).</p>
+<h2>10. <code>useTransition</code> and <code>useDeferredValue</code></h2>
+<p>Both use concurrent rendering: React can start an expensive render, pause it to handle urgent input, and throw it away if newer input arrives.</p>
+<p><strong><code>useTransition</code>: mark a state update as non-urgent</strong></p>
+<pre><code class="language-tsx">import { useState, useTransition } from &#39;react&#39;;
+
+function StatusTabs({ onChange }: { onChange: (s: ClaimStatus | &#39;All&#39;) =&gt; void }) {
+  const [tab, setTab] = useState&lt;ClaimStatus | &#39;All&#39;&gt;(&#39;All&#39;);
+  const [isPending, startTransition] = useTransition();
+
+  const select = (s: ClaimStatus | &#39;All&#39;) =&gt; {
+    setTab(s);                                // urgent: tab highlights instantly
+    startTransition(() =&gt; onChange(s));       // non-urgent: re-filter 5,000 rows
+  };
+
+  return (
+    &lt;div style={{ opacity: isPending ? 0.6 : 1 }}&gt;
+      {([&#39;All&#39;, &#39;Pending&#39;, &#39;Approved&#39;, &#39;Rejected&#39;, &#39;Settled&#39;] as const).map((s) =&gt; (
+        &lt;button key={s} aria-pressed={tab === s} onClick={() =&gt; select(s)}&gt;{s}&lt;/button&gt;
+      ))}
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+<p><strong><code>useDeferredValue</code>: show a lagging copy of a value</strong></p>
+<pre><code class="language-tsx">import { useDeferredValue, useMemo, useState } from &#39;react&#39;;
+
+function LocalClaimFilter({ claims }: { claims: Claim[] }) {
+  const [query, setQuery] = useState(&#39;&#39;);
+  const deferredQuery = useDeferredValue(query);   // lags behind while typing
+  const isStale = query !== deferredQuery;
+
+  const results = useMemo(
+    () =&gt; claims.filter((c) =&gt; c.patientName.toLowerCase().includes(deferredQuery.toLowerCase())),
+    [claims, deferredQuery],
+  );
+
+  return (
+    &lt;&gt;
+      &lt;input value={query} onChange={(e) =&gt; setQuery(e.target.value)} /&gt;
+      &lt;div style={{ opacity: isStale ? 0.5 : 1 }}&gt;&lt;ClaimsTable claims={results} status=&quot;All&quot; /&gt;&lt;/div&gt;
+    &lt;/&gt;
+  );
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>useTransition</code></th>
+<th><code>useDeferredValue</code></th>
+<th>Debounce</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>You control</td>
+<td>The state setter</td>
+<td>Only the value (e.g. from a prop)</td>
+<td>A timer</td>
+</tr>
+<tr>
+<td>Delay</td>
+<td>None; interruptible</td>
+<td>None; interruptible</td>
+<td>Fixed (e.g. 300 ms)</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Tab switches, navigation, filters</td>
+<td>Expensive render from a fast-changing value</td>
+<td>Reducing API calls</td>
+</tr>
+<tr>
+<td>Pending flag</td>
+<td><code>isPending</code></td>
+<td>Compare <code>value !== deferred</code></td>
+<td>Your own</td>
+</tr>
+</tbody></table>
+<p>In React 19, <code>startTransition</code> also accepts async functions (Actions); see React 19 Features.</p>
+<h2>11. Bundle Analysis</h2>
+<pre><code class="language-bash">npm install -D rollup-plugin-visualizer
+</code></pre>
+<pre><code class="language-ts">// vite.config.ts
+import { visualizer } from &#39;rollup-plugin-visualizer&#39;;
+
+export default defineConfig({
+  plugins: [react(), visualizer({ open: true, gzipSize: true, filename: &#39;stats.html&#39; })],
+});
+</code></pre>
+<p><code>npm run build</code> then opens a treemap of every module. Typical findings and fixes:</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Whole <code>lodash</code> included</td>
+<td>Import per function (<code>lodash-es</code>) or use native methods</td>
+</tr>
+<tr>
+<td><code>moment</code> with all locales</td>
+<td>Switch to <code>date-fns</code> or <code>dayjs</code>, or <code>Intl.DateTimeFormat</code></td>
+</tr>
+<tr>
+<td>Chart library in the main chunk</td>
+<td>Lazy-load the Reports route</td>
+</tr>
+<tr>
+<td>Two copies of a library</td>
+<td>Dedupe dependency versions (<code>npm ls &lt;pkg&gt;</code>)</td>
+</tr>
+<tr>
+<td>Icon library imported as a whole</td>
+<td>Named imports from a tree-shakeable package</td>
+</tr>
+</tbody></table>
+<p>Vite also prints chunk sizes after build and warns about chunks over 500 kB.</p>
+<h2>12. Images and Assets</h2>
+<ul>
+<li>Use modern formats (WebP/AVIF) and correct sizes; <code>srcset</code> for responsive images.</li>
+<li><code>loading=&quot;lazy&quot;</code> for below-the-fold images; <code>fetchpriority=&quot;high&quot;</code> for the LCP image.</li>
+<li>Always set <code>width</code> and <code>height</code> (or CSS aspect-ratio) to avoid layout shift (CLS).</li>
+<li>Inline small SVG icons; put large static files in <code>public/</code> so they are cached with long lifetimes.</li>
+<li>Self-host fonts with <code>font-display: swap</code>; preload the main font (see React 19 Features for <code>preload</code>).</li>
+</ul>
+<h2>13. Avoiding Expensive Selectors</h2>
+<p><code>useAppSelector</code> runs the selector after <strong>every</strong> dispatched action and re-renders if the result changed by reference.</p>
+<pre><code class="language-tsx">// Bad: filter returns a NEW array every time -&gt; re-render on every action anywhere in the app
+const pending = useAppSelector((s) =&gt; s.claims.items.filter((c) =&gt; c.status === &#39;Pending&#39;));
+</code></pre>
+<pre><code class="language-ts">// Good: memoised selector with createSelector (Reselect)
+import { createSelector } from &#39;@reduxjs/toolkit&#39;;
+
+const selectClaims = (s: RootState) =&gt; s.claims.items;
+export const selectPendingClaims = createSelector(
+  [selectClaims],
+  (claims) =&gt; claims.filter((c) =&gt; c.status === &#39;Pending&#39;),   // recomputed only when items change
+);
+</code></pre>
+<ul>
+<li>Select the smallest piece you need (<code>s.auth.user?.name</code>, not <code>s.auth</code>).</li>
+<li>For selectors that take arguments per component, create the selector per instance with <code>useMemo</code>.</li>
+<li>RTK Query: <code>selectFromResult</code> lets a component subscribe to part of a query result, e.g. a single claim from the list.</li>
+<li>React-Redux warns in development when a selector returns a new reference for the same input (identity function check).</li>
+</ul>
+<p>See Selectors &amp; Memoization for the full story.</p>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Measure with the Profiler on a production build before optimising.</li>
+<li>Re-render triggers: own state, parent re-render, consumed context change, subscribed store change.</li>
+<li>Cheapest fixes: move state down, pass <code>children</code>, split contexts.</li>
+<li><code>memo</code> only works if props are stable; <code>useCallback</code>/<code>useMemo</code> exist mainly to keep them stable or to cache real work.</li>
+<li>The React Compiler automates memoisation at build time; code must follow the Rules of React.</li>
+<li>Use stable ids as keys; never random keys, avoid index keys for dynamic lists.</li>
+<li>Virtualise thousands of rows, or better, page on the server.</li>
+<li>Split by route with <code>lazy</code> + <code>Suspense</code> (or React Router&#39;s route <code>lazy</code>).</li>
+<li>Debounce to cut API calls; <code>useTransition</code>/<code>useDeferredValue</code> to keep input responsive.</li>
+<li>Memoise derived Redux data with <code>createSelector</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-tsx">const Row = memo(function Row(props: Props) { ... });                // skip if props equal
+const sorted = useMemo(() =&gt; expensive(items), [items]);             // cache value
+const onSelect = useCallback((id: number) =&gt; go(id), [go]);         // stable fn
+const Admin = lazy(() =&gt; import(&#39;./AdminPage&#39;));                     // code split
+&lt;Suspense fallback={&lt;PageSkeleton /&gt;}&gt;&lt;Admin /&gt;&lt;/Suspense&gt;
+const [isPending, startTransition] = useTransition();                // non-urgent update
+startTransition(() =&gt; setFilter(s));
+const deferred = useDeferredValue(query);                            // lagging value
+const debounced = useDebouncedValue(text, 300);                      // fewer API calls
+useVirtualizer({ count, getScrollElement, estimateSize: () =&gt; 48 }); // windowing
+createSelector([selectClaims], cs =&gt; cs.filter(...));                // memo selector
+// vite.config.ts: react({ babel: { plugins: [&#39;babel-plugin-react-compiler&#39;] } })
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Record a Profiler session and read &quot;why did this render&quot;</li>
+<li><input disabled="" type="checkbox"> List the four re-render triggers</li>
+<li><input disabled="" type="checkbox"> Fix a broken <code>memo</code> by stabilising a callback prop</li>
+<li><input disabled="" type="checkbox"> Enable the React Compiler in a Vite project</li>
+<li><input disabled="" type="checkbox"> Explain index keys vs stable keys</li>
+<li><input disabled="" type="checkbox"> Virtualise a 10,000-row claim list with <code>@tanstack/react-virtual</code></li>
+<li><input disabled="" type="checkbox"> Lazy-load the Admin and Reports routes</li>
+<li><input disabled="" type="checkbox"> Debounce search and use <code>useDeferredValue</code> for local filtering</li>
+<li><input disabled="" type="checkbox"> Inspect the bundle with <code>rollup-plugin-visualizer</code></li>
+<li><input disabled="" type="checkbox"> Replace an inline <code>filter</code> selector with <code>createSelector</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What causes a component to re-render?</strong> Its state changing, its parent re-rendering, a consumed context value changing, or a subscribed store value changing.</li>
+<li><strong>Does a re-render always update the DOM?</strong> No. React diffs the output and only commits actual changes.</li>
+<li><strong>What does <code>React.memo</code> do?</strong> Skips re-rendering when props are shallowly equal to the previous render.</li>
+<li><strong>Why might <code>memo</code> not work?</strong> A prop is a new object, array or function each render; stabilise with <code>useMemo</code>/<code>useCallback</code>.</li>
+<li><strong><code>useMemo</code> vs <code>useCallback</code>?</strong> <code>useMemo</code> caches a computed value; <code>useCallback</code> caches a function (equivalent to <code>useMemo(() =&gt; fn, deps)</code>).</li>
+<li><strong>Should you wrap everything in <code>useMemo</code>?</strong> No. It has a cost and adds complexity; use it for expensive work or stable references that matter.</li>
+<li><strong>What is the React Compiler?</strong> A build-time Babel plugin that auto-memoises components and hooks that follow the Rules of React, reducing manual memoisation.</li>
+<li><strong>Why not use array index as key?</strong> On reorder/insert/delete, state and DOM attach to the wrong items and memoisation is defeated.</li>
+<li><strong>What is list virtualisation?</strong> Rendering only visible rows of a long list, with spacers for the rest.</li>
+<li><strong>How do you code-split in React?</strong> <code>React.lazy(() =&gt; import(...))</code> inside a <code>Suspense</code> boundary, usually per route.</li>
+<li><strong><code>useTransition</code> vs <code>useDeferredValue</code>?</strong> <code>useTransition</code> wraps the state update you own; <code>useDeferredValue</code> defers a value you receive. Both make the render interruptible.</li>
+<li><strong>Debounce vs <code>useDeferredValue</code>?</strong> Debounce waits a fixed time and reduces requests; <code>useDeferredValue</code> has no fixed delay and reduces blocking renders.</li>
+<li><strong>How do you find what makes the bundle large?</strong> <code>rollup-plugin-visualizer</code> (or <code>vite-bundle-visualizer</code>) after a production build.</li>
+<li><strong>What is INP?</strong> Interaction to Next Paint, the Core Web Vital for responsiveness; under 200 ms is good.</li>
+<li><strong>Why can a Redux selector cause extra renders?</strong> If it returns a new reference (e.g. <code>filter</code>) every time, <code>useSelector</code> sees a change after every action; memoise with <code>createSelector</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../react/authentication-and-authorization/"><small>← Previous</small>Authentication &amp; Authorization</a>
+          <a class="next" href="../../react/react-19-features/"><small>Next →</small>React 19 Features</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
