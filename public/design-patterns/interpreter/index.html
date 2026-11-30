@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interpreter · Design Patterns in C# · Exec Recall</title>
+  <meta name="description" content="Define a grammar for a small language, represent each grammar rule as a class, and evaluate sentences by walking the resulting expression tree. This page…">
+  <link rel="canonical" href="https://execrecall.vercel.app/design-patterns/interpreter/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Interpreter · Design Patterns in C# · Exec Recall">
+  <meta property="og:description" content="Define a grammar for a small language, represent each grammar rule as a class, and evaluate sentences by walking the resulting expression tree. This page…">
+  <meta property="og:url" content="https://execrecall.vercel.app/design-patterns/interpreter/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Interpreter · Design Patterns in C# · Exec Recall">
+  <meta name="twitter:description" content="Define a grammar for a small language, represent each grammar rule as a class, and evaluate sentences by walking the resulting expression tree. This page…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Design Patterns in C#","item":"https://execrecall.vercel.app/design-patterns/"},{"@type":"ListItem","position":3,"name":"Interpreter","item":"https://execrecall.vercel.app/design-patterns/interpreter/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Interpreter","description":"Define a grammar for a small language, represent each grammar rule as a class, and evaluate sentences by walking the resulting expression tree. This page…","url":"https://execrecall.vercel.app/design-patterns/interpreter/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">DP</span><span><h3>Design Patterns in C#</h3></span></div>
+      <ul class="side-list"><li><a href="../../design-patterns/introduction-to-design-patterns/"><span>Introduction to Design Patterns</span></a></li><li><a href="../../design-patterns/oop-principles-refresher/"><span>OOP Principles Refresher</span></a></li><li><a href="../../design-patterns/solid-single-responsibility-principle/"><span>SOLID: Single Responsibility Principle</span></a></li><li><a href="../../design-patterns/solid-open-closed-principle/"><span>SOLID: Open/Closed Principle</span></a></li><li><a href="../../design-patterns/solid-liskov-substitution-principle/"><span>SOLID: Liskov Substitution Principle</span></a></li><li><a href="../../design-patterns/solid-interface-segregation-principle/"><span>SOLID: Interface Segregation Principle</span></a></li><li><a href="../../design-patterns/solid-dependency-inversion-principle/"><span>SOLID: Dependency Inversion Principle</span></a></li><li><a href="../../design-patterns/other-design-principles/"><span>Other Design Principles</span></a></li><li><a href="../../design-patterns/singleton/"><span>Singleton</span></a></li><li><a href="../../design-patterns/factory-method/"><span>Factory Method</span></a></li><li><a href="../../design-patterns/abstract-factory/"><span>Abstract Factory</span></a></li><li><a href="../../design-patterns/builder/"><span>Builder</span></a></li><li><a href="../../design-patterns/prototype/"><span>Prototype</span></a></li><li><a href="../../design-patterns/adapter/"><span>Adapter</span></a></li><li><a href="../../design-patterns/bridge/"><span>Bridge</span></a></li><li><a href="../../design-patterns/composite/"><span>Composite</span></a></li><li><a href="../../design-patterns/decorator/"><span>Decorator</span></a></li><li><a href="../../design-patterns/facade/"><span>Facade</span></a></li><li><a href="../../design-patterns/flyweight/"><span>Flyweight</span></a></li><li><a href="../../design-patterns/proxy/"><span>Proxy</span></a></li><li><a href="../../design-patterns/strategy/"><span>Strategy</span></a></li><li><a href="../../design-patterns/observer/"><span>Observer</span></a></li><li><a href="../../design-patterns/command/"><span>Command</span></a></li><li><a href="../../design-patterns/chain-of-responsibility/"><span>Chain of Responsibility</span></a></li><li><a href="../../design-patterns/template-method/"><span>Template Method</span></a></li><li><a href="../../design-patterns/state/"><span>State</span></a></li><li><a href="../../design-patterns/mediator/"><span>Mediator</span></a></li><li><a href="../../design-patterns/iterator/"><span>Iterator</span></a></li><li><a href="../../design-patterns/memento/"><span>Memento</span></a></li><li><a href="../../design-patterns/visitor/"><span>Visitor</span></a></li><li><a href="../../design-patterns/interpreter/" class="active"><span>Interpreter</span></a></li><li><a href="../../design-patterns/enterprise-and-architectural-patterns/"><span>Enterprise &amp; Architectural Patterns</span></a></li><li><a href="../../design-patterns/anti-patterns-and-code-smells/"><span>Anti-Patterns &amp; Code Smells</span></a></li><li><a href="../../design-patterns/design-patterns-in-dotnet-and-aspnet-core/"><span>Design Patterns in .NET &amp; ASP.NET Core</span></a></li><li><a href="../../design-patterns/choosing-the-right-pattern/"><span>Choosing the Right Pattern</span></a></li><li><a href="../../design-patterns/design-patterns-interview-questions-and-practice/"><span>Design Patterns Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../design-patterns/">Design Patterns in C#</a><span>/</span><span>Interpreter</span></div>
+          <article class="md" id="md"><h1>Interpreter</h1>
+<p>Define a grammar for a small language, represent each grammar rule as a class, and evaluate sentences by walking the resulting expression tree. This page builds a tiny claim auto-approval rules language with a tokenizer, parser and AST, and shows when to reach for a library instead.</p>
+<h2>1. Intent</h2>
+<p><strong>Interpreter</strong> (behavioural) says: given a language, define a representation for its grammar along with an interpreter that uses the representation to interpret sentences in the language. In practice that means one class per grammar rule (<code>NumberLiteral</code>, <code>ComparisonExpression</code>, <code>AndExpression</code>), a tree of those objects built from the input text, and an <code>Interpret(context)</code> method that each node implements by asking its children to interpret themselves.</p>
+<p><strong>Analogy:</strong> a musical score. The notation (notes, rests, bars) is the grammar; a printed piece is a sentence; the musician walks through the symbols and turns each one into sound using the context of the current tempo and key. Change the score and the same musician plays a different tune without being retrained.</p>
+<p>The pattern is really a <strong>Composite</strong> (the expression tree) plus a recursive <strong>Interpret</strong> operation. The parsing step (text to tree) is not formally part of the GoF pattern, but you always need one, so this page covers it too.</p>
+<h2>2. The Problem</h2>
+<p>The claims team wants to change the auto-approval rules without a deployment. Today the rules are hard-coded, and every new request from the business is another <code>if</code> and another release.</p>
+<pre><code class="language-csharp">public sealed class AutoApprovalService
+{
+    public bool CanAutoApprove(Claim claim)
+    {
+        // Rule set v7, changed every few weeks by request from the business
+        if (claim.Amount &lt; 20_000m &amp;&amp; claim.HospitalName == &quot;City Care&quot;)
+            return true;
+
+        if (claim.Amount &lt; 10_000m &amp;&amp; claim.HospitalName == &quot;Sunrise Hospital&quot;)
+            return true;
+
+        if (claim.Amount &lt; 5_000m &amp;&amp; claim.PolicyNo.StartsWith(&quot;GOLD&quot;))
+            return true;
+
+        // &quot;Can we add: OR (amount &lt; 15000 AND hospital = &#39;Apollo&#39; AND NOT emergency)?&quot;
+        // ...another release, another code review, another deployment
+        return false;
+    }
+}
+</code></pre>
+<p><strong>The pain</strong></p>
+<ul>
+<li>Business rules live in code, so every tweak needs a developer and a deployment.</li>
+<li>Rules cannot be stored per client, per policy type or per region in a database.</li>
+<li>No way to show the operations team &quot;why was this claim auto-approved?&quot;.</li>
+<li>Testing means testing the whole service, not one rule.</li>
+</ul>
+<p>What we want is to store rules as text such as:</p>
+<pre><code class="language-text">amount &lt; 20000 AND hospital = &quot;City Care&quot;
+(amount &lt; 10000 AND hospital = &quot;Sunrise Hospital&quot;) OR amount &lt; 5000
+</code></pre>
+<p>and evaluate them against any claim at run time.</p>
+<h2>3. Structure</h2>
+<pre><code class="language-mermaid">classDiagram
+    class IExpression {
+        &lt;&lt;interface&gt;&gt;
+        +Interpret(Context) object
+    }
+    class TerminalExpression {
+        +Interpret(Context) object
+    }
+    class NonterminalExpression {
+        -IExpression left
+        -IExpression right
+        +Interpret(Context) object
+    }
+    class Context {
+        +Lookup(name) object
+    }
+    class Client
+    IExpression &lt;|.. TerminalExpression
+    IExpression &lt;|.. NonterminalExpression
+    NonterminalExpression o-- IExpression
+    Client --&gt; IExpression
+    Client --&gt; Context
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Participant</th>
+<th>Role</th>
+<th>In our example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AbstractExpression</td>
+<td>Common <code>Interpret</code> operation for every node</td>
+<td><code>IRuleExpression.Evaluate(ClaimContext)</code></td>
+</tr>
+<tr>
+<td>TerminalExpression</td>
+<td>Leaf rule: a value or variable, no children</td>
+<td><code>NumberLiteral</code>, <code>StringLiteral</code>, <code>FieldReference</code></td>
+</tr>
+<tr>
+<td>NonterminalExpression</td>
+<td>Rule built from other rules; interprets children recursively</td>
+<td><code>AndExpression</code>, <code>OrExpression</code>, <code>NotExpression</code>, <code>ComparisonExpression</code></td>
+</tr>
+<tr>
+<td>Context</td>
+<td>Global information the expressions read</td>
+<td><code>ClaimContext</code> wrapping a <code>Claim</code></td>
+</tr>
+<tr>
+<td>Client</td>
+<td>Builds (or parses) the tree and calls <code>Interpret</code></td>
+<td><code>RuleEngine</code> using <code>Tokenizer</code> + <code>Parser</code></td>
+</tr>
+</tbody></table>
+<p><strong>The grammar (EBNF)</strong></p>
+<pre><code class="language-text">expr       := orExpr
+orExpr     := andExpr ( &quot;OR&quot; andExpr )*
+andExpr    := unary ( &quot;AND&quot; unary )*
+unary      := &quot;NOT&quot; unary | primary
+primary    := comparison | &quot;(&quot; expr &quot;)&quot;
+comparison := operand op operand
+op         := &quot;=&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot;
+operand    := IDENT | NUMBER | STRING
+</code></pre>
+<p>Each rule on the left becomes a parser method, and each kind of node becomes a class.</p>
+<h2>4. Implementation</h2>
+<p>A complete console program: tokenizer, recursive-descent parser, AST and evaluation.</p>
+<p><strong>Domain and context</strong></p>
+<pre><code class="language-csharp">namespace ClaimsRules;
+
+public enum ClaimStatus { Pending, Approved, Rejected, Settled }
+
+public record Claim(int ClaimId, string PolicyNo, string PatientName,
+                    string HospitalName, decimal Amount, bool IsEmergency = false)
+{
+    public ClaimStatus Status { get; set; } = ClaimStatus.Pending;
+}
+
+public sealed class ClaimContext(Claim claim)
+{
+    // The &quot;variables&quot; the language understands
+    public object Lookup(string name) =&gt; name.ToLowerInvariant() switch
+    {
+        &quot;amount&quot;    =&gt; claim.Amount,
+        &quot;hospital&quot;  =&gt; claim.HospitalName,
+        &quot;policy&quot;    =&gt; claim.PolicyNo,
+        &quot;emergency&quot; =&gt; claim.IsEmergency,
+        _ =&gt; throw new RuleException($&quot;Unknown field &#39;{name}&#39;&quot;)
+    };
+}
+
+public sealed class RuleException(string message) : Exception(message);
+</code></pre>
+<p><strong>Tokenizer (lexer): text to tokens</strong></p>
+<pre><code class="language-csharp">public enum TokenKind { Ident, Number, String, Op, And, Or, Not, LParen, RParen, End }
+
+public readonly record struct Token(TokenKind Kind, string Text, int Position);
+
+public static class Tokenizer
+{
+    public static List&lt;Token&gt; Tokenize(string input)
+    {
+        List&lt;Token&gt; tokens = [];
+        int i = 0;
+        while (i &lt; input.Length)
+        {
+            char c = input[i];
+            if (char.IsWhiteSpace(c)) { i++; continue; }
+
+            int start = i;
+            if (char.IsDigit(c))
+            {
+                while (i &lt; input.Length &amp;&amp; (char.IsDigit(input[i]) || input[i] == &#39;.&#39;)) i++;
+                tokens.Add(new(TokenKind.Number, input[start..i], start));
+            }
+            else if (char.IsLetter(c))
+            {
+                while (i &lt; input.Length &amp;&amp; (char.IsLetterOrDigit(input[i]) || input[i] == &#39;_&#39;)) i++;
+                string word = input[start..i];
+                TokenKind kind = word.ToUpperInvariant() switch
+                {
+                    &quot;AND&quot; =&gt; TokenKind.And,
+                    &quot;OR&quot;  =&gt; TokenKind.Or,
+                    &quot;NOT&quot; =&gt; TokenKind.Not,
+                    _     =&gt; TokenKind.Ident
+                };
+                tokens.Add(new(kind, word, start));
+            }
+            else if (c == &#39;&quot;&#39;)
+            {
+                i++;
+                while (i &lt; input.Length &amp;&amp; input[i] != &#39;&quot;&#39;) i++;
+                if (i &gt;= input.Length) throw new RuleException($&quot;Unclosed string at {start}&quot;);
+                tokens.Add(new(TokenKind.String, input[(start + 1)..i], start));
+                i++;                                            // skip closing quote
+            }
+            else if (c is &#39;(&#39; or &#39;)&#39;)
+            {
+                tokens.Add(new(c == &#39;(&#39; ? TokenKind.LParen : TokenKind.RParen, c.ToString(), i++));
+            }
+            else if (c is &#39;&lt;&#39; or &#39;&gt;&#39; or &#39;=&#39; or &#39;!&#39;)
+            {
+                i++;
+                if (i &lt; input.Length &amp;&amp; input[i] == &#39;=&#39;) i++;   // &lt;=, &gt;=, !=
+                tokens.Add(new(TokenKind.Op, input[start..i], start));
+            }
+            else throw new RuleException($&quot;Unexpected &#39;{c}&#39; at {i}&quot;);
+        }
+        tokens.Add(new(TokenKind.End, &quot;&quot;, input.Length));
+        return tokens;
+    }
+}
+</code></pre>
+<p><strong>AST: one class per grammar rule</strong></p>
+<pre><code class="language-csharp">public interface IRuleExpression
+{
+    object Evaluate(ClaimContext ctx);
+    string Explain();                                   // bonus operation: human-readable
+}
+
+// ---- Terminal expressions ----
+public sealed record NumberLiteral(decimal Value) : IRuleExpression
+{
+    public object Evaluate(ClaimContext ctx) =&gt; Value;
+    public string Explain() =&gt; Value.ToString();
+}
+
+public sealed record StringLiteral(string Value) : IRuleExpression
+{
+    public object Evaluate(ClaimContext ctx) =&gt; Value;
+    public string Explain() =&gt; $&quot;\&quot;{Value}\&quot;&quot;;
+}
+
+public sealed record FieldReference(string Name) : IRuleExpression
+{
+    public object Evaluate(ClaimContext ctx) =&gt; ctx.Lookup(Name);
+    public string Explain() =&gt; Name;
+}
+
+// ---- Nonterminal expressions ----
+public sealed record ComparisonExpression(IRuleExpression Left, string Op, IRuleExpression Right)
+    : IRuleExpression
+{
+    public object Evaluate(ClaimContext ctx)
+    {
+        object l = Left.Evaluate(ctx), r = Right.Evaluate(ctx);
+        return (l, r) switch
+        {
+            (decimal a, decimal b) =&gt; Op switch
+            {
+                &quot;=&quot;  =&gt; a == b, &quot;!=&quot; =&gt; a != b,
+                &quot;&lt;&quot;  =&gt; a &lt; b,  &quot;&lt;=&quot; =&gt; a &lt;= b,
+                &quot;&gt;&quot;  =&gt; a &gt; b,  &quot;&gt;=&quot; =&gt; a &gt;= b,
+                _ =&gt; throw new RuleException($&quot;Bad operator {Op}&quot;)
+            },
+            (string a, string b) =&gt; Op switch
+            {
+                &quot;=&quot;  =&gt; string.Equals(a, b, StringComparison.OrdinalIgnoreCase),
+                &quot;!=&quot; =&gt; !string.Equals(a, b, StringComparison.OrdinalIgnoreCase),
+                _ =&gt; throw new RuleException($&quot;Operator {Op} not valid for text&quot;)
+            },
+            _ =&gt; throw new RuleException($&quot;Cannot compare {l.GetType().Name} with {r.GetType().Name}&quot;)
+        };
+    }
+    public string Explain() =&gt; $&quot;{Left.Explain()} {Op} {Right.Explain()}&quot;;
+}
+
+public sealed record AndExpression(IRuleExpression Left, IRuleExpression Right) : IRuleExpression
+{
+    // Short-circuit: right side only evaluated when needed
+    public object Evaluate(ClaimContext ctx) =&gt; (bool)Left.Evaluate(ctx) &amp;&amp; (bool)Right.Evaluate(ctx);
+    public string Explain() =&gt; $&quot;({Left.Explain()} AND {Right.Explain()})&quot;;
+}
+
+public sealed record OrExpression(IRuleExpression Left, IRuleExpression Right) : IRuleExpression
+{
+    public object Evaluate(ClaimContext ctx) =&gt; (bool)Left.Evaluate(ctx) || (bool)Right.Evaluate(ctx);
+    public string Explain() =&gt; $&quot;({Left.Explain()} OR {Right.Explain()})&quot;;
+}
+
+public sealed record NotExpression(IRuleExpression Inner) : IRuleExpression
+{
+    public object Evaluate(ClaimContext ctx) =&gt; !(bool)Inner.Evaluate(ctx);
+    public string Explain() =&gt; $&quot;NOT {Inner.Explain()}&quot;;
+}
+</code></pre>
+<p><strong>Parser: tokens to tree (recursive descent, one method per grammar rule)</strong></p>
+<pre><code class="language-csharp">public sealed class Parser(List&lt;Token&gt; tokens)
+{
+    private int _pos;
+    private Token Current =&gt; tokens[_pos];
+
+    public static IRuleExpression Parse(string text)
+    {
+        var parser = new Parser(Tokenizer.Tokenize(text));
+        var expr = parser.ParseOr();
+        parser.Expect(TokenKind.End);
+        return expr;
+    }
+
+    private IRuleExpression ParseOr()
+    {
+        var left = ParseAnd();
+        while (Current.Kind == TokenKind.Or) { _pos++; left = new OrExpression(left, ParseAnd()); }
+        return left;
+    }
+
+    private IRuleExpression ParseAnd()
+    {
+        var left = ParseUnary();
+        while (Current.Kind == TokenKind.And) { _pos++; left = new AndExpression(left, ParseUnary()); }
+        return left;
+    }
+
+    private IRuleExpression ParseUnary()
+    {
+        if (Current.Kind == TokenKind.Not) { _pos++; return new NotExpression(ParseUnary()); }
+        if (Current.Kind == TokenKind.LParen)
+        {
+            _pos++;
+            var inner = ParseOr();
+            Expect(TokenKind.RParen);
+            return inner;
+        }
+        return ParseComparison();
+    }
+
+    private IRuleExpression ParseComparison()
+    {
+        var left = ParseOperand();
+        if (Current.Kind != TokenKind.Op)
+            return left;                                 // bare field, e.g. &quot;emergency&quot;
+        string op = Current.Text; _pos++;
+        return new ComparisonExpression(left, op, ParseOperand());
+    }
+
+    private IRuleExpression ParseOperand()
+    {
+        Token t = Current; _pos++;
+        return t.Kind switch
+        {
+            TokenKind.Number =&gt; new NumberLiteral(decimal.Parse(t.Text, CultureInfo.InvariantCulture)),
+            TokenKind.String =&gt; new StringLiteral(t.Text),
+            TokenKind.Ident  =&gt; new FieldReference(t.Text),
+            _ =&gt; throw new RuleException($&quot;Expected value at {t.Position}, got &#39;{t.Text}&#39;&quot;)
+        };
+    }
+
+    private void Expect(TokenKind kind)
+    {
+        if (Current.Kind != kind)
+            throw new RuleException($&quot;Expected {kind} at {Current.Position}, got &#39;{Current.Text}&#39;&quot;);
+        _pos++;
+    }
+}
+</code></pre>
+<p><strong>Client</strong></p>
+<pre><code class="language-csharp">var rule = Parser.Parse(&quot;&quot;&quot;amount &lt; 20000 AND hospital = &quot;City Care&quot; &quot;&quot;&quot;);
+Console.WriteLine(rule.Explain());
+
+Claim[] claims =
+[
+    new(1001, &quot;POL-778&quot;, &quot;Ravi Kumar&quot;,  &quot;City Care&quot;,        45_000m),
+    new(1002, &quot;POL-512&quot;, &quot;Anita Desai&quot;, &quot;City Care&quot;,        12_500m),
+    new(1003, &quot;POL-901&quot;, &quot;Sameer Shah&quot;, &quot;Sunrise Hospital&quot;,  8_000m),
+];
+
+foreach (var c in claims)
+{
+    bool ok = (bool)rule.Evaluate(new ClaimContext(c));
+    Console.WriteLine($&quot;Claim {c.ClaimId}: {(ok ? &quot;auto-approve&quot; : &quot;manual review&quot;)}&quot;);
+}
+
+var rule2 = Parser.Parse(&quot;&quot;&quot;(amount &lt; 10000 AND hospital = &quot;Sunrise Hospital&quot;) OR NOT emergency&quot;&quot;&quot;);
+Console.WriteLine(rule2.Explain());
+</code></pre>
+<pre><code class="language-text">(amount &lt; 20000 AND hospital = &quot;City Care&quot;)
+Claim 1001: manual review
+Claim 1002: auto-approve
+Claim 1003: manual review
+((amount &lt; 10000 AND hospital = &quot;Sunrise Hospital&quot;) OR NOT emergency)
+</code></pre>
+<p>The tree for the first rule:</p>
+<pre><code class="language-text">AndExpression
+├── ComparisonExpression  (&lt;)
+│   ├── FieldReference  amount
+│   └── NumberLiteral   20000
+└── ComparisonExpression  (=)
+    ├── FieldReference  hospital
+    └── StringLiteral   &quot;City Care&quot;
+</code></pre>
+<p><strong>Parse once, evaluate many.</strong> Parsing is the expensive part; cache the tree (for example in a <code>ConcurrentDictionary&lt;string, IRuleExpression&gt;</code>) and evaluate it per claim.</p>
+<h2>5. Real-World Example</h2>
+<p>Store rules in the database per insurer, parse and cache them, and expose the engine through DI.</p>
+<pre><code class="language-csharp">public sealed record ApprovalRule(int Id, string Name, string Expression, int Priority);
+
+public interface IApprovalRuleStore
+{
+    Task&lt;IReadOnlyList&lt;ApprovalRule&gt;&gt; GetActiveRulesAsync(CancellationToken ct);
+}
+
+// Singleton: parsed trees are immutable, so they are safe to share across requests
+public sealed class RuleCache
+{
+    private readonly ConcurrentDictionary&lt;string, IRuleExpression&gt; _trees = new();
+    public IRuleExpression GetOrAdd(string expression, Func&lt;string, IRuleExpression&gt; parse)
+        =&gt; _trees.GetOrAdd(expression, parse);
+}
+
+// Scoped: depends on a scoped, database-backed store
+public sealed class RuleEngine(IApprovalRuleStore store, RuleCache _cache, ILogger&lt;RuleEngine&gt; logger)
+{
+    public async Task&lt;(bool Approved, string? MatchedRule)&gt; EvaluateAsync(Claim claim, CancellationToken ct)
+    {
+        var ctx = new ClaimContext(claim);
+        foreach (var rule in (await store.GetActiveRulesAsync(ct)).OrderBy(r =&gt; r.Priority))
+        {
+            var tree = _cache.GetOrAdd(rule.Expression, Parser.Parse);
+            if ((bool)tree.Evaluate(ctx))
+            {
+                logger.LogInformation(&quot;Claim {ClaimId} matched rule {Rule}: {Explain}&quot;,
+                    claim.ClaimId, rule.Name, tree.Explain());
+                return (true, rule.Name);
+            }
+        }
+        return (false, null);
+    }
+
+    // Validate before saving a rule, so a typo never reaches production
+    public static string? Validate(string expression)
+    {
+        try { Parser.Parse(expression); return null; }
+        catch (RuleException ex) { return ex.Message; }
+    }
+}
+
+// Program.cs
+builder.Services.AddScoped&lt;IApprovalRuleStore, EfApprovalRuleStore&gt;();
+builder.Services.AddSingleton&lt;RuleCache&gt;();
+builder.Services.AddScoped&lt;RuleEngine&gt;();
+
+app.MapPost(&quot;/rules/validate&quot;, (string expression) =&gt;
+    RuleEngine.Validate(expression) is { } error
+        ? Results.BadRequest(new { error })
+        : Results.Ok());
+</code></pre>
+<p>Lifetime note: the cache is a separate singleton because a singleton <code>RuleEngine</code> would capture the scoped <code>IApprovalRuleStore</code> (a captive dependency). The parser and tokenizer use <code>CultureInfo</code> from <code>System.Globalization</code> and the cache uses <code>System.Collections.Concurrent</code>.</p>
+<h2>6. Variations</h2>
+<p><strong>Compile instead of interpret.</strong> Walk the AST once and produce an <code>Expression&lt;Func&lt;Claim,bool&gt;&gt;</code>, then <code>Compile()</code> it into a delegate. You get near-native speed, and the same expression can be passed to EF Core to filter in SQL.</p>
+<pre><code class="language-csharp">public static class RuleCompiler
+{
+    public static Expression&lt;Func&lt;Claim, bool&gt;&gt; ToLambda(IRuleExpression node)
+    {
+        var p = Expression.Parameter(typeof(Claim), &quot;c&quot;);
+        return Expression.Lambda&lt;Func&lt;Claim, bool&gt;&gt;(Build(node, p), p);
+    }
+
+    private static Expression Build(IRuleExpression node, ParameterExpression c) =&gt; node switch
+    {
+        AndExpression a     =&gt; Expression.AndAlso(Build(a.Left, c), Build(a.Right, c)),
+        OrExpression o      =&gt; Expression.OrElse(Build(o.Left, c), Build(o.Right, c)),
+        NotExpression n     =&gt; Expression.Not(Build(n.Inner, c)),
+        NumberLiteral num   =&gt; Expression.Constant(num.Value),
+        StringLiteral s     =&gt; Expression.Constant(s.Value),
+        FieldReference f    =&gt; f.Name.ToLowerInvariant() switch
+        {
+            &quot;amount&quot;   =&gt; Expression.Property(c, nameof(Claim.Amount)),
+            &quot;hospital&quot; =&gt; Expression.Property(c, nameof(Claim.HospitalName)),
+            _ =&gt; throw new RuleException($&quot;Unknown field {f.Name}&quot;)
+        },
+        ComparisonExpression cmp =&gt; cmp.Op switch
+        {
+            &quot;=&quot;  =&gt; Expression.Equal(Build(cmp.Left, c), Build(cmp.Right, c)),
+            &quot;!=&quot; =&gt; Expression.NotEqual(Build(cmp.Left, c), Build(cmp.Right, c)),
+            &quot;&lt;&quot;  =&gt; Expression.LessThan(Build(cmp.Left, c), Build(cmp.Right, c)),
+            &quot;&gt;&quot;  =&gt; Expression.GreaterThan(Build(cmp.Left, c), Build(cmp.Right, c)),
+            _ =&gt; throw new RuleException($&quot;Unsupported {cmp.Op}&quot;)
+        },
+        _ =&gt; throw new RuleException(&quot;Unknown node&quot;)
+    };
+}
+
+var lambda = RuleCompiler.ToLambda(Parser.Parse(&quot;amount &lt; 20000&quot;));
+Func&lt;Claim, bool&gt; fast = lambda.Compile();          // in-memory
+// db.Claims.Where(lambda)                          // translated to SQL by EF Core
+</code></pre>
+<p><strong>Visitor over the AST.</strong> Instead of putting <code>Evaluate</code>, <code>Explain</code>, <code>Compile</code> and <code>Validate</code> on every node, keep nodes as plain records and add operations as visitors (see the Visitor page). The <code>switch</code> on node type above is the modern pattern-matching form of the same idea.</p>
+<p><strong>Pattern matching instead of virtual methods.</strong> With records and switch expressions you can write the whole interpreter as one recursive function. Good for small languages; the class-per-rule form is better when the node set is open for extension.</p>
+<p><strong>When to use a library instead of hand-rolling</strong></p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Evaluate arithmetic/boolean formulas from users</td>
+<td>An expression evaluator library (NCalc, DynamicExpresso, System.Linq.Dynamic.Core)</td>
+</tr>
+<tr>
+<td>Full C# expressions or scripts at run time</td>
+<td>Roslyn scripting (<code>Microsoft.CodeAnalysis.CSharp.Scripting</code>, <code>CSharpScript.EvaluateAsync</code>)</td>
+</tr>
+<tr>
+<td>Your own grammar, but no hand-written tokenizer/parser</td>
+<td>Parser combinators: Sprache, Pidgin, Superpower</td>
+</tr>
+<tr>
+<td>Large grammar, tooling, error recovery</td>
+<td>ANTLR with a C# target</td>
+</tr>
+<tr>
+<td>Business rules editable by analysts</td>
+<td>A rules engine (for example Microsoft RulesEngine with JSON workflows)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Pidgin-style combinator sketch: grammar as code
+// Parser&lt;char, IRuleExpression&gt; Comparison =
+//     from l in Operand from op in Op from r in Operand
+//     select (IRuleExpression)new ComparisonExpression(l, op, r);
+</code></pre>
+<p>Hand-roll only when the language is tiny, stable and you need full control (good error messages, sandboxing, explanation output).</p>
+<p><strong>Security note:</strong> never evaluate user text with Roslyn scripting without a sandbox; it can run any code. A hand-written interpreter is safe by construction because it can only do what its node classes do.</p>
+<h2>7. Where .NET Uses It</h2>
+<ul>
+<li><strong><code>System.Linq.Expressions</code></strong>: expression trees are an AST (<code>BinaryExpression</code>, <code>ConstantExpression</code>, <code>MemberExpression</code>, <code>LambdaExpression</code>). <code>Compile()</code> interprets/compiles them; <code>LambdaExpression.Compile(preferInterpretation: true)</code> literally uses an interpreter.</li>
+<li><strong>EF Core / LINQ providers</strong>: an <code>IQueryable</code> provider walks the expression tree and translates it to SQL; same tree, different &quot;interpretation&quot;.</li>
+<li><strong><code>Regex</code></strong>: the pattern string is parsed into a tree (<code>RegexNode</code>) and then interpreted by <code>RegexInterpreter</code>, or compiled with <code>RegexOptions.Compiled</code>, or generated at build time with <code>[GeneratedRegex]</code>.</li>
+<li><strong>Roslyn</strong>: the C# compiler&#39;s syntax trees (<code>SyntaxNode</code>) are a huge grammar-per-class model.</li>
+<li><strong>Configuration binding paths</strong>, <strong>routing templates</strong> (<code>{id:int}</code> parsed into a <code>RoutePattern</code>), <strong><code>string.Format</code> / composite format strings</strong> and <strong>JSONPath-style queries</strong> are all small languages with a parse step.</li>
+<li><strong><code>DataTable.Compute</code> / <code>DataColumn.Expression</code></strong>: an old built-in expression language.</li>
+</ul>
+<pre><code class="language-csharp">// Build &quot;c =&gt; c.Amount &lt; 20000&quot; by hand: an interpreter tree from the BCL
+var c = Expression.Parameter(typeof(Claim), &quot;c&quot;);
+var body = Expression.LessThan(Expression.Property(c, &quot;Amount&quot;), Expression.Constant(20000m));
+var fn = Expression.Lambda&lt;Func&lt;Claim, bool&gt;&gt;(body, c).Compile();
+Console.WriteLine(fn(new Claim(1002, &quot;POL-512&quot;, &quot;Anita Desai&quot;, &quot;City Care&quot;, 12_500m)));   // True
+</code></pre>
+<h2>8. When to Use and When Not To</h2>
+<p><strong>Use it when</strong></p>
+<ul>
+<li>You have a simple, stable grammar that non-developers (or configuration) need to express: rules, filters, formulas, search queries, feature-flag conditions.</li>
+<li>Sentences are evaluated many times against different data (parse once, run many).</li>
+<li>You need extra operations over the same sentences: explain, validate, compile to SQL, pretty-print.</li>
+</ul>
+<p><strong>Avoid it when</strong></p>
+<ul>
+<li>The grammar is large or changes often: class-per-rule explodes; use a parser generator or combinator library.</li>
+<li>Performance is critical and the tree is evaluated in a hot loop: compile to a delegate instead of interpreting.</li>
+<li>A ready-made language fits: JSON-based rules, LINQ, a scripting engine or an existing query language.</li>
+<li>Only developers will ever change the rules: plain C# code (perhaps Strategy objects) is simpler and type-checked.</li>
+</ul>
+<p><strong>Pitfalls</strong></p>
+<ul>
+<li>Weak error messages: always include token position and what was expected.</li>
+<li>Mixing parsing and evaluation in one class: keep tokenizer, parser and AST separate.</li>
+<li>Forgetting operator precedence (AND binds tighter than OR); encode it in the grammar levels.</li>
+<li>Unbounded input: limit rule length and nesting depth to avoid stack overflow from malicious rules.</li>
+<li>Type errors found only at evaluation time; add a validate pass that type-checks the tree before saving.</li>
+</ul>
+<h2>9. Related Patterns</h2>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Relationship</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Composite</td>
+<td>The AST <em>is</em> a Composite; Interpreter adds the recursive <code>Interpret</code> operation</td>
+</tr>
+<tr>
+<td>Visitor</td>
+<td>Moves operations (evaluate, explain, compile) out of the node classes; ideal when the grammar is stable but operations grow</td>
+</tr>
+<tr>
+<td>Iterator</td>
+<td>Can traverse the tree, for example to list every field a rule uses</td>
+</tr>
+<tr>
+<td>Flyweight</td>
+<td>Share terminal nodes such as common literals or field references</td>
+</tr>
+<tr>
+<td>Strategy</td>
+<td>If rules are written by developers, a Strategy per rule is simpler than a language</td>
+</tr>
+<tr>
+<td>Specification</td>
+<td>A Specification is a tiny code-built interpreter of boolean rules (see the Enterprise &amp; Architectural Patterns page)</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>One class per grammar rule; terminal nodes are leaves, nonterminal nodes hold children.</li>
+<li>Interpretation is recursive: each node evaluates its children and combines the results.</li>
+<li>A Context object carries variables and environment the nodes need.</li>
+<li>Parsing (tokenizer + parser) is separate from interpreting; parse once, evaluate many times.</li>
+<li>Encode precedence in the grammar: <code>or -&gt; and -&gt; unary -&gt; primary</code>.</li>
+<li>For performance, compile the tree to <code>Expression&lt;Func&lt;T,bool&gt;&gt;</code>, which EF Core can also translate to SQL.</li>
+<li>For anything beyond a tiny language, prefer a library (parser combinators, ANTLR, expression evaluators).</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">public interface IExpr { bool Eval(Ctx ctx); }
+public sealed class Ctx(Dictionary&lt;string, object&gt; vars) { public object Get(string n) =&gt; vars[n]; }
+
+public sealed record Var(string Name) : IExpr { public bool Eval(Ctx c) =&gt; (bool)c.Get(Name); }
+public sealed record And(IExpr L, IExpr R) : IExpr { public bool Eval(Ctx c) =&gt; L.Eval(c) &amp;&amp; R.Eval(c); }
+public sealed record Or(IExpr L, IExpr R)  : IExpr { public bool Eval(Ctx c) =&gt; L.Eval(c) || R.Eval(c); }
+public sealed record Not(IExpr E)          : IExpr { public bool Eval(Ctx c) =&gt; !E.Eval(c); }
+
+// (isGold AND NOT isEmergency) OR isVip
+IExpr rule = new Or(new And(new Var(&quot;isGold&quot;), new Not(new Var(&quot;isEmergency&quot;))), new Var(&quot;isVip&quot;));
+bool ok = rule.Eval(new Ctx(new() { [&quot;isGold&quot;] = true, [&quot;isEmergency&quot;] = false, [&quot;isVip&quot;] = false }));  // True
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write a small grammar in EBNF with correct precedence levels</li>
+<li><input disabled="" type="checkbox"> Build a tokenizer that reports positions in errors</li>
+<li><input disabled="" type="checkbox"> Write a recursive-descent parser with one method per rule</li>
+<li><input disabled="" type="checkbox"> Model terminal and nonterminal nodes as records</li>
+<li><input disabled="" type="checkbox"> Evaluate the tree against a context object</li>
+<li><input disabled="" type="checkbox"> Add a second operation (Explain or Validate) over the same tree</li>
+<li><input disabled="" type="checkbox"> Cache parsed trees and evaluate them many times</li>
+<li><input disabled="" type="checkbox"> Compile the tree to an <code>Expression&lt;Func&lt;T,bool&gt;&gt;</code></li>
+<li><input disabled="" type="checkbox"> Explain when to use a library (NCalc, Sprache/Pidgin, Roslyn scripting) instead</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the Interpreter pattern?</strong> A way to evaluate sentences of a small language by representing each grammar rule as a class and interpreting a tree of those objects recursively.</li>
+<li><strong>Terminal vs nonterminal expression?</strong> Terminal is a leaf (literal, variable); nonterminal combines child expressions (AND, OR, comparison).</li>
+<li><strong>What is the Context for?</strong> It holds the variables and state the expressions read during interpretation, such as the claim being evaluated.</li>
+<li><strong>Is parsing part of the pattern?</strong> Not formally; GoF assumes the tree already exists. In practice you need a tokenizer and parser to build it.</li>
+<li><strong>How is Interpreter related to Composite?</strong> The expression tree is a Composite; Interpreter adds a recursive evaluate operation to it.</li>
+<li><strong>How do you handle operator precedence?</strong> By grammar levels: lower-precedence rules call higher-precedence ones (<code>or</code> calls <code>and</code>, <code>and</code> calls <code>unary</code>).</li>
+<li><strong>Main drawback?</strong> Many classes for a large grammar and slow tree-walking; hard to maintain when the grammar grows.</li>
+<li><strong>How can you make it faster?</strong> Parse once and cache, or compile the AST into an expression tree / delegate.</li>
+<li><strong>Where does .NET use this idea?</strong> <code>System.Linq.Expressions</code>, LINQ providers translating to SQL, <code>Regex</code> (parsed and interpreted or compiled), Roslyn syntax trees, route templates.</li>
+<li><strong>When would you use Roslyn scripting instead?</strong> When users need full C# expressions and the input is trusted or sandboxed.</li>
+<li><strong>What are parser combinators?</strong> Libraries (Sprache, Pidgin, Superpower) that let you write a grammar as composable C# parser objects instead of hand-writing a tokenizer and parser.</li>
+<li><strong>Interpreter vs Visitor?</strong> Interpreter puts <code>Interpret</code> on each node; Visitor moves operations into separate classes so new operations do not touch the nodes.</li>
+<li><strong>Why is a custom interpreter safer than <code>eval</code>-style scripting?</strong> It can only perform the operations its node classes implement; no file, network or reflection access.</li>
+<li><strong>How do you give good error messages?</strong> Track token positions and report what was expected versus what was found.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../design-patterns/visitor/"><small>← Previous</small>Visitor</a>
+          <a class="next" href="../../design-patterns/enterprise-and-architectural-patterns/"><small>Next →</small>Enterprise &amp; Architectural Patterns</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

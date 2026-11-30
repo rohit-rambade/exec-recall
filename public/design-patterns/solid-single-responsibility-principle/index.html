@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOLID: Single Responsibility Principle · Design Patterns in C# · Exec Recall</title>
+  <meta name="description" content="The &quot;S&quot; in SOLID: a class should have one reason to change. This page defines it properly (one actor, not one method), refactors a bloated ClaimService step by…">
+  <link rel="canonical" href="https://execrecall.vercel.app/design-patterns/solid-single-responsibility-principle/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="SOLID: Single Responsibility Principle · Design Patterns in C# · Exec Recall">
+  <meta property="og:description" content="The &quot;S&quot; in SOLID: a class should have one reason to change. This page defines it properly (one actor, not one method), refactors a bloated ClaimService step by…">
+  <meta property="og:url" content="https://execrecall.vercel.app/design-patterns/solid-single-responsibility-principle/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SOLID: Single Responsibility Principle · Design Patterns in C# · Exec Recall">
+  <meta name="twitter:description" content="The &quot;S&quot; in SOLID: a class should have one reason to change. This page defines it properly (one actor, not one method), refactors a bloated ClaimService step by…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-29">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Design Patterns in C#","item":"https://execrecall.vercel.app/design-patterns/"},{"@type":"ListItem","position":3,"name":"SOLID: Single Responsibility Principle","item":"https://execrecall.vercel.app/design-patterns/solid-single-responsibility-principle/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"SOLID: Single Responsibility Principle","description":"The \"S\" in SOLID: a class should have one reason to change. This page defines it properly (one actor, not one method), refactors a bloated ClaimService step by…","url":"https://execrecall.vercel.app/design-patterns/solid-single-responsibility-principle/","dateModified":"2026-11-29","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">DP</span><span><h3>Design Patterns in C#</h3></span></div>
+      <ul class="side-list"><li><a href="../../design-patterns/introduction-to-design-patterns/"><span>Introduction to Design Patterns</span></a></li><li><a href="../../design-patterns/oop-principles-refresher/"><span>OOP Principles Refresher</span></a></li><li><a href="../../design-patterns/solid-single-responsibility-principle/" class="active"><span>SOLID: Single Responsibility Principle</span></a></li><li><a href="../../design-patterns/solid-open-closed-principle/"><span>SOLID: Open/Closed Principle</span></a></li><li><a href="../../design-patterns/solid-liskov-substitution-principle/"><span>SOLID: Liskov Substitution Principle</span></a></li><li><a href="../../design-patterns/solid-interface-segregation-principle/"><span>SOLID: Interface Segregation Principle</span></a></li><li><a href="../../design-patterns/solid-dependency-inversion-principle/"><span>SOLID: Dependency Inversion Principle</span></a></li><li><a href="../../design-patterns/other-design-principles/"><span>Other Design Principles</span></a></li><li><a href="../../design-patterns/singleton/"><span>Singleton</span></a></li><li><a href="../../design-patterns/factory-method/"><span>Factory Method</span></a></li><li><a href="../../design-patterns/abstract-factory/"><span>Abstract Factory</span></a></li><li><a href="../../design-patterns/builder/"><span>Builder</span></a></li><li><a href="../../design-patterns/prototype/"><span>Prototype</span></a></li><li><a href="../../design-patterns/adapter/"><span>Adapter</span></a></li><li><a href="../../design-patterns/bridge/"><span>Bridge</span></a></li><li><a href="../../design-patterns/composite/"><span>Composite</span></a></li><li><a href="../../design-patterns/decorator/"><span>Decorator</span></a></li><li><a href="../../design-patterns/facade/"><span>Facade</span></a></li><li><a href="../../design-patterns/flyweight/"><span>Flyweight</span></a></li><li><a href="../../design-patterns/proxy/"><span>Proxy</span></a></li><li><a href="../../design-patterns/strategy/"><span>Strategy</span></a></li><li><a href="../../design-patterns/observer/"><span>Observer</span></a></li><li><a href="../../design-patterns/command/"><span>Command</span></a></li><li><a href="../../design-patterns/chain-of-responsibility/"><span>Chain of Responsibility</span></a></li><li><a href="../../design-patterns/template-method/"><span>Template Method</span></a></li><li><a href="../../design-patterns/state/"><span>State</span></a></li><li><a href="../../design-patterns/mediator/"><span>Mediator</span></a></li><li><a href="../../design-patterns/iterator/"><span>Iterator</span></a></li><li><a href="../../design-patterns/memento/"><span>Memento</span></a></li><li><a href="../../design-patterns/visitor/"><span>Visitor</span></a></li><li><a href="../../design-patterns/interpreter/"><span>Interpreter</span></a></li><li><a href="../../design-patterns/enterprise-and-architectural-patterns/"><span>Enterprise &amp; Architectural Patterns</span></a></li><li><a href="../../design-patterns/anti-patterns-and-code-smells/"><span>Anti-Patterns &amp; Code Smells</span></a></li><li><a href="../../design-patterns/design-patterns-in-dotnet-and-aspnet-core/"><span>Design Patterns in .NET &amp; ASP.NET Core</span></a></li><li><a href="../../design-patterns/choosing-the-right-pattern/"><span>Choosing the Right Pattern</span></a></li><li><a href="../../design-patterns/design-patterns-interview-questions-and-practice/"><span>Design Patterns Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../design-patterns/">Design Patterns in C#</a><span>/</span><span>SOLID: Single Responsibility Principle</span></div>
+          <article class="md" id="md"><h1>SOLID: Single Responsibility Principle</h1>
+<p>The &quot;S&quot; in SOLID: a class should have one reason to change. This page defines it properly (one actor, not one method), refactors a bloated <code>ClaimService</code> step by step, and covers how to spot violations, SRP at different levels and the danger of over-splitting.</p>
+<h2>1. Definition</h2>
+<blockquote>
+<p>A module should have one, and only one, reason to change. (Robert C. Martin)</p>
+</blockquote>
+<p>Martin later sharpened it:</p>
+<blockquote>
+<p>A module should be responsible to one, and only one, <strong>actor</strong>.</p>
+</blockquote>
+<p>An <strong>actor</strong> is a group of people (or a system) who ask for changes: the claims team, finance, compliance, the ops team, the UI designers. If two different actors can ask you to change the same class for unrelated reasons, the class has two responsibilities.</p>
+<p><strong>What SRP does NOT mean</strong></p>
+<ul>
+<li>Not &quot;a class should do only one thing&quot; in the sense of one method. A <code>Claim</code> entity with <code>Approve</code>, <code>Reject</code> and <code>Settle</code> has one responsibility: enforcing claim lifecycle rules.</li>
+<li>Not &quot;one class per function&quot;. That&#39;s over-splitting (section 7).</li>
+<li>Not only about classes. It applies to methods, modules, projects and services.</li>
+</ul>
+<p><strong>Analogy:</strong> a Swiss Army knife does many things but is poor at each and you can&#39;t replace the blade without replacing the whole knife. A kitchen has a separate knife, peeler and tin opener: when the peeler breaks, you replace only the peeler.</p>
+<p><strong>Why it matters</strong></p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>How SRP gives it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Safer changes</td>
+<td>A change for finance can&#39;t break the email template</td>
+</tr>
+<tr>
+<td>Easier tests</td>
+<td>Each class has a small surface and few dependencies</td>
+</tr>
+<tr>
+<td>Readability</td>
+<td>Class name tells you what&#39;s inside</td>
+</tr>
+<tr>
+<td>Fewer merge conflicts</td>
+<td>Different teams edit different files</td>
+</tr>
+<tr>
+<td>Reuse</td>
+<td><code>PayoutCalculator</code> can be used by the claims API and a batch job</td>
+</tr>
+</tbody></table>
+<h2>2. The Problem: a Bloated ClaimService</h2>
+<p>A typical &quot;service&quot; that grew over two years. It validates, calculates the payout, saves to SQL, emails the patient and writes an audit log.</p>
+<pre><code class="language-csharp">namespace Claims.Before;
+
+public enum ClaimStatus { Pending, Approved, Rejected, Settled }
+
+public class Claim
+{
+    public int ClaimId { get; set; }
+    public string PolicyNo { get; set; } = &quot;&quot;;
+    public string PatientName { get; set; } = &quot;&quot;;
+    public string PatientEmail { get; set; } = &quot;&quot;;
+    public string HospitalName { get; set; } = &quot;&quot;;
+    public decimal Amount { get; set; }
+    public decimal ApprovedAmount { get; set; }
+    public ClaimStatus Status { get; set; }
+}
+
+public class ClaimService
+{
+    private const string ConnStr = &quot;Server=.;Database=Claims;Trusted_Connection=True&quot;;
+
+    public void Process(Claim claim)
+    {
+        // 1. Validation (changes when the claims team changes rules)
+        if (string.IsNullOrWhiteSpace(claim.PolicyNo) || !claim.PolicyNo.StartsWith(&quot;POL-&quot;))
+            throw new ArgumentException(&quot;Invalid policy number&quot;);
+        if (claim.Amount &lt;= 0 || claim.Amount &gt; 1_000_000)
+            throw new ArgumentException(&quot;Invalid amount&quot;);
+        if (string.IsNullOrWhiteSpace(claim.HospitalName))
+            throw new ArgumentException(&quot;Hospital required&quot;);
+
+        // 2. Payout calculation (changes when finance changes the formula)
+        decimal deductible = 5_000;
+        decimal coPayPercent = claim.HospitalName == &quot;City Care&quot; ? 0m : 0.10m;  // network hospital
+        var payout = (claim.Amount - deductible) * (1 - coPayPercent);
+        claim.ApprovedAmount = Math.Max(0, Math.Round(payout, 0));
+        claim.Status = claim.ApprovedAmount &gt; 0 ? ClaimStatus.Approved : ClaimStatus.Rejected;
+
+        // 3. Persistence (changes when the DBA changes the schema or we move to EF Core)
+        using (var conn = new SqlConnection(ConnStr))
+        {
+            conn.Open();
+            var cmd = new SqlCommand(
+                &quot;UPDATE Claims SET ApprovedAmount=@a, Status=@s WHERE ClaimId=@id&quot;, conn);
+            cmd.Parameters.AddWithValue(&quot;@a&quot;, claim.ApprovedAmount);
+            cmd.Parameters.AddWithValue(&quot;@s&quot;, claim.Status.ToString());
+            cmd.Parameters.AddWithValue(&quot;@id&quot;, claim.ClaimId);
+            cmd.ExecuteNonQuery();
+        }
+
+        // 4. Notification (changes when marketing rewrites the email or adds SMS)
+        var smtp = new SmtpClient(&quot;smtp.example.com&quot;);
+        smtp.Send(&quot;claims@example.com&quot;, claim.PatientEmail,
+            $&quot;Claim {claim.ClaimId} {claim.Status}&quot;,
+            $&quot;Dear {claim.PatientName}, your claim is {claim.Status}. Amount: {claim.ApprovedAmount:N0}&quot;);
+
+        // 5. Audit log (changes when compliance changes the log format)
+        File.AppendAllText(&quot;audit.log&quot;,
+            $&quot;{DateTime.Now:O}|{claim.ClaimId}|{claim.Status}|{claim.ApprovedAmount}{Environment.NewLine}&quot;);
+    }
+}
+</code></pre>
+<p><strong>Count the actors:</strong> claims team (validation), finance (payout), DBA/platform (persistence), marketing/customer comms (notification), compliance (audit). <strong>Five reasons to change in one method.</strong></p>
+<p><strong>Concrete pain</strong></p>
+<ul>
+<li>To unit test the payout formula you need a SQL Server, an SMTP server and a writable disk.</li>
+<li>Finance changes the deductible; the PR touches the same file as marketing&#39;s new email wording. Merge conflict.</li>
+<li>Adding SMS means editing a method that also contains SQL.</li>
+<li>A typo in the email code can stop claims being saved (the SMTP call throws after the update but before the audit; ordering bugs creep in).</li>
+<li>The batch settlement job needs the payout formula but can&#39;t reuse it without dragging in SMTP and SQL.</li>
+</ul>
+<h2>3. Refactoring Step by Step</h2>
+<p>Work in small steps with tests passing after each one.</p>
+<h3>Step 1: name the responsibilities</h3>
+<pre><code class="language-text">Process(claim)
+ ├─ Validate         -&gt; ClaimValidator           (actor: claims team)
+ ├─ Calculate payout -&gt; PayoutCalculator         (actor: finance)
+ ├─ Save             -&gt; IClaimRepository         (actor: platform/DBA)
+ ├─ Notify           -&gt; IClaimNotifier           (actor: customer comms)
+ └─ Audit            -&gt; IAuditLog                (actor: compliance)
+</code></pre>
+<h3>Step 2: extract methods inside the class first</h3>
+<p>A safe, mechanical first move. Nothing changes for callers.</p>
+<pre><code class="language-csharp">public void Process(Claim claim)
+{
+    Validate(claim);
+    CalculatePayout(claim);
+    Save(claim);
+    Notify(claim);
+    Audit(claim);
+}
+private void Validate(Claim claim) { /* moved code */ }
+private void CalculatePayout(Claim claim) { /* moved code */ }
+// ...
+</code></pre>
+<p><code>Process</code> now reads like a story. The responsibilities are visible but still live in one class.</p>
+<h3>Step 3: move each responsibility into its own class</h3>
+<pre><code class="language-csharp">namespace Claims;
+
+public enum ClaimStatus { Pending, Approved, Rejected, Settled }
+
+public sealed class Claim
+{
+    public required int ClaimId { get; init; }
+    public required string PolicyNo { get; init; }
+    public required string PatientName { get; init; }
+    public required string PatientEmail { get; init; }
+    public required string HospitalName { get; init; }
+    public required decimal Amount { get; init; }
+    public decimal ApprovedAmount { get; private set; }
+    public ClaimStatus Status { get; private set; } = ClaimStatus.Pending;
+
+    // The entity owns its own state transitions (encapsulation, still one responsibility)
+    public void Decide(decimal approvedAmount)
+    {
+        if (Status != ClaimStatus.Pending) throw new InvalidOperationException(&quot;Already decided.&quot;);
+        ApprovedAmount = approvedAmount;
+        Status = approvedAmount &gt; 0 ? ClaimStatus.Approved : ClaimStatus.Rejected;
+    }
+}
+
+// Validation: claims team
+public sealed record ValidationResult(bool IsValid, IReadOnlyList&lt;string&gt; Errors)
+{
+    public static readonly ValidationResult Ok = new(true, []);
+}
+
+public sealed class ClaimValidator
+{
+    public ValidationResult Validate(Claim c)
+    {
+        List&lt;string&gt; errors = [];
+        if (!c.PolicyNo.StartsWith(&quot;POL-&quot;)) errors.Add(&quot;Invalid policy number&quot;);
+        if (c.Amount is &lt;= 0 or &gt; 1_000_000) errors.Add(&quot;Invalid amount&quot;);
+        if (string.IsNullOrWhiteSpace(c.HospitalName)) errors.Add(&quot;Hospital required&quot;);
+        return errors.Count == 0 ? ValidationResult.Ok : new(false, errors);
+    }
+}
+
+// Payout: finance
+public sealed class PayoutCalculator(IReadOnlySet&lt;string&gt; networkHospitals)
+{
+    public const decimal Deductible = 5_000m;
+    public const decimal NonNetworkCoPay = 0.10m;
+
+    public decimal Calculate(Claim c)
+    {
+        var coPay = networkHospitals.Contains(c.HospitalName) ? 0m : NonNetworkCoPay;
+        var payout = (c.Amount - Deductible) * (1 - coPay);
+        return Math.Max(0, Math.Round(payout, 0));
+    }
+}
+
+// Persistence: platform
+public interface IClaimRepository
+{
+    Task SaveAsync(Claim claim, CancellationToken ct = default);
+}
+
+// Notification: customer comms
+public interface IClaimNotifier
+{
+    Task ClaimDecidedAsync(Claim claim, CancellationToken ct = default);
+}
+
+// Audit: compliance
+public interface IAuditLog
+{
+    Task WriteAsync(string action, int claimId, string details, CancellationToken ct = default);
+}
+</code></pre>
+<h3>Step 4: the original service becomes a thin coordinator</h3>
+<p>Its single responsibility is now <strong>orchestrating the &quot;process a claim&quot; use case</strong>. It knows the order of steps, nothing about SQL, SMTP or formulas.</p>
+<pre><code class="language-csharp">public sealed class ClaimProcessingService(
+    ClaimValidator validator,
+    PayoutCalculator calculator,
+    IClaimRepository repository,
+    IClaimNotifier notifier,
+    IAuditLog audit)
+{
+    public async Task&lt;ValidationResult&gt; ProcessAsync(Claim claim, CancellationToken ct = default)
+    {
+        var result = validator.Validate(claim);
+        if (!result.IsValid) return result;
+
+        claim.Decide(calculator.Calculate(claim));
+
+        await repository.SaveAsync(claim, ct);
+        await audit.WriteAsync(&quot;ClaimDecided&quot;, claim.ClaimId, $&quot;{claim.Status} {claim.ApprovedAmount}&quot;, ct);
+        await notifier.ClaimDecidedAsync(claim, ct);
+        return result;
+    }
+}
+</code></pre>
+<h3>Step 5: simple implementations and a run</h3>
+<pre><code class="language-csharp">public sealed class InMemoryClaimRepository : IClaimRepository
+{
+    private readonly Dictionary&lt;int, Claim&gt; _store = [];
+    public Task SaveAsync(Claim claim, CancellationToken ct = default)
+    {
+        _store[claim.ClaimId] = claim;
+        Console.WriteLine($&quot;Saved claim {claim.ClaimId}&quot;);
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class ConsoleClaimNotifier : IClaimNotifier
+{
+    public Task ClaimDecidedAsync(Claim c, CancellationToken ct = default)
+    {
+        Console.WriteLine($&quot;Email to {c.PatientEmail}: claim {c.ClaimId} {c.Status}, {c.ApprovedAmount:N0}&quot;);
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class ConsoleAuditLog : IAuditLog
+{
+    public Task WriteAsync(string action, int id, string details, CancellationToken ct = default)
+    {
+        Console.WriteLine($&quot;AUDIT|{action}|{id}|{details}&quot;);
+        return Task.CompletedTask;
+    }
+}
+
+// Program.cs
+var service = new ClaimProcessingService(
+    new ClaimValidator(),
+    new PayoutCalculator(new HashSet&lt;string&gt; { &quot;City Care&quot; }),
+    new InMemoryClaimRepository(),
+    new ConsoleClaimNotifier(),
+    new ConsoleAuditLog());
+
+var claim = new Claim
+{
+    ClaimId = 1001, PolicyNo = &quot;POL-778&quot;, PatientName = &quot;Ravi Kumar&quot;,
+    PatientEmail = &quot;ravi@example.com&quot;, HospitalName = &quot;City Care&quot;, Amount = 45_000
+};
+
+await service.ProcessAsync(claim);
+</code></pre>
+<pre><code class="language-text">Saved claim 1001
+AUDIT|ClaimDecided|1001|Approved 40000
+Email to ravi@example.com: claim 1001 Approved, 40,000
+</code></pre>
+<h3>Step 6: wire into ASP.NET Core</h3>
+<pre><code class="language-csharp">builder.Services.AddSingleton&lt;ClaimValidator&gt;();
+builder.Services.AddSingleton(new PayoutCalculator(new HashSet&lt;string&gt; { &quot;City Care&quot;, &quot;Sunrise&quot; }));
+builder.Services.AddScoped&lt;IClaimRepository, EfClaimRepository&gt;();
+builder.Services.AddScoped&lt;IClaimNotifier, EmailClaimNotifier&gt;();
+builder.Services.AddScoped&lt;IAuditLog, SqlAuditLog&gt;();
+builder.Services.AddScoped&lt;ClaimProcessingService&gt;();
+</code></pre>
+<h3>What we gained</h3>
+<table>
+<thead>
+<tr>
+<th>Change request</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Finance: deductible 5,000 to 7,500</td>
+<td>Edit <code>ClaimService.Process</code></td>
+<td>Edit <code>PayoutCalculator</code> only</td>
+</tr>
+<tr>
+<td>Comms: add SMS</td>
+<td>Edit <code>Process</code>, add SMS code next to SQL</td>
+<td>New <code>SmsClaimNotifier</code> or a composite notifier</td>
+</tr>
+<tr>
+<td>Platform: move to EF Core</td>
+<td>Edit <code>Process</code></td>
+<td>New <code>EfClaimRepository</code></td>
+</tr>
+<tr>
+<td>Compliance: audit to a table</td>
+<td>Edit <code>Process</code></td>
+<td>New <code>SqlAuditLog</code></td>
+</tr>
+<tr>
+<td>Unit test the payout</td>
+<td>Needs DB + SMTP</td>
+<td><code>new PayoutCalculator(...).Calculate(claim)</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">[Fact]
+public void Network_hospital_pays_amount_minus_deductible()
+{
+    var calc = new PayoutCalculator(new HashSet&lt;string&gt; { &quot;City Care&quot; });
+    var claim = new Claim { ClaimId = 1, PolicyNo = &quot;POL-1&quot;, PatientName = &quot;R&quot;, PatientEmail = &quot;r@x&quot;,
+                            HospitalName = &quot;City Care&quot;, Amount = 45_000 };
+    Assert.Equal(40_000m, calc.Calculate(claim));
+}
+</code></pre>
+<h2>4. How to Spot SRP Violations</h2>
+<p><strong>Smells in the code</strong></p>
+<ul>
+<li>The class name contains <strong>&quot;And&quot;</strong>, <strong>&quot;Manager&quot;</strong>, <strong>&quot;Processor&quot;</strong>, <strong>&quot;Helper&quot;</strong> or <strong>&quot;Utils&quot;</strong> and nobody can say what it doesn&#39;t do.</li>
+<li>The class is long (hundreds of lines) or has many <code>private</code> methods that group into clusters.</li>
+<li>It has many constructor dependencies (7+ is a warning; it often means several responsibilities).</li>
+<li><code>using</code> directives span unrelated areas: <code>System.Data.SqlClient</code>, <code>System.Net.Mail</code>, <code>System.IO</code>, <code>System.Text.Json</code> in one file.</li>
+<li>Fields split into groups that different methods use (low cohesion).</li>
+<li>Unit tests need many mocks to test one behaviour.</li>
+<li>Comments mark sections: <code>// --- validation ---</code>, <code>// --- email ---</code>.</li>
+</ul>
+<p><strong>Smells in the process</strong></p>
+<ul>
+<li>Unrelated features keep producing merge conflicts in the same file.</li>
+<li>Change requests from different departments touch the same class.</li>
+<li>A bug fix in one area breaks something unrelated.</li>
+</ul>
+<p><strong>The describe-it test:</strong> describe the class in one sentence without &quot;and&quot; or &quot;or&quot;. &quot;It calculates the payout for a claim&quot; passes. &quot;It validates claims and calculates payouts and sends emails&quot; fails.</p>
+<h2>5. SRP and Cohesion</h2>
+<p>SRP is cohesion seen from the change side. A <strong>highly cohesive</strong> class has members that all work on the same data for the same purpose, so they all change for the same reason.</p>
+<pre><code class="language-csharp">// Low cohesion: two clusters that never touch each other&#39;s fields
+public class PatientService
+{
+    private readonly IPatientRepository _patients;      // used by GetPatient, UpdateAddress
+    private readonly IPdfRenderer _pdf;                 // used by RenderDischargeSummary
+    private readonly ISmsGateway _sms;                  // used by SendReminder
+
+    public Patient GetPatient(int id) =&gt; _patients.Get(id);
+    public void UpdateAddress(int id, string address) { /* uses _patients */ }
+    public byte[] RenderDischargeSummary(int id) { /* uses _pdf */ return []; }
+    public void SendReminder(int id) { /* uses _sms */ }
+}
+// Split: PatientService (patients), DischargeSummaryRenderer (pdf), AppointmentReminder (sms)
+</code></pre>
+<p><strong>Rule of thumb:</strong> draw lines from each method to the fields it uses. If you get separate islands, each island is a class.</p>
+<h2>6. SRP at Method, Class and Module Level</h2>
+<p>SRP is fractal: the same idea applies at every scale.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>One responsibility looks like</th>
+<th>Violation looks like</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Method</strong></td>
+<td>Does one thing at one level of abstraction</td>
+<td>Validates, queries, formats and logs inside one 80-line method</td>
+</tr>
+<tr>
+<td><strong>Class</strong></td>
+<td>One actor, one reason to change</td>
+<td><code>ClaimService</code> with SQL + SMTP + payout</td>
+</tr>
+<tr>
+<td><strong>Module/project</strong></td>
+<td>One bounded area of the business</td>
+<td><code>Common</code> project referenced by everything, containing everything</td>
+</tr>
+<tr>
+<td><strong>Service</strong></td>
+<td>One business capability (claims, billing)</td>
+<td>A &quot;core&quot; microservice that every team deploys</td>
+</tr>
+</tbody></table>
+<p><strong>Method level example</strong></p>
+<pre><code class="language-csharp">// Mixed levels of abstraction
+public async Task&lt;IResult&gt; Submit(ClaimRequest req)
+{
+    if (req.Amount &lt;= 0) return Results.BadRequest();
+    var entity = new ClaimEntity { /* 15 property assignments */ };
+    _db.Claims.Add(entity);
+    await _db.SaveChangesAsync();
+    var html = $&quot;&lt;h1&gt;Claim {entity.Id}&lt;/h1&gt;&lt;p&gt;...&lt;/p&gt;&quot;;
+    await _mail.SendAsync(req.Email, html);
+    return Results.Created($&quot;/claims/{entity.Id}&quot;, entity.Id);
+}
+
+// One level of abstraction: the endpoint delegates
+public async Task&lt;IResult&gt; Submit(ClaimRequest req, SubmitClaimHandler handler)
+{
+    var result = await handler.HandleAsync(req);
+    return result.IsValid ? Results.Created($&quot;/claims/{result.ClaimId}&quot;, result.ClaimId)
+                          : Results.ValidationProblem(result.Errors);
+}
+</code></pre>
+<p><strong>Module level:</strong> in a Clean Architecture solution, <code>Claims.Domain</code> (rules), <code>Claims.Application</code> (use cases), <code>Claims.Infrastructure</code> (EF Core, SMTP) and <code>Claims.Api</code> (HTTP) each change for a different reason.</p>
+<h2>7. Over-Splitting Pitfalls</h2>
+<p>SRP taken too far produces &quot;ravioli code&quot;: hundreds of tiny classes, each trivial, with the real logic impossible to follow.</p>
+<pre><code class="language-csharp">// Over-split: three classes and three interfaces for one line of logic
+public interface IPolicyNumberPrefixProvider { string Prefix { get; } }
+public interface IPolicyNumberPrefixChecker { bool HasPrefix(string p); }
+public interface IPolicyNumberValidator { bool IsValid(string p); }
+// ...plus three implementations and three DI registrations
+</code></pre>
+<p><strong>Signs you have gone too far</strong></p>
+<ul>
+<li>Classes with one method of one line, used in exactly one place.</li>
+<li>An interface for every class, with one implementation and no test that needs a fake.</li>
+<li>To understand one feature you open fifteen files.</li>
+<li>Names like <code>ClaimAmountGreaterThanZeroChecker</code>.</li>
+<li>Changing one business rule still requires editing five classes (the responsibility was split across them; cohesion went <em>down</em>).</li>
+</ul>
+<p><strong>Balance</strong></p>
+<ul>
+<li>Split by <strong>reason to change (actor)</strong>, not by number of lines or verbs.</li>
+<li>Things that always change together belong together, even if they&#39;re different &quot;steps&quot;.</li>
+<li>A private method is often enough; promote it to a class when it needs its own tests, its own dependencies or reuse.</li>
+<li>Keep the domain entity rich: <code>Claim.Approve()</code> belongs on <code>Claim</code>, not in a <code>ClaimApprover</code> class.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Too little SRP</th>
+<th>Balanced</th>
+<th>Too much SRP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>God class</td>
+<td>Classes aligned with actors</td>
+<td>Ravioli code</td>
+</tr>
+<tr>
+<td>Every change risky</td>
+<td>Changes stay local</td>
+<td>Every change touches many files</td>
+</tr>
+<tr>
+<td>Hard to test</td>
+<td>Easy to test</td>
+<td>Tests mostly test wiring</td>
+</tr>
+</tbody></table>
+<p><strong>Patterns that help apply SRP:</strong> Facade (one simple entry point over many focused classes), Command/handler (one class per use case), Builder (separate construction from the object), Decorator (logging/caching/retry kept out of the core class), Observer/domain events (side effects like email and audit handled by subscribers instead of the core service).</p>
+<h2>8. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>SRP: a class should have one reason to change, meaning it serves one actor.</li>
+<li>It&#39;s about reasons to change, not about having one method.</li>
+<li>God classes mix validation, calculation, persistence, notification and logging; split them by actor.</li>
+<li>Refactor in steps: name responsibilities, extract methods, extract classes, leave a thin coordinator.</li>
+<li>The coordinator&#39;s single responsibility is orchestration of the use case.</li>
+<li>Violations show up as &quot;And/Manager/Utils&quot; names, many dependencies, unrelated <code>using</code>s, low cohesion and merge conflicts.</li>
+<li>SRP applies at method, class, module and service level.</li>
+<li>Don&#39;t over-split: things that change together stay together.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Before: one class, five actors
+public class ClaimService { public void Process(Claim c) { /* validate, calc, SQL, SMTP, file log */ } }
+
+// After: one actor per class
+public sealed class ClaimValidator { public ValidationResult Validate(Claim c) =&gt; /* rules */ ValidationResult.Ok; }
+public sealed class PayoutCalculator { public decimal Calculate(Claim c) =&gt; /* formula */ 0; }
+public interface IClaimRepository { Task SaveAsync(Claim c, CancellationToken ct = default); }
+public interface IClaimNotifier  { Task ClaimDecidedAsync(Claim c, CancellationToken ct = default); }
+public interface IAuditLog       { Task WriteAsync(string action, int id, string details, CancellationToken ct = default); }
+
+// Thin coordinator: orchestration only
+public sealed class ClaimProcessingService(ClaimValidator v, PayoutCalculator calc,
+    IClaimRepository repo, IClaimNotifier notify, IAuditLog audit)
+{
+    public async Task ProcessAsync(Claim c)
+    {
+        if (!v.Validate(c).IsValid) return;
+        c.Decide(calc.Calculate(c));
+        await repo.SaveAsync(c); await audit.WriteAsync(&quot;Decided&quot;, c.ClaimId, &quot;&quot;); await notify.ClaimDecidedAsync(c);
+    }
+}
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Define SRP using the word &quot;actor&quot;</li>
+<li><input disabled="" type="checkbox"> Explain why &quot;one method per class&quot; is a misreading</li>
+<li><input disabled="" type="checkbox"> List the five responsibilities in the bloated <code>ClaimService</code> and the actor for each</li>
+<li><input disabled="" type="checkbox"> Refactor a god class in steps: extract method, extract class, coordinator</li>
+<li><input disabled="" type="checkbox"> Unit test the payout calculation without a database</li>
+<li><input disabled="" type="checkbox"> Name six code smells that signal an SRP violation</li>
+<li><input disabled="" type="checkbox"> Relate SRP to cohesion with the methods-to-fields test</li>
+<li><input disabled="" type="checkbox"> Give an SRP example at method and at module level</li>
+<li><input disabled="" type="checkbox"> Recognise over-splitting and explain how to avoid it</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the Single Responsibility Principle?</strong> A class should have only one reason to change; it should be responsible to one actor.</li>
+<li><strong>What is a &quot;reason to change&quot;?</strong> A source of change requests: a stakeholder group such as finance, compliance or the DBA team.</li>
+<li><strong>Does SRP mean a class should have only one method?</strong> No. A class can have many methods as long as they serve the same responsibility.</li>
+<li><strong>How do you identify an SRP violation?</strong> Vague names (Manager, Utils), many dependencies, unrelated imports, low cohesion, many mocks in tests, and changes from different teams hitting the same file.</li>
+<li><strong>How do you refactor a god class?</strong> Identify responsibilities, extract methods, move them into focused classes behind interfaces where needed, and leave a thin coordinator.</li>
+<li><strong>Isn&#39;t the coordinator service still doing many things?</strong> No; it orchestrates. Its one responsibility is the workflow order, not the details of each step.</li>
+<li><strong>How does SRP relate to cohesion?</strong> A class with one responsibility is highly cohesive: its members all work towards the same purpose.</li>
+<li><strong>How does SRP help testing?</strong> Small classes have few dependencies, so tests need few or no mocks and target one behaviour.</li>
+<li><strong>Can you violate SRP by splitting too much?</strong> Yes; scattering one responsibility over many tiny classes lowers cohesion and makes changes touch many files.</li>
+<li><strong>Does SRP apply to methods?</strong> Yes; a method should do one thing at one level of abstraction.</li>
+<li><strong>Where does logging belong if not in every class?</strong> In cross-cutting mechanisms: decorators, middleware, filters or <code>ILogger</code> injected where genuinely part of the behaviour.</li>
+<li><strong>Should <code>Claim.Approve()</code> be on the entity or in a separate service?</strong> On the entity if it only enforces the claim&#39;s own state rules; that&#39;s the entity&#39;s responsibility.</li>
+<li><strong>Which patterns support SRP?</strong> Facade, Command/handler, Decorator, Builder and Observer/domain events.</li>
+<li><strong>SRP vs Separation of Concerns?</strong> Closely related: SoC separates technical concerns (UI, data, logic); SRP focuses on separating by who requests changes.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../design-patterns/oop-principles-refresher/"><small>← Previous</small>OOP Principles Refresher</a>
+          <a class="next" href="../../design-patterns/solid-open-closed-principle/"><small>Next →</small>SOLID: Open/Closed Principle</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

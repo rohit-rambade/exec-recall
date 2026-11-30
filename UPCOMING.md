@@ -6,7 +6,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 
 ## Suggested order
 
-1. Design Patterns in C#
+1. ~~Design Patterns in C#~~ (done)
 2. Git & GitHub
 3. System Design
 4. Quizzes + Flashcards
@@ -15,7 +15,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 ## New learning sections
 
 - [ ] 1. **Git & GitHub**: branching, rebase vs merge, conflicts, pull requests, GitHub Actions basics
-- [ ] 2. **Design Patterns in C#**: SOLID, creational / structural / behavioural patterns with real examples
+- [x] 2. **Design Patterns in C#** (done 2026-11-30, 36 topics): SOLID, creational / structural / behavioural patterns with real examples
 - [ ] 3. **Entity Framework Core (standalone)**: deeper than the Web API pages: modelling, migrations, performance, Dapper side by side
 - [ ] 4. **Azure for .NET Developers**: App Service, Azure SQL, Blob Storage, Key Vault, Functions, Service Bus, App Insights
 - [ ] 5. **Docker & Kubernetes**: images, compose, volumes, then Kubernetes basics for .NET apps
@@ -61,6 +61,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 
 ## Small fixes noticed
 
+- [x] Header tabs: short labels added ("Web API", "Patterns") via `shortTitle` in `_meta.json` so five tabs fit
 - [ ] Overview page titles read "Projects Notes" / "ASP.NET Core Web API Notes": consider dropping "Notes" for Projects
 - [ ] Job Board project (`content/projects/16-...`) has a deliberate search bug as an exercise: keep or replace with correct code
 
@@ -70,4 +71,5 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] SQL Server (28 topics)
 - [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
 - [x] Projects (how-to guide + 15 project ideas)
+- [x] Design Patterns in C# (36 topics: SOLID, all 23 GoF patterns, enterprise patterns, anti-patterns, interview practice)
 - [x] SEO (real URLs, sitemap, meta tags), Vercel Web Analytics, credits page, GitHub links

@@ -61,7 +61,7 @@
   /* ---------- top tabs ---------- */
   function renderTabs(activeId) {
     $("#techTabs").innerHTML = SITE.techs.map((t) =>
-      `<a class="tech-tab ${t.id === activeId ? "active" : ""}" href="${link(t.id)}">${esc(t.title)}</a>`).join("");
+      `<a class="tech-tab ${t.id === activeId ? "active" : ""}" href="${link(t.id)}">${esc(t.shortTitle || t.title)}</a>`).join("");
   }
 
   /* ---------- sidebar ---------- */

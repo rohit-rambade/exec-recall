@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Observer · Design Patterns in C# · Exec Recall</title>
+  <meta name="description" content="Let one object notify many others when something happens, without knowing who they are: C# events and EventHandler&lt;TEventArgs&gt;, unsubscribing and memory leaks…">
+  <link rel="canonical" href="https://execrecall.vercel.app/design-patterns/observer/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Observer · Design Patterns in C# · Exec Recall">
+  <meta property="og:description" content="Let one object notify many others when something happens, without knowing who they are: C# events and EventHandler&lt;TEventArgs&gt;, unsubscribing and memory leaks…">
+  <meta property="og:url" content="https://execrecall.vercel.app/design-patterns/observer/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Observer · Design Patterns in C# · Exec Recall">
+  <meta name="twitter:description" content="Let one object notify many others when something happens, without knowing who they are: C# events and EventHandler&lt;TEventArgs&gt;, unsubscribing and memory leaks…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-11-30">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Design Patterns in C#","item":"https://execrecall.vercel.app/design-patterns/"},{"@type":"ListItem","position":3,"name":"Observer","item":"https://execrecall.vercel.app/design-patterns/observer/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Observer","description":"Let one object notify many others when something happens, without knowing who they are: C# events and EventHandler\u003cTEventArgs>, unsubscribing and memory leaks…","url":"https://execrecall.vercel.app/design-patterns/observer/","dateModified":"2026-11-30","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">DP</span><span><h3>Design Patterns in C#</h3></span></div>
+      <ul class="side-list"><li><a href="../../design-patterns/introduction-to-design-patterns/"><span>Introduction to Design Patterns</span></a></li><li><a href="../../design-patterns/oop-principles-refresher/"><span>OOP Principles Refresher</span></a></li><li><a href="../../design-patterns/solid-single-responsibility-principle/"><span>SOLID: Single Responsibility Principle</span></a></li><li><a href="../../design-patterns/solid-open-closed-principle/"><span>SOLID: Open/Closed Principle</span></a></li><li><a href="../../design-patterns/solid-liskov-substitution-principle/"><span>SOLID: Liskov Substitution Principle</span></a></li><li><a href="../../design-patterns/solid-interface-segregation-principle/"><span>SOLID: Interface Segregation Principle</span></a></li><li><a href="../../design-patterns/solid-dependency-inversion-principle/"><span>SOLID: Dependency Inversion Principle</span></a></li><li><a href="../../design-patterns/other-design-principles/"><span>Other Design Principles</span></a></li><li><a href="../../design-patterns/singleton/"><span>Singleton</span></a></li><li><a href="../../design-patterns/factory-method/"><span>Factory Method</span></a></li><li><a href="../../design-patterns/abstract-factory/"><span>Abstract Factory</span></a></li><li><a href="../../design-patterns/builder/"><span>Builder</span></a></li><li><a href="../../design-patterns/prototype/"><span>Prototype</span></a></li><li><a href="../../design-patterns/adapter/"><span>Adapter</span></a></li><li><a href="../../design-patterns/bridge/"><span>Bridge</span></a></li><li><a href="../../design-patterns/composite/"><span>Composite</span></a></li><li><a href="../../design-patterns/decorator/"><span>Decorator</span></a></li><li><a href="../../design-patterns/facade/"><span>Facade</span></a></li><li><a href="../../design-patterns/flyweight/"><span>Flyweight</span></a></li><li><a href="../../design-patterns/proxy/"><span>Proxy</span></a></li><li><a href="../../design-patterns/strategy/"><span>Strategy</span></a></li><li><a href="../../design-patterns/observer/" class="active"><span>Observer</span></a></li><li><a href="../../design-patterns/command/"><span>Command</span></a></li><li><a href="../../design-patterns/chain-of-responsibility/"><span>Chain of Responsibility</span></a></li><li><a href="../../design-patterns/template-method/"><span>Template Method</span></a></li><li><a href="../../design-patterns/state/"><span>State</span></a></li><li><a href="../../design-patterns/mediator/"><span>Mediator</span></a></li><li><a href="../../design-patterns/iterator/"><span>Iterator</span></a></li><li><a href="../../design-patterns/memento/"><span>Memento</span></a></li><li><a href="../../design-patterns/visitor/"><span>Visitor</span></a></li><li><a href="../../design-patterns/interpreter/"><span>Interpreter</span></a></li><li><a href="../../design-patterns/enterprise-and-architectural-patterns/"><span>Enterprise &amp; Architectural Patterns</span></a></li><li><a href="../../design-patterns/anti-patterns-and-code-smells/"><span>Anti-Patterns &amp; Code Smells</span></a></li><li><a href="../../design-patterns/design-patterns-in-dotnet-and-aspnet-core/"><span>Design Patterns in .NET &amp; ASP.NET Core</span></a></li><li><a href="../../design-patterns/choosing-the-right-pattern/"><span>Choosing the Right Pattern</span></a></li><li><a href="../../design-patterns/design-patterns-interview-questions-and-practice/"><span>Design Patterns Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../design-patterns/">Design Patterns in C#</a><span>/</span><span>Observer</span></div>
+          <article class="md" id="md"><h1>Observer</h1>
+<p>Let one object notify many others when something happens, without knowing who they are: C# events and <code>EventHandler&lt;TEventArgs&gt;</code>, unsubscribing and memory leaks, <code>IObservable&lt;T&gt;</code> and Rx, domain events after <code>SaveChanges</code>, and how Observer compares with Mediator and a message bus.</p>
+<h2>1. Intent</h2>
+<p><strong>Observer</strong> defines a one-to-many dependency so that when one object (the <strong>subject</strong>) changes state, all its dependents (<strong>observers</strong>) are notified automatically. The subject knows only that observers implement a notification contract; it does not know what they do.</p>
+<p><strong>Analogy:</strong> a newspaper subscription. The publisher prints the paper once; everyone on the subscription list gets a copy. People subscribe and unsubscribe without the publisher changing how it prints.</p>
+<p>In C# the pattern is built into the language: an <code>event</code> is a list of subscriber delegates, <code>+=</code> subscribes and <code>-=</code> unsubscribes.</p>
+<h2>2. The Problem</h2>
+<p>When a claim is approved, several things must happen: email the patient, SMS the hospital, write an audit record, update the dashboard. The naive version calls each of them directly.</p>
+<pre><code class="language-csharp">public class ClaimService(EmailSender email, SmsSender sms, AuditLog audit, DashboardHub hub)
+{
+    public void Approve(Claim claim, decimal amount)
+    {
+        claim.ApprovedAmount = amount;
+        claim.Status = ClaimStatus.Approved;
+
+        email.Send(claim.PatientEmail, $&quot;Claim {claim.ClaimId} approved for {amount:N0}&quot;);
+        sms.Send(claim.HospitalPhone, $&quot;Claim {claim.ClaimId} approved&quot;);
+        audit.Write($&quot;Claim {claim.ClaimId} approved by system&quot;);
+        hub.Refresh();
+        // Next sprint: WhatsApp, analytics, fraud model feedback...
+    }
+}
+</code></pre>
+<p><strong>The pain</strong></p>
+<ul>
+<li><code>ClaimService</code> depends on every notification channel and changes whenever one is added.</li>
+<li>A failure in SMS can stop the audit write (and the approval) unless you add try/catch everywhere.</li>
+<li>The same notifications are needed on Reject and Settle, so the calls are duplicated.</li>
+<li>Testing approval needs four fakes.</li>
+</ul>
+<h2>3. Structure</h2>
+<pre><code class="language-mermaid">classDiagram
+    class ISubject {
+        &lt;&lt;interface&gt;&gt;
+        +Subscribe(IObserver)
+        +Unsubscribe(IObserver)
+        +Notify()
+    }
+    class IObserver {
+        &lt;&lt;interface&gt;&gt;
+        +Update(event)
+    }
+    class ConcreteSubject {
+        -observers : List~IObserver~
+        -state
+    }
+    class EmailObserver
+    class SmsObserver
+    class AuditObserver
+    ISubject &lt;|.. ConcreteSubject
+    IObserver &lt;|.. EmailObserver
+    IObserver &lt;|.. SmsObserver
+    IObserver &lt;|.. AuditObserver
+    ConcreteSubject o--&gt; IObserver : notifies
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Participant</th>
+<th>Role</th>
+<th>In our example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Subject</td>
+<td>Keeps the list of observers and raises notifications</td>
+<td><code>Claim</code> / <code>ClaimWorkflow</code> with <code>StatusChanged</code> event</td>
+</tr>
+<tr>
+<td>Observer</td>
+<td>Contract for receiving notifications</td>
+<td><code>EventHandler&lt;ClaimStatusChangedEventArgs&gt;</code> or <code>IClaimStatusObserver</code></td>
+</tr>
+<tr>
+<td>Concrete observers</td>
+<td>React to the change</td>
+<td><code>EmailNotifier</code>, <code>SmsNotifier</code>, <code>AuditLogger</code></td>
+</tr>
+<tr>
+<td>Event data</td>
+<td>What changed</td>
+<td><code>ClaimStatusChangedEventArgs</code></td>
+</tr>
+</tbody></table>
+<h2>4. Implementation</h2>
+<p>The idiomatic C# version uses an <code>event</code> of type <code>EventHandler&lt;TEventArgs&gt;</code>.</p>
+<pre><code class="language-csharp">namespace Claims.Observer;
+
+public enum ClaimStatus { Pending, Approved, Rejected, Settled }
+
+public sealed class ClaimStatusChangedEventArgs(int claimId, ClaimStatus oldStatus, ClaimStatus newStatus, decimal approvedAmount) : EventArgs
+{
+    public int ClaimId { get; } = claimId;
+    public ClaimStatus OldStatus { get; } = oldStatus;
+    public ClaimStatus NewStatus { get; } = newStatus;
+    public decimal ApprovedAmount { get; } = approvedAmount;
+}
+
+// Subject
+public sealed class ClaimWorkflow
+{
+    public event EventHandler&lt;ClaimStatusChangedEventArgs&gt;? StatusChanged;
+
+    public void ChangeStatus(Claim claim, ClaimStatus newStatus, decimal approvedAmount = 0m)
+    {
+        var old = claim.Status;
+        claim.Status = newStatus;
+        claim.ApprovedAmount = approvedAmount;
+        OnStatusChanged(new ClaimStatusChangedEventArgs(claim.ClaimId, old, newStatus, approvedAmount));
+    }
+
+    // Standard pattern: On&lt;Event&gt; method (protected virtual in unsealed classes), null-conditional invoke
+    private void OnStatusChanged(ClaimStatusChangedEventArgs e) =&gt; StatusChanged?.Invoke(this, e);
+}
+
+public sealed class Claim(int claimId, string patientName)
+{
+    public int ClaimId { get; } = claimId;
+    public string PatientName { get; } = patientName;
+    public ClaimStatus Status { get; set; } = ClaimStatus.Pending;
+    public decimal ApprovedAmount { get; set; }
+}
+
+// Observers
+public sealed class EmailNotifier
+{
+    public void OnStatusChanged(object? sender, ClaimStatusChangedEventArgs e) =&gt;
+        Console.WriteLine($&quot;  [Email] Claim {e.ClaimId} is now {e.NewStatus}&quot;);
+}
+
+public sealed class SmsNotifier
+{
+    public void OnStatusChanged(object? sender, ClaimStatusChangedEventArgs e)
+    {
+        if (e.NewStatus == ClaimStatus.Approved)                       // observers filter themselves
+            Console.WriteLine($&quot;  [SMS]   Claim {e.ClaimId} approved: INR {e.ApprovedAmount:N0}&quot;);
+    }
+}
+
+public sealed class AuditLogger
+{
+    public void OnStatusChanged(object? sender, ClaimStatusChangedEventArgs e) =&gt;
+        Console.WriteLine($&quot;  [Audit] {e.ClaimId}: {e.OldStatus} -&gt; {e.NewStatus}&quot;);
+}
+</code></pre>
+<pre><code class="language-csharp">using Claims.Observer;
+
+var workflow = new ClaimWorkflow();
+var email = new EmailNotifier();
+var sms = new SmsNotifier();
+var audit = new AuditLogger();
+
+workflow.StatusChanged += email.OnStatusChanged;
+workflow.StatusChanged += sms.OnStatusChanged;
+workflow.StatusChanged += audit.OnStatusChanged;
+
+var claim = new Claim(1001, &quot;Ravi Kumar&quot;);
+Console.WriteLine(&quot;Approve:&quot;);
+workflow.ChangeStatus(claim, ClaimStatus.Approved, 40_000m);
+
+workflow.StatusChanged -= sms.OnStatusChanged;                        // unsubscribe
+Console.WriteLine(&quot;Settle (SMS unsubscribed):&quot;);
+workflow.ChangeStatus(claim, ClaimStatus.Settled, 40_000m);
+</code></pre>
+<pre><code class="language-text">Approve:
+  [Email] Claim 1001 is now Approved
+  [SMS]   Claim 1001 approved: INR 40,000
+  [Audit] 1001: Pending -&gt; Approved
+Settle (SMS unsubscribed):
+  [Email] Claim 1001 is now Settled
+  [Audit] 1001: Approved -&gt; Settled
+</code></pre>
+<p><strong>Points about C# events</strong></p>
+<ul>
+<li><code>event</code> restricts outsiders to <code>+=</code> and <code>-=</code>; only the declaring class can raise it or clear it.</li>
+<li>Handlers run <strong>synchronously, in subscription order, on the raising thread</strong>.</li>
+<li>If one handler throws, later handlers do <strong>not</strong> run, and the exception reaches the publisher. Catch inside handlers, or iterate <code>GetInvocationList()</code> with try/catch per handler.</li>
+<li><code>StatusChanged?.Invoke(this, e)</code> copies the delegate before calling, which avoids a race with another thread unsubscribing.</li>
+<li><code>async void</code> handlers are allowed for events but exceptions in them crash the process; avoid them in server code.</li>
+</ul>
+<h2>5. Real-World Example</h2>
+<p><strong>Domain events dispatched after <code>SaveChanges</code>.</strong> In an ASP.NET Core app, entities record events; after the database transaction commits, a dispatcher sends each event to every registered handler (observer) from DI. Handlers never run if the save fails.</p>
+<pre><code class="language-csharp">namespace Claims.Domain;
+
+public interface IDomainEvent;
+
+public sealed record ClaimApproved(int ClaimId, string PolicyNo, decimal ApprovedAmount) : IDomainEvent;
+
+public abstract class Entity
+{
+    private readonly List&lt;IDomainEvent&gt; _events = [];
+    public IReadOnlyList&lt;IDomainEvent&gt; DomainEvents =&gt; _events;
+    protected void Raise(IDomainEvent e) =&gt; _events.Add(e);
+    public void ClearEvents() =&gt; _events.Clear();
+}
+
+public sealed class Claim : Entity
+{
+    public int ClaimId { get; private set; }
+    public string PolicyNo { get; private set; } = &quot;&quot;;
+    public decimal Amount { get; private set; }
+    public decimal ApprovedAmount { get; private set; }
+    public ClaimStatus Status { get; private set; }
+
+    public void Approve(decimal amount)
+    {
+        if (Status != ClaimStatus.Pending) throw new InvalidOperationException(&quot;Only pending claims can be approved.&quot;);
+        (ApprovedAmount, Status) = (amount, ClaimStatus.Approved);
+        Raise(new ClaimApproved(ClaimId, PolicyNo, amount));
+    }
+}
+
+// Observer contract
+public interface IDomainEventHandler&lt;in TEvent&gt; where TEvent : IDomainEvent
+{
+    Task HandleAsync(TEvent e, CancellationToken ct);
+}
+
+public sealed class SendApprovalEmail(IEmailSender email) : IDomainEventHandler&lt;ClaimApproved&gt;
+{
+    public Task HandleAsync(ClaimApproved e, CancellationToken ct) =&gt;
+        email.SendAsync(&quot;patient@example.com&quot;, $&quot;Claim {e.ClaimId} approved for INR {e.ApprovedAmount:N0}&quot;, ct);
+}
+
+public sealed class WriteApprovalAudit(AuditDbContext audit) : IDomainEventHandler&lt;ClaimApproved&gt;
+{
+    public async Task HandleAsync(ClaimApproved e, CancellationToken ct)
+    {
+        audit.Entries.Add(new AuditEntry($&quot;Claim {e.ClaimId} approved&quot;, DateTimeOffset.UtcNow));
+        await audit.SaveChangesAsync(ct);
+    }
+}
+</code></pre>
+<p><strong>Dispatcher and DbContext</strong></p>
+<pre><code class="language-csharp">public sealed class DomainEventDispatcher(IServiceProvider sp, ILogger&lt;DomainEventDispatcher&gt; log)
+{
+    public async Task DispatchAsync(IEnumerable&lt;IDomainEvent&gt; events, CancellationToken ct)
+    {
+        foreach (var e in events)
+        {
+            var handlerType = typeof(IDomainEventHandler&lt;&gt;).MakeGenericType(e.GetType());
+            foreach (dynamic handler in sp.GetServices(handlerType))
+            {
+                try { await handler.HandleAsync((dynamic)e, ct); }
+                catch (Exception ex) { log.LogError(ex, &quot;Handler {H} failed for {E}&quot;, handler.GetType().Name, e); }
+            }
+        }
+    }
+}
+
+public sealed class ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; o, DomainEventDispatcher dispatcher) : DbContext(o)
+{
+    public DbSet&lt;Claim&gt; Claims =&gt; Set&lt;Claim&gt;();
+
+    public override async Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default)
+    {
+        var entities = ChangeTracker.Entries&lt;Entity&gt;().Select(x =&gt; x.Entity).Where(x =&gt; x.DomainEvents.Count &gt; 0).ToList();
+        var events = entities.SelectMany(x =&gt; x.DomainEvents).ToList();
+        entities.ForEach(x =&gt; x.ClearEvents());
+
+        var result = await base.SaveChangesAsync(ct);     // commit first
+        await dispatcher.DispatchAsync(events, ct);        // then notify observers
+        return result;
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddScoped&lt;DomainEventDispatcher&gt;();
+builder.Services.AddScoped&lt;IDomainEventHandler&lt;ClaimApproved&gt;, SendApprovalEmail&gt;();
+builder.Services.AddScoped&lt;IDomainEventHandler&lt;ClaimApproved&gt;, WriteApprovalAudit&gt;();
+builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(conn));
+</code></pre>
+<p>Adding WhatsApp is now one new handler class and one registration; <code>Claim</code> and <code>ClaimsDbContext</code> do not change.</p>
+<p><strong>Reliability note.</strong> If the process crashes between commit and dispatch, the email is lost. For must-deliver side effects use the <strong>Outbox pattern</strong>: save events to an outbox table in the same transaction, and let a background service publish them (see the Enterprise &amp; Architectural Patterns page and &quot;Microservices with .NET Aspire&quot; in the Web API section). Use a static typed dispatch or a source generator instead of <code>dynamic</code> if you need AOT or maximum performance.</p>
+<h2>6. Variations</h2>
+<p><strong>Interface-based observer (classic GoF)</strong></p>
+<pre><code class="language-csharp">public interface IClaimObserver { void OnStatusChanged(Claim claim, ClaimStatus old); }
+
+public sealed class ClaimSubject
+{
+    private readonly List&lt;IClaimObserver&gt; _observers = [];
+    public IDisposable Subscribe(IClaimObserver o)
+    {
+        _observers.Add(o);
+        return new Unsubscriber(() =&gt; _observers.Remove(o));   // caller disposes to unsubscribe
+    }
+    public void Notify(Claim c, ClaimStatus old) { foreach (var o in _observers.ToArray()) o.OnStatusChanged(c, old); }
+
+    private sealed class Unsubscriber(Action dispose) : IDisposable { public void Dispose() =&gt; dispose(); }
+}
+</code></pre>
+<p>Iterating a copy (<code>ToArray()</code>) lets observers unsubscribe during notification without &quot;collection was modified&quot; errors.</p>
+<p><strong><code>IObservable&lt;T&gt;</code> / <code>IObserver&lt;T&gt;</code> (BCL) and Rx.</strong> .NET has push-based interfaces: <code>IObservable&lt;T&gt;.Subscribe(IObserver&lt;T&gt;)</code> returns an <code>IDisposable</code>; observers get <code>OnNext</code>, <code>OnError</code>, <code>OnCompleted</code>. Reactive Extensions (<code>System.Reactive</code>) adds LINQ operators over event streams.</p>
+<pre><code class="language-csharp">using System.Reactive.Linq;
+using System.Reactive.Subjects;
+
+var statusChanges = new Subject&lt;ClaimStatusChangedEventArgs&gt;();
+
+using var bigApprovals = statusChanges
+    .Where(e =&gt; e.NewStatus == ClaimStatus.Approved &amp;&amp; e.ApprovedAmount &gt; 100_000m)
+    .Throttle(TimeSpan.FromSeconds(1))
+    .Subscribe(e =&gt; Console.WriteLine($&quot;Review large approval {e.ClaimId}&quot;));
+
+statusChanges.OnNext(new(1002, ClaimStatus.Pending, ClaimStatus.Approved, 250_000m));
+</code></pre>
+<p><strong>Unsubscribing and memory leaks.</strong> The subject&#39;s delegate list holds a strong reference to each subscriber. If a long-lived publisher (a singleton service, a static event) has a short-lived subscriber (a page, a scoped service), the subscriber can never be garbage collected.</p>
+<pre><code class="language-csharp">public sealed class DashboardWidget : IDisposable
+{
+    private readonly ClaimWorkflow _workflow;
+    public DashboardWidget(ClaimWorkflow workflow)
+    {
+        _workflow = workflow;
+        _workflow.StatusChanged += OnChanged;       // singleton now references this widget
+    }
+    private void OnChanged(object? s, ClaimStatusChangedEventArgs e) { /* refresh */ }
+    public void Dispose() =&gt; _workflow.StatusChanged -= OnChanged;   // ALWAYS unsubscribe
+}
+</code></pre>
+<ul>
+<li>Lambdas subscribed with <code>+=</code> cannot be removed unless you keep the delegate in a variable.</li>
+<li>Prefer <code>IDisposable</code> subscriptions so <code>using</code> handles cleanup.</li>
+</ul>
+<p><strong>Weak events (briefly).</strong> A weak event holds subscribers via <code>WeakReference</code> so they can be collected even if they forget to unsubscribe. WPF has <code>WeakEventManager&lt;TSource, TEventArgs&gt;</code>; CommunityToolkit.Mvvm&#39;s <code>WeakReferenceMessenger</code> works similarly. They cost more and fire until the GC runs, so explicit unsubscribe is still preferred.</p>
+<p><strong>Async observers.</strong> Events are synchronous. For async work use an interface returning <code>Task</code> (as with <code>IDomainEventHandler&lt;T&gt;</code>), or push to a <code>Channel&lt;T&gt;</code> and let a background service process notifications.</p>
+<h2>7. Where .NET Uses It</h2>
+<table>
+<thead>
+<tr>
+<th>.NET feature</th>
+<th>Subject and observers</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C# <code>event</code> / <code>EventHandler&lt;TEventArgs&gt;</code></td>
+<td>Everywhere: <code>Timer.Elapsed</code>, <code>Process.Exited</code>, <code>FileSystemWatcher.Changed</code>, <code>AppDomain.UnhandledException</code></td>
+</tr>
+<tr>
+<td><code>INotifyPropertyChanged</code>, <code>INotifyCollectionChanged</code>, <code>ObservableCollection&lt;T&gt;</code></td>
+<td>Data binding in WPF, MAUI, Blazor-friendly view models</td>
+</tr>
+<tr>
+<td><code>IOptionsMonitor&lt;T&gt;.OnChange(listener)</code></td>
+<td>Notified when configuration reloads; returns <code>IDisposable</code></td>
+</tr>
+<tr>
+<td><code>IChangeToken</code> / <code>ChangeToken.OnChange</code></td>
+<td>File providers and configuration signal changes</td>
+</tr>
+<tr>
+<td><code>DiagnosticListener</code> / <code>DiagnosticSource</code></td>
+<td>Libraries (HttpClient, ASP.NET Core, EF Core) publish diagnostics; observers subscribe via <code>DiagnosticListener.AllListeners</code></td>
+</tr>
+<tr>
+<td><code>ActivityListener</code>, <code>EventListener</code>, <code>MeterListener</code></td>
+<td>Tracing, EventSource and metrics observers (OpenTelemetry builds on these)</td>
+</tr>
+<tr>
+<td><code>IObservable&lt;T&gt;</code> / <code>IObserver&lt;T&gt;</code></td>
+<td>BCL interfaces; Rx and <code>DiagnosticListener</code> implement them</td>
+</tr>
+<tr>
+<td><code>CancellationToken.Register</code></td>
+<td>Callbacks notified on cancellation</td>
+</tr>
+<tr>
+<td><code>IHostApplicationLifetime.ApplicationStarted/Stopping</code></td>
+<td>Lifetime notifications via cancellation tokens</td>
+</tr>
+<tr>
+<td>SignalR</td>
+<td>Server pushes to subscribed clients (observer over the network)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">public sealed class ClaimLimitsWatcher : IDisposable
+{
+    private readonly IDisposable? _sub;
+    public ClaimLimitsWatcher(IOptionsMonitor&lt;ClaimLimits&gt; monitor) =&gt;
+        _sub = monitor.OnChange(l =&gt; Console.WriteLine($&quot;Auto-approve limit now {l.AutoApproveMax:N0}&quot;));
+    public void Dispose() =&gt; _sub?.Dispose();
+}
+
+public sealed class ClaimViewModel : INotifyPropertyChanged
+{
+    private ClaimStatus _status;
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public ClaimStatus Status
+    {
+        get =&gt; _status;
+        set { if (_status != value) { _status = value; PropertyChanged?.Invoke(this, new(nameof(Status))); } }
+    }
+}
+</code></pre>
+<h2>8. When to Use and When Not To</h2>
+<p><strong>Use when</strong></p>
+<ul>
+<li>A change in one object must trigger an open-ended set of reactions.</li>
+<li>The publisher should not depend on the subscribers (different modules, plug-ins, UI).</li>
+<li>Subscribers come and go at run time.</li>
+</ul>
+<p><strong>Avoid when</strong></p>
+<ul>
+<li>There is exactly one, fixed reaction: a direct call is clearer.</li>
+<li>Order of reactions matters and must be guaranteed; make it explicit instead.</li>
+<li>Reactions must survive crashes or cross process boundaries: use a message broker and the outbox pattern.</li>
+</ul>
+<p><strong>Pitfalls</strong></p>
+<ul>
+<li><strong>Memory leaks</strong> from forgotten unsubscribes on long-lived publishers.</li>
+<li><strong>Exceptions</strong> in one handler stop the rest and bubble into the publisher.</li>
+<li><strong>Hidden control flow</strong>: &quot;who reacts to this?&quot; is hard to answer by reading code. Name events clearly and keep handlers discoverable (one folder per event).</li>
+<li><strong>Cascades</strong>: an observer that changes state and raises more events can loop or cause re-entrancy bugs.</li>
+<li><strong>Threading</strong>: handlers run on the raising thread; UI observers must marshal to the UI thread.</li>
+<li><strong>Side effects before commit</strong>: sending an email before <code>SaveChanges</code> succeeds tells the patient about an approval that never happened.</li>
+</ul>
+<h2>9. Related Patterns</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Observer (events)</th>
+<th>Mediator</th>
+<th>Message bus / broker</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Scope</td>
+<td>In-process, one subject to many observers</td>
+<td>In-process, many components talk through one hub</td>
+<td>Across processes and services</td>
+</tr>
+<tr>
+<td>Coupling</td>
+<td>Observers know the subject (subscribe to it)</td>
+<td>Components know only the mediator</td>
+<td>Producers and consumers know only message contracts and topics</td>
+</tr>
+<tr>
+<td>Delivery</td>
+<td>Synchronous, in memory</td>
+<td>Usually synchronous, in memory</td>
+<td>Asynchronous, durable, retries</td>
+</tr>
+<tr>
+<td>Failure</td>
+<td>Lost if the process dies</td>
+<td>Lost if the process dies</td>
+<td>Persisted; at-least-once delivery</td>
+</tr>
+<tr>
+<td>Example</td>
+<td><code>StatusChanged</code> event, <code>INotifyPropertyChanged</code></td>
+<td>MediatR <code>INotification</code>, chat room</td>
+<td>RabbitMQ, Azure Service Bus, Kafka, MassTransit</td>
+</tr>
+</tbody></table>
+<ul>
+<li><strong>Publish/subscribe</strong> is Observer with a broker in the middle so publishers and subscribers do not know each other.</li>
+<li><strong>Command</strong> can be the payload observers send; <strong>Chain of Responsibility</strong> passes a request to one handler, Observer notifies all.</li>
+<li><strong>Strategy</strong> swaps one algorithm; Observer fans out to many reactions.</li>
+</ul>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Observer = one-to-many notification; the subject does not know what observers do.</li>
+<li>C# events (<code>event EventHandler&lt;TEventArgs&gt;</code>) are the built-in implementation; raise with <code>?.Invoke(this, e)</code>.</li>
+<li>Handlers run synchronously, in order, and one exception stops the rest.</li>
+<li>Always unsubscribe from long-lived publishers or you leak memory; return <code>IDisposable</code> from subscribe methods.</li>
+<li><code>IObservable&lt;T&gt;</code>/<code>IObserver&lt;T&gt;</code> and Rx are push-based streams with LINQ operators.</li>
+<li>Domain events: collect on entities, dispatch after <code>SaveChanges</code>, use the outbox for guaranteed delivery.</li>
+<li>Observer is in-process; message buses are the distributed version.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">public sealed class OrderPlacedEventArgs(int orderId) : EventArgs { public int OrderId { get; } = orderId; }
+
+public sealed class OrderService
+{
+    public event EventHandler&lt;OrderPlacedEventArgs&gt;? OrderPlaced;
+    public void Place(int id) { /* save */ OrderPlaced?.Invoke(this, new(id)); }
+}
+
+var svc = new OrderService();
+EventHandler&lt;OrderPlacedEventArgs&gt; handler = (s, e) =&gt; Console.WriteLine($&quot;Email for {e.OrderId}&quot;);
+svc.OrderPlaced += handler;     // subscribe
+svc.Place(42);
+svc.OrderPlaced -= handler;     // unsubscribe (keep the delegate reference)
+
+// DI-based observers
+public interface IHandler&lt;in T&gt; { Task HandleAsync(T e, CancellationToken ct); }
+// services.AddScoped&lt;IHandler&lt;OrderPlaced&gt;, EmailHandler&gt;();
+// foreach (var h in sp.GetServices&lt;IHandler&lt;OrderPlaced&gt;&gt;()) await h.HandleAsync(e, ct);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Declare an event with <code>EventHandler&lt;TEventArgs&gt;</code> and raise it safely</li>
+<li><input disabled="" type="checkbox"> Subscribe three observers and unsubscribe one</li>
+<li><input disabled="" type="checkbox"> Explain why a forgotten <code>-=</code> leaks memory</li>
+<li><input disabled="" type="checkbox"> Return an <code>IDisposable</code> subscription from a custom subject</li>
+<li><input disabled="" type="checkbox"> Handle an exception in one handler without stopping others</li>
+<li><input disabled="" type="checkbox"> Implement domain events dispatched after <code>SaveChangesAsync</code></li>
+<li><input disabled="" type="checkbox"> Use <code>IOptionsMonitor&lt;T&gt;.OnChange</code> and dispose the subscription</li>
+<li><input disabled="" type="checkbox"> Write a small Rx query over a <code>Subject&lt;T&gt;</code></li>
+<li><input disabled="" type="checkbox"> Recite Observer vs Mediator vs message bus</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the Observer pattern?</strong> A behavioural pattern where a subject notifies a list of observers automatically when its state changes.</li>
+<li><strong>How does C# support it?</strong> Through delegates and the <code>event</code> keyword; <code>+=</code> subscribes, <code>-=</code> unsubscribes.</li>
+<li><strong>Why use <code>event</code> instead of a public delegate field?</strong> <code>event</code> prevents outsiders from invoking it or overwriting the list with <code>=</code>.</li>
+<li><strong>What is <code>EventHandler&lt;TEventArgs&gt;</code>?</strong> The standard delegate <code>(object? sender, TEventArgs e)</code> for .NET events.</li>
+<li><strong>Why <code>?.Invoke</code>?</strong> It avoids a null check race when the last subscriber unsubscribes on another thread.</li>
+<li><strong>How do events cause memory leaks?</strong> The publisher holds strong references to subscribers; a long-lived publisher keeps short-lived subscribers alive until they unsubscribe.</li>
+<li><strong>What is a weak event?</strong> A subscription held through a weak reference so the subscriber can be collected, e.g. WPF <code>WeakEventManager</code>.</li>
+<li><strong>What happens if a handler throws?</strong> Remaining handlers are skipped and the exception propagates to the raiser.</li>
+<li><strong>What are <code>IObservable&lt;T&gt;</code> and <code>IObserver&lt;T&gt;</code>?</strong> BCL push-based interfaces with <code>OnNext</code>, <code>OnError</code>, <code>OnCompleted</code>; Rx builds LINQ over them.</li>
+<li><strong>Why dispatch domain events after <code>SaveChanges</code>?</strong> So side effects run only if the data was actually committed.</li>
+<li><strong>How do you guarantee delivery?</strong> The Outbox pattern: store events in the same transaction and publish them from a background worker.</li>
+<li><strong>Observer vs Mediator?</strong> Observer broadcasts from a subject to subscribers; Mediator centralises communication between many components.</li>
+<li><strong>Observer vs message bus?</strong> Observer is in-process and synchronous; a bus is cross-process, asynchronous and durable.</li>
+<li><strong>Name .NET examples.</strong> <code>INotifyPropertyChanged</code>, <code>IOptionsMonitor.OnChange</code>, <code>IChangeToken</code>, <code>DiagnosticListener</code>, <code>FileSystemWatcher</code> events, <code>CancellationToken.Register</code>.</li>
+<li><strong>Are event handlers async?</strong> No; they run synchronously. <code>async void</code> handlers fire and forget and their exceptions crash the process.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../design-patterns/strategy/"><small>← Previous</small>Strategy</a>
+          <a class="next" href="../../design-patterns/command/"><small>Next →</small>Command</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

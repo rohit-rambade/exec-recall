@@ -105,6 +105,7 @@ function loadSite() {
     techs.push({
       id: slugify(dir.name),
       title: meta.title || dir.name,
+      shortTitle: meta.shortTitle || "",
       description: meta.description || "",
       icon: meta.icon || dir.name.slice(0, 2).toUpperCase(),
       color: meta.color || "#6366f1",
@@ -217,7 +218,7 @@ function renderPages(site) {
       p.type === "article" && p.lastmod ? `  <meta property="article:modified_time" content="${p.lastmod}">` : "",
       ...(p.jsonld || []).map((j) => `  <script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`),
     ].filter(Boolean).join("\n");
-    const tabs = site.techs.map((t) => `<a class="tech-tab${p.activeTech === t.id ? " active" : ""}" href="${L(t.id + "/")}">${esc(t.title)}</a>`).join("");
+    const tabs = site.techs.map((t) => `<a class="tech-tab${p.activeTech === t.id ? " active" : ""}" href="${L(t.id + "/")}">${esc(t.shortTitle || t.title)}</a>`).join("");
     const html = template
       .replace(/<!-- Template[^\n]*-->\n/, "")
       .replace("{{HEAD}}", () => head)
