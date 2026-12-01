@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Properties &amp; Column Mapping · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core turns C# properties into SQL Server columns: default type mapping, lengths, Unicode, precision, nullability, dates, column names and order, shadow…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/properties-and-column-mapping/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Properties &amp; Column Mapping · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core turns C# properties into SQL Server columns: default type mapping, lengths, Unicode, precision, nullability, dates, column names and order, shadow…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/properties-and-column-mapping/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Properties &amp; Column Mapping · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core turns C# properties into SQL Server columns: default type mapping, lengths, Unicode, precision, nullability, dates, column names and order, shadow…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Properties & Column Mapping","item":"https://execrecall.vercel.app/efcore/properties-and-column-mapping/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Properties & Column Mapping","description":"How EF Core turns C# properties into SQL Server columns: default type mapping, lengths, Unicode, precision, nullability, dates, column names and order, shadow…","url":"https://execrecall.vercel.app/efcore/properties-and-column-mapping/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/" class="active"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Properties &amp; Column Mapping</span></div>
+          <article class="md" id="md"><h1>Properties &amp; Column Mapping</h1>
+<p>How EF Core turns C# properties into SQL Server columns: default type mapping, lengths, Unicode, precision, nullability, dates, column names and order, shadow properties, backing fields, computed columns, defaults, ignored properties, comments and collation, ending with a configuration that reproduces the TechNotesDb schema exactly.</p>
+<h2>1. Default CLR to SQL Server Type Mapping</h2>
+<p>A public property with a getter and a setter (any access level on the setter) is mapped to a column by convention. Its SQL type comes from the CLR type:</p>
+<table>
+<thead>
+<tr>
+<th>CLR type</th>
+<th>SQL Server type (default)</th>
+<th>Nullable?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>int</code> / <code>long</code> / <code>short</code> / <code>byte</code></td>
+<td><code>int</code> / <code>bigint</code> / <code>smallint</code> / <code>tinyint</code></td>
+<td>NOT NULL (<code>int?</code> gives NULL)</td>
+</tr>
+<tr>
+<td><code>bool</code></td>
+<td><code>bit</code></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>decimal</code></td>
+<td><code>decimal(18,2)</code> <strong>plus a warning</strong></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>double</code> / <code>float</code></td>
+<td><code>float</code> / <code>real</code></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td><code>nvarchar(max)</code> (<code>nvarchar(450)</code> if it is a key or indexed)</td>
+<td>Depends on nullable reference types</td>
+</tr>
+<tr>
+<td><code>string</code> + <code>HasMaxLength(50)</code></td>
+<td><code>nvarchar(50)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>char</code></td>
+<td>one-character Unicode column (<code>nchar(1)</code>)</td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>DateTime</code></td>
+<td><code>datetime2</code></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>DateTimeOffset</code></td>
+<td><code>datetimeoffset</code></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>DateOnly</code> / <code>TimeOnly</code></td>
+<td><code>date</code> / <code>time</code> (EF Core 8+)</td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>TimeSpan</code></td>
+<td><code>time</code></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>Guid</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>byte[]</code></td>
+<td><code>varbinary(max)</code></td>
+<td>NULL</td>
+</tr>
+<tr>
+<td><code>enum</code></td>
+<td>underlying type (<code>int</code>) unless converted</td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>List&lt;int&gt;</code>, <code>string[]</code> (primitive collections)</td>
+<td><code>nvarchar(max)</code> holding JSON (EF Core 8+)</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>The two defaults that hurt with TechNotesDb</strong></p>
+<ul>
+<li>Strings become <code>nvarchar(max)</code>. TechNotesDb uses <code>VARCHAR(50)</code>, <code>VARCHAR(20)</code>, <code>VARCHAR(100)</code>.</li>
+<li>Decimals become <code>decimal(18,2)</code> with the warning <em>&quot;No store type was specified for the decimal property &#39;Salary&#39;... values will be silently truncated if they do not fit&quot;</em>. TechNotesDb uses <code>DECIMAL(10,2)</code> and <code>DECIMAL(12,2)</code>.</li>
+</ul>
+<h2>2. Types, Lengths, Unicode and Precision</h2>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Employee&gt;(b =&gt;
+{
+    b.Property(e =&gt; e.Name)
+     .HasMaxLength(50)          // length 50
+     .IsUnicode(false);         // VARCHAR instead of NVARCHAR  -&gt; varchar(50)
+
+    b.Property(e =&gt; e.Salary)
+     .HasPrecision(10, 2);      // decimal(10,2)
+
+    b.Property(e =&gt; e.HireDate)
+     .HasColumnType(&quot;date&quot;);    // explicit store type (already the default for DateOnly)
+});
+</code></pre>
+<p><strong><code>HasColumnType</code> vs the specific methods</strong>: <code>HasColumnType(&quot;varchar(50)&quot;)</code> hard-codes a provider-specific type string. <code>HasMaxLength</code> + <code>IsUnicode</code> + <code>HasPrecision</code> say the same thing in a provider-neutral way and EF also uses them for parameter sizes. Prefer the specific methods; use <code>HasColumnType</code> for types without a dedicated method (<code>char(1)</code>, <code>money</code>, <code>smalldatetime</code>, <code>xml</code>).</p>
+<p><strong>VARCHAR vs NVARCHAR</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>varchar(n)</code> (<code>IsUnicode(false)</code>)</th>
+<th><code>nvarchar(n)</code> (default)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Storage</td>
+<td>1 byte per character (code page of the collation)</td>
+<td>2 bytes per character (UTF-16)</td>
+</tr>
+<tr>
+<td>Hindi, Chinese, emoji</td>
+<td>Lost as <code>?</code> unless a UTF-8 collation is used (SQL Server 2019+)</td>
+<td>Stored correctly</td>
+</tr>
+<tr>
+<td>Literal prefix in generated SQL</td>
+<td><code>&#39;Pune&#39;</code></td>
+<td><code>N&#39;Pune&#39;</code></td>
+</tr>
+<tr>
+<td>TechNotesDb</td>
+<td>Used everywhere</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Match parameter types to column types.</strong> If the column is <code>varchar</code> but EF thinks it is <code>nvarchar</code>, it sends <code>nvarchar</code> parameters and SQL Server must convert the column side (<code>CONVERT_IMPLICIT</code>), which can turn an index seek into a scan. <code>IsUnicode(false)</code> fixes both the DDL and the parameter type.</p>
+<p><strong>Configure once for the whole model</strong> with pre-convention configuration (EF Core 6+):</p>
+<pre><code class="language-csharp">protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+{
+    configurationBuilder.Properties&lt;string&gt;().AreUnicode(false).HaveMaxLength(50);
+    configurationBuilder.Properties&lt;decimal&gt;().HavePrecision(12, 2);
+    configurationBuilder.Properties&lt;DateOnly&gt;().HaveColumnType(&quot;date&quot;);
+}
+// Per-property configuration in OnModelCreating still overrides these (e.g. Email -&gt; 100).
+</code></pre>
+<p><strong>Data annotation equivalents</strong></p>
+<table>
+<thead>
+<tr>
+<th>Fluent API</th>
+<th>Attribute</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HasMaxLength(50)</code></td>
+<td><code>[MaxLength(50)]</code> or <code>[StringLength(50)]</code></td>
+</tr>
+<tr>
+<td><code>IsUnicode(false)</code></td>
+<td><code>[Unicode(false)]</code> (EF Core 6+)</td>
+</tr>
+<tr>
+<td><code>HasPrecision(10, 2)</code></td>
+<td><code>[Precision(10, 2)]</code> (EF Core 6+)</td>
+</tr>
+<tr>
+<td><code>HasColumnType(&quot;char(1)&quot;)</code></td>
+<td><code>[Column(TypeName = &quot;char(1)&quot;)]</code></td>
+</tr>
+<tr>
+<td><code>HasColumnName(&quot;emp_name&quot;)</code></td>
+<td><code>[Column(&quot;emp_name&quot;)]</code></td>
+</tr>
+<tr>
+<td><code>IsRequired()</code></td>
+<td><code>[Required]</code></td>
+</tr>
+<tr>
+<td><code>Ignore(x =&gt; x.P)</code></td>
+<td><code>[NotMapped]</code></td>
+</tr>
+<tr>
+<td><code>HasComment(&quot;...&quot;)</code></td>
+<td><code>[Comment(&quot;...&quot;)]</code></td>
+</tr>
+</tbody></table>
+<h2>3. Required vs Optional and Nullable Reference Types</h2>
+<p>With nullable reference types enabled (<code>&lt;Nullable&gt;enable&lt;/Nullable&gt;</code>, the default in new projects), EF reads nullability from the C# type:</p>
+<pre><code class="language-csharp">public class Employee
+{
+    public required string Name { get; set; }   // string  -&gt; NOT NULL
+    public string? Email { get; set; }          // string? -&gt; NULL
+    public int? DeptId { get; set; }            // int?    -&gt; NULL
+    public decimal Salary { get; set; }         // decimal -&gt; NOT NULL
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>C# declaration</th>
+<th>Column</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>string Name</code> (NRT on)</td>
+<td>NOT NULL</td>
+<td><code>required</code> makes the compiler force a value</td>
+</tr>
+<tr>
+<td><code>string? Email</code></td>
+<td>NULL</td>
+<td></td>
+</tr>
+<tr>
+<td><code>string Name</code> (NRT off)</td>
+<td>NULL</td>
+<td>Add <code>IsRequired()</code> / <code>[Required]</code></td>
+</tr>
+<tr>
+<td><code>int</code> / <code>int?</code></td>
+<td>NOT NULL / NULL</td>
+<td>Value types work the same either way</td>
+</tr>
+<tr>
+<td><code>IsRequired(false)</code> on <code>string</code></td>
+<td>NULL</td>
+<td>Fluent API overrides the C# type</td>
+</tr>
+</tbody></table>
+<p><strong><code>required</code> vs <code>IsRequired()</code></strong>: <code>required</code> (C# 11) is a compile-time rule for object initialisers; EF only sees that the type is non-nullable. <code>IsRequired()</code> is the EF configuration. Both point the same way for <code>Name</code>.</p>
+<p><strong>Navigation nullability</strong> matters too: <code>Department? Department</code> makes the relationship optional, <code>Policy Policy = null!</code> makes it required (see the Relationships: One-to-Many &amp; One-to-One page).</p>
+<h2>4. <code>char</code> Gender, Enums, <code>DateOnly</code> and <code>TimeOnly</code></h2>
+<p><strong>Gender as <code>CHAR(1)</code></strong></p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Patient&gt;(b =&gt;
+{
+    b.Property(p =&gt; p.Gender)
+     .HasColumnType(&quot;char(1)&quot;);                // default would be a Unicode nchar(1)
+    b.ToTable(t =&gt; t.HasCheckConstraint(&quot;CK_Patients_Gender&quot;, &quot;Gender IN (&#39;M&#39;, &#39;F&#39;)&quot;));
+});
+
+var women = await db.Patients.Where(p =&gt; p.Gender == &#39;F&#39;).Select(p =&gt; p.Name).ToListAsync();
+// Sunita Shah, Kavya Nair
+</code></pre>
+<p>If you prefer an enum in C# (<code>Gender.Male</code>), keep the column <code>char(1)</code> with a value converter: <code>HasConversion(g =&gt; g == Gender.Male ? &#39;M&#39; : &#39;F&#39;, c =&gt; c == &#39;M&#39; ? Gender.Male : Gender.Female)</code>. Value converters have their own page.</p>
+<p><strong>Enum as text</strong> (the shared model&#39;s <code>Status</code>):</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;().Property(c =&gt; c.Status)
+    .HasConversion&lt;string&gt;()
+    .HasMaxLength(10)
+    .IsUnicode(false);                          // varchar(10): &#39;Pending&#39;, &#39;Settled&#39;...
+</code></pre>
+<p><strong><code>DateOnly</code> and <code>TimeOnly</code></strong> map natively to <code>date</code> and <code>time</code> on SQL Server from <strong>EF Core 8</strong>. Before that you needed <code>DateTime</code> or a community package. They also translate common members:</p>
+<pre><code class="language-csharp">var hiredIn2021 = await db.Employees
+    .Where(e =&gt; e.HireDate.Year == 2021)
+    .OrderBy(e =&gt; e.HireDate)
+    .Select(e =&gt; e.Name)
+    .ToListAsync();
+// Amit (2021-01-10), Pooja (2021-09-30)
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">SELECT [e].[Name]
+FROM [Employees] AS [e]
+WHERE DATEPART(year, [e].[HireDate]) = 2021
+ORDER BY [e].[HireDate];
+</code></pre>
+<p><code>DATEPART</code> on the column is not index-friendly; a range is better: <code>e.HireDate &gt;= new DateOnly(2021,1,1) &amp;&amp; e.HireDate &lt; new DateOnly(2022,1,1)</code>.</p>
+<h2>5. Column Names and Column Order</h2>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Employee&gt;(b =&gt;
+{
+    b.ToTable(&quot;Employees&quot;, &quot;dbo&quot;);                     // table and schema
+    b.Property(e =&gt; e.EmpId).HasColumnName(&quot;EmpId&quot;);   // property name = column name by default
+    b.Property(e =&gt; e.HireDate).HasColumnName(&quot;HireDate&quot;).HasColumnOrder(6);
+});
+</code></pre>
+<ul>
+<li>Default column name = property name; default table name = the <code>DbSet</code> property name (<code>Employees</code>), or the class name if there is no <code>DbSet</code>.</li>
+<li><strong>Column order</strong> (<code>HasColumnOrder</code>, <code>[Column(Order = n)]</code>, EF Core 6+) only affects <code>CREATE TABLE</code>. SQL Server cannot reorder existing columns, so a later <code>AddColumn</code> always appends.</li>
+<li>Default order in <code>CREATE TABLE</code>: key columns first, then the remaining properties roughly in declaration order (base class before derived, owned types after their owner).</li>
+<li>Snake-case or other naming schemes for every column: write a convention or use a community package (e.g. <code>EFCore.NamingConventions</code>) rather than hundreds of <code>HasColumnName</code> calls.</li>
+</ul>
+<h2>6. Shadow Properties</h2>
+<p>A <strong>shadow property</strong> exists in the EF model and the table but <strong>not</strong> in the C# class. Good for audit columns and FKs you do not want on the domain object.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;(b =&gt;
+{
+    b.Property&lt;DateTime&gt;(&quot;CreatedAt&quot;)
+     .HasDefaultValueSql(&quot;SYSUTCDATETIME()&quot;);
+    b.Property&lt;string&gt;(&quot;CreatedBy&quot;)
+     .HasMaxLength(50).IsUnicode(false);
+});
+</code></pre>
+<pre><code class="language-sql">ALTER TABLE [Claims] ADD [CreatedAt] datetime2 NOT NULL DEFAULT (SYSUTCDATETIME());
+ALTER TABLE [Claims] ADD [CreatedBy] varchar(50) NULL;
+</code></pre>
+<p><strong>Setting it</strong> (through the change tracker, typically in a <code>SaveChanges</code> override):</p>
+<pre><code class="language-csharp">public override Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default)
+{
+    foreach (var entry in ChangeTracker.Entries&lt;Claim&gt;().Where(e =&gt; e.State == EntityState.Added))
+    {
+        entry.Property(&quot;CreatedAt&quot;).CurrentValue = DateTime.UtcNow;
+        entry.Property(&quot;CreatedBy&quot;).CurrentValue = _currentUser.Name;
+    }
+    return base.SaveChangesAsync(ct);
+}
+</code></pre>
+<p><strong>Querying it</strong> with <code>EF.Property&lt;T&gt;</code>:</p>
+<pre><code class="language-csharp">var since = new DateTime(2025, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+var recent = await db.Claims
+    .Where(c =&gt; EF.Property&lt;DateTime&gt;(c, &quot;CreatedAt&quot;) &gt;= since)
+    .OrderByDescending(c =&gt; EF.Property&lt;DateTime&gt;(c, &quot;CreatedAt&quot;))
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">SELECT [c].[ClaimId], [c].[Amount], ...
+FROM [Claims] AS [c]
+WHERE [c].[CreatedAt] &gt;= @since
+ORDER BY [c].[CreatedAt] DESC;
+</code></pre>
+<p><strong>Convention-created shadow properties</strong>: if <code>Claim</code> had a <code>Hospital</code> navigation but no <code>HospitalId</code> property, EF would create a shadow FK <code>HospitalId</code> automatically.</p>
+<h2>7. Backing Fields and Read-Only Properties</h2>
+<p>A <strong>backing field</strong> lets EF read and write a private field while your public property exposes a controlled API.</p>
+<pre><code class="language-csharp">public class Policy
+{
+    private DateOnly _endDate;                       // found by convention: _endDate, _EndDate, m_endDate
+
+    public DateOnly StartDate { get; set; }
+    public DateOnly EndDate
+    {
+        get =&gt; _endDate;
+        set =&gt; _endDate = value &gt; StartDate
+            ? value
+            : throw new ArgumentException(&quot;EndDate must be after StartDate&quot;);
+    }
+}
+</code></pre>
+<p>By default EF Core writes <strong>to the field</strong> when materialising (so the validation does not run while loading from the database) and uses the property elsewhere. Control it with:</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Policy&gt;().Property(p =&gt; p.EndDate)
+    .HasField(&quot;_endDate&quot;)                                   // explicit field name
+    .UsePropertyAccessMode(PropertyAccessMode.Field);       // always use the field
+</code></pre>
+<p><strong>Read-only property (getter only)</strong>: not mapped by convention, because many getter-only properties are calculated (<code>public int Age =&gt; ...</code>). To persist one, map it explicitly; EF uses the compiler-generated backing field.</p>
+<pre><code class="language-csharp">public class Hospital
+{
+    public Hospital(string name, string city) { Name = name; City = city; }
+    public int HospitalId { get; set; }
+    public string Name { get; }                  // getter only
+    public string City { get; }
+}
+
+modelBuilder.Entity&lt;Hospital&gt;(b =&gt;
+{
+    b.Property(h =&gt; h.Name);                     // map it explicitly
+    b.Property(h =&gt; h.City);
+});
+</code></pre>
+<p><strong>Field-only property</strong> (no public property at all):</p>
+<pre><code class="language-csharp">public class Claim { private string? _internalNotes; public void AddNote(string n) =&gt; _internalNotes += n; }
+
+modelBuilder.Entity&lt;Claim&gt;().Property&lt;string?&gt;(&quot;_internalNotes&quot;)
+    .HasColumnName(&quot;InternalNotes&quot;).HasMaxLength(500).IsUnicode(false);
+</code></pre>
+<p><strong>Collections</strong>: expose <code>IReadOnlyCollection&lt;Claim&gt; Claims =&gt; _claims;</code> with a private <code>List&lt;Claim&gt; _claims</code> field; EF finds the field by convention for the navigation.</p>
+<h2>8. Computed Columns</h2>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Employee&gt;()
+    .Property&lt;decimal&gt;(&quot;AnnualSalary&quot;)                      // shadow, or a real property with private set
+    .HasComputedColumnSql(&quot;[Salary] * 12&quot;);                 // not stored: computed when read
+
+modelBuilder.Entity&lt;Claim&gt;()
+    .Property(c =&gt; c.Shortfall)
+    .HasComputedColumnSql(&quot;[Amount] - [ApprovedAmount]&quot;, stored: true);   // PERSISTED
+</code></pre>
+<pre><code class="language-sql">[AnnualSalary] AS [Salary] * 12,
+[Shortfall]    AS [Amount] - [ApprovedAmount] PERSISTED
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Virtual (<code>stored: false</code>, default)</th>
+<th>Stored (<code>stored: true</code>, <code>PERSISTED</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Storage</td>
+<td>None; computed on every read</td>
+<td>On disk; recomputed on write</td>
+</tr>
+<tr>
+<td>Expression</td>
+<td>Any valid expression</td>
+<td>Must be deterministic</td>
+</tr>
+<tr>
+<td>Read cost</td>
+<td>CPU per read</td>
+<td>None extra</td>
+</tr>
+<tr>
+<td>Write cost</td>
+<td>None</td>
+<td>Extra on insert/update</td>
+</tr>
+<tr>
+<td>Indexing</td>
+<td>Possible if deterministic and precise</td>
+<td>Possible (and common)</td>
+</tr>
+</tbody></table>
+<p>EF marks computed properties <code>ValueGeneratedOnAddOrUpdate</code>: it never writes them and reads them back after each save. Annual salaries from the seed data: Anita 1,800,000; Rohit 1,080,000; Sahil 480,000.</p>
+<h2>9. Default Values</h2>
+<pre><code class="language-csharp">b.Property(c =&gt; c.Status).HasDefaultValue(ClaimStatus.Pending);        // constant (converted to &#39;Pending&#39;)
+b.Property&lt;DateTime&gt;(&quot;CreatedAt&quot;).HasDefaultValueSql(&quot;SYSUTCDATETIME()&quot;); // SQL expression
+</code></pre>
+<pre><code class="language-sql">[Status]    varchar(10) NOT NULL DEFAULT &#39;Pending&#39;,
+[CreatedAt] datetime2   NOT NULL DEFAULT (SYSUTCDATETIME())
+</code></pre>
+<p><strong>Sentinel rule</strong>: EF omits the column from the INSERT only when the property holds the CLR default (<code>0</code>, <code>null</code>, <code>false</code>, <code>default(DateTime)</code>, the first enum member). <code>ClaimStatus.Pending</code> <em>is</em> the first member (value 0), so a claim left at <code>Pending</code> lets the database default apply; any other status is sent. Defaults and value generation are covered in detail on the Keys &amp; Value Generation page.</p>
+<h2>10. Ignoring Properties</h2>
+<pre><code class="language-csharp">public class Patient
+{
+    ...
+    public int AgeInYears =&gt; DateTime.Today.Year - DOB.Year;    // getter only: ignored by convention
+    [NotMapped] public bool IsSelected { get; set; }            // UI state, not a column
+}
+
+modelBuilder.Entity&lt;Patient&gt;().Ignore(p =&gt; p.IsSelected);       // Fluent equivalent
+modelBuilder.Ignore&lt;SomeHelperType&gt;();                          // ignore an entire type
+</code></pre>
+<p>Querying an ignored property in LINQ fails translation: <code>db.Patients.Where(p =&gt; p.AgeInYears &gt; 30)</code> throws <em>&quot;The LINQ expression ... could not be translated&quot;</em>. Write the condition against mapped columns instead (<code>p.DOB &lt; cutoff</code>).</p>
+<h2>11. Comments and Collation</h2>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;(b =&gt;
+{
+    b.ToTable(t =&gt; t.HasComment(&quot;Insurance claims raised against a policy&quot;));
+    b.Property(c =&gt; c.ApprovedAmount).HasComment(&quot;NULL while pending; 0 when rejected&quot;);
+});
+
+modelBuilder.UseCollation(&quot;SQL_Latin1_General_CP1_CI_AS&quot;);                // database default
+modelBuilder.Entity&lt;Employee&gt;().Property(e =&gt; e.Email)
+    .UseCollation(&quot;SQL_Latin1_General_CP1_CS_AS&quot;);                         // case-sensitive column
+</code></pre>
+<pre><code class="language-sql">EXEC sp_addextendedproperty &#39;MS_Description&#39;, N&#39;NULL while pending; 0 when rejected&#39;,
+     &#39;SCHEMA&#39;, N&#39;dbo&#39;, &#39;TABLE&#39;, N&#39;Claims&#39;, &#39;COLUMN&#39;, N&#39;ApprovedAmount&#39;;
+
+[Email] varchar(100) COLLATE SQL_Latin1_General_CP1_CS_AS NULL
+</code></pre>
+<p><strong>Per-query collation</strong> without changing the column: <code>db.Employees.Where(e =&gt; EF.Functions.Collate(e.Name, &quot;SQL_Latin1_General_CP1_CS_AS&quot;) == &quot;rohit&quot;)</code> returns nothing (case-sensitive), while the default <code>CI</code> collation matches <code>Rohit</code>. Note that applying a different collation in a query usually prevents an index seek.</p>
+<h2>12. Mapping the Exact TechNotesDb Schema</h2>
+<p>Putting it together for <code>Employees</code>, <code>Patients</code>, <code>Policies</code> and <code>Claims</code> (the other tables follow the same pattern):</p>
+<pre><code class="language-csharp">public class EmployeeConfiguration : IEntityTypeConfiguration&lt;Employee&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Employee&gt; b)
+    {
+        b.ToTable(&quot;Employees&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Employees_Salary&quot;, &quot;Salary &gt; 0&quot;));
+        b.HasKey(e =&gt; e.EmpId);
+        b.Property(e =&gt; e.EmpId).ValueGeneratedNever();
+        b.Property(e =&gt; e.Name).HasMaxLength(50).IsUnicode(false);
+        b.Property(e =&gt; e.Salary).HasPrecision(10, 2);
+        b.Property(e =&gt; e.HireDate);                                   // DateOnly -&gt; date
+        b.Property(e =&gt; e.Email).HasMaxLength(100).IsUnicode(false);   // string? -&gt; NULL
+        // DeptId / ManagerId relationships: see the Relationships: One-to-Many &amp; One-to-One page
+    }
+}
+
+public class PatientConfiguration : IEntityTypeConfiguration&lt;Patient&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Patient&gt; b)
+    {
+        b.ToTable(&quot;Patients&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Patients_Gender&quot;, &quot;Gender IN (&#39;M&#39;, &#39;F&#39;)&quot;));
+        b.Property(p =&gt; p.PatientId).ValueGeneratedNever();
+        b.Property(p =&gt; p.Name).HasMaxLength(50).IsUnicode(false);
+        b.Property(p =&gt; p.Gender).HasColumnType(&quot;char(1)&quot;);
+        b.Property(p =&gt; p.City).HasMaxLength(50).IsUnicode(false);
+    }
+}
+
+public class PolicyConfiguration : IEntityTypeConfiguration&lt;Policy&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Policy&gt; b)
+    {
+        b.ToTable(&quot;Policies&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Policies_Dates&quot;, &quot;EndDate &gt; StartDate&quot;));
+        b.Property(p =&gt; p.PolicyId).ValueGeneratedNever();
+        b.Property(p =&gt; p.PolicyNo).HasMaxLength(20).IsUnicode(false);
+        b.HasIndex(p =&gt; p.PolicyNo).IsUnique();
+        b.Property(p =&gt; p.SumInsured).HasPrecision(12, 2);
+    }
+}
+
+public class ClaimConfiguration : IEntityTypeConfiguration&lt;Claim&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Claim&gt; b)
+    {
+        b.ToTable(&quot;Claims&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Claims_Status&quot;,
+            &quot;Status IN (&#39;Pending&#39;, &#39;Approved&#39;, &#39;Rejected&#39;, &#39;Settled&#39;)&quot;));
+        b.Property(c =&gt; c.ClaimId).ValueGeneratedNever();
+        b.Property(c =&gt; c.Amount).HasPrecision(12, 2);
+        b.Property(c =&gt; c.ApprovedAmount).HasPrecision(12, 2);          // decimal? -&gt; NULL
+        b.Property(c =&gt; c.Status).HasConversion&lt;string&gt;().HasMaxLength(10).IsUnicode(false);
+    }
+}
+
+// ClaimsDbContext
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+    =&gt; modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClaimsDbContext).Assembly);
+</code></pre>
+<p>Generated SQL (SQL Server, simplified) from a migration:</p>
+<pre><code class="language-sql">CREATE TABLE [Employees] (
+    [EmpId]     int           NOT NULL,
+    [Name]      varchar(50)   NOT NULL,
+    [DeptId]    int           NULL,
+    [ManagerId] int           NULL,
+    [Salary]    decimal(10,2) NOT NULL,
+    [HireDate]  date          NOT NULL,
+    [Email]     varchar(100)  NULL,
+    CONSTRAINT [PK_Employees] PRIMARY KEY ([EmpId]),
+    CONSTRAINT [CK_Employees_Salary] CHECK (Salary &gt; 0),
+    ...
+);
+
+CREATE TABLE [Claims] (
+    [ClaimId]        int           NOT NULL,
+    [PolicyId]       int           NOT NULL,
+    [HospitalId]     int           NOT NULL,
+    [ClaimDate]      date          NOT NULL,
+    [Amount]         decimal(12,2) NOT NULL,
+    [ApprovedAmount] decimal(12,2) NULL,
+    [Status]         varchar(10)   NOT NULL,
+    CONSTRAINT [PK_Claims] PRIMARY KEY ([ClaimId]),
+    CONSTRAINT [CK_Claims_Status] CHECK (Status IN (&#39;Pending&#39;, &#39;Approved&#39;, &#39;Rejected&#39;, &#39;Settled&#39;)),
+    ...
+);
+</code></pre>
+<p><strong>Verify the mapping</strong> against the real database: scaffold it (<code>dotnet ef dbcontext scaffold ...</code>) into a scratch folder and compare, or run <code>dotnet ef migrations add Check</code> against a model that should match; an empty <code>Up()</code> means the model and the snapshot agree. <code>dotnet ef dbcontext script</code> prints the full <code>CREATE TABLE</code> script for the model.</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Strings default to <code>nvarchar(max)</code> and decimals to <code>decimal(18,2)</code>; TechNotesDb needs explicit lengths, <code>IsUnicode(false)</code> and precision.</li>
+<li>Prefer <code>HasMaxLength</code>/<code>IsUnicode</code>/<code>HasPrecision</code> over raw <code>HasColumnType</code>; they also size parameters correctly.</li>
+<li>A <code>varchar</code> column queried with <code>nvarchar</code> parameters causes implicit conversions and can kill index seeks.</li>
+<li>Nullability follows nullable reference types and <code>?</code> on value types; <code>IsRequired</code> overrides.</li>
+<li><code>DateOnly</code>/<code>TimeOnly</code> map to <code>date</code>/<code>time</code> natively on SQL Server from EF Core 8.</li>
+<li>Column order only affects new tables; SQL Server appends added columns.</li>
+<li>Shadow properties live in the model, not the class; access them with <code>Entry(x).Property(&quot;Name&quot;)</code> and <code>EF.Property&lt;T&gt;</code>.</li>
+<li>EF writes to backing fields when loading, so property setter validation does not run on materialisation.</li>
+<li>Getter-only properties are not mapped unless configured explicitly.</li>
+<li>Computed columns are never written by EF and are read back after save; <code>stored: true</code> means <code>PERSISTED</code>.</li>
+<li><code>ConfigureConventions</code> (EF Core 6+) sets defaults for all properties of a type.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">b.Property(e =&gt; e.Name).HasMaxLength(50).IsUnicode(false);        // varchar(50)
+b.Property(e =&gt; e.Salary).HasPrecision(10, 2);                     // decimal(10,2)
+b.Property(p =&gt; p.Gender).HasColumnType(&quot;char(1)&quot;);               // char(1)
+b.Property(e =&gt; e.Email).IsRequired(false);                        // NULL
+b.Property(c =&gt; c.Status).HasConversion&lt;string&gt;().HasMaxLength(10);// enum as text
+b.Property(e =&gt; e.HireDate).HasColumnName(&quot;HireDate&quot;).HasColumnOrder(6);
+b.Property&lt;DateTime&gt;(&quot;CreatedAt&quot;).HasDefaultValueSql(&quot;SYSUTCDATETIME()&quot;); // shadow
+EF.Property&lt;DateTime&gt;(c, &quot;CreatedAt&quot;)                              // query a shadow property
+db.Entry(claim).Property(&quot;CreatedAt&quot;).CurrentValue = DateTime.UtcNow;
+b.Property(p =&gt; p.EndDate).HasField(&quot;_endDate&quot;).UsePropertyAccessMode(PropertyAccessMode.Field);
+b.Property(c =&gt; c.Shortfall).HasComputedColumnSql(&quot;[Amount] - [ApprovedAmount]&quot;, stored: true);
+b.Ignore(p =&gt; p.IsSelected);                                       // or [NotMapped]
+b.Property(c =&gt; c.ApprovedAmount).HasComment(&quot;NULL while pending&quot;);
+b.Property(e =&gt; e.Email).UseCollation(&quot;SQL_Latin1_General_CP1_CS_AS&quot;);
+configurationBuilder.Properties&lt;string&gt;().AreUnicode(false).HaveMaxLength(50); // ConfigureConventions
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> List the default SQL types for <code>string</code>, <code>decimal</code>, <code>DateOnly</code>, <code>bool</code>, <code>Guid</code></li>
+<li><input disabled="" type="checkbox"> Map <code>Employees.Name</code> to <code>varchar(50)</code> and <code>Salary</code> to <code>decimal(10,2)</code></li>
+<li><input disabled="" type="checkbox"> Explain VARCHAR vs NVARCHAR and the implicit-conversion problem</li>
+<li><input disabled="" type="checkbox"> Show how nullable reference types decide NULL / NOT NULL</li>
+<li><input disabled="" type="checkbox"> Map <code>Gender</code> to <code>char(1)</code> with a check constraint</li>
+<li><input disabled="" type="checkbox"> Add and query a <code>CreatedAt</code> shadow property</li>
+<li><input disabled="" type="checkbox"> Use a backing field with validation in the setter</li>
+<li><input disabled="" type="checkbox"> Add a stored computed column and explain when EF reads it</li>
+<li><input disabled="" type="checkbox"> Set model-wide defaults with <code>ConfigureConventions</code></li>
+<li><input disabled="" type="checkbox"> Reproduce the TechNotesDb <code>CREATE TABLE</code> from the EF model</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What does a <code>string</code> property map to by default on SQL Server?</strong> <code>nvarchar(max)</code>, or <code>nvarchar(450)</code> when it is part of a key or index.</li>
+<li><strong>What is the default <code>decimal</code> mapping and why configure it?</strong> <code>decimal(18,2)</code> with a warning; explicit precision avoids truncation and matches the schema.</li>
+<li><strong>How do you get <code>varchar</code> instead of <code>nvarchar</code>?</strong> <code>IsUnicode(false)</code> (or <code>[Unicode(false)]</code>), usually with <code>HasMaxLength</code>.</li>
+<li><strong>Why does Unicode configuration affect performance?</strong> Mismatched parameter types force <code>CONVERT_IMPLICIT</code> on the column, which can prevent index seeks.</li>
+<li><strong>How does EF decide if a column is nullable?</strong> From the CLR type: nullable reference types and <code>Nullable&lt;T&gt;</code>; <code>IsRequired</code> overrides.</li>
+<li><strong>Does EF Core support <code>DateOnly</code>?</strong> Yes on SQL Server from EF Core 8, mapped to <code>date</code> (<code>TimeOnly</code> to <code>time</code>).</li>
+<li><strong>What is a shadow property?</strong> A property in the EF model and table that is not on the CLR class; accessed via the change tracker and <code>EF.Property&lt;T&gt;</code>.</li>
+<li><strong>What is a backing field used for?</strong> Letting EF read/write a private field so the public property can validate or be read-only.</li>
+<li><strong>Are getter-only properties mapped?</strong> Not by convention; map them explicitly and EF uses the backing field.</li>
+<li><strong>Stored vs non-stored computed column?</strong> Stored (<code>PERSISTED</code>) is saved on disk and updated on write; non-stored is computed on each read.</li>
+<li><strong>How do you exclude a property from the table?</strong> <code>Ignore(x =&gt; x.P)</code> or <code>[NotMapped]</code>.</li>
+<li><strong>What does <code>HasColumnOrder</code> do on an existing table?</strong> Nothing; it only applies when the table is created.</li>
+<li><strong>What is <code>ConfigureConventions</code>?</strong> Pre-convention configuration (EF Core 6+) that sets defaults such as Unicode, length and precision for all properties of a CLR type.</li>
+<li><strong>How do you add a column description?</strong> <code>HasComment</code>, which becomes an <code>MS_Description</code> extended property.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/keys-and-value-generation/"><small>← Previous</small>Keys &amp; Value Generation</a>
+          <a class="next" href="../../efcore/relationships-one-to-many-and-one-to-one/"><small>Next →</small>Relationships: One-to-Many &amp; One-to-One</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

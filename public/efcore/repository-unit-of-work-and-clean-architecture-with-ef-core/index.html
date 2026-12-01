@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repository, Unit of Work &amp; Clean Architecture with EF Core · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="Whether to wrap EF Core in repositories, what a useful repository looks like, the Specification pattern, Clean Architecture layering with the DbContext in…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Repository, Unit of Work &amp; Clean Architecture with EF Core · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="Whether to wrap EF Core in repositories, what a useful repository looks like, the Specification pattern, Clean Architecture layering with the DbContext in…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Repository, Unit of Work &amp; Clean Architecture with EF Core · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="Whether to wrap EF Core in repositories, what a useful repository looks like, the Specification pattern, Clean Architecture layering with the DbContext in…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Repository, Unit of Work & Clean Architecture with EF Core","item":"https://execrecall.vercel.app/efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Repository, Unit of Work & Clean Architecture with EF Core","description":"Whether to wrap EF Core in repositories, what a useful repository looks like, the Specification pattern, Clean Architecture layering with the DbContext in…","url":"https://execrecall.vercel.app/efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/" class="active"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></div>
+          <article class="md" id="md"><h1>Repository, Unit of Work &amp; Clean Architecture with EF Core</h1>
+<p>Whether to wrap EF Core in repositories, what a useful repository looks like, the Specification pattern, Clean Architecture layering with the DbContext in Infrastructure, and CQRS-lite with EF for commands and projections or Dapper for queries.</p>
+<h2>1. EF Core Already Implements the Patterns</h2>
+<p>Martin Fowler&#39;s definitions:</p>
+<ul>
+<li><strong>Repository:</strong> mediates between the domain and data mapping layers using a collection-like interface.</li>
+<li><strong>Unit of Work:</strong> maintains a list of objects affected by a business transaction and coordinates writing out changes.</li>
+</ul>
+<p>EF Core maps onto both:</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>EF Core</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Repository</td>
+<td><code>DbSet&lt;Claim&gt;</code></td>
+<td><code>Add</code>, <code>Remove</code>, <code>Find</code>, LINQ queries as a collection</td>
+</tr>
+<tr>
+<td>Unit of Work</td>
+<td><code>DbContext</code></td>
+<td>Change tracker records every change; <code>SaveChanges</code> commits them in one transaction</td>
+</tr>
+<tr>
+<td>Identity Map</td>
+<td>Change tracker</td>
+<td>One instance per key per context</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// The &quot;repository + unit of work&quot; you get for free
+var claim = await db.Claims.FindAsync([1002], ct);    // repository
+claim!.Status = ClaimStatus.Approved;                   // tracked change
+db.Payments.Add(new Payment { ClaimId = 1003, Amount = 30000m });
+await db.SaveChangesAsync(ct);                          // unit of work: both changes, one transaction
+</code></pre>
+<p>So the question is not &quot;should I implement Repository and Unit of Work?&quot; but &quot;should I put <strong>another</strong> abstraction on top of the one EF already provides?&quot;</p>
+<h2>2. The Debate</h2>
+<table>
+<thead>
+<tr>
+<th>Arguments <strong>for</strong> a repository layer</th>
+<th>Arguments <strong>against</strong> (especially generic ones)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Keeps EF types out of the domain and application layers</td>
+<td><code>DbSet</code>/<code>DbContext</code> already are repository and unit of work</td>
+</tr>
+<tr>
+<td>One place for aggregate loading rules (which <code>Include</code>s make a valid <code>Claim</code>)</td>
+<td>Generic <code>IRepository&lt;T&gt;</code> hides EF features: projections, <code>AsNoTracking</code>, split queries, <code>ExecuteUpdate</code></td>
+</tr>
+<tr>
+<td>A seam for unit tests of handlers</td>
+<td>Mocked repositories test nothing about SQL; you still need integration tests</td>
+</tr>
+<tr>
+<td>Named, intention-revealing queries (<code>GetPendingForHospital</code>)</td>
+<td>Leaky: returning <code>IQueryable&lt;T&gt;</code> exposes EF anyway</td>
+</tr>
+<tr>
+<td>Allows swapping persistence (rarely needed in practice)</td>
+<td>Extra code, extra indirection, duplicated method lists</td>
+</tr>
+<tr>
+<td>Enforces aggregate boundaries (no repository for child entities)</td>
+<td><code>SaveChanges</code> per repository breaks the unit of work</td>
+</tr>
+</tbody></table>
+<p><strong>A balanced position:</strong> do not write a generic repository over EF. If you have a real domain model, write <strong>aggregate-focused</strong> repositories for the write side, and use direct, purpose-built queries (projections) for the read side.</p>
+<h2>3. The Generic Repository Anti-Pattern</h2>
+<pre><code class="language-csharp">// ANTI-PATTERN
+public interface IRepository&lt;T&gt; where T : class
+{
+    Task&lt;T?&gt; GetByIdAsync(int id);
+    Task&lt;IEnumerable&lt;T&gt;&gt; GetAllAsync();                      // loads the whole table
+    IQueryable&lt;T&gt; Query();                                   // leaks EF; callers write Include/AsNoTracking anyway
+    Task&lt;IEnumerable&lt;T&gt;&gt; FindAsync(Expression&lt;Func&lt;T, bool&gt;&gt; predicate);   // no projection, no paging, no includes
+    void Add(T entity);
+    void Update(T entity);                                   // marks every column modified
+    void Delete(T entity);
+    Task SaveChangesAsync();                                 // each repository saves: unit of work broken
+}
+
+public class Repository&lt;T&gt;(ClaimsDbContext db) : IRepository&lt;T&gt; where T : class
+{
+    public async Task&lt;IEnumerable&lt;T&gt;&gt; GetAllAsync() =&gt; await db.Set&lt;T&gt;().ToListAsync();
+    public void Update(T entity) =&gt; db.Set&lt;T&gt;().Update(entity);
+    public Task SaveChangesAsync() =&gt; db.SaveChangesAsync();
+    // ...
+}
+</code></pre>
+<p><strong>What goes wrong</strong></p>
+<ul>
+<li><code>IRepository&lt;Claim&gt;.FindAsync(c =&gt; c.Status == ClaimStatus.Pending)</code> returns full tracked entities with no related data, so the caller then loops and loads policies: N+1.</li>
+<li><code>GetAllAsync()</code> on a 10-million-row table.</li>
+<li>A handler that updates a <code>Claim</code> and a <code>Payment</code> through two repositories calls <code>SaveChangesAsync</code> twice: two transactions.</li>
+<li>Every EF feature you need later (split query, <code>TagWith</code>, <code>ExecuteUpdate</code>) means adding a method to the generic interface for every entity.</li>
+<li><code>IRepository&lt;Policy&gt;</code>, <code>IRepository&lt;Hospital&gt;</code>... for every table, including child entities that should only be changed through their aggregate root.</li>
+</ul>
+<h2>4. An Aggregate-Focused Repository</h2>
+<p>One repository per <strong>aggregate root</strong>, with methods expressed in domain language, returning fully loaded aggregates ready for behaviour. Saving goes through a unit-of-work interface (implemented by the DbContext).</p>
+<pre><code class="language-csharp">// Domain layer: no EF references
+public interface IClaimRepository
+{
+    Task&lt;Claim?&gt; GetAsync(int claimId, CancellationToken ct);           // loads the aggregate (claim + payments)
+    Task&lt;bool&gt; ExistsForPolicyOnDateAsync(int policyId, DateOnly date, CancellationToken ct);
+    Task&lt;int&gt; NextIdAsync(CancellationToken ct);
+    void Add(Claim claim);
+}
+
+public interface IUnitOfWork
+{
+    Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default);
+}
+</code></pre>
+<pre><code class="language-csharp">// Infrastructure layer
+internal sealed class ClaimRepository(ClaimsDbContext db) : IClaimRepository
+{
+    public Task&lt;Claim?&gt; GetAsync(int claimId, CancellationToken ct) =&gt;
+        db.Claims
+          .Include(c =&gt; c.Payments)                                    // the aggregate&#39;s children
+          .SingleOrDefaultAsync(c =&gt; c.ClaimId == claimId, ct);
+
+    public Task&lt;bool&gt; ExistsForPolicyOnDateAsync(int policyId, DateOnly date, CancellationToken ct) =&gt;
+        db.Claims.AnyAsync(c =&gt; c.PolicyId == policyId &amp;&amp; c.ClaimDate == date, ct);
+
+    public async Task&lt;int&gt; NextIdAsync(CancellationToken ct) =&gt;
+        await db.Database.SqlQuery&lt;int&gt;($&quot;SELECT NEXT VALUE FOR dbo.ClaimIds AS Value&quot;).SingleAsync(ct);
+
+    public void Add(Claim claim) =&gt; db.Claims.Add(claim);
+}
+
+// The DbContext is the unit of work
+public sealed class ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; options) : DbContext(options), IUnitOfWork { /* ... */ }
+
+builder.Services.AddScoped&lt;IClaimRepository, ClaimRepository&gt;();
+builder.Services.AddScoped&lt;IUnitOfWork&gt;(sp =&gt; sp.GetRequiredService&lt;ClaimsDbContext&gt;());
+</code></pre>
+<pre><code class="language-csharp">// Application layer: a command handler uses the domain abstractions only
+public sealed class ApproveClaimHandler(IClaimRepository claims, IUnitOfWork uow)
+{
+    public async Task&lt;Result&gt; Handle(ApproveClaim cmd, CancellationToken ct)
+    {
+        var claim = await claims.GetAsync(cmd.ClaimId, ct);
+        if (claim is null) return Result.NotFound();
+
+        claim.Approve(cmd.ApprovedAmount);           // domain rule lives on the entity
+        await uow.SaveChangesAsync(ct);              // one transaction for everything changed
+        return Result.Ok();
+    }
+}
+</code></pre>
+<p><strong>When a repository adds value</strong></p>
+<ul>
+<li>A rich domain model with aggregates and invariants (DDD).</li>
+<li>You want the Domain/Application projects to have <strong>no</strong> EF Core package reference.</li>
+<li>Aggregate loading is non-trivial (several includes, filters) and must be consistent everywhere.</li>
+<li>You need a seam to unit test handlers quickly (still integration test the repository).</li>
+</ul>
+<p><strong>When it does not:</strong> CRUD apps, read-heavy APIs, small services. Inject <code>ClaimsDbContext</code> directly into handlers or services; that is fine and widely recommended.</p>
+<h2>5. The Specification Pattern</h2>
+<p>A specification is an object that describes a query: criteria, includes, ordering and paging. It keeps query definitions in the domain/application layer without hand-writing a repository method for each, while EF still translates them to SQL.</p>
+<pre><code class="language-csharp">// Application (or Domain) layer
+public abstract class Specification&lt;T&gt;
+{
+    public Expression&lt;Func&lt;T, bool&gt;&gt;? Criteria { get; private set; }
+    public List&lt;Expression&lt;Func&lt;T, object&gt;&gt;&gt; Includes { get; } = [];
+    public Expression&lt;Func&lt;T, object&gt;&gt;? OrderBy { get; private set; }
+    public Expression&lt;Func&lt;T, object&gt;&gt;? OrderByDescending { get; private set; }
+    public int? Skip { get; private set; }
+    public int? Take { get; private set; }
+    public bool AsNoTracking { get; private set; }
+
+    protected void Where(Expression&lt;Func&lt;T, bool&gt;&gt; criteria) =&gt; Criteria = criteria;
+    protected void Include(Expression&lt;Func&lt;T, object&gt;&gt; include) =&gt; Includes.Add(include);
+    protected void Order(Expression&lt;Func&lt;T, object&gt;&gt; key) =&gt; OrderBy = key;
+    protected void OrderDesc(Expression&lt;Func&lt;T, object&gt;&gt; key) =&gt; OrderByDescending = key;
+    protected void Page(int page, int size) { Skip = (page - 1) * size; Take = size; }
+    protected void ReadOnly() =&gt; AsNoTracking = true;
+}
+
+public sealed class PendingClaimsAtHospitalSpec : Specification&lt;Claim&gt;
+{
+    public PendingClaimsAtHospitalSpec(int hospitalId, int page, int size)
+    {
+        Where(c =&gt; c.HospitalId == hospitalId &amp;&amp; c.Status == ClaimStatus.Pending);
+        Include(c =&gt; c.Policy);
+        OrderDesc(c =&gt; c.ClaimDate);
+        Page(page, size);
+        ReadOnly();
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">// Infrastructure layer: turns a spec into an IQueryable
+public static class SpecificationEvaluator
+{
+    public static IQueryable&lt;T&gt; Apply&lt;T&gt;(IQueryable&lt;T&gt; query, Specification&lt;T&gt; spec) where T : class
+    {
+        if (spec.AsNoTracking) query = query.AsNoTracking();
+        if (spec.Criteria is not null) query = query.Where(spec.Criteria);
+        query = spec.Includes.Aggregate(query, (q, inc) =&gt; q.Include(inc));
+        if (spec.OrderBy is not null) query = query.OrderBy(spec.OrderBy);
+        else if (spec.OrderByDescending is not null) query = query.OrderByDescending(spec.OrderByDescending);
+        if (spec.Skip is not null) query = query.Skip(spec.Skip.Value);
+        if (spec.Take is not null) query = query.Take(spec.Take.Value);
+        return query;
+    }
+}
+
+internal sealed class ClaimReadRepository(ClaimsDbContext db)
+{
+    public Task&lt;List&lt;Claim&gt;&gt; ListAsync(Specification&lt;Claim&gt; spec, CancellationToken ct) =&gt;
+        SpecificationEvaluator.Apply(db.Claims, spec).ToListAsync(ct);
+}
+
+var page1 = await reader.ListAsync(new PendingClaimsAtHospitalSpec(hospitalId: 1, page: 1, size: 10), ct);
+// City Care pending: 1007 (2025-11-05, 15000)
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId], ..., [p].[PolicyId], [p].[PolicyNo], ...
+FROM [Claims] AS [c]
+INNER JOIN [Policies] AS [p] ON [c].[PolicyId] = [p].[PolicyId]
+WHERE [c].[HospitalId] = @hospitalId AND [c].[Status] = &#39;Pending&#39;
+ORDER BY [c].[ClaimDate] DESC
+OFFSET @p ROWS FETCH NEXT @p0 ROWS ONLY
+</code></pre>
+<p><strong>Notes</strong></p>
+<ul>
+<li><code>Expression&lt;Func&lt;T, object&gt;&gt;</code> for ordering boxes value-type keys (<code>DateOnly</code>); EF Core handles the <code>Convert</code> node for simple member access, but test it. Mature libraries use typed builders instead.</li>
+<li><strong>Ardalis.Specification</strong> is a popular library with a richer builder (<code>Query.Where(...).Include(...).OrderBy(...)</code>), projections (<code>Specification&lt;T, TResult&gt;</code>), and EF Core evaluators. Check that the version you use supports your EF Core version.</li>
+<li>Specifications shine when the same query rules are reused (e.g. &quot;active policy&quot;, &quot;visible to tenant&quot;). For one-off read models, a direct projection is clearer.</li>
+<li>Specs that return full entities have the over-fetching problem; add projection support or use them for the write side.</li>
+</ul>
+<h2>6. Clean Architecture Layering</h2>
+<p>Dependencies point <strong>inwards</strong>. The domain knows nothing about EF; Infrastructure implements the interfaces the inner layers define.</p>
+<pre><code class="language-mermaid">flowchart LR
+    Api[&quot;ClaimsApi (Api)&lt;br/&gt;endpoints, DI, Program.cs&quot;] --&gt; App[&quot;Claims.Application&lt;br/&gt;commands, queries, DTOs, interfaces&quot;]
+    Api --&gt; Infra[&quot;Claims.Infrastructure&lt;br/&gt;ClaimsDbContext, configurations, migrations, repositories, Dapper queries&quot;]
+    Infra --&gt; App
+    App --&gt; Domain[&quot;Claims.Domain&lt;br/&gt;entities, value objects, domain rules&quot;]
+    Infra --&gt; Domain
+</code></pre>
+<pre><code class="language-text">src/
+├─ Claims.Domain/                    (no package references)
+│  ├─ Claims/Claim.cs                Approve(), Reject(), Settle()
+│  ├─ Claims/ClaimStatus.cs
+│  ├─ Policies/Policy.cs
+│  ├─ Common/Money.cs                value object
+│  └─ Abstractions/IClaimRepository.cs, IUnitOfWork.cs
+├─ Claims.Application/               (references Domain)
+│  ├─ Claims/ApproveClaim.cs         command + handler
+│  ├─ Claims/GetClaimDetails.cs      query + handler, ClaimDetailsDto
+│  └─ Abstractions/IClaimQueries.cs  read-side interface
+├─ Claims.Infrastructure/            (references Application, Domain, EF Core, Dapper)
+│  ├─ Persistence/ClaimsDbContext.cs
+│  ├─ Persistence/Configurations/ClaimConfiguration.cs ...
+│  ├─ Persistence/Migrations/
+│  ├─ Persistence/Interceptors/AuditInterceptor.cs
+│  ├─ Repositories/ClaimRepository.cs
+│  ├─ Queries/ClaimQueries.cs        projections or Dapper
+│  └─ DependencyInjection.cs         AddInfrastructure(this IServiceCollection, IConfiguration)
+└─ ClaimsApi/                        (references Application, Infrastructure for DI only)
+   ├─ Endpoints/ClaimEndpoints.cs
+   └─ Program.cs
+tests/
+├─ Claims.Domain.Tests/              pure unit tests
+└─ Claims.Infrastructure.Tests/      Testcontainers + Respawn
+</code></pre>
+<p><strong>Where EF things live</strong></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Layer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Entities (<code>Claim</code>, <code>Policy</code>)</td>
+<td>Domain (plain classes; EF maps them via Fluent API, no attributes)</td>
+</tr>
+<tr>
+<td><code>IEntityTypeConfiguration&lt;T&gt;</code> classes</td>
+<td>Infrastructure</td>
+</tr>
+<tr>
+<td><code>ClaimsDbContext</code>, migrations, interceptors</td>
+<td>Infrastructure</td>
+</tr>
+<tr>
+<td>Repository and query <strong>interfaces</strong></td>
+<td>Domain (write side) / Application (read side)</td>
+</tr>
+<tr>
+<td>Implementations</td>
+<td>Infrastructure</td>
+</tr>
+<tr>
+<td>DTOs</td>
+<td>Application</td>
+</tr>
+<tr>
+<td><code>AddDbContext</code>, connection string</td>
+<td>Infrastructure&#39;s <code>AddInfrastructure</code>, called from Api</td>
+</tr>
+</tbody></table>
+<p><strong>Keeping entities EF-friendly without EF references:</strong> private setters and a private parameterless constructor are fine (EF uses them); backing fields for collections (<code>private readonly List&lt;Payment&gt; _payments = []; public IReadOnlyCollection&lt;Payment&gt; Payments =&gt; _payments;</code>) are discovered by convention. Migrations: <code>dotnet ef migrations add X --project src/Claims.Infrastructure --startup-project src/ClaimsApi</code>.</p>
+<p><strong>Pragmatic variant:</strong> many teams let the Application layer reference EF Core and use <code>ClaimsDbContext</code> (or an <code>IClaimsDbContext</code> interface exposing <code>DbSet</code>s) directly in handlers. You lose persistence ignorance but gain every EF feature with no wrappers. Both are valid; choose deliberately.</p>
+<h2>7. CQRS-Lite with EF Core</h2>
+<p>Split <strong>commands</strong> (change state) from <strong>queries</strong> (read state) without separate databases or event sourcing.</p>
+<table>
+<thead>
+<tr>
+<th>Side</th>
+<th>Tooling</th>
+<th>Shape</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Commands</td>
+<td>EF Core with tracking: load aggregate, call domain method, <code>SaveChanges</code></td>
+<td>Entities, rules, concurrency tokens, interceptors</td>
+</tr>
+<tr>
+<td>Queries</td>
+<td>EF Core projections (<code>AsNoTracking</code> + <code>Select</code> to DTO) or Dapper SQL</td>
+<td>DTOs shaped for the screen, no domain objects</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Query side: EF projection, no repository
+internal sealed class ClaimQueries(ClaimsDbContext db) : IClaimQueries
+{
+    public Task&lt;ClaimDetailsDto?&gt; GetAsync(int id, CancellationToken ct) =&gt;
+        db.Claims.AsNoTracking()
+          .Where(c =&gt; c.ClaimId == id)
+          .Select(c =&gt; new ClaimDetailsDto(c.ClaimId, c.Policy.PolicyNo, c.Policy.Patient.Name,
+                                           c.Hospital.Name, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+          .SingleOrDefaultAsync(ct);
+}
+
+// Query side: Dapper for a report, sharing EF&#39;s connection
+internal sealed class ClaimReports(ClaimsDbContext db) : IClaimReports
+{
+    public async Task&lt;IReadOnlyList&lt;HospitalTotalsDto&gt;&gt; HospitalTotalsAsync(CancellationToken ct) =&gt;
+        (await db.Database.GetDbConnection().QueryAsync&lt;HospitalTotalsDto&gt;(new CommandDefinition(&quot;&quot;&quot;
+            SELECT h.Name AS Hospital, COUNT(c.ClaimId) AS ClaimCount, COALESCE(SUM(c.Amount), 0) AS TotalAmount
+            FROM Hospitals h LEFT JOIN Claims c ON c.HospitalId = h.HospitalId
+            GROUP BY h.Name ORDER BY TotalAmount DESC
+            &quot;&quot;&quot;, cancellationToken: ct))).AsList();
+}
+</code></pre>
+<p>Benefits: commands stay rich and safe; queries stay fast and simple; each side can be optimised independently. Mediators (MediatR or a hand-rolled dispatcher) are optional plumbing; note MediatR&#39;s newer versions changed licensing, so check before adopting. See the EF Core vs Dapper Side by Side page.</p>
+<h2>8. Pointers</h2>
+<ul>
+<li>The Design Patterns section&#39;s &quot;Enterprise &amp; Architectural Patterns&quot; page covers Repository, Unit of Work, Specification and CQRS in general terms.</li>
+<li>The Web API section&#39;s &quot;Clean Architecture &amp; Project Design&quot; page shows how the ClaimsApi projects are organised end to end, including vertical slices.</li>
+<li>The Capstone: Claims Data Layer with EF Core page builds the layered data layer described here.</li>
+</ul>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>DbSet&lt;T&gt;</code> is a repository and <code>DbContext</code> is a unit of work (plus identity map).</li>
+<li>Generic <code>IRepository&lt;T&gt;</code> over EF is usually an anti-pattern: it hides projections, no-tracking and bulk operations, and breaks the unit of work if each repository saves.</li>
+<li>Aggregate-focused repositories (one per aggregate root, domain-language methods, <code>IUnitOfWork</code> for saving) add value in rich domain models.</li>
+<li>Specifications encapsulate criteria, includes, ordering and paging; an evaluator applies them to <code>IQueryable</code>.</li>
+<li>Clean Architecture: Domain (entities) ← Application (use cases, DTOs, interfaces) ← Infrastructure (DbContext, configurations, migrations, implementations) ← Api.</li>
+<li>CQRS-lite: commands via tracked aggregates, queries via projections or Dapper.</li>
+<li>Injecting <code>DbContext</code> directly into handlers is a legitimate, simpler choice.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">public interface IClaimRepository { Task&lt;Claim?&gt; GetAsync(int id, CancellationToken ct); void Add(Claim c); }
+public interface IUnitOfWork { Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default); }
+public class ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; o) : DbContext(o), IUnitOfWork { }
+services.AddScoped&lt;IUnitOfWork&gt;(sp =&gt; sp.GetRequiredService&lt;ClaimsDbContext&gt;());
+
+var claim = await repo.GetAsync(id, ct); claim!.Approve(amount); await uow.SaveChangesAsync(ct);   // command
+db.Claims.AsNoTracking().Where(...).Select(c =&gt; new Dto(...));                                  // query
+
+public sealed class PendingSpec : Specification&lt;Claim&gt;
+{ public PendingSpec() { Where(c =&gt; c.Status == ClaimStatus.Pending); OrderDesc(c =&gt; c.ClaimDate); Page(1, 20); } }
+SpecificationEvaluator.Apply(db.Claims, spec).ToListAsync(ct);
+// dotnet ef migrations add Init --project src/Claims.Infrastructure --startup-project src/ClaimsApi
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain how <code>DbSet</code> and <code>DbContext</code> implement Repository and Unit of Work</li>
+<li><input disabled="" type="checkbox"> List three problems with a generic <code>IRepository&lt;T&gt;</code></li>
+<li><input disabled="" type="checkbox"> Write an aggregate repository plus <code>IUnitOfWork</code> implemented by the DbContext</li>
+<li><input disabled="" type="checkbox"> Write a <code>Specification&lt;T&gt;</code> and an evaluator with criteria, includes, ordering and paging</li>
+<li><input disabled="" type="checkbox"> Draw the Clean Architecture layers and place DbContext, configurations and migrations</li>
+<li><input disabled="" type="checkbox"> Run migrations with separate <code>--project</code> and <code>--startup-project</code></li>
+<li><input disabled="" type="checkbox"> Implement a command with a tracked aggregate and a query with a projection</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Is a repository needed with EF Core?</strong> Not necessarily; <code>DbSet</code> is already a repository and <code>DbContext</code> a unit of work.</li>
+<li><strong>Why is a generic repository over EF an anti-pattern?</strong> It hides EF features, encourages over-fetching and N+1, and often breaks the unit of work.</li>
+<li><strong>When does a repository make sense?</strong> For aggregate roots in a rich domain, to keep EF out of the domain and centralise aggregate loading.</li>
+<li><strong>Should a repository return <code>IQueryable</code>?</strong> Usually not; it leaks EF and moves query logic to callers.</li>
+<li><strong>Who calls <code>SaveChanges</code> in a repository design?</strong> A unit of work (the DbContext behind <code>IUnitOfWork</code>), once per use case, not each repository.</li>
+<li><strong>What is the Specification pattern?</strong> An object describing a query (criteria, includes, order, paging) that an evaluator applies to <code>IQueryable</code>.</li>
+<li><strong>Where does the DbContext live in Clean Architecture?</strong> Infrastructure, with entity configurations and migrations.</li>
+<li><strong>Can domain entities be EF-friendly without EF references?</strong> Yes: Fluent API configuration, private setters/constructors and backing fields.</li>
+<li><strong>What is CQRS-lite?</strong> Separate command and query paths in one database: tracked aggregates for writes, projections or Dapper for reads.</li>
+<li><strong>How do you mock data access in handler tests?</strong> Mock your repository/query interfaces; test their EF implementations against a real database.</li>
+<li><strong>What is an aggregate root?</strong> The entity through which a cluster of related objects is loaded and changed as one consistency boundary (e.g. <code>Claim</code> with its payments).</li>
+<li><strong>How do you run migrations when DbContext is in another project?</strong> <code>--project</code> for the Infrastructure project, <code>--startup-project</code> for the Api.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/testing-with-ef-core/"><small>← Previous</small>Testing with EF Core</a>
+          <a class="next" href="../../efcore/capstone-claims-data-layer-with-ef-core/"><small>Next →</small>Capstone: Claims Data Layer with EF Core</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

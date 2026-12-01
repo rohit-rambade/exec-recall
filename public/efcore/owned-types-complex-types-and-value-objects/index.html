@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owned Types, Complex Types &amp; Value Objects · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How to map value objects (an Address, a Money amount, a list of phone numbers) with EF Core: owned types with OwnsOne/OwnsMany, table splitting vs separate…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/owned-types-complex-types-and-value-objects/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Owned Types, Complex Types &amp; Value Objects · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How to map value objects (an Address, a Money amount, a list of phone numbers) with EF Core: owned types with OwnsOne/OwnsMany, table splitting vs separate…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/owned-types-complex-types-and-value-objects/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Owned Types, Complex Types &amp; Value Objects · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How to map value objects (an Address, a Money amount, a list of phone numbers) with EF Core: owned types with OwnsOne/OwnsMany, table splitting vs separate…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Owned Types, Complex Types & Value Objects","item":"https://execrecall.vercel.app/efcore/owned-types-complex-types-and-value-objects/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Owned Types, Complex Types & Value Objects","description":"How to map value objects (an Address, a Money amount, a list of phone numbers) with EF Core: owned types with OwnsOne/OwnsMany, table splitting vs separate…","url":"https://execrecall.vercel.app/efcore/owned-types-complex-types-and-value-objects/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/" class="active"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Owned Types, Complex Types &amp; Value Objects</span></div>
+          <article class="md" id="md"><h1>Owned Types, Complex Types &amp; Value Objects</h1>
+<p>How to map value objects (an <code>Address</code>, a <code>Money</code> amount, a list of phone numbers) with EF Core: owned types with <code>OwnsOne</code>/<code>OwnsMany</code>, table splitting vs separate tables, complex types with <code>ComplexProperty</code> (EF Core 8+), records and immutability, the column names EF generates, limitations, and a preview of mapping owned and complex types to JSON columns.</p>
+<h2>1. Value Objects in Domain-Driven Design</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Entity</th>
+<th>Value object</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Identity</td>
+<td>Has an id (<code>PatientId = 101</code>)</td>
+<td>No id; defined by its values</td>
+</tr>
+<tr>
+<td>Equality</td>
+<td>Same id = same thing</td>
+<td>Same values = equal</td>
+</tr>
+<tr>
+<td>Mutability</td>
+<td>Changes over time</td>
+<td>Immutable; replace, don&#39;t modify</td>
+</tr>
+<tr>
+<td>Lifetime</td>
+<td>Independent</td>
+<td>Belongs to an owner</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td><code>Patient</code>, <code>Claim</code>, <code>Hospital</code></td>
+<td><code>Address</code>, <code>Money</code>, <code>DateRange</code>, <code>PhoneNumber</code></td>
+</tr>
+</tbody></table>
+<p><strong>Why bother?</strong> A <code>Money</code> type cannot be added to a different currency by accident, an <code>Address</code> validates its PIN code once, and <code>Policy.Period.Contains(date)</code> is clearer than repeating <code>StartDate &lt;= d &amp;&amp; d &lt;= EndDate</code>. The database still wants plain columns, so EF Core needs a way to flatten the object into its owner&#39;s row (or a child table).</p>
+<p><strong>EF Core options</strong></p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Since</th>
+<th>Stored as</th>
+<th>Has hidden key</th>
+<th>Collections</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owned type <code>OwnsOne</code></td>
+<td>EF Core 2.0</td>
+<td>Columns in owner table (table splitting) or its own table</td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td>Owned type <code>OwnsMany</code></td>
+<td>EF Core 2.2</td>
+<td>Separate table (or JSON)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Complex type <code>ComplexProperty</code></td>
+<td>EF Core 8</td>
+<td>Columns in owner table (or JSON in EF Core 10)</td>
+<td>No</td>
+<td>JSON only (EF Core 10)</td>
+</tr>
+<tr>
+<td>Value converter</td>
+<td>EF Core 2.1</td>
+<td>One column</td>
+<td>No</td>
+<td>Via JSON/strings</td>
+</tr>
+</tbody></table>
+<h2>2. The <code>Address</code> Value Object</h2>
+<pre><code class="language-csharp">namespace ClaimsData.Entities;
+
+public class Address
+{
+    public required string Street { get; init; }
+    public required string City { get; init; }
+    public required string PinCode { get; init; }      // 6 digits in India
+}
+
+public class Patient
+{
+    public int PatientId { get; set; }
+    public required string Name { get; set; }
+    public char Gender { get; set; }
+    public DateOnly DOB { get; set; }
+    public required string City { get; set; }
+    public Address? HomeAddress { get; set; }           // owned, optional
+    public List&lt;PhoneNumber&gt; Phones { get; set; } = []; // owned collection (section 6)
+    public List&lt;Policy&gt; Policies { get; set; } = [];
+}
+
+public class Hospital
+{
+    public int HospitalId { get; set; }
+    public required string Name { get; set; }
+    public required Address Address { get; set; }       // owned, required
+    public List&lt;Claim&gt; Claims { get; set; } = [];
+}
+</code></pre>
+<p><code>Address</code> has no key property. Without configuration EF would complain that it needs a key, so tell EF it is <strong>owned</strong>: either <code>[Owned]</code> on the class or <code>OwnsOne</code> in the Fluent API.</p>
+<h2>3. <code>OwnsOne</code> with Table Splitting (the default)</h2>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Patient&gt;().OwnsOne(p =&gt; p.HomeAddress, a =&gt;
+{
+    a.Property(x =&gt; x.Street).HasMaxLength(100).IsUnicode(false);
+    a.Property(x =&gt; x.City).HasMaxLength(50).IsUnicode(false);
+    a.Property(x =&gt; x.PinCode).HasMaxLength(6).IsUnicode(false).IsFixedLength();
+});
+</code></pre>
+<p>The owned properties become extra columns on <code>Patients</code>, named <code>&lt;Navigation&gt;_&lt;Property&gt;</code>:</p>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">ALTER TABLE [Patients] ADD [HomeAddress_Street]  varchar(100) NULL;
+ALTER TABLE [Patients] ADD [HomeAddress_City]    varchar(50)  NULL;
+ALTER TABLE [Patients] ADD [HomeAddress_PinCode] char(6)      NULL;
+</code></pre>
+<p>The columns are <code>NULL</code> even though the properties are <code>required</code>, because <code>HomeAddress</code> itself is optional: a patient without an address stores NULL in all three.</p>
+<p><strong>Mapping onto existing TechNotesDb columns</strong>: <code>Hospitals</code> already has <code>City</code>. Point the owned property at it with <code>HasColumnName</code>:</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Hospital&gt;(b =&gt;
+{
+    b.OwnsOne(h =&gt; h.Address, a =&gt;
+    {
+        a.Property(x =&gt; x.Street).HasColumnName(&quot;Street&quot;).HasMaxLength(100).IsUnicode(false);
+        a.Property(x =&gt; x.City).HasColumnName(&quot;City&quot;).HasMaxLength(50).IsUnicode(false);   // existing column
+        a.Property(x =&gt; x.PinCode).HasColumnName(&quot;PinCode&quot;).HasMaxLength(6).IsUnicode(false).IsFixedLength();
+    });
+    b.Navigation(h =&gt; h.Address).IsRequired();     // required dependent (EF Core 5+): columns NOT NULL
+});
+</code></pre>
+<p><strong>Querying</strong>: owned types are loaded automatically with their owner (no <code>Include</code>) and can be used in LINQ like normal properties.</p>
+<pre><code class="language-csharp">var puneHospitals = await db.Hospitals
+    .Where(h =&gt; h.Address.City == &quot;Pune&quot;)
+    .OrderBy(h =&gt; h.Name)
+    .Select(h =&gt; h.Name)
+    .ToListAsync();
+// City Care, Sunrise
+</code></pre>
+<pre><code class="language-sql">SELECT [h].[Name]
+FROM [Hospitals] AS [h]
+WHERE [h].[City] = &#39;Pune&#39;
+ORDER BY [h].[Name];
+</code></pre>
+<p><strong>Under the hood</strong>: an owned type is still an <em>entity type</em>. EF gives it a shadow key equal to the owner&#39;s key (<code>PatientId</code>), tracks it separately and treats the owner→owned link as a one-to-one relationship. That is why one owned instance cannot be shared by two owners.</p>
+<p><strong>Updating</strong>: replace the whole value (value objects are immutable).</p>
+<pre><code class="language-csharp">var ravi = await db.Patients.SingleAsync(p =&gt; p.PatientId == 101);
+ravi.HomeAddress = new Address { Street = &quot;12 FC Road&quot;, City = &quot;Pune&quot;, PinCode = &quot;411004&quot; };
+await db.SaveChangesAsync();
+</code></pre>
+<pre><code class="language-sql">UPDATE [Patients] SET [HomeAddress_City] = @p0, [HomeAddress_PinCode] = @p1, [HomeAddress_Street] = @p2
+WHERE [PatientId] = @p3;
+</code></pre>
+<h2>4. Optional vs Required Owned Types</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Optional (default)</th>
+<th>Required (<code>Navigation(...).IsRequired()</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C#</td>
+<td><code>Address? HomeAddress</code></td>
+<td><code>Address Address</code></td>
+</tr>
+<tr>
+<td>Columns</td>
+<td>All NULL-able</td>
+<td>NOT NULL for required properties</td>
+</tr>
+<tr>
+<td>Owner loaded with all owned columns NULL</td>
+<td><code>HomeAddress == null</code></td>
+<td>Not allowed</td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>If <strong>every</strong> owned property is nullable and all are NULL, EF cannot tell &quot;empty address&quot; from &quot;no address&quot; and returns <code>null</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p>Give an optional owned type at least one required property (here <code>City</code>), so EF can tell an empty object from a missing one.</p>
+<h2>5. Owned Type in a Separate Table</h2>
+<p>Use a separate table when the owned data is wide, rarely needed or shared by a table-per-type hierarchy.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Patient&gt;().OwnsOne(p =&gt; p.HomeAddress, a =&gt;
+{
+    a.ToTable(&quot;PatientAddresses&quot;);
+    a.WithOwner().HasForeignKey(&quot;PatientId&quot;);
+    a.Property(x =&gt; x.Street).HasMaxLength(100).IsUnicode(false);
+    a.Property(x =&gt; x.City).HasMaxLength(50).IsUnicode(false);
+    a.Property(x =&gt; x.PinCode).HasMaxLength(6).IsUnicode(false);
+});
+</code></pre>
+<pre><code class="language-sql">CREATE TABLE [PatientAddresses] (
+    [PatientId] int          NOT NULL,
+    [Street]    varchar(100) NOT NULL,
+    [City]      varchar(50)  NOT NULL,
+    [PinCode]   varchar(6)   NOT NULL,
+    CONSTRAINT [PK_PatientAddresses] PRIMARY KEY ([PatientId]),
+    CONSTRAINT [FK_PatientAddresses_Patients_PatientId] FOREIGN KEY ([PatientId])
+        REFERENCES [Patients] ([PatientId]) ON DELETE CASCADE
+);
+
+-- Every Patients query now joins
+SELECT [p].[PatientId], [p].[Name], ..., [p0].[PatientId], [p0].[City], [p0].[PinCode], [p0].[Street]
+FROM [Patients] AS [p]
+LEFT JOIN [PatientAddresses] AS [p0] ON [p].[PatientId] = [p0].[PatientId];
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Table splitting</th>
+<th>Separate table</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Extra join</td>
+<td>No</td>
+<td>Yes, on every owner query</td>
+</tr>
+<tr>
+<td>Column names</td>
+<td><code>HomeAddress_City</code></td>
+<td><code>City</code> in its own table</td>
+</tr>
+<tr>
+<td>Nullability</td>
+<td>Columns nullable for optional owned</td>
+<td>Row missing = <code>null</code></td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Small value objects (Address, Money)</td>
+<td>Large or rarely used data</td>
+</tr>
+</tbody></table>
+<h2>6. <code>OwnsMany</code>: Phone Numbers</h2>
+<pre><code class="language-csharp">public class PhoneNumber
+{
+    public required string Type { get; init; }       // Mobile, Home, Work
+    public required string Number { get; init; }
+}
+
+modelBuilder.Entity&lt;Patient&gt;().OwnsMany(p =&gt; p.Phones, ph =&gt;
+{
+    ph.ToTable(&quot;PatientPhones&quot;);
+    ph.WithOwner().HasForeignKey(&quot;PatientId&quot;);
+    ph.Property&lt;int&gt;(&quot;Id&quot;);                         // shadow key for each phone row
+    ph.HasKey(&quot;Id&quot;);
+    ph.Property(x =&gt; x.Type).HasMaxLength(10).IsUnicode(false);
+    ph.Property(x =&gt; x.Number).HasMaxLength(15).IsUnicode(false);
+});
+</code></pre>
+<pre><code class="language-sql">CREATE TABLE [PatientPhones] (
+    [Id]        int         NOT NULL IDENTITY,
+    [PatientId] int         NOT NULL,
+    [Type]      varchar(10) NOT NULL,
+    [Number]    varchar(15) NOT NULL,
+    CONSTRAINT [PK_PatientPhones] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_PatientPhones_Patients_PatientId] FOREIGN KEY ([PatientId])
+        REFERENCES [Patients] ([PatientId]) ON DELETE CASCADE
+);
+CREATE INDEX [IX_PatientPhones_PatientId] ON [PatientPhones] ([PatientId]);
+</code></pre>
+<p>Without the explicit key, EF uses a composite key of the owner FK plus a generated <code>Id</code> (<code>PatientId, Id</code>). Owned collections are also loaded automatically with the owner, so every <code>Patients</code> query joins <code>PatientPhones</code>; for large lists that is a reason to model a normal entity instead.</p>
+<pre><code class="language-csharp">var sunita = await db.Patients.SingleAsync(p =&gt; p.PatientId == 102);
+sunita.Phones.Add(new PhoneNumber { Type = &quot;Mobile&quot;, Number = &quot;+919800000102&quot; });
+await db.SaveChangesAsync();          // INSERT INTO [PatientPhones] ...
+</code></pre>
+<h2>7. Complex Types (<code>ComplexProperty</code>, EF Core 8+)</h2>
+<p>A <strong>complex type</strong> is the closest EF gets to a true value object: no key, no identity tracking, compared by value. Columns are stored in the owner&#39;s table just like table-split owned types.</p>
+<pre><code class="language-csharp">public record Money(decimal Amount, string Currency)
+{
+    public static Money Inr(decimal amount) =&gt; new(amount, &quot;INR&quot;);
+
+    public static Money operator +(Money a, Money b) =&gt;
+        a.Currency == b.Currency
+            ? new Money(a.Amount + b.Amount, a.Currency)
+            : throw new InvalidOperationException(&quot;Currency mismatch&quot;);
+}
+
+public class Claim
+{
+    public int ClaimId { get; set; }
+    ...
+    public required Money ClaimedAmount { get; set; }   // replaces decimal Amount in this example
+    public decimal? ApprovedAmount { get; set; }
+}
+
+modelBuilder.Entity&lt;Claim&gt;().ComplexProperty(c =&gt; c.ClaimedAmount, m =&gt;
+{
+    m.Property(x =&gt; x.Amount).HasColumnName(&quot;Amount&quot;).HasPrecision(12, 2);   // existing TechNotesDb column
+    m.Property(x =&gt; x.Currency).HasColumnName(&quot;Currency&quot;)
+     .HasMaxLength(3).IsUnicode(false).IsFixedLength()
+     .HasDefaultValue(&quot;INR&quot;);
+});
+</code></pre>
+<p>Generated SQL (SQL Server, simplified): only the new column is added; <code>Amount</code> already exists.</p>
+<pre><code class="language-sql">ALTER TABLE [Claims] ADD [Currency] char(3) NOT NULL DEFAULT &#39;INR&#39;;
+</code></pre>
+<p>Without <code>HasColumnName</code> the columns would be <code>ClaimedAmount_Amount</code> and <code>ClaimedAmount_Currency</code>.</p>
+<p><strong>Querying a complex property</strong></p>
+<pre><code class="language-csharp">var total = await db.Claims.SumAsync(c =&gt; c.ClaimedAmount.Amount);           // 605000.00
+var bigOnes = await db.Claims
+    .Where(c =&gt; c.ClaimedAmount.Amount &gt;= 100000)
+    .Select(c =&gt; new { c.ClaimId, c.ClaimedAmount })
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">SELECT [c].[ClaimId], [c].[Amount], [c].[Currency]
+FROM [Claims] AS [c]
+WHERE [c].[Amount] &gt;= 100000.0;
+</code></pre>
+<pre><code class="language-text">ClaimId  ClaimedAmount
+1002     Money { Amount = 120000.00, Currency = INR }
+1005     Money { Amount = 250000.00, Currency = INR }
+</code></pre>
+<p><strong>Owned types vs complex types</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Owned type (<code>OwnsOne</code>)</th>
+<th>Complex type (<code>ComplexProperty</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Identity in the change tracker</td>
+<td>Yes (hidden key)</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Same instance on two owners</td>
+<td>Not allowed</td>
+<td>Allowed (value semantics)</td>
+</tr>
+<tr>
+<td>Equality</td>
+<td>Reference / key</td>
+<td>Value (all properties)</td>
+</tr>
+<tr>
+<td>Records and structs</td>
+<td>Classes recommended</td>
+<td>Records and structs work well</td>
+</tr>
+<tr>
+<td>Separate table</td>
+<td>Yes (<code>ToTable</code>)</td>
+<td>No, always in the owner&#39;s table (or JSON)</td>
+</tr>
+<tr>
+<td>Collections</td>
+<td><code>OwnsMany</code></td>
+<td>JSON-mapped collections in EF Core 10 only</td>
+</tr>
+<tr>
+<td>Optional (<code>null</code>)</td>
+<td>Yes</td>
+<td>EF Core 8/9: must be non-null; optional complex types from EF Core 10</td>
+</tr>
+<tr>
+<td>Change detection</td>
+<td>Tracked like an entity</td>
+<td>Compared by value on <code>DetectChanges</code></td>
+</tr>
+<tr>
+<td>Recommended for new code</td>
+<td>When you need a table or a collection</td>
+<td>Single-value value objects (<code>Money</code>, <code>Address</code>)</td>
+</tr>
+</tbody></table>
+<h2>8. Records, Immutability and Equality</h2>
+<p><strong>Records give value equality for free</strong></p>
+<pre><code class="language-csharp">var a = new Money(1000m, &quot;INR&quot;);
+var b = new Money(1000m, &quot;INR&quot;);
+Console.WriteLine(a == b);                 // True: compares values
+var c = a with { Amount = 1500m };         // non-destructive copy
+</code></pre>
+<p><strong>Immutable value objects with EF</strong>: EF needs to create instances when reading. It can use a constructor whose parameter names match the property names (<code>Money(decimal Amount, string Currency)</code> works), or <code>init</code> setters. Private setters and parameterless private constructors also work.</p>
+<p><strong>Replace, don&#39;t mutate</strong></p>
+<pre><code class="language-csharp">claim.ClaimedAmount = claim.ClaimedAmount with { Amount = 50000m };   // good: new value
+// claim.ClaimedAmount.Amount = 50000m;    // not possible with a positional record (init-only)
+</code></pre>
+<p>For owned types, replacing the instance makes EF delete-and-insert the owned &quot;entity&quot; in tracking terms (for table splitting it ends up as an UPDATE of the columns). Owned types with value equality (records) have caused tracking surprises in the past, because EF expects reference identity for entities; complex types were designed for records, so prefer <code>ComplexProperty</code> for record-based value objects.</p>
+<p><strong>Validation in the constructor</strong> keeps invalid values out of the domain:</p>
+<pre><code class="language-csharp">public record PinCode
+{
+    public string Value { get; }
+    public PinCode(string value) =&gt;
+        Value = value.Length == 6 &amp;&amp; value.All(char.IsDigit)
+            ? value : throw new ArgumentException(&quot;PIN code must be 6 digits&quot;);
+}
+</code></pre>
+<p>A single-value wrapper like <code>PinCode</code> is usually mapped with a <strong>value converter</strong> (one column) rather than an owned or complex type: <code>HasConversion(p =&gt; p.Value, v =&gt; new PinCode(v))</code>. See the Value Converters &amp; JSON Columns page.</p>
+<h2>9. Limitations to Remember</h2>
+<ul>
+<li>Owned types cannot have a <code>DbSet&lt;T&gt;</code> and cannot be queried on their own; always go through the owner.</li>
+<li>Other entities cannot hold foreign keys or navigations pointing <em>to</em> an owned type (navigations <em>from</em> an owned type to normal entities are allowed).</li>
+<li>Owned instances cannot be shared between owners; complex type instances can.</li>
+<li>Owned entities are always loaded with the owner; you cannot turn that off per query (use projections to avoid it).</li>
+<li>Inheritance hierarchies of owned types are not supported.</li>
+<li>Complex types (EF Core 8/9) cannot be null, cannot be collections outside JSON, and cannot be keys or have navigations.</li>
+<li>Optional owned types whose properties are all nullable come back as <code>null</code> when every column is NULL.</li>
+<li>Changing an owned/complex type&#39;s shape is a migration like any other column change.</li>
+</ul>
+<h2>10. JSON Mapping of Owned and Complex Types (Preview)</h2>
+<p>Instead of extra columns or tables, EF can store the value object as a JSON document in a single column (owned types EF Core 7+, complex types EF Core 10). Useful for flexible, read-mostly data.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Patient&gt;().OwnsMany(p =&gt; p.Phones, ph =&gt; ph.ToJson());          // EF Core 7+
+modelBuilder.Entity&lt;Patient&gt;().OwnsOne(p =&gt; p.HomeAddress, a =&gt; a.ToJson());         // EF Core 7+
+// EF Core 10: complex types can also be mapped to JSON
+// modelBuilder.Entity&lt;Patient&gt;().ComplexProperty(p =&gt; p.HomeAddress, a =&gt; a.ToJson());
+</code></pre>
+<pre><code class="language-sql">ALTER TABLE [Patients] ADD [Phones] nvarchar(max) NULL;
+-- stored value: [{&quot;Type&quot;:&quot;Mobile&quot;,&quot;Number&quot;:&quot;+919800000102&quot;}]
+</code></pre>
+<p><strong>Queries translate to SQL Server JSON functions</strong></p>
+<pre><code class="language-csharp">var withMobile = await db.Patients
+    .Where(p =&gt; p.Phones.Any(ph =&gt; ph.Type == &quot;Mobile&quot;))
+    .Select(p =&gt; p.Name)
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">SELECT [p].[Name]
+FROM [Patients] AS [p]
+WHERE EXISTS (
+    SELECT 1
+    FROM OPENJSON([p].[Phones], &#39;$&#39;) WITH ([Type] varchar(10) &#39;$.Type&#39;, [Number] varchar(15) &#39;$.Number&#39;) AS [p0]
+    WHERE [p0].[Type] = &#39;Mobile&#39;);
+</code></pre>
+<p>On SQL Server 2025 and Azure SQL, EF Core 10 can use the native <code>json</code> data type instead of <code>nvarchar(max)</code> (depends on the configured compatibility level; check the docs for your version). JSON columns are covered in more depth on the Value Converters &amp; JSON Columns page.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Columns / tables</th>
+<th>JSON column</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Schema changes</td>
+<td>Migration per new property</td>
+<td>None for new JSON properties</td>
+</tr>
+<tr>
+<td>Indexing</td>
+<td>Normal indexes</td>
+<td>Computed columns or JSON indexes</td>
+</tr>
+<tr>
+<td>Query performance</td>
+<td>Best</td>
+<td>Good for reads, weaker for filters</td>
+</tr>
+<tr>
+<td>Reporting tools</td>
+<td>Easy</td>
+<td>Need JSON functions</td>
+</tr>
+</tbody></table>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Value objects have no identity, are immutable and compare by value.</li>
+<li><code>OwnsOne</code> stores the value object in the owner&#39;s table by default (table splitting) with <code>&lt;Navigation&gt;_&lt;Property&gt;</code> columns.</li>
+<li><code>ToTable</code> on an owned type moves it to its own table keyed by the owner&#39;s key.</li>
+<li><code>OwnsMany</code> always needs a separate table (or JSON) with its own key.</li>
+<li>Owned types are entity types with hidden keys and are auto-loaded with the owner.</li>
+<li>Complex types (EF Core 8+) have no key, support records and structs, and can be shared; in EF Core 8/9 they must be non-null.</li>
+<li>Map value objects onto existing columns with <code>HasColumnName</code> (e.g. <code>Hospital.Address.City</code> → <code>City</code>).</li>
+<li>Replace value objects with new instances (<code>with</code> expressions); never mutate in place.</li>
+<li>Optional owned types with all-nullable properties come back <code>null</code> when all columns are NULL.</li>
+<li>JSON mapping (<code>ToJson</code>) stores owned types (EF Core 7+) and complex types (EF Core 10) in one column.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">[Owned] public class Address { ... }                                     // or OwnsOne below
+b.OwnsOne(p =&gt; p.HomeAddress, a =&gt; a.Property(x =&gt; x.City).HasMaxLength(50));  // table splitting
+b.Navigation(h =&gt; h.Address).IsRequired();                               // required owned
+b.OwnsOne(p =&gt; p.HomeAddress, a =&gt; { a.ToTable(&quot;PatientAddresses&quot;); a.WithOwner().HasForeignKey(&quot;PatientId&quot;); });
+b.OwnsMany(p =&gt; p.Phones, ph =&gt; { ph.ToTable(&quot;PatientPhones&quot;); ph.WithOwner().HasForeignKey(&quot;PatientId&quot;); });
+b.ComplexProperty(c =&gt; c.ClaimedAmount, m =&gt;                             // EF Core 8+
+{
+    m.Property(x =&gt; x.Amount).HasColumnName(&quot;Amount&quot;).HasPrecision(12, 2);
+    m.Property(x =&gt; x.Currency).HasColumnName(&quot;Currency&quot;).HasMaxLength(3);
+});
+b.OwnsMany(p =&gt; p.Phones, ph =&gt; ph.ToJson());                            // JSON column, EF Core 7+
+public record Money(decimal Amount, string Currency);                    // value equality
+claim.ClaimedAmount = claim.ClaimedAmount with { Amount = 50000m };      // replace, don&#39;t mutate
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain entity vs value object with TechNotesDb examples</li>
+<li><input disabled="" type="checkbox"> Map <code>Address</code> on <code>Patient</code> with <code>OwnsOne</code> and predict the column names</li>
+<li><input disabled="" type="checkbox"> Map <code>Hospital.Address.City</code> onto the existing <code>City</code> column</li>
+<li><input disabled="" type="checkbox"> Move an owned type to its own table and explain the extra join</li>
+<li><input disabled="" type="checkbox"> Map phone numbers with <code>OwnsMany</code></li>
+<li><input disabled="" type="checkbox"> Map <code>Money</code> on <code>Claim</code> with <code>ComplexProperty</code></li>
+<li><input disabled="" type="checkbox"> Compare owned types and complex types (identity, sharing, nulls, tables)</li>
+<li><input disabled="" type="checkbox"> Use records and <code>with</code> for immutable value objects</li>
+<li><input disabled="" type="checkbox"> Store a value object as JSON with <code>ToJson</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a value object?</strong> An immutable object defined by its values, with no identity, such as <code>Address</code> or <code>Money</code>.</li>
+<li><strong>What is an owned type?</strong> An entity type with a hidden key that belongs to one owner and is loaded and saved with it.</li>
+<li><strong>What column names does <code>OwnsOne(p =&gt; p.HomeAddress)</code> produce?</strong> <code>HomeAddress_Street</code>, <code>HomeAddress_City</code>, etc., in the owner&#39;s table.</li>
+<li><strong>What is table splitting?</strong> Several entity types (owner and owned) mapped to the same table, sharing the primary key.</li>
+<li><strong>Can an owned type have its own table?</strong> Yes, <code>ToTable(...)</code> inside <code>OwnsOne</code>; <code>OwnsMany</code> always uses one (or JSON).</li>
+<li><strong>Do you need <code>Include</code> for owned types?</strong> No, they are loaded automatically with the owner.</li>
+<li><strong>What are complex types?</strong> EF Core 8+ value-object mapping with no key or identity, compared by value, stored in the owner&#39;s columns.</li>
+<li><strong>Owned vs complex type?</strong> Owned types have identity, can have their own table and collections; complex types have value semantics, can be shared and are column-only (JSON in EF Core 10).</li>
+<li><strong>Why use records for value objects?</strong> Built-in value equality, immutability with <code>init</code>, and <code>with</code> expressions for copies.</li>
+<li><strong>Why might an optional owned type come back as <code>null</code>?</strong> If all its columns are NULL and none of its properties is required, EF cannot distinguish an empty object from a missing one.</li>
+<li><strong>Can you query owned types directly with a <code>DbSet</code>?</strong> No; always through the owner.</li>
+<li><strong>When would you map a value object to JSON?</strong> When the structure is flexible or nested and mostly read with the owner, and you want to avoid extra columns or tables.</li>
+<li><strong>When is a value converter better than an owned/complex type?</strong> For single-value wrappers like <code>PinCode</code> or strongly typed ids that fit one column.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/many-to-many-relationships/"><small>← Previous</small>Many-to-Many Relationships</a>
+          <a class="next" href="../../efcore/inheritance-mapping/"><small>Next →</small>Inheritance Mapping</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Migrations in Depth · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core migrations evolve the TechNotesDb schema from the C# model: what a migration and the model snapshot are, every dotnet ef migrations and database…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/migrations-in-depth/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Migrations in Depth · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core migrations evolve the TechNotesDb schema from the C# model: what a migration and the model snapshot are, every dotnet ef migrations and database…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/migrations-in-depth/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Migrations in Depth · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core migrations evolve the TechNotesDb schema from the C# model: what a migration and the model snapshot are, every dotnet ef migrations and database…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Migrations in Depth","item":"https://execrecall.vercel.app/efcore/migrations-in-depth/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Migrations in Depth","description":"How EF Core migrations evolve the TechNotesDb schema from the C# model: what a migration and the model snapshot are, every dotnet ef migrations and database…","url":"https://execrecall.vercel.app/efcore/migrations-in-depth/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/" class="active"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Migrations in Depth</span></div>
+          <article class="md" id="md"><h1>Migrations in Depth</h1>
+<p>How EF Core migrations evolve the TechNotesDb schema from the C# model: what a migration and the model snapshot are, every <code>dotnet ef migrations</code> and <code>database update</code> command you need, scripts and bundles, applying migrations from code, custom SQL, safe renames, data migrations, and multi-assembly and multi-provider setups.</p>
+<h2>1. What a Migration Is</h2>
+<p>A migration is a C# class generated by comparing your <strong>current model</strong> with the <strong>model snapshot</strong> of the previous migration. It contains:</p>
+<ul>
+<li><code>Up(MigrationBuilder)</code>: operations to move the schema forward (create table, add column, create index).</li>
+<li><code>Down(MigrationBuilder)</code>: operations to undo <code>Up</code>.</li>
+<li>A <code>.Designer.cs</code> partial with the model at that point (metadata, <code>[Migration(&quot;20261201093000_InitialCreate&quot;)]</code> attribute).</li>
+</ul>
+<p>Alongside the migrations sits <strong><code>ClaimsDbContextModelSnapshot.cs</code></strong>: the full current model as code. The next <code>migrations add</code> diffs against this snapshot, not against the database.</p>
+<pre><code class="language-mermaid">flowchart LR
+    M[&quot;C# model&lt;br/&gt;(entities + OnModelCreating)&quot;] --&gt; D{&quot;diff&quot;}
+    S[&quot;ModelSnapshot.cs&lt;br/&gt;(model after last migration)&quot;] --&gt; D
+    D --&gt; N[&quot;New migration&lt;br/&gt;Up / Down&quot;]
+    N --&gt; U[&quot;Snapshot updated&quot;]
+    N -- &quot;database update&quot; --&gt; DB[(&quot;TechNotesDb&quot;)]
+    DB --&gt; H[&quot;__EFMigrationsHistory&lt;br/&gt;MigrationId, ProductVersion&quot;]
+</code></pre>
+<p>The database records applied migrations in <strong><code>__EFMigrationsHistory</code></strong>. <code>database update</code> applies every migration whose id is not in that table, in id (timestamp) order.</p>
+<p><strong>Files after the first migration</strong></p>
+<pre><code class="language-text">ClaimsData/
+  Migrations/
+    20261201093000_InitialCreate.cs
+    20261201093000_InitialCreate.Designer.cs
+    ClaimsDbContextModelSnapshot.cs
+</code></pre>
+<p>Commit all three kinds of file. Never edit the snapshot or Designer files by hand.</p>
+<h2>2. Setup and <code>migrations add InitialCreate</code></h2>
+<pre><code class="language-bash">dotnet tool install --global dotnet-ef          # or: dotnet tool update --global dotnet-ef
+dotnet add ClaimsData package Microsoft.EntityFrameworkCore.Design
+</code></pre>
+<p>The DbContext lives in the <code>ClaimsData</code> class library and the configuration (connection string) in <code>ClaimsData.Playground</code>, so the tools need both:</p>
+<pre><code class="language-bash">dotnet ef migrations add InitialCreate \
+    --project ClaimsData \
+    --startup-project ClaimsData.Playground \
+    --output-dir Migrations
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--project</code></td>
+<td>Project that contains the DbContext and receives the migration files</td>
+</tr>
+<tr>
+<td><code>--startup-project</code></td>
+<td>Project the tools build and run to create the DbContext (config, DI)</td>
+</tr>
+<tr>
+<td><code>--context</code></td>
+<td>Which DbContext, when there are several</td>
+</tr>
+<tr>
+<td><code>--output-dir</code></td>
+<td>Folder for new migrations (first time only; later ones follow the snapshot&#39;s namespace)</td>
+</tr>
+<tr>
+<td><code>--namespace</code></td>
+<td>Namespace for generated classes</td>
+</tr>
+</tbody></table>
+<p><strong>Design-time factory.</strong> If the tools cannot create the context from the startup project&#39;s host, add a factory in the class library:</p>
+<pre><code class="language-csharp">public class ClaimsDbContextFactory : IDesignTimeDbContextFactory&lt;ClaimsDbContext&gt;
+{
+    public ClaimsDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder&lt;ClaimsDbContext&gt;()
+            .UseSqlServer(&quot;Server=localhost;Database=TechNotesDb;Trusted_Connection=True;TrustServerCertificate=True&quot;)
+            .Options;
+        return new ClaimsDbContext(options);
+    }
+}
+</code></pre>
+<h2>3. Reading the Generated Migration</h2>
+<p>Always read the generated code before applying it. An excerpt of <code>InitialCreate</code>:</p>
+<pre><code class="language-csharp">public partial class InitialCreate : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: &quot;Departments&quot;,
+            columns: table =&gt; new
+            {
+                DeptId = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false),           // ValueGeneratedNever: no IDENTITY
+                Name = table.Column&lt;string&gt;(type: &quot;varchar(50)&quot;, unicode: false, maxLength: 50, nullable: false),
+                City = table.Column&lt;string&gt;(type: &quot;varchar(50)&quot;, unicode: false, maxLength: 50, nullable: false)
+            },
+            constraints: table =&gt; table.PrimaryKey(&quot;PK_Departments&quot;, x =&gt; x.DeptId));
+
+        migrationBuilder.CreateTable(
+            name: &quot;Claims&quot;,
+            columns: table =&gt; new
+            {
+                ClaimId = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false),
+                PolicyId = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false),
+                HospitalId = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false),
+                ClaimDate = table.Column&lt;DateOnly&gt;(type: &quot;date&quot;, nullable: false),
+                Amount = table.Column&lt;decimal&gt;(type: &quot;decimal(12,2)&quot;, precision: 12, scale: 2, nullable: false),
+                ApprovedAmount = table.Column&lt;decimal&gt;(type: &quot;decimal(12,2)&quot;, precision: 12, scale: 2, nullable: true),
+                Status = table.Column&lt;string&gt;(type: &quot;varchar(10)&quot;, unicode: false, maxLength: 10, nullable: false)
+            },
+            constraints: table =&gt;
+            {
+                table.PrimaryKey(&quot;PK_Claims&quot;, x =&gt; x.ClaimId);
+                table.ForeignKey(&quot;FK_Claims_Hospitals_HospitalId&quot;, x =&gt; x.HospitalId,
+                    principalTable: &quot;Hospitals&quot;, principalColumn: &quot;HospitalId&quot;, onDelete: ReferentialAction.Restrict);
+                table.ForeignKey(&quot;FK_Claims_Policies_PolicyId&quot;, x =&gt; x.PolicyId,
+                    principalTable: &quot;Policies&quot;, principalColumn: &quot;PolicyId&quot;, onDelete: ReferentialAction.Restrict);
+            });
+
+        migrationBuilder.CreateIndex(name: &quot;IX_Claims_HospitalId&quot;, table: &quot;Claims&quot;, column: &quot;HospitalId&quot;);
+        // ... Employees, Patients, Policies, Hospitals, other indexes
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(name: &quot;Claims&quot;);
+        // ... other tables, children before parents
+    }
+}
+</code></pre>
+<p><strong>What to check in every migration</strong></p>
+<table>
+<thead>
+<tr>
+<th>Look for</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DropColumn</code> / <code>DropTable</code></td>
+<td>Data loss; was it really meant (often a rename)?</td>
+</tr>
+<tr>
+<td><code>AlterColumn</code> shrinking a type</td>
+<td>Truncation or failure on existing data</td>
+</tr>
+<tr>
+<td>New <code>nullable: false</code> column on an existing table</td>
+<td>Needs a <code>defaultValue</code> or it fails on non-empty tables</td>
+</tr>
+<tr>
+<td><code>decimal(18,2)</code></td>
+<td>Missing <code>HasPrecision</code></td>
+</tr>
+<tr>
+<td><code>nvarchar(max)</code></td>
+<td>Missing <code>HasMaxLength</code> / <code>IsUnicode(false)</code></td>
+</tr>
+<tr>
+<td>Cascade <code>onDelete</code></td>
+<td>Is cascading delete wanted? SQL Server rejects multiple cascade paths</td>
+</tr>
+<tr>
+<td>Index names and uniqueness</td>
+<td>Matches the intended query patterns</td>
+</tr>
+</tbody></table>
+<h2>4. <code>database update</code>: Apply and Roll Back</h2>
+<pre><code class="language-bash"># Apply all pending migrations
+dotnet ef database update --project ClaimsData --startup-project ClaimsData.Playground
+
+# Apply (or roll back) to a specific migration: name or full id
+dotnet ef database update AddClaimRemarks
+
+# Roll back: target an EARLIER migration; Down() of every later migration runs
+dotnet ef database update InitialCreate
+
+# Roll back everything (empty schema, keeps __EFMigrationsHistory)
+dotnet ef database update 0
+
+# Use a different connection string than the one configured
+dotnet ef database update --connection &quot;Server=staging-sql;Database=TechNotesDb;...&quot;
+</code></pre>
+<pre><code class="language-text">Build started...
+Build succeeded.
+Applying migration &#39;20261205101500_AddClaimRemarks&#39;.
+Done.
+</code></pre>
+<p>Rolling back runs <code>Down</code>, which <strong>loses data</strong> in dropped columns/tables. It is a development tool; production rollback is covered on the Migrations in Teams &amp; Production page.</p>
+<h2>5. <code>migrations remove</code> and <code>migrations list</code></h2>
+<pre><code class="language-bash">dotnet ef migrations list
+</code></pre>
+<pre><code class="language-text">20261201093000_InitialCreate
+20261205101500_AddClaimRemarks (Pending)
+</code></pre>
+<p><code>(Pending)</code> means not yet in <code>__EFMigrationsHistory</code> of the target database.</p>
+<pre><code class="language-bash"># Remove the LAST migration (files deleted, snapshot reverted)
+dotnet ef migrations remove
+
+# If the last migration is already applied, remove refuses; revert the DB first:
+dotnet ef database update InitialCreate
+dotnet ef migrations remove
+# (--force reverts and removes in one step; use only on your own dev database)
+</code></pre>
+<p><strong>Never</strong> delete migration files by hand: the snapshot would still contain the change, and the next migration would be wrong. And never remove a migration that has been applied to a shared environment; add a new migration that undoes it instead.</p>
+<h2>6. <code>migrations script</code>: SQL for Reviews and Pipelines</h2>
+<pre><code class="language-bash"># Everything from an empty database to the latest migration
+dotnet ef migrations script --output migrate.sql
+
+# From one migration (exclusive) to another (inclusive)
+dotnet ef migrations script InitialCreate AddClaimRemarks --output 002.sql
+
+# Down script: from a later migration back to an earlier one
+dotnet ef migrations script AddClaimRemarks InitialCreate --output rollback-002.sql
+
+# Idempotent: checks __EFMigrationsHistory, safe to run on a DB at any version
+dotnet ef migrations script --idempotent --output migrate.sql
+</code></pre>
+<p><strong>What an idempotent script looks like (simplified)</strong></p>
+<pre><code class="language-sql">IF OBJECT_ID(N&#39;[__EFMigrationsHistory]&#39;) IS NULL
+BEGIN
+    CREATE TABLE [__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N&#39;20261205101500_AddClaimRemarks&#39;)
+BEGIN
+    ALTER TABLE [Claims] ADD [Remarks] varchar(200) NULL;
+END;
+
+IF NOT EXISTS (SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N&#39;20261205101500_AddClaimRemarks&#39;)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N&#39;20261205101500_AddClaimRemarks&#39;, N&#39;10.0.0&#39;);
+END;
+COMMIT;
+GO
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Script type</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Full (<code>script</code>)</td>
+<td>Creating a brand-new database</td>
+</tr>
+<tr>
+<td>Range (<code>script From To</code>)</td>
+<td>You know the exact DB version (DBA review, one release)</td>
+</tr>
+<tr>
+<td>Idempotent (<code>--idempotent</code>)</td>
+<td>Pipeline deploys to environments at different versions</td>
+</tr>
+</tbody></table>
+<p><strong>Caveat:</strong> idempotent scripts wrap each statement in <code>IF NOT EXISTS</code>, which can break statements that must be first in a batch (<code>CREATE VIEW</code>, <code>CREATE PROCEDURE</code>). Wrap those in <code>EXEC(&#39;...&#39;)</code> inside <code>migrationBuilder.Sql</code> (section 9).</p>
+<h2>7. Migration Bundles</h2>
+<p>A <strong>bundle</strong> is a single executable that contains your migrations and applies them, with no .NET SDK, source code or <code>dotnet-ef</code> needed on the deploy machine.</p>
+<pre><code class="language-bash">dotnet ef migrations bundle \
+    --project ClaimsData --startup-project ClaimsData.Playground \
+    --self-contained -r linux-x64 \
+    --output ./artifacts/efbundle --force
+</code></pre>
+<pre><code class="language-bash"># On the deploy agent
+./efbundle --connection &quot;Server=prod-sql;Database=TechNotesDb;User Id=migrator;Password=...;TrustServerCertificate=True&quot;
+
+# Migrate to a specific migration (also used for rollback)
+./efbundle AddClaimRemarks --connection &quot;...&quot;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Idempotent SQL script</th>
+<th>Bundle</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reviewable by a DBA</td>
+<td>Yes, plain SQL</td>
+<td>Not directly (generate the script too)</td>
+</tr>
+<tr>
+<td>Needs runtime / tools</td>
+<td><code>sqlcmd</code> or similar</td>
+<td>None (self-contained)</td>
+</tr>
+<tr>
+<td>Runs C# logic</td>
+<td>No</td>
+<td>Runs the migrations as compiled (still SQL operations)</td>
+</tr>
+<tr>
+<td>Handles &quot;first in batch&quot; statements</td>
+<td>Needs care</td>
+<td>Yes, executes like <code>database update</code></td>
+</tr>
+<tr>
+<td>Target a specific migration</td>
+<td>Generate a different script</td>
+<td><code>./efbundle &lt;Migration&gt;</code></td>
+</tr>
+</tbody></table>
+<h2>8. Applying Migrations from Code</h2>
+<pre><code class="language-csharp">// ClaimsData.Playground/Program.cs
+await using var db = new ClaimsDbContext(options);
+await db.Database.MigrateAsync();          // applies pending migrations, creates the DB if missing
+
+// Diagnostics
+var pending = await db.Database.GetPendingMigrationsAsync();
+var applied = await db.Database.GetAppliedMigrationsAsync();
+bool modelChanged = db.Database.HasPendingModelChanges();   // EF Core 8+: model differs from snapshot
+</code></pre>
+<p><strong>Risks of migrating at app startup</strong></p>
+<ul>
+<li><strong>Multiple instances</strong> start at the same time and race to apply the same migration. EF Core 9+ takes a database lock during <code>Migrate</code> to serialize this, but a long migration still blocks every instance&#39;s startup.</li>
+<li>The app&#39;s database user needs <strong>DDL permissions</strong> (<code>ALTER</code>, <code>CREATE TABLE</code>), far more than it should have at run time.</li>
+<li>A failing migration leaves the app <strong>crash-looping</strong> and the schema possibly half-changed.</li>
+<li>No <strong>review step</strong> before SQL hits production.</li>
+</ul>
+<p>Good for: local development, integration tests, demos, single-instance internal tools. In production prefer a script or bundle run by the pipeline (details on the Migrations in Teams &amp; Production page).</p>
+<p><strong>EF Core 9+ behaviour:</strong> <code>Migrate</code> throws if the model has changes that are not in a migration (<code>PendingModelChangesWarning</code> is an error by default). That catches &quot;forgot to add the migration&quot; early. Fix it by adding the migration, not by suppressing the warning.</p>
+<h2>9. Custom SQL in Migrations</h2>
+<p>Migrations are ordinary C#, so add anything <code>MigrationBuilder</code> cannot generate with <code>migrationBuilder.Sql</code>. Create an empty migration and fill it in:</p>
+<pre><code class="language-bash">dotnet ef migrations add AddClaimSummaryView --project ClaimsData --startup-project ClaimsData.Playground
+</code></pre>
+<pre><code class="language-csharp">public partial class AddClaimSummaryView : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql(&quot;&quot;&quot;
+            EXEC(&#39;CREATE VIEW dbo.vw_ClaimSummary AS
+                  SELECT h.Name AS Hospital, c.Status, COUNT(*) AS Claims, SUM(c.Amount) AS Total
+                  FROM dbo.Claims c JOIN dbo.Hospitals h ON h.HospitalId = c.HospitalId
+                  GROUP BY h.Name, c.Status&#39;);
+            &quot;&quot;&quot;);                                // EXEC keeps it valid inside idempotent scripts
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder) =&gt;
+        migrationBuilder.Sql(&quot;DROP VIEW IF EXISTS dbo.vw_ClaimSummary;&quot;);
+}
+</code></pre>
+<pre><code class="language-text">-- SELECT * FROM vw_ClaimSummary ORDER BY Hospital, Status
+Apollo Plus | Settled  | 2 | 310000.00
+City Care   | Pending  | 1 |  15000.00
+City Care   | Rejected | 1 |  85000.00
+City Care   | Settled  | 1 |  45000.00
+Lifeline    | Approved | 1 |  30000.00
+Lifeline    | Pending  | 1 | 120000.00
+</code></pre>
+<p><strong>A data fix in a migration</strong></p>
+<pre><code class="language-csharp">migrationBuilder.Sql(&quot;UPDATE dbo.Claims SET ApprovedAmount = 0 WHERE Status = &#39;Rejected&#39; AND ApprovedAmount IS NULL;&quot;);
+// 0 rows in the seed data: claim 1004 already has ApprovedAmount = 0
+</code></pre>
+<p>Other uses: stored procedures, functions, triggers, full-text indexes, <code>sp_rename</code> of objects EF does not know about. Statements that cannot run inside a transaction take <code>suppressTransaction: true</code>.</p>
+<h2>10. Renaming Columns Safely</h2>
+<p>EF Core cannot tell a rename from &quot;drop one property, add another&quot;. Rename <code>Claim.Amount</code> to <code>ClaimedAmount</code> and the scaffolded migration may be:</p>
+<pre><code class="language-csharp">// DANGEROUS: generated for a property rename
+migrationBuilder.DropColumn(name: &quot;Amount&quot;, table: &quot;Claims&quot;);
+migrationBuilder.AddColumn&lt;decimal&gt;(name: &quot;ClaimedAmount&quot;, table: &quot;Claims&quot;,
+    type: &quot;decimal(12,2)&quot;, precision: 12, scale: 2, nullable: false, defaultValue: 0m);
+// every claim amount (605,000 total) is lost and replaced with 0
+</code></pre>
+<p><strong>Fix it by hand</strong> before applying:</p>
+<pre><code class="language-csharp">protected override void Up(MigrationBuilder migrationBuilder) =&gt;
+    migrationBuilder.RenameColumn(name: &quot;Amount&quot;, table: &quot;Claims&quot;, newName: &quot;ClaimedAmount&quot;);
+
+protected override void Down(MigrationBuilder migrationBuilder) =&gt;
+    migrationBuilder.RenameColumn(name: &quot;ClaimedAmount&quot;, table: &quot;Claims&quot;, newName: &quot;Amount&quot;);
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server)
+EXEC sp_rename N&#39;[Claims].[Amount]&#39;, N&#39;ClaimedAmount&#39;, &#39;COLUMN&#39;;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Rename the property only, keep the column: <code>.HasColumnName(&quot;Amount&quot;)</code></td>
+<td>No migration needed, no DB change</td>
+</tr>
+<tr>
+<td><code>RenameColumn</code></td>
+<td>Keeps data; breaks any old code/views still using <code>Amount</code></td>
+</tr>
+<tr>
+<td>Drop + add</td>
+<td>Loses data; never for a rename</td>
+</tr>
+<tr>
+<td>Expand/contract (add new, copy, switch, drop)</td>
+<td>Zero downtime; see the Migrations in Teams &amp; Production page</td>
+</tr>
+</tbody></table>
+<p>The same applies to <code>RenameTable</code> and <code>RenameIndex</code>.</p>
+<h2>11. Data Migrations</h2>
+<p>Schema changes often need existing data moved. Combine schema operations and SQL in one migration, in the right order.</p>
+<p><strong>Example:</strong> split the free-text <code>Patients.City</code> into a lookup <code>Cities</code> table (demo).</p>
+<pre><code class="language-csharp">protected override void Up(MigrationBuilder migrationBuilder)
+{
+    migrationBuilder.CreateTable(name: &quot;Cities&quot;,
+        columns: t =&gt; new
+        {
+            CityId = t.Column&lt;int&gt;(nullable: false).Annotation(&quot;SqlServer:Identity&quot;, &quot;1, 1&quot;),
+            Name = t.Column&lt;string&gt;(type: &quot;varchar(50)&quot;, unicode: false, maxLength: 50, nullable: false)
+        },
+        constraints: t =&gt; t.PrimaryKey(&quot;PK_Cities&quot;, x =&gt; x.CityId));
+
+    migrationBuilder.Sql(&quot;&quot;&quot;
+        INSERT INTO Cities (Name)
+        SELECT DISTINCT City FROM Patients
+        UNION SELECT City FROM Hospitals
+        UNION SELECT City FROM Departments;
+        &quot;&quot;&quot;);                                                      // Delhi, Mumbai, Pune -&gt; 3 rows
+
+    migrationBuilder.AddColumn&lt;int&gt;(name: &quot;CityId&quot;, table: &quot;Patients&quot;, nullable: true);
+    migrationBuilder.Sql(&quot;UPDATE p SET CityId = c.CityId FROM Patients p JOIN Cities c ON c.Name = p.City;&quot;);
+    migrationBuilder.AlterColumn&lt;int&gt;(name: &quot;CityId&quot;, table: &quot;Patients&quot;, nullable: false, oldClrType: typeof(int), oldNullable: true);   // all 5 patients now set
+    // drop Patients.City in a LATER release, once nothing reads it
+}
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Use SQL in migrations, not your entity classes or DbContext: entities change over time, but a migration must keep working forever.</li>
+<li>Make the <code>Down</code> method sensible, or throw <code>NotSupportedException</code> if reversing would lose data and say so in review.</li>
+<li>Large updates can lock tables and fill the log; batch them or run them outside the migration.</li>
+</ul>
+<h2>12. <code>EnsureCreated</code> vs <code>Migrate</code></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>Database.EnsureCreated()</code></th>
+<th><code>Database.Migrate()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Creates the schema from</td>
+<td>Current model directly</td>
+<td>Migration files</td>
+</tr>
+<tr>
+<td>Uses <code>__EFMigrationsHistory</code></td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Evolves an existing schema</td>
+<td>No (does nothing if DB exists)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Tests, prototypes, in-memory/SQLite test DBs</td>
+<td>Anything long-lived</td>
+</tr>
+<tr>
+<td>Mixing them</td>
+<td>A DB created by <code>EnsureCreated</code> cannot later be migrated (no history)</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><code>EnsureDeleted()</code> drops the database: handy for test setup with <code>EnsureCreated</code>, dangerous anywhere else.</p>
+<h2>13. Migrations in a Separate Assembly</h2>
+<p>Keep migrations out of the main data library (for example to have one set per provider, or to keep the library free of generated code).</p>
+<pre><code class="language-csharp">services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(
+    connectionString,
+    x =&gt; x.MigrationsAssembly(&quot;ClaimsData.Migrations&quot;)));      // assembly name
+</code></pre>
+<pre><code class="language-bash">dotnet new classlib -n ClaimsData.Migrations
+dotnet add ClaimsData.Migrations reference ClaimsData
+dotnet add ClaimsData.Playground reference ClaimsData.Migrations   # so the assembly is loaded at run time
+
+dotnet ef migrations add InitialCreate \
+    --project ClaimsData.Migrations --startup-project ClaimsData.Playground
+</code></pre>
+<h2>14. Multiple Providers</h2>
+<p>Generated migrations are provider-specific (<code>varchar(50)</code>, <code>SqlServer:Identity</code> annotations). If the same model must run on SQL Server and, say, PostgreSQL, keep <strong>one migration set per provider</strong>.</p>
+<p><strong>Option A: one assembly per provider</strong></p>
+<pre><code class="language-csharp">var provider = configuration[&quot;Provider&quot;];
+services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; _ = provider switch
+{
+    &quot;SqlServer&quot; =&gt; o.UseSqlServer(cs, x =&gt; x.MigrationsAssembly(&quot;ClaimsData.SqlServerMigrations&quot;)),
+    &quot;Npgsql&quot;    =&gt; o.UseNpgsql(cs,    x =&gt; x.MigrationsAssembly(&quot;ClaimsData.PostgresMigrations&quot;)),
+    _ =&gt; throw new InvalidOperationException($&quot;Unknown provider {provider}&quot;)
+});
+</code></pre>
+<pre><code class="language-bash">dotnet ef migrations add InitialCreate --project ClaimsData.SqlServerMigrations -- --Provider SqlServer
+dotnet ef migrations add InitialCreate --project ClaimsData.PostgresMigrations  -- --Provider Npgsql
+</code></pre>
+<p>Arguments after <code>--</code> go to the app (here read as configuration).</p>
+<p><strong>Option B: one derived DbContext per provider</strong> (<code>SqlServerClaimsDbContext : ClaimsDbContext</code>) with its own migrations folder, selected with <code>--context</code>.</p>
+<p>Avoid provider-specific column types in shared configuration (<code>HasColumnType(&quot;varchar(50)&quot;)</code>); use <code>HasMaxLength</code> and <code>IsUnicode</code> so each provider picks its own type.</p>
+<h2>15. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>A migration has <code>Up</code>/<code>Down</code>; the model snapshot is what the next migration diffs against.</li>
+<li>Applied migrations are recorded in <code>__EFMigrationsHistory</code>; <code>database update</code> applies the missing ones in order.</li>
+<li>Roll back in development with <code>database update &lt;EarlierMigration&gt;</code> (or <code>0</code>); it runs <code>Down</code> and can lose data.</li>
+<li><code>migrations remove</code> deletes only the last migration and refuses if it is applied; never delete files by hand.</li>
+<li><code>migrations script --idempotent</code> and <code>migrations bundle</code> are the production-grade ways to apply migrations.</li>
+<li><code>Migrate()</code> at startup is fine for dev and tests, risky for multi-instance production.</li>
+<li>EF Core 9+ errors on pending model changes in <code>Migrate</code> and locks the database while migrating.</li>
+<li>Renames can be scaffolded as drop + add: replace with <code>RenameColumn</code> before applying.</li>
+<li>Data migrations use SQL, never entity classes.</li>
+<li><code>EnsureCreated</code> bypasses migrations; do not mix it with <code>Migrate</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash">dotnet ef migrations add &lt;Name&gt;  --project ClaimsData --startup-project ClaimsData.Playground
+dotnet ef migrations list
+dotnet ef migrations remove
+dotnet ef database update                 # latest
+dotnet ef database update &lt;Migration&gt;     # forward or back to this one
+dotnet ef database update 0               # revert all
+dotnet ef migrations script [From] [To] --idempotent --output migrate.sql
+dotnet ef migrations bundle --self-contained -r linux-x64 --output efbundle
+./efbundle --connection &quot;&lt;conn&gt;&quot;
+dotnet ef migrations has-pending-model-changes   # EF Core 8+, CI check
+</code></pre>
+<pre><code class="language-csharp">await db.Database.MigrateAsync();
+migrationBuilder.Sql(&quot;EXEC(&#39;CREATE VIEW ...&#39;)&quot;);
+migrationBuilder.RenameColumn(name: &quot;Amount&quot;, table: &quot;Claims&quot;, newName: &quot;ClaimedAmount&quot;);
+options.UseSqlServer(cs, x =&gt; x.MigrationsAssembly(&quot;ClaimsData.Migrations&quot;));
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Install <code>dotnet-ef</code> and <code>Microsoft.EntityFrameworkCore.Design</code></li>
+<li><input disabled="" type="checkbox"> Create <code>InitialCreate</code> with <code>--project</code> and <code>--startup-project</code> and read the generated code</li>
+<li><input disabled="" type="checkbox"> Apply it, add <code>AddClaimRemarks</code>, roll back to <code>InitialCreate</code>, and remove the second migration</li>
+<li><input disabled="" type="checkbox"> Generate a range script and an idempotent script and compare them</li>
+<li><input disabled="" type="checkbox"> Build a migration bundle and run it with <code>--connection</code></li>
+<li><input disabled="" type="checkbox"> Add a view with <code>migrationBuilder.Sql</code> and a working <code>Down</code></li>
+<li><input disabled="" type="checkbox"> Rename a property and fix the generated drop/add into <code>RenameColumn</code></li>
+<li><input disabled="" type="checkbox"> Explain <code>EnsureCreated</code> vs <code>Migrate</code></li>
+<li><input disabled="" type="checkbox"> Move migrations into a separate assembly with <code>MigrationsAssembly</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a migration?</strong> A generated class with <code>Up</code> and <code>Down</code> that changes the schema from one model version to the next.</li>
+<li><strong>What is the model snapshot for?</strong> It holds the model as of the last migration; new migrations are computed by diffing the current model against it.</li>
+<li><strong>Where does EF Core track applied migrations?</strong> In the <code>__EFMigrationsHistory</code> table.</li>
+<li><strong>How do you roll back a migration?</strong> <code>dotnet ef database update &lt;PreviousMigration&gt;</code> (runs <code>Down</code>), then <code>migrations remove</code> if you want to delete it.</li>
+<li><strong>What does <code>migrations remove</code> do?</strong> Deletes the last migration and reverts the snapshot; it refuses if that migration is applied.</li>
+<li><strong>What is an idempotent script?</strong> A SQL script that checks <code>__EFMigrationsHistory</code> before each migration, so it can run against a database at any version.</li>
+<li><strong>What is a migration bundle?</strong> A self-contained executable that applies migrations without the SDK or source code.</li>
+<li><strong>Why avoid <code>Migrate()</code> at startup in production?</strong> Races between instances, DDL permissions for the app, crash loops on failure, no review step.</li>
+<li><strong>How do you add SQL EF cannot generate?</strong> <code>migrationBuilder.Sql(...)</code> in a migration, with a matching <code>Down</code>.</li>
+<li><strong>Why can renaming a property lose data?</strong> EF may scaffold drop + add; replace it with <code>RenameColumn</code> or map the old name with <code>HasColumnName</code>.</li>
+<li><strong>How should data migrations be written?</strong> With SQL inside the migration, not with entity classes that will change later.</li>
+<li><strong><code>EnsureCreated</code> vs <code>Migrate</code>?</strong> <code>EnsureCreated</code> builds the schema from the model without history (tests/prototypes); <code>Migrate</code> applies migration files and can evolve a schema.</li>
+<li><strong>When do you need <code>--startup-project</code>?</strong> When the DbContext is in a class library and configuration lives in another project.</li>
+<li><strong>How do you keep migrations in another assembly?</strong> <code>UseSqlServer(cs, x =&gt; x.MigrationsAssembly(&quot;...&quot;))</code> and point <code>--project</code> at that assembly.</li>
+<li><strong>How do you support two database providers?</strong> Separate migration sets per provider (separate assemblies or derived contexts).</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/value-converters-and-json-columns/"><small>← Previous</small>Value Converters &amp; JSON Columns</a>
+          <a class="next" href="../../efcore/migrations-in-teams-and-production/"><small>Next →</small>Migrations in Teams &amp; Production</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

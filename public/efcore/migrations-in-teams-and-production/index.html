@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Migrations in Teams &amp; Production · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How to keep EF Core migrations healthy when several developers change the model at once and when the schema has to change on a live TechNotesDb: snapshot…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/migrations-in-teams-and-production/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Migrations in Teams &amp; Production · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How to keep EF Core migrations healthy when several developers change the model at once and when the schema has to change on a live TechNotesDb: snapshot…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/migrations-in-teams-and-production/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Migrations in Teams &amp; Production · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How to keep EF Core migrations healthy when several developers change the model at once and when the schema has to change on a live TechNotesDb: snapshot…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Migrations in Teams & Production","item":"https://execrecall.vercel.app/efcore/migrations-in-teams-and-production/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Migrations in Teams & Production","description":"How to keep EF Core migrations healthy when several developers change the model at once and when the schema has to change on a live TechNotesDb: snapshot…","url":"https://execrecall.vercel.app/efcore/migrations-in-teams-and-production/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/" class="active"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Migrations in Teams &amp; Production</span></div>
+          <article class="md" id="md"><h1>Migrations in Teams &amp; Production</h1>
+<p>How to keep EF Core migrations healthy when several developers change the model at once and when the schema has to change on a live TechNotesDb: snapshot conflicts, review, CI/CD with scripts and bundles, zero-downtime changes, rollback, and permissions.</p>
+<h2>1. The Two Problems</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What goes wrong</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Team</td>
+<td>Two branches each add a migration; the model snapshot conflicts, or both merge cleanly but the migration order is wrong</td>
+</tr>
+<tr>
+<td>Production</td>
+<td>Migrations run at the wrong time, by the wrong identity, lock tables, fail half-way, or break the running app version</td>
+</tr>
+</tbody></table>
+<p>The commands are the same as on the Migrations in Depth page; this page is about process.</p>
+<h2>2. Snapshot Merge Conflicts</h2>
+<p>Every migration rewrites <code>ClaimsDbContextModelSnapshot.cs</code>. Two developers branch from <code>main</code>:</p>
+<pre><code class="language-text">main                 InitialCreate
+ ├─ feature-email-index   + AddEmployeeEmailIndex   (merged first)
+ └─ feature-remarks       + AddClaimRemarks         (merged second -&gt; snapshot conflict)
+</code></pre>
+<p>Merging the second branch gives a conflict in the snapshot (both changed it), or no textual conflict but a snapshot that does not match either migration&#39;s Designer file.</p>
+<p><strong>Case 1: the changes are independent</strong> (Remarks column vs Email index). Resolve the snapshot conflict by <strong>keeping both changes</strong>. The snapshot is just a description of the model; it must contain both. Then verify:</p>
+<pre><code class="language-bash">dotnet ef migrations has-pending-model-changes --project ClaimsData --startup-project ClaimsData.Playground   # EF Core 8+
+# or: dotnet ef migrations add Check  -&gt; should be EMPTY; then: dotnet ef migrations remove
+</code></pre>
+<p><strong>Case 2: the changes overlap or you are unsure</strong> (both touch <code>Claims</code>). <strong>Re-create your migration</strong> on top of main:</p>
+<pre><code class="language-bash"># On your feature branch, BEFORE merging
+dotnet ef database update AddEmployeeEmailIndex    # local DB back to the state of main (if you applied yours)
+dotnet ef migrations remove                        # removes AddClaimRemarks, reverts the snapshot
+git merge main                                     # take main&#39;s migration + snapshot cleanly
+dotnet ef migrations add AddClaimRemarks           # regenerate on top of main&#39;s model
+dotnet ef database update
+</code></pre>
+<p><strong>Migration order.</strong> Migrations apply in timestamp order. A branch created earlier but merged later has an older timestamp, so it runs <em>before</em> a migration already deployed. If that migration has already run in some environment, <code>database update</code> still applies the missing one (history is by id, not position), but the schema is reached by a different path than in development. Re-creating the late migration gives it a fresh timestamp and avoids surprises.</p>
+<p><strong>Team rules that prevent most conflicts</strong></p>
+<ul>
+<li><strong>One migration per feature/PR</strong>, named after the change (<code>AddClaimRemarks</code>, not <code>Update5</code>).</li>
+<li>Rebase/merge <code>main</code> and re-create your migration just before merging.</li>
+<li>Never edit a migration that has left your machine (pushed and applied anywhere shared). Add a new one.</li>
+<li>A CI check that fails if the model has changes without a migration (section 4).</li>
+</ul>
+<h2>3. Squashing / Resetting Migrations</h2>
+<p>After years, hundreds of migrations slow down builds and <code>database update</code> on fresh databases. You can squash them into one new baseline.</p>
+<pre><code class="language-bash"># 1. Make sure every environment is fully up to date with the current migrations.
+# 2. Delete the Migrations folder (all migrations + snapshot).
+# 3. Create a new baseline from the current model.
+dotnet ef migrations add Baseline_2026 --project ClaimsData --startup-project ClaimsData.Playground
+</code></pre>
+<p>Existing databases already have this schema, so the baseline must <strong>not</strong> run there. Mark it as applied:</p>
+<pre><code class="language-sql">INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion)
+VALUES (N&#39;20261201120000_Baseline_2026&#39;, N&#39;10.0.0&#39;);
+-- Optionally delete the old rows; EF ignores history rows with no matching migration
+</code></pre>
+<p>New databases run the baseline normally. Custom SQL from old migrations (views, procedures, data seeds) is <strong>not</strong> regenerated from the model: copy it into the baseline by hand. Squash rarely, and only when all environments are at the same version.</p>
+<h2>4. Reviewing Migrations in Pull Requests</h2>
+<p>Reviewers should see the <strong>SQL</strong>, not just the C#.</p>
+<pre><code class="language-bash"># Script only the migrations added by this PR
+dotnet ef migrations script AddEmployeeEmailIndex AddClaimRemarks --output pr-migration.sql
+</code></pre>
+<pre><code class="language-sql">-- pr-migration.sql (simplified)
+ALTER TABLE [Claims] ADD [Remarks] varchar(200) NULL;
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N&#39;20261205101500_AddClaimRemarks&#39;, N&#39;10.0.0&#39;);
+</code></pre>
+<p><strong>Review checklist for a migration PR</strong></p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Red flag</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Data loss</td>
+<td><code>DropColumn</code>, <code>DropTable</code>, drop + add that is really a rename</td>
+</tr>
+<tr>
+<td>Locking</td>
+<td>Index on a large table without <code>ONLINE = ON</code>, <code>ALTER COLUMN</code> on a big table</td>
+</tr>
+<tr>
+<td>Nullability</td>
+<td>New <code>NOT NULL</code> column without a default on a populated table</td>
+</tr>
+<tr>
+<td>Compatibility</td>
+<td>Does the <strong>currently deployed</strong> app still work after this schema change?</td>
+</tr>
+<tr>
+<td>Down method</td>
+<td>Present and correct, or explicitly not supported</td>
+</tr>
+<tr>
+<td>Custom SQL</td>
+<td>Idempotent-safe (<code>EXEC</code> for <code>CREATE VIEW</code>), batch-safe</td>
+</tr>
+<tr>
+<td>Size of data change</td>
+<td><code>UPDATE</code> of millions of rows inside the migration</td>
+</tr>
+</tbody></table>
+<p><strong>CI check for forgotten migrations</strong></p>
+<pre><code class="language-bash">dotnet ef migrations has-pending-model-changes --project ClaimsData --startup-project ClaimsData.Playground
+# exit code != 0 when the model differs from the snapshot (EF Core 8+)
+</code></pre>
+<h2>5. Applying Migrations in CI/CD</h2>
+<p><strong>The flow</strong></p>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;Build + tests&quot;] --&gt; B[&quot;Generate idempotent script&lt;br/&gt;and/or bundle&quot;]
+    B --&gt; C[&quot;Publish artifacts&quot;]
+    C --&gt; D[&quot;Staging: backup, run migrator, deploy app, smoke test&quot;]
+    D --&gt; E{&quot;Approval&quot;}
+    E --&gt; F[&quot;Production: backup, run migrator, deploy app&quot;]
+</code></pre>
+<p>The migration step runs <strong>before</strong> the new app version is deployed, with its own credentials, exactly once per environment.</p>
+<p><strong>GitHub Actions (bundle)</strong></p>
+<pre><code class="language-yaml"># .github/workflows/deploy.yml
+name: deploy
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: &#39;10.0.x&#39;
+      - run: dotnet tool install --global dotnet-ef
+      - run: dotnet build --configuration Release
+      - run: dotnet test --configuration Release --no-build
+      - name: Fail if a migration is missing
+        run: dotnet ef migrations has-pending-model-changes --project ClaimsData --startup-project ClaimsData.Playground
+      - name: Build migration bundle
+        run: dotnet ef migrations bundle --project ClaimsData --startup-project ClaimsData.Playground --self-contained -r linux-x64 --output artifacts/efbundle --force
+      - name: Idempotent script (for the record / DBA)
+        run: dotnet ef migrations script --idempotent --project ClaimsData --startup-project ClaimsData.Playground --output artifacts/migrate.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrations
+          path: artifacts/
+
+  migrate-staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: migrations
+      - run: chmod +x efbundle &amp;&amp; ./efbundle --connection &quot;${{ secrets.MIGRATOR_CONNECTION }}&quot;
+
+  migrate-production:
+    needs: migrate-staging              # plus deploy + smoke tests of staging in a real pipeline
+    runs-on: ubuntu-latest
+    environment: production             # protection rule: required reviewers
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: migrations
+      - run: chmod +x efbundle &amp;&amp; ./efbundle --connection &quot;${{ secrets.MIGRATOR_CONNECTION }}&quot;
+</code></pre>
+<p><code>MIGRATOR_CONNECTION</code> is a secret defined per GitHub environment, so staging and production use different servers and credentials.</p>
+<p><strong>Script variant:</strong> instead of the bundle, run <code>artifacts/migrate.sql</code> with <code>sqlcmd -S &lt;server&gt; -d TechNotesDb -i migrate.sql -b</code> (<code>-b</code> stops on error), or hand it to the DBA for a change window.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Script</th>
+<th>Bundle</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DBA approval culture</td>
+<td>Best fit</td>
+<td>Attach the script for review</td>
+</tr>
+<tr>
+<td>Runner needs</td>
+<td><code>sqlcmd</code> + network access</td>
+<td>Network access only</td>
+</tr>
+<tr>
+<td>Same artifact to every environment</td>
+<td>Yes (idempotent)</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<h2>6. Why Not Migrate on App Startup in Production</h2>
+<pre><code class="language-csharp">// Common in samples; avoid in production
+var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+    await scope.ServiceProvider.GetRequiredService&lt;ClaimsDbContext&gt;().Database.MigrateAsync();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Multiple instances</td>
+<td>Several pods/instances start together and all try to migrate. EF Core 9+ locks to serialize, but every instance waits; older versions can fail or double-apply</td>
+</tr>
+<tr>
+<td>Permissions</td>
+<td>The app identity needs DDL rights all the time, so a SQL injection or bug can drop tables</td>
+</tr>
+<tr>
+<td>Failures</td>
+<td>A failed migration means the app cannot start; orchestrators restart it in a loop, retrying a half-done change</td>
+</tr>
+<tr>
+<td>Timeouts</td>
+<td>Health checks kill the instance while a long migration runs</td>
+</tr>
+<tr>
+<td>No gate</td>
+<td>No review, no backup step, no approval before schema changes</td>
+</tr>
+<tr>
+<td>Old + new versions</td>
+<td>During a rolling deploy the new schema appears while old instances are still serving</td>
+</tr>
+</tbody></table>
+<p>Acceptable exceptions: development, test environments, and single-instance internal tools where you accept the risks.</p>
+<h2>7. Zero-Downtime: Expand / Contract</h2>
+<p>During a rolling deploy, <strong>old and new app versions run against the same schema</strong>. Every migration must therefore be compatible with the version still running. Split breaking changes into steps across releases.</p>
+<p><strong>Example: rename <code>Claims.Amount</code> to <code>ClaimedAmount</code> without downtime</strong></p>
+<table>
+<thead>
+<tr>
+<th>Release</th>
+<th>Migration</th>
+<th>App code</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. Expand</td>
+<td>Add <code>ClaimedAmount decimal(12,2) NULL</code>; backfill <code>UPDATE Claims SET ClaimedAmount = Amount</code> (in batches)</td>
+<td>Writes <strong>both</strong> columns, reads <code>Amount</code></td>
+</tr>
+<tr>
+<td>2. Switch</td>
+<td>Make <code>ClaimedAmount NOT NULL</code>; backfill rows written in between</td>
+<td>Reads and writes <code>ClaimedAmount</code>, still writes <code>Amount</code></td>
+</tr>
+<tr>
+<td>3. Contract</td>
+<td>Drop <code>Amount</code></td>
+<td>Uses only <code>ClaimedAmount</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Release 1 migration
+migrationBuilder.AddColumn&lt;decimal&gt;(name: &quot;ClaimedAmount&quot;, table: &quot;Claims&quot;,
+    type: &quot;decimal(12,2)&quot;, precision: 12, scale: 2, nullable: true);
+migrationBuilder.Sql(&quot;UPDATE dbo.Claims SET ClaimedAmount = Amount WHERE ClaimedAmount IS NULL;&quot;);
+// 7 rows; SUM(ClaimedAmount) = 605,000, same as SUM(Amount)
+</code></pre>
+<p><strong>Patterns for common changes</strong></p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Safe approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Add nullable column</td>
+<td>Safe in one step</td>
+</tr>
+<tr>
+<td>Add <code>NOT NULL</code> column</td>
+<td>Add with a default (or nullable + backfill + alter)</td>
+</tr>
+<tr>
+<td>Rename column/table</td>
+<td>Expand/contract as above (or a view/synonym for the old name)</td>
+</tr>
+<tr>
+<td>Drop column</td>
+<td>First release stops using it, a later release drops it</td>
+</tr>
+<tr>
+<td>Change type (<code>varchar(10)</code> to <code>varchar(20)</code>)</td>
+<td>Widening is usually safe; narrowing needs data checks first</td>
+</tr>
+<tr>
+<td>Add index on a big table</td>
+<td><code>CREATE INDEX ... WITH (ONLINE = ON)</code> (Enterprise/Azure SQL) via <code>migrationBuilder.Sql</code></td>
+</tr>
+<tr>
+<td>Add FK on existing data</td>
+<td>Clean the data first; consider <code>WITH NOCHECK</code> then validate later</td>
+</tr>
+</tbody></table>
+<p>Removing a property makes the next <code>migrations add</code> scaffold a <code>DropColumn</code>. To let the contract step lag behind the code change, delete that operation from the generated migration and drop the column with <code>migrationBuilder.Sql</code> in a later release (the snapshot already treats the column as gone, so EF will not generate it again).</p>
+<h2>8. Rollback Strategies and Backups</h2>
+<p><strong>Roll forward is the default.</strong> <code>Down</code> methods are written once and rarely tested; after new data is written, reversing can lose it. Fix problems with a new migration.</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>When</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Roll forward</td>
+<td>Most failures</td>
+<td>New migration that fixes or undoes the change</td>
+</tr>
+<tr>
+<td>Down migration</td>
+<td>Change is purely additive and no data written yet</td>
+<td><code>./efbundle &lt;PreviousMigration&gt;</code> or <code>dotnet ef migrations script Latest Previous</code></td>
+</tr>
+<tr>
+<td>Restore backup</td>
+<td>Data corruption, destructive change gone wrong</td>
+<td>Full backup or point-in-time restore taken before the migration</td>
+</tr>
+<tr>
+<td>App rollback only</td>
+<td>Schema change was backward compatible (expand)</td>
+<td>Redeploy the previous app version; leave the schema</td>
+</tr>
+</tbody></table>
+<pre><code class="language-bash"># Rollback script for DBA review: from AddClaimRemarks back to AddEmployeeEmailIndex
+dotnet ef migrations script AddClaimRemarks AddEmployeeEmailIndex --output rollback.sql
+</code></pre>
+<p><strong>Before every production migration:</strong> a backup (or confirmed point-in-time restore window on Azure SQL), the tested rollback plan written down, and the migration already run successfully on staging with production-like data volume.</p>
+<p><strong>Transactions:</strong> on SQL Server each migration normally runs in a transaction, so a failing statement rolls that migration back. Operations with <code>suppressTransaction: true</code>, and earlier migrations in the same run that already committed, are <strong>not</strong> rolled back. Know where you stand by checking <code>__EFMigrationsHistory</code> after a failure.</p>
+<h2>9. Database Permissions: Migrator vs App</h2>
+<p>Use two identities.</p>
+<pre><code class="language-sql">-- Migrator: owns schema changes, used only by the pipeline
+CREATE USER claims_migrator FOR LOGIN claims_migrator;     -- or an Entra ID identity on Azure SQL
+ALTER ROLE db_ddladmin ADD MEMBER claims_migrator;
+ALTER ROLE db_datareader ADD MEMBER claims_migrator;
+ALTER ROLE db_datawriter ADD MEMBER claims_migrator;       -- data migrations, __EFMigrationsHistory
+
+-- App: data only, no DDL
+CREATE USER claims_app FOR LOGIN claims_app;
+ALTER ROLE db_datareader ADD MEMBER claims_app;
+ALTER ROLE db_datawriter ADD MEMBER claims_app;
+GRANT EXECUTE ON SCHEMA::dbo TO claims_app;                 -- if you call stored procedures
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Migrator</th>
+<th>App</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Used by</td>
+<td>CI/CD migration step</td>
+<td>Running API / service</td>
+</tr>
+<tr>
+<td>Rights</td>
+<td>DDL + data (<code>db_ddladmin</code>, reader, writer)</td>
+<td>Data only (reader, writer, execute)</td>
+</tr>
+<tr>
+<td>Credential storage</td>
+<td>Pipeline secret / managed identity of the runner</td>
+<td>App configuration / managed identity of the app</td>
+</tr>
+<tr>
+<td>Can drop tables</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p>Creating the database itself (first deploy) needs higher rights still (<code>dbcreator</code> or a DBA); usually done once outside the pipeline.</p>
+<h2>10. Production Migration Checklist</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Migration reviewed</td>
+<td>SQL script attached to the PR and approved</td>
+</tr>
+<tr>
+<td>No pending model changes</td>
+<td>CI check green</td>
+</tr>
+<tr>
+<td>Backward compatible</td>
+<td>Currently deployed app version works with the new schema</td>
+</tr>
+<tr>
+<td>Data volume tested</td>
+<td>Ran on staging with production-sized data; duration known</td>
+</tr>
+<tr>
+<td>Locks considered</td>
+<td>Big index/alter operations online or scheduled</td>
+</tr>
+<tr>
+<td>Backup</td>
+<td>Taken or point-in-time restore confirmed</td>
+</tr>
+<tr>
+<td>Rollback plan</td>
+<td>Roll forward fix or rollback script prepared</td>
+</tr>
+<tr>
+<td>Run by pipeline</td>
+<td>Bundle or idempotent script with the migrator identity</td>
+</tr>
+<tr>
+<td>Verify</td>
+<td><code>__EFMigrationsHistory</code> has the new row; smoke tests pass</td>
+</tr>
+<tr>
+<td>Contract step tracked</td>
+<td>Follow-up ticket to drop old columns later</td>
+</tr>
+</tbody></table>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>The snapshot is the usual conflict point; keep both sides if changes are independent, otherwise remove and re-create your migration on top of main.</li>
+<li>One migration per feature, created just before merging; never edit a migration that has been shared.</li>
+<li>Squash by creating a new baseline and inserting its id into <code>__EFMigrationsHistory</code> on existing databases.</li>
+<li>Review the generated SQL in PRs and fail CI on pending model changes.</li>
+<li>Apply migrations from the pipeline (bundle or idempotent script), staging first, before deploying the app.</li>
+<li>Do not migrate on startup in production: concurrency, permissions, crash loops, no gate.</li>
+<li>Zero downtime needs expand/contract so old and new app versions both work.</li>
+<li>Prefer roll forward; keep backups and a tested rollback plan.</li>
+<li>Separate migrator (DDL) and app (data only) identities.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash"># Conflict: redo my migration on top of main
+dotnet ef database update &lt;MainLatestMigration&gt;
+dotnet ef migrations remove
+git merge main
+dotnet ef migrations add &lt;MyMigration&gt;
+
+# CI
+dotnet ef migrations has-pending-model-changes
+dotnet ef migrations script --idempotent --output migrate.sql
+dotnet ef migrations bundle --self-contained -r linux-x64 --output efbundle --force
+
+# Deploy / rollback
+./efbundle --connection &quot;$MIGRATOR_CONNECTION&quot;
+./efbundle &lt;PreviousMigration&gt; --connection &quot;$MIGRATOR_CONNECTION&quot;
+dotnet ef migrations script &lt;Latest&gt; &lt;Previous&gt; --output rollback.sql
+sqlcmd -S &lt;server&gt; -d TechNotesDb -i migrate.sql -b
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Resolve a snapshot conflict by keeping both sides and confirm no pending model changes</li>
+<li><input disabled="" type="checkbox"> Re-create a migration on top of main after an overlapping change</li>
+<li><input disabled="" type="checkbox"> Add the <code>has-pending-model-changes</code> check to CI</li>
+<li><input disabled="" type="checkbox"> Produce a per-PR SQL script for review</li>
+<li><input disabled="" type="checkbox"> Build a pipeline that creates a bundle and runs it on staging, then production with approval</li>
+<li><input disabled="" type="checkbox"> Plan an expand/contract rename across three releases</li>
+<li><input disabled="" type="checkbox"> Write a rollback plan: roll forward, down script, or backup restore</li>
+<li><input disabled="" type="checkbox"> Create separate migrator and app database users</li>
+<li><input disabled="" type="checkbox"> Squash migrations into a baseline and mark it applied on an existing DB</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why do migrations conflict in teams?</strong> Every migration rewrites the model snapshot, so parallel migrations change the same file.</li>
+<li><strong>How do you resolve a snapshot conflict?</strong> Keep both sides if independent and verify with an empty check migration; otherwise remove your migration, merge main, and re-add it.</li>
+<li><strong>Why one migration per feature?</strong> Small, reviewable changes that are easy to re-create and order.</li>
+<li><strong>How do you squash migrations?</strong> Delete old migrations, create a baseline from the current model, and insert its id into <code>__EFMigrationsHistory</code> on existing databases.</li>
+<li><strong>How do you catch a forgotten migration?</strong> <code>dotnet ef migrations has-pending-model-changes</code> in CI (EF Core 8+), or <code>Migrate</code> erroring in EF Core 9+.</li>
+<li><strong>Script or bundle for production?</strong> Idempotent script where DBAs review SQL; bundle for a self-contained step in the pipeline. Both are fine.</li>
+<li><strong>Why not call <code>Migrate()</code> at startup in production?</strong> Instance races, DDL rights for the app, crash loops on failure, timeouts and no review gate.</li>
+<li><strong>What is expand/contract?</strong> Splitting a breaking change into additive steps (add, backfill, switch, drop) across releases so old and new app versions keep working.</li>
+<li><strong>How do you add a NOT NULL column safely?</strong> Add with a default, or nullable then backfill then make it NOT NULL.</li>
+<li><strong>How do you roll back a bad migration?</strong> Usually roll forward with a fix; otherwise run a down script/bundle to the previous migration, or restore a backup for data loss.</li>
+<li><strong>Why separate migrator and app identities?</strong> Least privilege: the running app cannot change or drop schema.</li>
+<li><strong>Should migrations run before or after the app deploys?</strong> Before, and the schema change must be compatible with the app version still running.</li>
+<li><strong>What happens if a migration fails half-way?</strong> That migration&#39;s transaction rolls back, but earlier committed migrations and non-transactional statements stay; check <code>__EFMigrationsHistory</code>.</li>
+<li><strong>How do you avoid long locks when indexing big tables?</strong> Online index operations via custom SQL, or schedule in a maintenance window.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/migrations-in-depth/"><small>← Previous</small>Migrations in Depth</a>
+          <a class="next" href="../../efcore/seeding-data/"><small>Next →</small>Seeding Data</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

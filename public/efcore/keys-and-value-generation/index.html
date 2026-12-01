@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keys &amp; Value Generation · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core finds and configures primary keys (single and composite), who generates key values (SQL Server identity, sequences, HiLo, client-side GUIDs or your…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/keys-and-value-generation/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Keys &amp; Value Generation · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core finds and configures primary keys (single and composite), who generates key values (SQL Server identity, sequences, HiLo, client-side GUIDs or your…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/keys-and-value-generation/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Keys &amp; Value Generation · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core finds and configures primary keys (single and composite), who generates key values (SQL Server identity, sequences, HiLo, client-side GUIDs or your…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Keys & Value Generation","item":"https://execrecall.vercel.app/efcore/keys-and-value-generation/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Keys & Value Generation","description":"How EF Core finds and configures primary keys (single and composite), who generates key values (SQL Server identity, sequences, HiLo, client-side GUIDs or your…","url":"https://execrecall.vercel.app/efcore/keys-and-value-generation/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/" class="active"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Keys &amp; Value Generation</span></div>
+          <article class="md" id="md"><h1>Keys &amp; Value Generation</h1>
+<p>How EF Core finds and configures primary keys (single and composite), who generates key values (SQL Server identity, sequences, HiLo, client-side GUIDs or your own code), alternate keys, keyless types, and database defaults and computed values.</p>
+<h2>1. Primary Key Conventions</h2>
+<p>Every regular entity type needs a primary key so the change tracker can identify each instance. By convention EF Core picks a property named <strong><code>Id</code></strong> or <strong><code>&lt;TypeName&gt;Id</code></strong> (case-insensitive).</p>
+<pre><code class="language-csharp">public class Department { public int DeptId { get; set; } ... }    // NOT found: &quot;DeptId&quot; is not &quot;DepartmentId&quot;
+public class Patient    { public int PatientId { get; set; } ... } // found: &lt;TypeName&gt;Id
+public class Hospital   { public int HospitalId { get; set; } ... }// found
+public class Claim      { public int ClaimId { get; set; } ... }   // found
+public class Employee   { public int EmpId { get; set; } ... }     // NOT found: &quot;EmpId&quot; is not &quot;EmployeeId&quot;
+</code></pre>
+<p><code>Department.DeptId</code> and <code>Employee.EmpId</code> do not match the convention, so without configuration the model fails to build:</p>
+<pre><code class="language-text">System.InvalidOperationException: The entity type &#39;Employee&#39; requires a primary key to be defined.
+If you intended to use a keyless entity type, call &#39;HasNoKey&#39; in &#39;OnModelCreating&#39;.
+</code></pre>
+<p><strong>Convention summary</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key property</th>
+<th>Convention result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>int</code>/<code>long</code>/<code>short</code> named <code>Id</code> or <code>&lt;Type&gt;Id</code></td>
+<td>Primary key, <strong>identity</strong> column (<code>ValueGeneratedOnAdd</code>)</td>
+</tr>
+<tr>
+<td><code>Guid</code> named <code>Id</code> or <code>&lt;Type&gt;Id</code></td>
+<td>Primary key, value generated <strong>client-side</strong> (sequential GUID)</td>
+</tr>
+<tr>
+<td><code>string</code>, <code>byte[]</code> key</td>
+<td>Primary key, <strong>no</strong> value generation (you must set it)</td>
+</tr>
+<tr>
+<td>Composite key</td>
+<td>Never found by convention; use <code>HasKey</code> or <code>[PrimaryKey]</code></td>
+</tr>
+<tr>
+<td>Name not matching</td>
+<td>Not a key; configure it or the model throws</td>
+</tr>
+</tbody></table>
+<h2>2. Configuring Keys: <code>HasKey</code>, <code>[Key]</code>, Composite Keys</h2>
+<p><strong>Single key</strong></p>
+<pre><code class="language-csharp">// Data annotation
+public class Employee
+{
+    [Key] public int EmpId { get; set; }
+    ...
+}
+
+// Fluent API (preferred in ClaimsDbContext: keeps entities clean)
+modelBuilder.Entity&lt;Employee&gt;().HasKey(e =&gt; e.EmpId);
+modelBuilder.Entity&lt;Department&gt;().HasKey(d =&gt; d.DeptId);
+</code></pre>
+<p><strong>Composite key</strong>: a join table such as <code>EmployeeSkill(EmpId, SkillId)</code> is identified by both columns together. (The full many-to-many setup is on the Many-to-Many Relationships page.)</p>
+<pre><code class="language-csharp">public class Skill
+{
+    public int SkillId { get; set; }
+    public required string Name { get; set; }
+}
+
+public class EmployeeSkill
+{
+    public int EmpId { get; set; }
+    public Employee Employee { get; set; } = null!;
+    public int SkillId { get; set; }
+    public Skill Skill { get; set; } = null!;
+    public int Level { get; set; }                 // 1..5
+}
+
+// Fluent API
+modelBuilder.Entity&lt;EmployeeSkill&gt;().HasKey(es =&gt; new { es.EmpId, es.SkillId });
+
+// Or attribute on the class (EF Core 7+)
+[PrimaryKey(nameof(EmpId), nameof(SkillId))]
+public class EmployeeSkill { ... }
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">CREATE TABLE [EmployeeSkills] (
+    [EmpId]   int NOT NULL,
+    [SkillId] int NOT NULL,
+    [Level]   int NOT NULL,
+    CONSTRAINT [PK_EmployeeSkills] PRIMARY KEY ([EmpId], [SkillId]),
+    CONSTRAINT [FK_EmployeeSkills_Employees_EmpId] FOREIGN KEY ([EmpId]) REFERENCES [Employees] ([EmpId]) ON DELETE CASCADE,
+    CONSTRAINT [FK_EmployeeSkills_Skills_SkillId] FOREIGN KEY ([SkillId]) REFERENCES [Skills] ([SkillId]) ON DELETE CASCADE
+);
+CREATE INDEX [IX_EmployeeSkills_SkillId] ON [EmployeeSkills] ([SkillId]);
+</code></pre>
+<p><strong>Composite key points</strong></p>
+<ul>
+<li>Column order in <code>HasKey(new { a, b })</code> is the order of the clustered index. Put the column you filter on most first.</li>
+<li><code>Find</code> takes the values in key order: <code>db.EmployeeSkills.Find(2, 1)</code> means <code>EmpId = 2, SkillId = 1</code>.</li>
+<li>Composite keys are never value-generated by convention.</li>
+<li>EF creates an index on <code>SkillId</code> (the second FK) because the PK index already covers <code>EmpId</code> as its leading column.</li>
+</ul>
+<p><strong>Key name</strong>: <code>HasKey(e =&gt; e.EmpId).HasName(&quot;PK_Employees&quot;)</code>. Default is <code>PK_&lt;TableName&gt;</code>.</p>
+<p><strong>Keys are immutable</strong>: EF Core will not let you change a tracked entity&#39;s key value. To &quot;change&quot; it, delete and re-insert.</p>
+<h2>3. Value Generation: Identity, <code>ValueGeneratedOnAdd</code>, <code>ValueGeneratedNever</code></h2>
+<p><strong>Who creates the key value?</strong></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Configured by</th>
+<th>Value created by</th>
+<th>When known in C#</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Identity column</td>
+<td>Convention for integer keys, or <code>UseIdentityColumn()</code></td>
+<td>SQL Server on INSERT</td>
+<td>After <code>SaveChanges</code></td>
+</tr>
+<tr>
+<td>Sequence</td>
+<td><code>HasSequence</code> + <code>HasDefaultValueSql</code> / <code>UseSequence</code></td>
+<td>SQL Server sequence</td>
+<td>After <code>SaveChanges</code></td>
+</tr>
+<tr>
+<td>HiLo</td>
+<td><code>UseHiLo()</code></td>
+<td>EF reserves a block from a sequence</td>
+<td>On <code>Add</code> (before save)</td>
+</tr>
+<tr>
+<td>Client GUID</td>
+<td>Convention for <code>Guid</code> keys</td>
+<td>EF Core (<code>SequentialGuidValueGenerator</code>)</td>
+<td>On <code>Add</code></td>
+</tr>
+<tr>
+<td>Explicit</td>
+<td><code>ValueGeneratedNever()</code></td>
+<td>Your code</td>
+<td>Whenever you set it</td>
+</tr>
+</tbody></table>
+<p><strong>Identity (the integer default)</strong></p>
+<pre><code class="language-csharp">public class AuditLog
+{
+    public long AuditLogId { get; set; }           // identity by convention
+    public required string Action { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+modelBuilder.Entity&lt;AuditLog&gt;(b =&gt;
+{
+    b.Property(a =&gt; a.AuditLogId)
+     .UseIdentityColumn(seed: 1, increment: 1);    // explicit; same as the convention
+});
+
+var log = new AuditLog { Action = &quot;ClaimApproved&quot; };
+db.AuditLogs.Add(log);
+Console.WriteLine(log.AuditLogId);                 // 0  (not generated yet)
+await db.SaveChangesAsync();
+Console.WriteLine(log.AuditLogId);                 // 1  (read back from SQL Server)
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">CREATE TABLE [AuditLogs] (
+    [AuditLogId] bigint NOT NULL IDENTITY(1, 1),
+    [Action]     nvarchar(max) NOT NULL,
+    [CreatedAt]  datetime2 NOT NULL,
+    CONSTRAINT [PK_AuditLogs] PRIMARY KEY ([AuditLogId])
+);
+
+-- SaveChanges (EF Core 7+ uses OUTPUT to read the new key in one round trip)
+INSERT INTO [AuditLogs] ([Action], [CreatedAt])
+OUTPUT INSERTED.[AuditLogId]
+VALUES (@p0, @p1);
+</code></pre>
+<p>If the table has triggers, <code>OUTPUT</code> without <code>INTO</code> fails on SQL Server; tell EF with <code>b.ToTable(t =&gt; t.UseSqlOutputClause(false))</code> (EF Core 8+; in EF Core 7 declare the trigger with <code>t.HasTrigger(&quot;TriggerName&quot;)</code>).</p>
+<p><strong><code>ValueGeneratedOnAdd</code></strong> marks a property as &quot;the database (or EF) supplies a value when inserting&quot;. For an integer key on SQL Server that means identity. For non-key properties it means &quot;send no value if the CLR default is present, let the database default apply&quot; (section 9).</p>
+<p><strong><code>ValueGeneratedNever</code> for TechNotesDb</strong></p>
+<p>The Sample Database script creates every key as plain <code>INT NOT NULL PRIMARY KEY</code> with <strong>no</strong> <code>IDENTITY</code>, and the seed rows use explicit ids (Departments 1-5, Patients 101-105, Claims 1001-1007). To map EF Core to that schema, switch off the identity convention:</p>
+<pre><code class="language-csharp">protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity&lt;Department&gt;().Property(d =&gt; d.DeptId).ValueGeneratedNever();
+    modelBuilder.Entity&lt;Employee&gt;().Property(e =&gt; e.EmpId).ValueGeneratedNever();
+    modelBuilder.Entity&lt;Patient&gt;().Property(p =&gt; p.PatientId).ValueGeneratedNever();
+    modelBuilder.Entity&lt;Policy&gt;().Property(p =&gt; p.PolicyId).ValueGeneratedNever();
+    modelBuilder.Entity&lt;Hospital&gt;().Property(h =&gt; h.HospitalId).ValueGeneratedNever();
+    modelBuilder.Entity&lt;Claim&gt;().Property(c =&gt; c.ClaimId).ValueGeneratedNever();
+}
+
+// Your code now owns the ids
+db.Claims.Add(new Claim
+{
+    ClaimId = 1008, PolicyId = 4, HospitalId = 4,
+    ClaimDate = new DateOnly(2025, 12, 15), Amount = 22000m, Status = ClaimStatus.Pending
+});
+await db.SaveChangesAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">INSERT INTO [Claims] ([ClaimId], [Amount], [ApprovedAmount], [ClaimDate], [HospitalId], [PolicyId], [Status])
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6);   -- @p0 = 1008, no OUTPUT clause needed
+</code></pre>
+<p><strong>Explicit value into an identity column</strong>: if a key <em>is</em> identity and you set a non-default value (say <code>1001</code>), EF sends it and SQL Server rejects it: <code>Cannot insert explicit value for identity column in table &#39;Claims&#39; when IDENTITY_INSERT is set to OFF.</code> Either use <code>ValueGeneratedNever()</code>, or wrap the insert in <code>SET IDENTITY_INSERT [Claims] ON/OFF</code> inside a transaction (migrations <code>HasData</code> does this for you).</p>
+<p><strong>Danger with <code>ValueGeneratedNever</code> and <code>int</code> keys</strong>: a key of <code>0</code> is now a real value. Two new claims both left at <code>0</code> cause &quot;another instance with the same key value is already being tracked&quot;. Always assign the id.</p>
+<h2>4. Temporary Key Values Before <code>SaveChanges</code></h2>
+<p>When you <code>Add</code> an entity whose key is store-generated (identity or sequence default), EF still needs a key to track it and to fix up relationships, so it creates a <strong>temporary</strong> value in the change tracker.</p>
+<pre><code class="language-csharp">var log = new AuditLog { Action = &quot;Test&quot; };
+var entry = db.AuditLogs.Add(log);
+
+var keyProp = entry.Property(a =&gt; a.AuditLogId);
+Console.WriteLine(log.AuditLogId);          // 0: the CLR property is left untouched (EF Core 3+)
+Console.WriteLine(keyProp.IsTemporary);     // True
+Console.WriteLine(keyProp.CurrentValue);    // a large negative placeholder value
+
+await db.SaveChangesAsync();
+Console.WriteLine(keyProp.IsTemporary);     // False
+Console.WriteLine(log.AuditLogId);          // real value from SQL Server
+</code></pre>
+<p><strong>Why this matters</strong></p>
+<ul>
+<li>Parent and child added together work: EF uses the temporary key to link them, then rewrites the child FK with the real parent key after the parent&#39;s INSERT.</li>
+<li>Do not read <code>Id</code> right after <code>Add</code> and put it in a URL or log; it is <code>0</code> until the save.</li>
+<li>HiLo and client-side GUIDs avoid temporary values: the real key exists as soon as you call <code>Add</code>.</li>
+</ul>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; Added: Add(entity)\nkey = temporary
+    Added --&gt; Unchanged: SaveChanges\nINSERT ... OUTPUT\nreal key copied in
+    Unchanged --&gt; [*]
+</code></pre>
+<h2>5. Sequences and HiLo</h2>
+<p>A <strong>SQL Server sequence</strong> is a database object that hands out numbers independent of any table. Useful when several tables share one number range, when you need the number before inserting, or for TPC inheritance (see the Inheritance Mapping page).</p>
+<p><strong>Sequence as a default value (continue the ClaimId range)</strong></p>
+<pre><code class="language-csharp">modelBuilder.HasSequence&lt;int&gt;(&quot;ClaimNumbers&quot;, schema: &quot;dbo&quot;)
+    .StartsAt(1008)
+    .IncrementsBy(1);
+
+modelBuilder.Entity&lt;Claim&gt;()
+    .Property(c =&gt; c.ClaimId)
+    .HasDefaultValueSql(&quot;NEXT VALUE FOR dbo.ClaimNumbers&quot;);
+// EF Core 7+ shortcut on SQL Server:  .UseSequence(&quot;ClaimNumbers&quot;, &quot;dbo&quot;)
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">CREATE SEQUENCE [dbo].[ClaimNumbers] AS int START WITH 1008 INCREMENT BY 1 NO MINVALUE NO MAXVALUE NO CYCLE;
+
+ALTER TABLE [Claims] ADD DEFAULT (NEXT VALUE FOR dbo.ClaimNumbers) FOR [ClaimId];
+
+-- Insert: ClaimId is omitted and read back
+INSERT INTO [Claims] ([Amount], [ApprovedAmount], [ClaimDate], [HospitalId], [PolicyId], [Status])
+OUTPUT INSERTED.[ClaimId]
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5);   -- ClaimId = 1008, next one 1009
+</code></pre>
+<p><strong>Reading the next value yourself</strong> (e.g. to print a claim number before saving):</p>
+<pre><code class="language-csharp">int next = await db.Database
+    .SqlQuery&lt;int&gt;($&quot;SELECT NEXT VALUE FOR dbo.ClaimNumbers AS [Value]&quot;)
+    .SingleAsync();                                   // SqlQuery&lt;T&gt; for scalars: EF Core 7/8+
+</code></pre>
+<p><strong>HiLo</strong>: EF fetches one number from a sequence (the &quot;hi&quot; part) and generates a block of keys in memory (the &quot;lo&quot; part), so keys exist before <code>SaveChanges</code> and there is one sequence call per block, not per row.</p>
+<pre><code class="language-csharp">modelBuilder.HasSequence&lt;int&gt;(&quot;AuditLogHiLo&quot;).IncrementsBy(10);   // block size
+modelBuilder.Entity&lt;AuditLog&gt;()
+    .Property(a =&gt; a.AuditLogId)
+    .UseHiLo(&quot;AuditLogHiLo&quot;);
+// UseHiLo() with no name uses a sequence called &quot;EntityFrameworkHiLoSequence&quot; (increment 10)
+// modelBuilder.UseHiLo();  // apply to all integer keys in the model
+</code></pre>
+<pre><code class="language-csharp">var a = new AuditLog { Action = &quot;A&quot; };
+db.AuditLogs.Add(a);
+Console.WriteLine(a.AuditLogId);   // already a real value, e.g. 1, no temporary key
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Identity</th>
+<th>Sequence default</th>
+<th>HiLo</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Key known before save</td>
+<td>No</td>
+<td>No (unless you query it)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Round trips</td>
+<td>Value read back per insert (batched)</td>
+<td>Same</td>
+<td>One sequence call per block</td>
+</tr>
+<tr>
+<td>Gaps</td>
+<td>On rollback</td>
+<td>On rollback / cache</td>
+<td>Unused block values are lost on restart</td>
+</tr>
+<tr>
+<td>Shared across tables</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Works with bulk external inserts</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Others must also use the sequence</td>
+</tr>
+</tbody></table>
+<p>Gaps are normal for all three. Never use database keys as gap-free business numbers (invoice numbers with legal rules need a separate counter table).</p>
+<h2>6. GUID Keys and Fragmentation</h2>
+<p><code>Guid</code> keys are globally unique, can be created anywhere (client, offline, another service) and do not leak row counts in URLs. The cost: 16 bytes instead of 4, and <strong>random</strong> GUIDs inserted into a clustered index land on random pages, causing page splits and fragmentation.</p>
+<pre><code class="language-csharp">public class ClaimDocument
+{
+    public Guid ClaimDocumentId { get; set; }     // Guid key: generated client-side by convention
+    public int ClaimId { get; set; }
+    public required string FileName { get; set; }
+}
+</code></pre>
+<p><strong>What EF Core does by default</strong>: for a <code>Guid</code> key on SQL Server it uses <code>SequentialGuidValueGenerator</code>, which produces GUIDs ordered the way <strong>SQL Server</strong> sorts <code>uniqueidentifier</code> (SQL Server compares the last 6 bytes first). So the default is already index-friendly; the problem appears when <em>your</em> code assigns <code>Guid.NewGuid()</code>.</p>
+<p><strong>Options</strong></p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Ordered in SQL Server index?</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Guid.NewGuid()</code> (v4, random)</td>
+<td>No</td>
+<td>Page splits, fragmentation, larger index</td>
+</tr>
+<tr>
+<td>EF default (<code>SequentialGuidValueGenerator</code>)</td>
+<td>Yes (within one process)</td>
+<td>Generated on <code>Add</code></td>
+</tr>
+<tr>
+<td><code>HasDefaultValueSql(&quot;NEWSEQUENTIALID()&quot;)</code></td>
+<td>Yes (per machine, resets on restart)</td>
+<td>Value known only after save</td>
+</tr>
+<tr>
+<td><code>Guid.CreateVersion7()</code> (.NET 9+)</td>
+<td>Time-ordered by its <strong>byte</strong> order, but SQL Server&#39;s <code>uniqueidentifier</code> comparison does not start with those bytes, so it is not ideal for a SQL Server clustered key</td>
+<td>Great for other databases, logs, sortable ids in text</td>
+</tr>
+<tr>
+<td><code>int</code>/<code>bigint</code> clustered key + <code>Guid</code> public id</td>
+<td>Yes (int)</td>
+<td>Common compromise: small clustered key, GUID exposed in APIs</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Database-generated sequential GUID
+modelBuilder.Entity&lt;ClaimDocument&gt;()
+    .Property(d =&gt; d.ClaimDocumentId)
+    .HasDefaultValueSql(&quot;NEWSEQUENTIALID()&quot;);
+
+// .NET 9+: version 7 GUID assigned in code
+var doc = new ClaimDocument { ClaimDocumentId = Guid.CreateVersion7(), ClaimId = 1002, FileName = &quot;bill.pdf&quot; };
+</code></pre>
+<p><strong>Compromise pattern</strong>: keep a narrow clustered integer key and add a unique <code>Guid PublicId</code> column with a non-clustered unique index. APIs expose <code>PublicId</code>; joins use the integer.</p>
+<h2>7. Alternate Keys vs Unique Indexes</h2>
+<p><code>Policies.PolicyNo</code> is unique in the SQL script (<code>VARCHAR(20) NOT NULL UNIQUE</code>). EF Core can model that two ways.</p>
+<p><strong>Unique index</strong> (the usual choice)</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Policy&gt;().HasIndex(p =&gt; p.PolicyNo).IsUnique();
+</code></pre>
+<pre><code class="language-sql">CREATE UNIQUE INDEX [IX_Policies_PolicyNo] ON [Policies] ([PolicyNo]);
+</code></pre>
+<p><strong>Alternate key</strong> (a second key that can be the target of a foreign key)</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Policy&gt;().HasAlternateKey(p =&gt; p.PolicyNo);
+
+// Example: an external feed stores the policy number, not the PolicyId
+public class TpaClaimFeed
+{
+    public int TpaClaimFeedId { get; set; }
+    public required string PolicyNo { get; set; }
+    public Policy Policy { get; set; } = null!;
+}
+
+modelBuilder.Entity&lt;TpaClaimFeed&gt;()
+    .HasOne(f =&gt; f.Policy)
+    .WithMany()
+    .HasForeignKey(f =&gt; f.PolicyNo)
+    .HasPrincipalKey(p =&gt; p.PolicyNo);    // creates the alternate key automatically
+</code></pre>
+<pre><code class="language-sql">ALTER TABLE [Policies] ADD CONSTRAINT [AK_Policies_PolicyNo] UNIQUE ([PolicyNo]);
+
+CONSTRAINT [FK_TpaClaimFeeds_Policies_PolicyNo] FOREIGN KEY ([PolicyNo])
+    REFERENCES [Policies] ([PolicyNo]) ON DELETE CASCADE
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Unique index (<code>HasIndex().IsUnique()</code>)</th>
+<th>Alternate key (<code>HasAlternateKey</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL object</td>
+<td>Unique index <code>IX_...</code></td>
+<td>Unique constraint <code>AK_...</code></td>
+</tr>
+<tr>
+<td>Can be the target of an FK in EF</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Value can change after insert</td>
+<td>Yes</td>
+<td>No (keys are read-only in EF)</td>
+</tr>
+<tr>
+<td>Nullable columns</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Filtered (<code>HasFilter</code>)</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>&quot;This must be unique&quot; business rules</td>
+<td>&quot;Other rows point at this column&quot;</td>
+</tr>
+</tbody></table>
+<p>Rule of thumb: use a unique index unless something references the column.</p>
+<h2>8. Keyless Entity Types</h2>
+<p>Some shapes have no key: views, report results, raw SQL. Mark them keyless; EF then never tracks them and they are read-only.</p>
+<pre><code class="language-csharp">public class ClaimSummaryByCity
+{
+    public required string City { get; set; }
+    public int ClaimCount { get; set; }
+    public decimal TotalAmount { get; set; }
+}
+
+modelBuilder.Entity&lt;ClaimSummaryByCity&gt;(b =&gt;
+{
+    b.HasNoKey();                        // or [Keyless] on the class
+    b.ToView(&quot;vw_ClaimSummaryByCity&quot;);   // migrations do NOT create the view
+});
+
+var rows = await db.Set&lt;ClaimSummaryByCity&gt;().OrderBy(r =&gt; r.City).ToListAsync();
+</code></pre>
+<p>With a view that groups claims by hospital city, the seed data gives:</p>
+<pre><code class="language-text">City     ClaimCount  TotalAmount
+Delhi    2           310000.00
+Mumbai   2           150000.00
+Pune     3           145000.00
+</code></pre>
+<p><strong>Keyless rules</strong>: no tracking, no <code>Add</code>/<code>Update</code>/<code>Remove</code>, can&#39;t be the principal of a relationship, <code>Find</code> is unavailable. For one-off results of an unmapped type you do not even need an entity: <code>db.Database.SqlQuery&lt;T&gt;(...)</code> (EF Core 8+). See the Raw SQL, Views, Stored Procedures &amp; Functions page.</p>
+<h2>9. Natural vs Surrogate Keys</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Natural key</th>
+<th>Surrogate key</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What</td>
+<td>A real-world value: <code>PolicyNo</code>, PAN, email</td>
+<td>Meaningless number/GUID: <code>PolicyId</code></td>
+</tr>
+<tr>
+<td>Example in TechNotesDb</td>
+<td><code>Policies.PolicyNo = &#39;POL-1001&#39;</code></td>
+<td><code>Policies.PolicyId = 1</code></td>
+</tr>
+<tr>
+<td>Stability</td>
+<td>Can change (rename, format change)</td>
+<td>Never changes</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>Often wide strings</td>
+<td>4/8/16 bytes</td>
+</tr>
+<tr>
+<td>FK cost</td>
+<td>Wide FKs in every child table</td>
+<td>Narrow FKs</td>
+</tr>
+<tr>
+<td>Meaning</td>
+<td>Readable, already unique</td>
+<td>Needs a separate unique constraint for the business rule</td>
+</tr>
+<tr>
+<td>EF Core fit</td>
+<td>Not generated; must be set; immutable once tracked</td>
+<td>Works with all generation strategies</td>
+</tr>
+</tbody></table>
+<p><strong>Recommendation</strong>: surrogate primary key plus a unique index (or alternate key) on the natural key. That is exactly what TechNotesDb does with <code>PolicyId</code> + <code>UNIQUE (PolicyNo)</code>.</p>
+<h2>10. Default Values, Computed Values, <code>ValueGeneratedOnAddOrUpdate</code></h2>
+<p><strong>Constant and SQL defaults</strong></p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;AuditLog&gt;(b =&gt;
+{
+    b.Property(a =&gt; a.CreatedAt).HasDefaultValueSql(&quot;SYSUTCDATETIME()&quot;);   // SQL expression
+    b.Property&lt;string&gt;(&quot;Source&quot;).HasMaxLength(20).HasDefaultValue(&quot;Api&quot;);  // constant (shadow property)
+});
+</code></pre>
+<pre><code class="language-sql">[CreatedAt] datetime2 NOT NULL DEFAULT (SYSUTCDATETIME()),
+[Source]    nvarchar(20) NOT NULL DEFAULT N&#39;Api&#39;
+</code></pre>
+<p><strong>How EF decides whether to send the value</strong>: a property with a default is <code>ValueGeneratedOnAdd</code>. On insert EF compares it with the CLR default (the <strong>sentinel</strong>: <code>0</code>, <code>null</code>, <code>default(DateTime)</code>, <code>false</code>):</p>
+<ul>
+<li>Value equals the sentinel: column omitted from INSERT, database default applies, value read back.</li>
+<li>Any other value: EF sends it, overriding the default.</li>
+</ul>
+<pre><code class="language-csharp">db.AuditLogs.Add(new AuditLog { Action = &quot;A&quot; });                          // CreatedAt omitted -&gt; SYSUTCDATETIME()
+db.AuditLogs.Add(new AuditLog { Action = &quot;B&quot;, CreatedAt = someUtcTime }); // CreatedAt sent
+</code></pre>
+<p><strong>The <code>bool</code> trap</strong>: with <code>HasDefaultValue(true)</code> on a plain <code>bool</code>, you can never insert <code>false</code>: <code>false</code> equals the sentinel, so EF omits the column and the database default <code>true</code> wins (EF logs a warning about this). Fixes: drop the database default and initialise in C# (<code>public bool IsActive { get; set; } = true;</code>), make the property <code>bool?</code>, or (EF Core 8+) initialise it to <code>true</code> in C# and change the sentinel with <code>.HasDefaultValue(true).HasSentinel(true)</code> so that <code>false</code> is treated as an explicit value and sent.</p>
+<p><strong>Computed columns</strong> are calculated by SQL Server; EF reads them back after insert and update (<code>ValueGeneratedOnAddOrUpdate</code>).</p>
+<pre><code class="language-csharp">public class Claim
+{
+    ...
+    public decimal? Shortfall { get; private set; }   // Amount - ApprovedAmount
+}
+
+modelBuilder.Entity&lt;Claim&gt;()
+    .Property(c =&gt; c.Shortfall)
+    .HasComputedColumnSql(&quot;[Amount] - [ApprovedAmount]&quot;, stored: true);   // stored = PERSISTED
+</code></pre>
+<pre><code class="language-sql">[Shortfall] AS [Amount] - [ApprovedAmount] PERSISTED
+
+-- After an UPDATE, EF reads computed values back
+UPDATE [Claims] SET [ApprovedAmount] = @p0
+OUTPUT INSERTED.[Shortfall]
+WHERE [ClaimId] = @p1;
+</code></pre>
+<p>Seed values: 1001 → 5000, 1002 → NULL (pending), 1003 → 0, 1004 → 85000 (rejected, approved 0), 1005 → 20000, 1006 → 0, 1007 → NULL.</p>
+<p><strong>Value generation settings</strong></p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>EF sends value on INSERT?</th>
+<th>On UPDATE?</th>
+<th>Reads back</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ValueGeneratedNever()</code></td>
+<td>Always</td>
+<td>Yes</td>
+<td>No</td>
+<td>TechNotesDb explicit ids</td>
+</tr>
+<tr>
+<td><code>ValueGeneratedOnAdd()</code></td>
+<td>Only if not the sentinel</td>
+<td>Yes</td>
+<td>After insert</td>
+<td>Identity, defaults, GUIDs</td>
+</tr>
+<tr>
+<td><code>ValueGeneratedOnUpdate()</code></td>
+<td>Yes</td>
+<td>No (store sets it)</td>
+<td>After update</td>
+<td><code>ModifiedAt</code> set by a trigger</td>
+</tr>
+<tr>
+<td><code>ValueGeneratedOnAddOrUpdate()</code></td>
+<td>No</td>
+<td>No</td>
+<td>After insert and update</td>
+<td>Computed columns, <code>rowversion</code></td>
+</tr>
+</tbody></table>
+<p><code>IsRowVersion()</code> on a <code>byte[]</code> is <code>ValueGeneratedOnAddOrUpdate</code> plus a concurrency token (see the Concurrency Handling page). If a trigger sets a column, configure the matching <code>ValueGenerated...</code> so EF reads it back instead of keeping a stale value.</p>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Key convention: <code>Id</code> or <code>&lt;TypeName&gt;Id</code>. <code>DeptId</code> and <code>EmpId</code> don&#39;t match, so configure them.</li>
+<li>Integer keys become identity columns by convention; <code>Guid</code> keys get client-side sequential GUIDs; string keys are not generated.</li>
+<li>TechNotesDb keys are not identity: map them with <code>ValueGeneratedNever()</code> and assign ids in code.</li>
+<li>Composite keys need <code>HasKey(x =&gt; new { x.A, x.B })</code> or <code>[PrimaryKey]</code> (EF Core 7+); column order matters for the index.</li>
+<li>Store-generated keys are temporary until <code>SaveChanges</code>; the CLR property stays <code>0</code>.</li>
+<li>HiLo and client GUIDs give real keys at <code>Add</code> time; sequences can be shared across tables.</li>
+<li>Random <code>Guid.NewGuid()</code> clustered keys fragment indexes; prefer EF&#39;s default sequential GUIDs, <code>NEWSEQUENTIALID()</code>, or an int clustered key plus a GUID public id.</li>
+<li>Alternate keys are for FK targets; unique indexes are for uniqueness rules.</li>
+<li>Defaults apply only when the property holds the CLR default (sentinel); beware <code>bool</code> defaults.</li>
+<li>Computed and rowversion columns are <code>ValueGeneratedOnAddOrUpdate</code> and are read back after every save.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">b.HasKey(e =&gt; e.EmpId);                                         // single key
+b.HasKey(es =&gt; new { es.EmpId, es.SkillId });                   // composite
+[PrimaryKey(nameof(EmpId), nameof(SkillId))]                    // attribute, EF Core 7+
+b.Property(c =&gt; c.ClaimId).ValueGeneratedNever();               // explicit ids (TechNotesDb)
+b.Property(a =&gt; a.AuditLogId).UseIdentityColumn(1, 1);          // identity
+modelBuilder.HasSequence&lt;int&gt;(&quot;ClaimNumbers&quot;).StartsAt(1008);   // sequence
+b.Property(c =&gt; c.ClaimId).HasDefaultValueSql(&quot;NEXT VALUE FOR ClaimNumbers&quot;);
+b.Property(a =&gt; a.AuditLogId).UseHiLo(&quot;AuditLogHiLo&quot;);          // HiLo
+b.Property(d =&gt; d.Id).HasDefaultValueSql(&quot;NEWSEQUENTIALID()&quot;);  // DB sequential GUID
+var id = Guid.CreateVersion7();                                 // .NET 9+
+b.HasAlternateKey(p =&gt; p.PolicyNo);                             // AK, FK target
+b.HasIndex(p =&gt; p.PolicyNo).IsUnique();                         // unique index
+b.HasNoKey().ToView(&quot;vw_ClaimSummaryByCity&quot;);                   // keyless
+b.Property(a =&gt; a.CreatedAt).HasDefaultValueSql(&quot;SYSUTCDATETIME()&quot;);
+b.Property(c =&gt; c.Shortfall).HasComputedColumnSql(&quot;[Amount] - [ApprovedAmount]&quot;, stored: true);
+entry.Property(a =&gt; a.AuditLogId).IsTemporary;                  // true before SaveChanges
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain the primary key naming convention and why <code>EmpId</code> is not discovered</li>
+<li><input disabled="" type="checkbox"> Configure a composite key for <code>EmployeeSkill(EmpId, SkillId)</code></li>
+<li><input disabled="" type="checkbox"> Map TechNotesDb&#39;s non-identity keys with <code>ValueGeneratedNever()</code></li>
+<li><input disabled="" type="checkbox"> Explain temporary key values and when the real key appears</li>
+<li><input disabled="" type="checkbox"> Create a sequence starting at 1008 and use it as the <code>ClaimId</code> default</li>
+<li><input disabled="" type="checkbox"> Compare identity, sequence and HiLo</li>
+<li><input disabled="" type="checkbox"> Explain GUID fragmentation and three ways to avoid it</li>
+<li><input disabled="" type="checkbox"> Choose between an alternate key and a unique index for <code>PolicyNo</code></li>
+<li><input disabled="" type="checkbox"> Map a keyless view</li>
+<li><input disabled="" type="checkbox"> Add a <code>SYSUTCDATETIME()</code> default and a computed column, and explain the sentinel rule</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How does EF Core find the primary key?</strong> A property named <code>Id</code> or <code>&lt;TypeName&gt;Id</code>; otherwise <code>[Key]</code>, <code>[PrimaryKey]</code> or <code>HasKey</code>.</li>
+<li><strong>How do you define a composite key?</strong> <code>HasKey(x =&gt; new { x.A, x.B })</code> or <code>[PrimaryKey(nameof(A), nameof(B))]</code> (EF Core 7+); conventions never create one.</li>
+<li><strong>What does <code>ValueGeneratedNever</code> do?</strong> Tells EF the application supplies the value, so an <code>int</code> key is not an identity column and is always sent in the INSERT.</li>
+<li><strong>What is a temporary key value?</strong> A placeholder (negative for integers) held in the change tracker for a store-generated key until <code>SaveChanges</code> gets the real one.</li>
+<li><strong>Identity vs HiLo?</strong> Identity gets the key from SQL Server per insert; HiLo reserves a block of keys from a sequence so keys are known before saving and fewer round trips are needed.</li>
+<li><strong>Why are random GUID clustered keys a problem?</strong> Inserts go to random pages, causing page splits, fragmentation and a larger index.</li>
+<li><strong>What GUIDs does EF Core generate by default?</strong> Client-side sequential GUIDs ordered for SQL Server&#39;s <code>uniqueidentifier</code> comparison.</li>
+<li><strong>Is <code>Guid.CreateVersion7()</code> ideal for SQL Server clustered keys?</strong> Not fully: it is time-ordered by byte order, but SQL Server compares the last bytes first, so inserts are not strictly sequential in the index.</li>
+<li><strong>Alternate key vs unique index?</strong> Both enforce uniqueness; only an alternate key can be the principal of an FK, and its value cannot change. Unique indexes can be nullable and filtered.</li>
+<li><strong>What is a keyless entity type?</strong> An entity with <code>HasNoKey()</code> used for views or query results; it is never tracked and cannot be saved.</li>
+<li><strong>Natural vs surrogate key?</strong> Natural keys have business meaning and may change; surrogate keys are meaningless and stable. Use a surrogate PK plus a unique index on the natural key.</li>
+<li><strong>When does a database default apply in EF Core?</strong> Only when the property holds its CLR default (the sentinel) at insert; otherwise EF sends the value.</li>
+<li><strong>What does <code>ValueGeneratedOnAddOrUpdate</code> mean?</strong> The store computes the value on every insert and update, so EF never sends it and reads it back (computed columns, rowversion).</li>
+<li><strong>Why can an insert fail with &quot;IDENTITY_INSERT is set to OFF&quot;?</strong> You set an explicit value on an identity key; use <code>ValueGeneratedNever()</code> or enable <code>IDENTITY_INSERT</code> for that insert.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/conventions-data-annotations-and-fluent-api/"><small>← Previous</small>Conventions, Data Annotations &amp; Fluent API</a>
+          <a class="next" href="../../efcore/properties-and-column-mapping/"><small>Next →</small>Properties &amp; Column Mapping</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

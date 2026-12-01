@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transactions · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core groups writes into all-or-nothing units: the implicit transaction in every SaveChanges, explicit transactions across several operations…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/transactions/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Transactions · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core groups writes into all-or-nothing units: the implicit transaction in every SaveChanges, explicit transactions across several operations…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/transactions/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Transactions · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core groups writes into all-or-nothing units: the implicit transaction in every SaveChanges, explicit transactions across several operations…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Transactions","item":"https://execrecall.vercel.app/efcore/transactions/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Transactions","description":"How EF Core groups writes into all-or-nothing units: the implicit transaction in every SaveChanges, explicit transactions across several operations…","url":"https://execrecall.vercel.app/efcore/transactions/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/" class="active"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Transactions</span></div>
+          <article class="md" id="md"><h1>Transactions</h1>
+<p>How EF Core groups writes into all-or-nothing units: the implicit transaction in every <code>SaveChanges</code>, explicit transactions across several operations, savepoints, isolation levels, sharing a transaction with Dapper or ADO.NET, <code>TransactionScope</code>, and how retrying execution strategies change the way you write transactional code.</p>
+<p>For the database side (ACID, <code>@@TRANCOUNT</code>, <code>XACT_ABORT</code>, locks and isolation behaviour) see the SQL section&#39;s &quot;Transactions &amp; ACID&quot; and &quot;Isolation Levels, Locking &amp; Deadlocks&quot; pages.</p>
+<h2>1. SaveChanges Is Already Transactional</h2>
+<p>If no transaction is active, each <code>SaveChanges</code> call starts one, runs all its commands, and commits. If any command fails, everything in that call is rolled back.</p>
+<pre><code class="language-csharp">var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1007);
+claim.Status = ClaimStatus.Approved;
+claim.ApprovedAmount = 15000m;
+db.ClaimNotes.Add(new ClaimNote { ClaimId = 1007, Text = &quot;Approved in full&quot; });
+
+await db.SaveChangesAsync();   // UPDATE + INSERT in one transaction
+</code></pre>
+<pre><code class="language-text">BEGIN TRANSACTION (implicit, started by EF)
+  UPDATE [Claims] SET [ApprovedAmount] = @p0, [Status] = @p1 WHERE [ClaimId] = @p2;
+  INSERT INTO [ClaimNotes] ([ClaimId], [Text]) OUTPUT INSERTED.[NoteId] ... VALUES (@p3, @p4);
+COMMIT
+</code></pre>
+<p>So the first rule: <strong>if all your changes can go through one <code>SaveChanges</code>, you do not need an explicit transaction.</strong> Put them in the tracker and save once.</p>
+<p>You need an explicit transaction when the unit of work spans:</p>
+<ul>
+<li>several <code>SaveChanges</code> calls (e.g. you need a generated id from the first save),</li>
+<li><code>SaveChanges</code> plus <code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code> or raw SQL (<code>ExecuteSqlAsync</code>),</li>
+<li>EF plus Dapper/ADO.NET on the same connection,</li>
+<li>reads that must be consistent with the writes (higher isolation level or locks).</li>
+</ul>
+<p>The implicit transaction can be turned off with <code>db.Database.AutoTransactionBehavior = AutoTransactionBehavior.Never</code> (EF Core 7+; older versions used <code>AutoTransactionsEnabled = false</code>). Almost never a good idea.</p>
+<h2>2. Explicit Transactions: Settling a Claim</h2>
+<p>Settling claim 1003 (Approved, 30000) means two things must happen together: the claim becomes <code>Settled</code>, and a payment row is written. The payment table uses an identity key, defined for this page:</p>
+<pre><code class="language-csharp">public class ClaimPayment
+{
+    public int PaymentId { get; set; }                  // IDENTITY
+    public int ClaimId { get; set; }
+    public Claim Claim { get; set; } = null!;
+    public decimal Amount { get; set; }                 // HasPrecision(12, 2)
+    public required string Reference { get; set; }      // bank reference
+    public DateTime PaidAtUtc { get; set; }
+}
+</code></pre>
+<p>Suppose the business rule says &quot;write the payment, get its <code>PaymentId</code>, call the bank API with it, then mark the claim settled&quot;. That needs two saves, so wrap them:</p>
+<pre><code class="language-csharp">public async Task SettleClaimAsync(int claimId, CancellationToken ct)
+{
+    await using var tx = await db.Database.BeginTransactionAsync(ct);
+    try
+    {
+        var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == claimId, ct);
+        if (claim.Status != ClaimStatus.Approved)
+            throw new InvalidOperationException($&quot;Claim {claimId} is {claim.Status}, not Approved.&quot;);
+
+        var payment = new ClaimPayment
+        {
+            ClaimId = claimId, Amount = claim.ApprovedAmount!.Value,
+            Reference = &quot;PENDING&quot;, PaidAtUtc = DateTime.UtcNow
+        };
+        db.ClaimPayments.Add(payment);
+        await db.SaveChangesAsync(ct);              // save 1: PaymentId now known
+
+        payment.Reference = $&quot;PAY-{payment.PaymentId:D6}&quot;;
+        claim.Status = ClaimStatus.Settled;
+        await db.SaveChangesAsync(ct);              // save 2
+
+        await tx.CommitAsync(ct);
+    }
+    catch
+    {
+        await tx.RollbackAsync(ct);                 // optional: disposing an uncommitted tx rolls back
+        throw;
+    }
+}
+</code></pre>
+<pre><code class="language-text">BEGIN TRANSACTION
+  SELECT ... FROM [Claims] WHERE [ClaimId] = 1003
+  INSERT INTO [ClaimPayments] ... OUTPUT INSERTED.[PaymentId] ...      -- PaymentId = 1
+  UPDATE [ClaimPayments] SET [Reference] = &#39;PAY-000001&#39; WHERE [PaymentId] = 1
+  UPDATE [Claims] SET [Status] = &#39;Settled&#39; WHERE [ClaimId] = 1003
+COMMIT
+</code></pre>
+<p>Key facts:</p>
+<ul>
+<li><code>BeginTransactionAsync</code> returns an <code>IDbContextTransaction</code>; every EF operation on that context (queries, <code>SaveChanges</code>, <code>ExecuteUpdate</code>, <code>ExecuteSql</code>) enlists automatically.</li>
+<li>Disposing without <code>CommitAsync</code> rolls back, so <code>await using</code> alone is enough for the failure path. The explicit <code>RollbackAsync</code> makes intent obvious.</li>
+<li>After a rollback, the <strong>change tracker is not rolled back</strong>. Entities saved by the first <code>SaveChanges</code> are <code>Unchanged</code> in memory but not in the database. Throw away the context (or <code>ChangeTracker.Clear()</code>) after a failed transaction.</li>
+<li>Only one transaction per context at a time; <code>BeginTransaction</code> while one is active throws.</li>
+<li>Keep transactions short. Do not call slow external services (the bank API in the story above) while holding locks if you can avoid it; an outbox table written in the same transaction is the usual alternative.</li>
+</ul>
+<h2>3. Savepoints</h2>
+<p>A savepoint is a marker inside a transaction you can roll back to without abandoning the whole transaction.</p>
+<p><strong>Automatic savepoints (EF Core 5+).</strong> When you call <code>SaveChanges</code> inside a transaction you started, EF creates a savepoint before saving. If the save fails, EF rolls back to that savepoint, so the earlier work in the transaction is still intact and you can decide what to do.</p>
+<pre><code class="language-csharp">await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+db.Add(new ClaimNote { ClaimId = 1003, Text = &quot;Payment initiated&quot; });
+await db.SaveChangesAsync(ct);                         // OK
+
+try
+{
+    db.Add(new Claim { ClaimId = 1003, PolicyId = 2, HospitalId = 1,
+        ClaimDate = new DateOnly(2025, 12, 5), Amount = 1000m, Status = ClaimStatus.Pending });
+    await db.SaveChangesAsync(ct);                     // fails: duplicate key 1003
+}
+catch (DbUpdateException)
+{
+    // EF already rolled back to its internal savepoint; the note insert is still part of tx
+    db.ChangeTracker.Clear();
+}
+
+await tx.CommitAsync(ct);                              // note committed, bad claim not
+</code></pre>
+<pre><code class="language-sql">SAVE TRANSACTION [__EFSavePoint];
+INSERT INTO [Claims] (...) VALUES (...);        -- PK violation
+ROLLBACK TRANSACTION [__EFSavePoint];
+</code></pre>
+<p><strong>Manual savepoints</strong></p>
+<pre><code class="language-csharp">await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+claim1007.Status = ClaimStatus.Approved;
+await db.SaveChangesAsync(ct);
+
+await tx.CreateSavepointAsync(&quot;BeforePayment&quot;, ct);
+try
+{
+    db.ClaimPayments.Add(payment);
+    await db.SaveChangesAsync(ct);
+}
+catch (DbUpdateException)
+{
+    await tx.RollbackToSavepointAsync(&quot;BeforePayment&quot;, ct);   // undo only the payment
+}
+await tx.CommitAsync(ct);
+</code></pre>
+<p><code>ReleaseSavepointAsync</code> also exists, but SQL Server has no &quot;release savepoint&quot; statement, so it is a no-op there. Savepoints are incompatible with MARS (<code>MultipleActiveResultSets=True</code>); EF skips automatic savepoints and warns when MARS is on.</p>
+<h2>4. Isolation Levels</h2>
+<p><code>BeginTransactionAsync</code> accepts a <code>System.Data.IsolationLevel</code>. The default for SQL Server is <code>ReadCommitted</code>.</p>
+<pre><code class="language-csharp">using System.Data;
+
+await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Snapshot, ct);
+var pendingTotal = await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .SumAsync(c =&gt; c.Amount, ct);                  // 135000 (1002 + 1007), from a consistent snapshot
+var pendingCount = await db.Claims.CountAsync(c =&gt; c.Status == ClaimStatus.Pending, ct);   // 2
+await tx.CommitAsync(ct);
+</code></pre>
+<p><code>Snapshot</code> requires the database option to be enabled once:</p>
+<pre><code class="language-sql">ALTER DATABASE TechNotesDb SET ALLOW_SNAPSHOT_ISOLATION ON;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Isolation level</th>
+<th>Dirty reads</th>
+<th>Non-repeatable reads</th>
+<th>Phantoms</th>
+<th>Typical EF use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ReadUncommitted</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Avoid (same as <code>NOLOCK</code>)</td>
+</tr>
+<tr>
+<td><code>ReadCommitted</code> (default)</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Normal CRUD</td>
+</tr>
+<tr>
+<td><code>RepeatableRead</code></td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+<td>Read-then-update of the same rows</td>
+</tr>
+<tr>
+<td><code>Serializable</code></td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>Check-then-insert ranges (&quot;no other claim for this policy today&quot;)</td>
+</tr>
+<tr>
+<td><code>Snapshot</code></td>
+<td>No</td>
+<td>No</td>
+<td>No (version-based)</td>
+<td>Consistent reports without blocking writers</td>
+</tr>
+</tbody></table>
+<p>Higher levels hold more locks for longer and increase deadlock risk. For most &quot;two users update the same row&quot; problems, optimistic concurrency (see the Concurrency Handling page) is a better tool than raising the isolation level. Many teams also turn on <code>READ_COMMITTED_SNAPSHOT</code> at the database level so ordinary reads do not block writers.</p>
+<h2>5. Sharing a Transaction with Dapper or ADO.NET</h2>
+<p><strong>EF owns the transaction, Dapper joins it.</strong> Use the context&#39;s connection and the underlying <code>DbTransaction</code>:</p>
+<pre><code class="language-csharp">using Dapper;
+using Microsoft.EntityFrameworkCore.Storage;   // GetDbTransaction()
+
+await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1003, ct);
+claim.Status = ClaimStatus.Settled;
+await db.SaveChangesAsync(ct);
+
+var conn = db.Database.GetDbConnection();     // already open because the tx is active
+await conn.ExecuteAsync(
+    &quot;INSERT INTO ClaimPayments (ClaimId, Amount, Reference, PaidAtUtc) VALUES (@ClaimId, @Amount, @Ref, SYSUTCDATETIME())&quot;,
+    new { ClaimId = 1003, Amount = 30000m, Ref = &quot;PAY-DAPPER-1&quot; },
+    transaction: tx.GetDbTransaction());       // must pass it, or SQL Server throws
+
+await tx.CommitAsync(ct);
+</code></pre>
+<p>If you forget <code>transaction:</code>, SqlClient throws &quot;ExecuteNonQuery requires the command to have a transaction when the connection assigned to the command is in a pending local transaction&quot;.</p>
+<p><strong>ADO.NET owns the transaction, EF joins it.</strong> Give the context the existing connection and call <code>UseTransaction</code>:</p>
+<pre><code class="language-csharp">await using var conn = new SqlConnection(connectionString);
+await conn.OpenAsync(ct);
+await using var sqlTx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+
+await using (var cmd = new SqlCommand(
+    &quot;UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = 1003&quot;, conn, sqlTx))
+{
+    await cmd.ExecuteNonQueryAsync(ct);
+}
+
+var options = new DbContextOptionsBuilder&lt;ClaimsDbContext&gt;()
+    .UseSqlServer(conn)                       // reuse the open connection
+    .Options;
+await using (var db = new ClaimsDbContext(options))
+{
+    await db.Database.UseTransactionAsync(sqlTx, ct);
+    db.ClaimNotes.Add(new ClaimNote { ClaimId = 1003, Text = &quot;Settled via batch job&quot; });
+    await db.SaveChangesAsync(ct);
+}
+
+await sqlTx.CommitAsync(ct);
+</code></pre>
+<p>When EF is given an external connection, it does not dispose or close it; you own its lifetime. <code>db.Database.CurrentTransaction</code> tells you whether a transaction is active.</p>
+<h2>6. TransactionScope and Its Async Caveats</h2>
+<p><code>System.Transactions.TransactionScope</code> creates an <em>ambient</em> transaction that any connection opened inside it enlists in automatically, including EF contexts.</p>
+<pre><code class="language-csharp">using System.Transactions;
+
+var txOptions = new TransactionOptions
+{
+    IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted,   // default is Serializable!
+    Timeout = TimeSpan.FromSeconds(30)
+};
+
+using (var scope = new TransactionScope(
+    TransactionScopeOption.Required, txOptions, TransactionScopeAsyncFlowOption.Enabled))
+{
+    var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1003, ct);
+    claim.Status = ClaimStatus.Settled;
+    await db.SaveChangesAsync(ct);
+
+    await paymentsRepository.InsertAsync(1003, 30000m, ct);   // Dapper, same connection string
+
+    scope.Complete();      // without this, disposal rolls back
+}
+</code></pre>
+<p>Caveats:</p>
+<ul>
+<li><strong><code>TransactionScopeAsyncFlowOption.Enabled</code> is mandatory with <code>await</code>.</strong> Without it, the ambient transaction is stored per thread and does not flow across <code>await</code>; you get &quot;A TransactionScope must be disposed on the same thread that it was created&quot; or work silently running outside the transaction.</li>
+<li><strong>Default isolation is <code>Serializable</code></strong>, not <code>ReadCommitted</code>. Always pass <code>TransactionOptions</code>.</li>
+<li><strong>Escalation to a distributed transaction.</strong> Opening two connections that are both open at the same time inside one scope (or connections to different servers) promotes the transaction to MSDTC. On .NET (Core), distributed transactions are only supported on Windows from .NET 7, and must be opted into with <code>TransactionManager.ImplicitDistributedTransactions = true</code>; otherwise you get an exception. Treat this as something to avoid rather than rely on.</li>
+<li><code>TransactionScope</code> cannot be used with retrying execution strategies (section 7) unless you wrap the whole scope in the strategy yourself.</li>
+<li>Prefer <code>BeginTransactionAsync</code> for single-database work; reach for <code>TransactionScope</code> when legacy code or several libraries must enlist without passing a transaction around.</li>
+</ul>
+<h2>7. Connection Resiliency and Execution Strategies</h2>
+<p>Azure SQL and busy servers have transient failures (failovers, throttling). <code>EnableRetryOnFailure</code> makes EF retry an operation that failed with a transient error.</p>
+<pre><code class="language-csharp">services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(
+    builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;),
+    sql =&gt; sql.EnableRetryOnFailure(
+        maxRetryCount: 5,
+        maxRetryDelay: TimeSpan.FromSeconds(10),
+        errorNumbersToAdd: null)));
+</code></pre>
+<p>Each query and each <code>SaveChanges</code> is retried as a unit. But EF cannot retry <em>your</em> transaction: if the connection drops after the first of two <code>SaveChanges</code>, retrying only the second would be wrong. So with a retrying strategy, this throws:</p>
+<pre><code class="language-csharp">await using var tx = await db.Database.BeginTransactionAsync(ct);
+// InvalidOperationException: The configured execution strategy &#39;SqlServerRetryingExecutionStrategy&#39;
+// does not support user-initiated transactions. Use the execution strategy returned by
+// &#39;DbContext.Database.CreateExecutionStrategy()&#39; to execute all the operations in the transaction as a retriable unit.
+</code></pre>
+<p><strong>Fix: put the whole transaction in a delegate the strategy can re-run.</strong></p>
+<pre><code class="language-csharp">var strategy = db.Database.CreateExecutionStrategy();
+
+await strategy.ExecuteAsync(async () =&gt;
+{
+    db.ChangeTracker.Clear();                                  // start each attempt clean
+
+    await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+    var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1003, ct);
+    db.ClaimPayments.Add(new ClaimPayment
+    {
+        ClaimId = 1003, Amount = claim.ApprovedAmount!.Value,
+        Reference = &quot;PAY-1003&quot;, PaidAtUtc = DateTime.UtcNow
+    });
+    await db.SaveChangesAsync(ct);
+
+    claim.Status = ClaimStatus.Settled;
+    await db.SaveChangesAsync(ct);
+
+    await tx.CommitAsync(ct);
+});
+</code></pre>
+<p>Rules for the delegate:</p>
+<ul>
+<li>It must be <strong>re-runnable from the start</strong>: load data inside it, and reset the tracker (or create a new context inside it) so a retry does not see entities from the failed attempt.</li>
+<li>No side effects outside the database inside the delegate (emails, HTTP calls), or they repeat on retry.</li>
+<li><strong>Commit failures are ambiguous</strong>: if the connection drops during <code>COMMIT</code>, the transaction may or may not have committed. EF offers <code>strategy.ExecuteInTransactionAsync(operation, verifySucceeded)</code> where <code>verifySucceeded</code> checks the database (e.g. &quot;does payment PAY-1003 exist?&quot;) before retrying. Alternatively make the operation idempotent (a unique <code>Reference</code> column).</li>
+</ul>
+<h2>8. Distributed Transactions (Note)</h2>
+<p>A transaction spanning two databases, or a database plus a message broker, is a distributed transaction. In modern .NET:</p>
+<ul>
+<li>MSDTC-based distributed transactions work only on Windows (.NET 7+, opt-in) and are not available in Azure SQL Database in the classic sense (Azure SQL has its own elastic transactions feature).</li>
+<li>Most cloud architectures avoid them. Use one database per transaction, plus patterns like the <strong>outbox</strong> (write the message to a table in the same transaction, publish it later) and <strong>sagas</strong> (compensating actions) for cross-service consistency.</li>
+<li>Two <code>DbContext</code> types pointing at the <strong>same</strong> database can share one transaction: open the connection once, <code>UseSqlServer(connection)</code> on both, and <code>UseTransaction(tx.GetDbTransaction())</code> on the second.</li>
+</ul>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Every <code>SaveChanges</code> runs in its own transaction; one save is atomic without extra code.</li>
+<li>Use <code>BeginTransactionAsync</code> when a unit spans several saves, bulk operations, raw SQL or Dapper.</li>
+<li>Disposing an uncommitted transaction rolls it back, but the change tracker is not rolled back.</li>
+<li>EF Core 5+ creates an automatic savepoint around <code>SaveChanges</code> inside a user transaction; manual savepoints use <code>CreateSavepointAsync</code>/<code>RollbackToSavepointAsync</code>.</li>
+<li>Pass an <code>IsolationLevel</code> to <code>BeginTransactionAsync</code>; <code>Snapshot</code> needs <code>ALLOW_SNAPSHOT_ISOLATION ON</code>.</li>
+<li>Share with Dapper via <code>GetDbConnection()</code> + <code>GetDbTransaction()</code>; join an ADO.NET transaction with <code>UseTransaction</code>.</li>
+<li><code>TransactionScope</code> needs <code>TransactionScopeAsyncFlowOption.Enabled</code> with async code and defaults to <code>Serializable</code>.</li>
+<li>With <code>EnableRetryOnFailure</code>, wrap user transactions in <code>CreateExecutionStrategy().ExecuteAsync(...)</code> and make the delegate re-runnable.</li>
+<li>Avoid distributed transactions; prefer outbox and sagas.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">await using var tx = await db.Database.BeginTransactionAsync(ct);
+await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Snapshot, ct);
+await tx.CommitAsync(ct); await tx.RollbackAsync(ct);
+await tx.CreateSavepointAsync(&quot;sp&quot;, ct); await tx.RollbackToSavepointAsync(&quot;sp&quot;, ct);
+db.Database.CurrentTransaction                      // null if none
+db.Database.GetDbConnection()                       // for Dapper
+tx.GetDbTransaction()                               // underlying DbTransaction
+await db.Database.UseTransactionAsync(sqlTx, ct);   // join external tx
+new TransactionScope(TransactionScopeOption.Required, opts, TransactionScopeAsyncFlowOption.Enabled)
+sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null)
+await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =&gt; { /* tx inside */ });
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Confirm one <code>SaveChanges</code> with an update and an insert runs in a single transaction (enable SQL logging)</li>
+<li><input disabled="" type="checkbox"> Settle claim 1003 with a <code>ClaimPayment</code> across two saves in an explicit transaction</li>
+<li><input disabled="" type="checkbox"> Force a failure in the second save and verify nothing was committed</li>
+<li><input disabled="" type="checkbox"> Use a manual savepoint to undo only the payment insert</li>
+<li><input disabled="" type="checkbox"> Enable snapshot isolation and run a consistent pending-claims report</li>
+<li><input disabled="" type="checkbox"> Insert a payment with Dapper inside an EF transaction using <code>GetDbTransaction()</code></li>
+<li><input disabled="" type="checkbox"> Write a <code>TransactionScope</code> with <code>TransactionScopeAsyncFlowOption.Enabled</code> and <code>ReadCommitted</code></li>
+<li><input disabled="" type="checkbox"> Turn on <code>EnableRetryOnFailure</code>, see the user-transaction exception, then fix it with an execution strategy</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Is <code>SaveChanges</code> transactional?</strong> Yes; each call runs in a transaction and is all-or-nothing.</li>
+<li><strong>When do you need an explicit transaction?</strong> When one unit spans several <code>SaveChanges</code>, bulk operations, raw SQL or another data access library.</li>
+<li><strong>What happens if you dispose a transaction without committing?</strong> It rolls back.</li>
+<li><strong>Is the change tracker rolled back with the transaction?</strong> No; discard or clear the context after a failed transaction.</li>
+<li><strong>What are automatic savepoints?</strong> Since EF Core 5, <code>SaveChanges</code> inside a user transaction sets a savepoint and rolls back to it on failure, keeping the outer transaction usable.</li>
+<li><strong>How do you set an isolation level?</strong> <code>BeginTransactionAsync(IsolationLevel.X)</code>; <code>Snapshot</code> requires <code>ALLOW_SNAPSHOT_ISOLATION</code> on the database.</li>
+<li><strong>How do you share an EF transaction with Dapper?</strong> Use <code>Database.GetDbConnection()</code> and pass <code>tx.GetDbTransaction()</code> as Dapper&#39;s <code>transaction</code> argument.</li>
+<li><strong>How does EF join an existing ADO.NET transaction?</strong> Configure the context with the same connection and call <code>Database.UseTransaction(sqlTransaction)</code>.</li>
+<li><strong>Why <code>TransactionScopeAsyncFlowOption.Enabled</code>?</strong> So the ambient transaction flows across <code>await</code> continuations.</li>
+<li><strong>What is <code>TransactionScope</code>&#39;s default isolation level?</strong> <code>Serializable</code>.</li>
+<li><strong>Why does <code>BeginTransaction</code> throw with <code>EnableRetryOnFailure</code>?</strong> The retrying strategy cannot retry a user-controlled transaction partially; you must run the whole transaction through <code>CreateExecutionStrategy().ExecuteAsync</code>.</li>
+<li><strong>What must a retriable delegate guarantee?</strong> It can be re-run from scratch: loads its own data, resets the tracker, has no external side effects.</li>
+<li><strong>What is the commit ambiguity problem?</strong> A connection failure during commit leaves the outcome unknown; verify with <code>ExecuteInTransactionAsync(..., verifySucceeded)</code> or idempotency.</li>
+<li><strong>Are distributed transactions supported in .NET?</strong> Only on Windows from .NET 7 with explicit opt-in; prefer outbox and sagas.</li>
+<li><strong>Should you raise isolation to fix lost updates?</strong> Usually no; use optimistic concurrency tokens instead.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/saving-data-add-update-and-delete/"><small>← Previous</small>Saving Data: Add, Update &amp; Delete</a>
+          <a class="next" href="../../efcore/concurrency-handling/"><small>Next →</small>Concurrency Handling</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

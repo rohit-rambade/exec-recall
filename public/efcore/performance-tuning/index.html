@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performance Tuning · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How to find and fix slow EF Core code against TechNotesDb: measuring first, the usual problems and their fixes, indexes in the model, no-tracking and…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/performance-tuning/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Performance Tuning · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How to find and fix slow EF Core code against TechNotesDb: measuring first, the usual problems and their fixes, indexes in the model, no-tracking and…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/performance-tuning/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Performance Tuning · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How to find and fix slow EF Core code against TechNotesDb: measuring first, the usual problems and their fixes, indexes in the model, no-tracking and…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Performance Tuning","item":"https://execrecall.vercel.app/efcore/performance-tuning/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Performance Tuning","description":"How to find and fix slow EF Core code against TechNotesDb: measuring first, the usual problems and their fixes, indexes in the model, no-tracking and…","url":"https://execrecall.vercel.app/efcore/performance-tuning/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/" class="active"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Performance Tuning</span></div>
+          <article class="md" id="md"><h1>Performance Tuning</h1>
+<p>How to find and fix slow EF Core code against TechNotesDb: measuring first, the usual problems and their fixes, indexes in the model, no-tracking and projections, split, compiled and bulk queries, pooling, parameterisation and plan caching, streaming, and a before/after case study.</p>
+<h2>1. Measure First</h2>
+<p>Never tune by guessing. Find the slow query, see the SQL, look at the plan, change one thing, measure again.</p>
+<p><strong>Log the SQL and its duration</strong></p>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o
+    .UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;))
+    .LogTo(Console.WriteLine, [DbLoggerCategory.Database.Command.Name], LogLevel.Information)
+    .EnableSensitiveDataLogging(builder.Environment.IsDevelopment()));   // parameter values: dev only
+</code></pre>
+<pre><code class="language-text">info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (412ms) [Parameters=[@status=&#39;Pending&#39; (Size = 10)], CommandType=&#39;Text&#39;, CommandTimeout=&#39;30&#39;]
+      -- ClaimsQueries.GetPendingClaims
+      SELECT [c].[ClaimId], [c].[Amount], ...
+</code></pre>
+<p><strong>Tag queries</strong> so you can find them in logs, Query Store and Extended Events:</p>
+<pre><code class="language-csharp">var pending = await db.Claims
+    .TagWith(&quot;ClaimsQueries.GetPendingClaims&quot;)
+    .TagWithCallSite()                     // EF Core 7+: adds &quot;-- file: ...cs:42&quot;
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .ToListAsync(ct);
+</code></pre>
+<p><strong>Warn on slow queries only</strong> (cheap enough for production): log <code>Database.Command</code> at <code>Warning</code>, and write a small <code>DbCommandInterceptor</code> that logs commands over a threshold (see the Interceptors, Events &amp; Auditing page).</p>
+<p><strong>In SQL Server</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Actual execution plan (SSMS, Ctrl+M)</td>
+<td>Scans vs seeks, key lookups, row estimate errors, missing index hints</td>
+</tr>
+<tr>
+<td><code>SET STATISTICS IO, TIME ON</code></td>
+<td>Logical reads and CPU per statement</td>
+</tr>
+<tr>
+<td>Query Store</td>
+<td>Regressed queries over time, plan changes, top resource consumers (your <code>TagWith</code> comment is in the query text)</td>
+</tr>
+<tr>
+<td><code>sys.dm_exec_query_stats</code></td>
+<td>Top queries by CPU/reads since the plan was cached</td>
+</tr>
+</tbody></table>
+<p>See the SQL section&#39;s &quot;Query Performance &amp; Execution Plans&quot; and &quot;Indexes&quot; pages for reading plans and designing indexes.</p>
+<p><strong>In .NET</strong></p>
+<ul>
+<li><strong>BenchmarkDotNet</strong> for micro-benchmarks of a query shape (tracking vs no-tracking, compiled vs not). Run in Release against a real local SQL Server.</li>
+<li><strong>MiniProfiler</strong> (<code>MiniProfiler.EntityFrameworkCore</code>) shows the SQL and timings per web request in the browser: the fastest way to spot N+1.</li>
+<li><strong>OpenTelemetry / Application Insights</strong>: dependency calls per request; dozens of SQL calls per request is a red flag.</li>
+</ul>
+<pre><code class="language-csharp">[MemoryDiagnoser]
+public class ClaimReadBenchmarks
+{
+    private ClaimsDbContext _db = null!;
+    [GlobalSetup] public void Setup() =&gt; _db = new ClaimsDbContext(Options.Build());
+
+    [Benchmark(Baseline = true)]
+    public Task&lt;List&lt;Claim&gt;&gt; Tracked() =&gt; _db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).ToListAsync();
+
+    [Benchmark]
+    public Task&lt;List&lt;Claim&gt;&gt; NoTracking() =&gt; _db.Claims.AsNoTracking().Where(c =&gt; c.Status == ClaimStatus.Pending).ToListAsync();
+}
+</code></pre>
+<h2>2. The Top Issues and Their Fixes</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>N+1 queries</strong></td>
+<td>Same SQL repeated per row in the log</td>
+<td><code>Include</code> or, better, a <code>Select</code> projection; never query inside a loop</td>
+</tr>
+<tr>
+<td><strong>Over-fetching</strong></td>
+<td><code>SELECT</code> of every column, wide rows, entities returned from APIs</td>
+<td>Project only the needed columns to a DTO</td>
+</tr>
+<tr>
+<td><strong>Tracking on reads</strong></td>
+<td>High memory/CPU on list endpoints</td>
+<td><code>AsNoTracking()</code> or projections; <code>NoTracking</code> as context default for read-heavy apps</td>
+</tr>
+<tr>
+<td><strong>Missing indexes</strong></td>
+<td>Clustered index scans, high logical reads</td>
+<td><code>HasIndex</code> on filter/join/sort columns; check the plan</td>
+</tr>
+<tr>
+<td><strong>Cartesian explosion</strong></td>
+<td>Several collection <code>Include</code>s, huge row counts</td>
+<td><code>AsSplitQuery()</code> or projection</td>
+</tr>
+<tr>
+<td><strong>Client evaluation</strong></td>
+<td><code>could not be translated</code> exception, or <code>ToList()</code> before <code>Where</code></td>
+<td>Keep filters translatable; filter before materialising</td>
+</tr>
+<tr>
+<td><strong>Large <code>Skip</code> offsets</strong></td>
+<td>Page 5,000 is slow</td>
+<td>Keyset (seek) pagination</td>
+</tr>
+<tr>
+<td><strong>Chatty <code>SaveChanges</code></strong></td>
+<td><code>SaveChangesAsync</code> inside a loop</td>
+<td>One <code>SaveChangesAsync</code> for the batch; <code>ExecuteUpdate</code>/<code>ExecuteDelete</code> for set-based work</td>
+</tr>
+<tr>
+<td><strong>Unbounded results</strong></td>
+<td>List endpoint returns 100k rows</td>
+<td>Always paginate; <code>Take</code> a maximum</td>
+</tr>
+<tr>
+<td><strong>Huge <code>Contains</code> lists</strong></td>
+<td>Plan cache bloat or slow parameter handling</td>
+<td>Table-valued parameter, temp table, or a join</td>
+</tr>
+<tr>
+<td><strong>Sync I/O</strong></td>
+<td>Thread pool starvation under load</td>
+<td><code>ToListAsync</code>, <code>SaveChangesAsync</code>, pass <code>CancellationToken</code></td>
+</tr>
+<tr>
+<td><strong>Lazy loading in APIs</strong></td>
+<td>Hidden queries during serialisation</td>
+<td>Turn it off; use projections</td>
+</tr>
+</tbody></table>
+<h2>3. Defining Indexes in the Model</h2>
+<p>Indexes defined with <code>HasIndex</code> go into migrations, so every environment gets them.</p>
+<pre><code class="language-csharp">public class ClaimConfiguration : IEntityTypeConfiguration&lt;Claim&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Claim&gt; b)
+    {
+        // Plain non-clustered index for filtering by status
+        b.HasIndex(c =&gt; c.Status)
+         .HasDatabaseName(&quot;IX_Claims_Status&quot;);
+
+        // Composite: &quot;claims of a policy, newest first&quot;
+        b.HasIndex(c =&gt; new { c.PolicyId, c.ClaimDate })
+         .IsDescending(false, true);                            // EF Core 7+
+
+        // Covering index: INCLUDE avoids key lookups for the pending-claims list
+        b.HasIndex(c =&gt; new { c.Status, c.ClaimDate })
+         .IncludeProperties(c =&gt; new { c.Amount, c.HospitalId }) // SQL Server only
+         .HasDatabaseName(&quot;IX_Claims_Status_ClaimDate&quot;);
+
+        // Filtered index: only pending rows (small, hot)
+        b.HasIndex(c =&gt; c.ClaimDate)
+         .HasFilter(&quot;[Status] = &#39;Pending&#39;&quot;)
+         .HasDatabaseName(&quot;IX_Claims_Pending_ClaimDate&quot;);
+    }
+}
+
+// Unique index (business key)
+modelBuilder.Entity&lt;Policy&gt;().HasIndex(p =&gt; p.PolicyNo).IsUnique();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified) in the migration
+CREATE INDEX [IX_Claims_Status_ClaimDate] ON [Claims] ([Status], [ClaimDate]) INCLUDE ([Amount], [HospitalId]);
+CREATE INDEX [IX_Claims_Pending_ClaimDate] ON [Claims] ([ClaimDate]) WHERE [Status] = &#39;Pending&#39;;
+CREATE UNIQUE INDEX [IX_Policies_PolicyNo] ON [Policies] ([PolicyNo]);
+</code></pre>
+<p><strong>Notes</strong></p>
+<ul>
+<li>EF Core creates an index for every foreign key by convention (<code>IX_Claims_PolicyId</code>, <code>IX_Claims_HospitalId</code>). A composite index that starts with the FK column (<code>PolicyId, ClaimDate</code>) makes the single-column one redundant; EF removes it automatically when the FK is covered.</li>
+<li>Unique indexes on nullable columns get a filter <code>WHERE [Col] IS NOT NULL</code> by default on SQL Server.</li>
+<li>Online index builds: <code>.IsCreatedOnline()</code> (SQL Server Enterprise / Azure SQL). Fill factor: <code>.HasFillFactor(90)</code>.</li>
+<li>Index for the query you run. A filtered index is only used when the query&#39;s predicate matches the filter (here a constant <code>&#39;Pending&#39;</code>, not a parameter).</li>
+</ul>
+<h2>4. AsNoTracking and Projections</h2>
+<pre><code class="language-csharp">// Entities, read-only
+var claims = await db.Claims.AsNoTracking()
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .ToListAsync(ct);
+
+// Projection: only the columns needed, never tracked, joins written by EF
+public record PendingClaimRow(int ClaimId, string PolicyNo, string Patient, string Hospital, DateOnly ClaimDate, decimal Amount);
+
+var rows = await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .OrderBy(c =&gt; c.ClaimDate)
+    .Select(c =&gt; new PendingClaimRow(c.ClaimId, c.Policy.PolicyNo, c.Policy.Patient.Name,
+                                     c.Hospital.Name, c.ClaimDate, c.Amount))
+    .ToListAsync(ct);
+// 1002  POL-1001  Ravi Kumar  Lifeline   2025-09-02  120000.00
+// 1007  POL-1004  Kavya Nair  City Care  2025-11-05   15000.00
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId], [p].[PolicyNo], [p0].[Name], [h].[Name], [c].[ClaimDate], [c].[Amount]
+FROM [Claims] AS [c]
+INNER JOIN [Policies] AS [p] ON [c].[PolicyId] = [p].[PolicyId]
+INNER JOIN [Patients] AS [p0] ON [p].[PatientId] = [p0].[PatientId]
+INNER JOIN [Hospitals] AS [h] ON [c].[HospitalId] = [h].[HospitalId]
+WHERE [c].[Status] = &#39;Pending&#39;
+ORDER BY [c].[ClaimDate]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Read style</th>
+<th>Change tracker</th>
+<th>Columns</th>
+<th>Relative cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tracked entities</td>
+<td>Snapshot per entity</td>
+<td>All</td>
+<td>Highest</td>
+</tr>
+<tr>
+<td><code>AsNoTracking()</code> entities</td>
+<td>None</td>
+<td>All</td>
+<td>Lower</td>
+</tr>
+<tr>
+<td><code>AsNoTrackingWithIdentityResolution()</code></td>
+<td>Temporary, per query</td>
+<td>All</td>
+<td>Between the two</td>
+</tr>
+<tr>
+<td><code>Select</code> to DTO</td>
+<td>None</td>
+<td>Only selected</td>
+<td>Lowest</td>
+</tr>
+</tbody></table>
+<p>Make no-tracking the default in a read-mostly app: <code>o.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)</code>, then <code>AsTracking()</code> for load-modify-save.</p>
+<h2>5. Split Queries</h2>
+<pre><code class="language-csharp">// Patients with policies and claims: two collection levels
+var patients = await db.Patients.AsNoTracking()
+    .Include(p =&gt; p.Policies).ThenInclude(po =&gt; po.Claims)
+    .AsSplitQuery()
+    .ToListAsync(ct);
+</code></pre>
+<p>Single query: one row per (patient, policy, claim) with every patient and policy column repeated. With 3 sibling collections of 50 rows each that is 125,000 rows per parent. Split query: one SQL statement per include level, joined in memory by EF. Consider a transaction (or snapshot isolation) if consistency across the statements matters. See the Loading Related Data page for details.</p>
+<h2>6. Compiled Queries and Compiled Models</h2>
+<p><strong>Compiled queries</strong> skip building the cache key from the expression tree on each call. Only worth it on very hot paths (thousands of calls per second).</p>
+<pre><code class="language-csharp">public static class ClaimQueries
+{
+    public static readonly Func&lt;ClaimsDbContext, int, CancellationToken, Task&lt;ClaimSummary?&gt;&gt; ById =
+        EF.CompileAsyncQuery((ClaimsDbContext db, int id, CancellationToken ct) =&gt;
+            db.Claims.AsNoTracking()
+              .Where(c =&gt; c.ClaimId == id)
+              .Select(c =&gt; new ClaimSummary(c.ClaimId, c.Hospital.Name, c.Amount, c.Status))
+              .FirstOrDefault());
+
+    public static readonly Func&lt;ClaimsDbContext, ClaimStatus, IAsyncEnumerable&lt;Claim&gt;&gt; ByStatus =
+        EF.CompileAsyncQuery((ClaimsDbContext db, ClaimStatus s) =&gt; db.Claims.Where(c =&gt; c.Status == s));
+}
+
+var summary = await ClaimQueries.ById(db, 1001, ct);   // City Care, 45000, Settled
+</code></pre>
+<p>Limits: the query shape is fixed (no conditional <code>Where</code>), and you call it with the context as the first argument.</p>
+<p><strong>Compiled models</strong> cut <strong>startup</strong> time (model building) for large models (hundreds of entity types), not query time.</p>
+<pre><code class="language-bash">dotnet ef dbcontext optimize --output-dir CompiledModels --namespace ClaimsData.CompiledModels
+</code></pre>
+<pre><code class="language-csharp">options.UseSqlServer(cs).UseModel(ClaimsData.CompiledModels.ClaimsDbContextModel.Instance);
+</code></pre>
+<p>Regenerate after every model change (EF Core 9+ can do this at build time via MSBuild integration; check the current docs for the property name). Some features (for example global query filters built from context fields in older versions) have limitations with compiled models. NativeAOT also needs <strong>precompiled queries</strong> (EF Core 9+, experimental).</p>
+<h2>7. DbContext Pooling</h2>
+<p><code>AddDbContextPool</code> reuses context instances instead of allocating a new one (and its services) per request.</p>
+<pre><code class="language-csharp">builder.Services.AddDbContextPool&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;)),
+    poolSize: 1024);                                     // default is 1024
+</code></pre>
+<p>Rules: the context constructor takes only <code>DbContextOptions&lt;ClaimsDbContext&gt;</code>; do not inject scoped services into it; state set on the instance (fields) is <strong>not</strong> reset unless you reset it. For per-request state such as a tenant id, use <code>IDbContextFactory</code> with <code>AddPooledDbContextFactory</code> plus a scoped wrapper that sets the field. Gains show up only at high request rates; measure.</p>
+<h2>8. Batching and Bulk Operations</h2>
+<p><strong>SaveChanges batching:</strong> EF sends many INSERT/UPDATE/DELETE statements in one round trip.</p>
+<pre><code class="language-csharp">// BAD: 1,000 round trips and 1,000 transactions
+foreach (var dto in imported) { db.Claims.Add(Map(dto)); await db.SaveChangesAsync(ct); }
+
+// GOOD: batched into a few round trips, one transaction
+db.Claims.AddRange(imported.Select(Map));
+await db.SaveChangesAsync(ct);
+
+// Tune batch size if needed (SQL Server provider default is around 42 statements per batch)
+o.UseSqlServer(cs, sql =&gt; sql.MaxBatchSize(100));
+</code></pre>
+<p>For very large imports, call <code>SaveChangesAsync</code> every N rows and <code>db.ChangeTracker.Clear()</code> so the tracker does not grow without limit.</p>
+<p><strong>Set-based updates and deletes (EF Core 7+):</strong> one statement, no loading, no tracking.</p>
+<pre><code class="language-csharp">int n = await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Approved &amp;&amp; c.ClaimDate &lt; new DateOnly(2025, 8, 1))
+    .ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, ClaimStatus.Settled), ct);   // 1 row: 1003
+
+await db.Claims.Where(c =&gt; c.Status == ClaimStatus.Rejected).ExecuteDeleteAsync(ct);   // 1 row: 1004
+</code></pre>
+<p>They bypass the change tracker, <code>SaveChanges</code> interceptors and concurrency tokens (see the Saving Data: Add, Update &amp; Delete page).</p>
+<p><strong>Bulk insert options</strong></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Speed</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AddRange</code> + <code>SaveChanges</code></td>
+<td>Fine up to a few thousand rows</td>
+<td>Batched INSERTs (MERGE with OUTPUT for generated keys)</td>
+</tr>
+<tr>
+<td><code>SqlBulkCopy</code></td>
+<td>Very fast (100k+ rows)</td>
+<td>ADO.NET, no EF features; share EF&#39;s connection/transaction</td>
+</tr>
+<tr>
+<td>Third-party libraries (EFCore.BulkExtensions, Entity Framework Extensions, linq2db.EntityFrameworkCore)</td>
+<td>Fast, EF-model-aware</td>
+<td>Check licence and EF Core 10 support before adopting</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// SqlBulkCopy sharing EF&#39;s connection and transaction
+var conn = (SqlConnection)db.Database.GetDbConnection();
+await db.Database.OpenConnectionAsync(ct);
+await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+using var bulk = new SqlBulkCopy(conn, SqlBulkCopyOptions.Default, (SqlTransaction)tx.GetDbTransaction())
+{ DestinationTableName = &quot;dbo.Claims&quot;, BatchSize = 5000 };
+bulk.ColumnMappings.Add(&quot;ClaimId&quot;, &quot;ClaimId&quot;);   // map every column you load
+// ... other mappings
+await bulk.WriteToServerAsync(claimsDataTable, ct);
+await tx.CommitAsync(ct);
+</code></pre>
+<h2>9. Parameterisation and the Plan Cache</h2>
+<p>SQL Server caches one plan per distinct SQL text. EF parameterises variables (<code>@status</code>) so one plan is reused, but <strong>constants are inlined</strong>, and some shapes produce many distinct texts.</p>
+<pre><code class="language-csharp">var status = ClaimStatus.Pending;
+db.Claims.Where(c =&gt; c.Status == status);             // WHERE [c].[Status] = @status   (one plan)
+db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending);// WHERE [c].[Status] = &#39;Pending&#39; (constant)
+</code></pre>
+<p><strong><code>Contains</code> with a list</strong></p>
+<pre><code class="language-csharp">int[] ids = [1001, 1003, 1007];
+var some = await db.Claims.Where(c =&gt; ids.Contains(c.ClaimId)).ToListAsync(ct);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>EF version</th>
+<th>Translation (SQL Server)</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EF Core 7 and earlier</td>
+<td><code>IN (1001, 1003, 1007)</code> with constants</td>
+<td>A new plan for every distinct list: plan cache pollution</td>
+</tr>
+<tr>
+<td>EF Core 8/9</td>
+<td><code>IN (SELECT [value] FROM OPENJSON(@ids) WITH ([value] int &#39;$&#39;))</code>, one JSON string parameter</td>
+<td>One plan, but the optimizer cannot see the list size, so estimates can be poor</td>
+</tr>
+<tr>
+<td>EF Core 9</td>
+<td>Same, plus opt-outs: <code>EF.Constant(ids)</code> per query, or <code>TranslateParameterizedCollectionsToConstants()</code> globally</td>
+<td>Pick per query</td>
+</tr>
+<tr>
+<td>EF Core 10</td>
+<td>Default changes to expanding the list into individual scalar parameters, padded to a few fixed sizes to limit plan variations (hedged: check the docs for the exact option names to switch modes)</td>
+<td>Good estimates, bounded plan count</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified), EF Core 8/9
+SELECT [c].[ClaimId], ...
+FROM [Claims] AS [c]
+WHERE [c].[ClaimId] IN (SELECT [i].[value] FROM OPENJSON(@ids) WITH ([value] int &#39;$&#39;) AS [i])
+</code></pre>
+<p><strong>Huge lists</strong> (thousands of ids): do not send them through <code>Contains</code>. Bulk insert into a temp/staging table and join, or use a table-valued parameter through raw SQL. SQL Server also has a 2,100 parameter limit per command.</p>
+<p><strong>Other plan-cache tips:</strong> avoid building SQL strings with concatenated values (<code>FromSqlRaw($&quot;... {x}&quot;)</code> is also an injection risk); watch out for parameter sniffing on skewed columns (<code>Status</code>), handled in SQL with <code>OPTION (RECOMPILE)</code> or <code>OPTIMIZE FOR</code> (a <code>DbCommandInterceptor</code> or a tagged query can add hints).</p>
+<h2>10. Large Skip Offsets: Keyset Pagination</h2>
+<pre><code class="language-csharp">// Offset: SQL Server still reads and discards (page-1)*size rows
+var page = await db.Claims.OrderBy(c =&gt; c.ClaimId).Skip(5000 * 50).Take(50).ToListAsync(ct);
+
+// Keyset: seeks directly using the index on ClaimId
+var next = await db.Claims.AsNoTracking()
+    .Where(c =&gt; c.ClaimId &gt; lastSeenId)
+    .OrderBy(c =&gt; c.ClaimId)
+    .Take(50)
+    .ToListAsync(ct);
+</code></pre>
+<p>Keyset needs a unique, indexed sort key (add the id as a tie-breaker: <code>ORDER BY ClaimDate, ClaimId</code>). It cannot jump to page N; it suits infinite scroll and exports. See the Pagination &amp; Dynamic Queries page.</p>
+<h2>11. Streaming with AsAsyncEnumerable</h2>
+<p><code>ToListAsync</code> buffers every row in memory. For exports and large reports, stream:</p>
+<pre><code class="language-csharp">await foreach (var row in db.Claims.AsNoTracking()
+                   .Select(c =&gt; new { c.ClaimId, c.Amount, c.Status })
+                   .AsAsyncEnumerable()
+                   .WithCancellation(ct))
+{
+    await writer.WriteLineAsync($&quot;{row.ClaimId},{row.Amount},{row.Status}&quot;);
+}
+</code></pre>
+<ul>
+<li>Memory stays flat; the connection stays open until the loop ends, so keep the loop body fast and do not run another query on the same context inside it (unless MARS is on).</li>
+<li>Do not stream with tracking on: the tracker would still hold every entity.</li>
+<li>An ASP.NET Core endpoint can return <code>IAsyncEnumerable&lt;T&gt;</code> directly and System.Text.Json streams it.</li>
+<li>With retrying execution strategies, buffering is the default because a retry cannot replay a half-consumed stream.</li>
+</ul>
+<h2>12. Connection Resiliency Cost</h2>
+<pre><code class="language-csharp">o.UseSqlServer(cs, sql =&gt; sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null));
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Buffering</td>
+<td>Queries are buffered so they can be retried (more memory for big results)</td>
+</tr>
+<tr>
+<td>User transactions</td>
+<td>Must be wrapped in <code>db.Database.CreateExecutionStrategy().ExecuteAsync(...)</code></td>
+</tr>
+<tr>
+<td>Latency on failure</td>
+<td>Retries with back-off add seconds; set <code>CommandTimeout</code> and an overall request timeout</td>
+</tr>
+<tr>
+<td>Duplicate writes</td>
+<td>A commit can succeed while the client sees a failure; design idempotent writes or verify on retry</td>
+</tr>
+</tbody></table>
+<p>Worth it for Azure SQL and cloud networks; less important on a stable on-premises server.</p>
+<h2>13. Case Study: The Claims Dashboard (Illustrative)</h2>
+<p>A dashboard listed every claim with patient, hospital, and per-policy claim counts. With 200,000 claims seeded into a test copy of TechNotesDb, the endpoint took several seconds.</p>
+<p><strong>Before</strong></p>
+<pre><code class="language-csharp">var claims = await db.Claims.ToListAsync(ct);                        // all columns, tracked, all rows
+var result = new List&lt;DashboardRow&gt;();
+foreach (var c in claims.Where(c =&gt; c.ClaimDate.Year == 2025))       // filtered in memory
+{
+    var policy   = await db.Policies.Include(p =&gt; p.Patient).FirstAsync(p =&gt; p.PolicyId == c.PolicyId, ct);  // N+1
+    var hospital = await db.Hospitals.FindAsync([c.HospitalId], ct);                                          // N+1 (cached after first)
+    var count    = await db.Claims.CountAsync(x =&gt; x.PolicyId == c.PolicyId, ct);                             // N+1
+    result.Add(new DashboardRow(c.ClaimId, policy.Patient.Name, hospital!.Name, c.Amount, count));
+}
+</code></pre>
+<p><strong>After</strong></p>
+<pre><code class="language-csharp">var from = new DateOnly(2025, 1, 1); var to = new DateOnly(2026, 1, 1);
+var result = await db.Claims
+    .TagWith(&quot;Dashboard.Claims2025&quot;)
+    .Where(c =&gt; c.ClaimDate &gt;= from &amp;&amp; c.ClaimDate &lt; to)               // sargable range, uses an index
+    .OrderByDescending(c =&gt; c.ClaimDate).ThenBy(c =&gt; c.ClaimId)
+    .Select(c =&gt; new DashboardRow(c.ClaimId, c.Policy.Patient.Name, c.Hospital.Name, c.Amount,
+                                  c.Policy.Claims.Count()))           // correlated subquery in SQL
+    .Take(100)                                                        // paginate
+    .ToListAsync(ct);
+// plus: b.HasIndex(c =&gt; c.ClaimDate).IncludeProperties(c =&gt; new { c.PolicyId, c.HospitalId, c.Amount });
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Round trips</th>
+<th>Rows read from DB</th>
+<th>Time (illustrative)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Original</td>
+<td>~3 per claim</td>
+<td>200,000 + N lookups</td>
+<td>9,800 ms</td>
+</tr>
+<tr>
+<td>Filter in SQL with a date range</td>
+<td>~3 per 2025 claim</td>
+<td>~90,000</td>
+<td>5,100 ms</td>
+</tr>
+<tr>
+<td>Projection replaces the loop (1 query)</td>
+<td>1</td>
+<td>~90,000</td>
+<td>640 ms</td>
+</tr>
+<tr>
+<td>Add <code>Take(100)</code> paging</td>
+<td>1</td>
+<td>100</td>
+<td>45 ms</td>
+</tr>
+<tr>
+<td>Covering index on <code>ClaimDate</code></td>
+<td>1</td>
+<td>100 (index seek)</td>
+<td>8 ms</td>
+</tr>
+</tbody></table>
+<p>The numbers are illustrative to show the order of magnitude; the lesson is the order of fixes: round trips first, then rows, then columns, then indexes, then micro-optimisations such as compiled queries.</p>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Measure first: SQL logging, <code>TagWith</code>, execution plans, Query Store, MiniProfiler, BenchmarkDotNet.</li>
+<li>Round trips dominate: fix N+1 and <code>SaveChanges</code> in loops before anything else.</li>
+<li>Read with projections to DTOs; otherwise <code>AsNoTracking()</code>.</li>
+<li>Define indexes with <code>HasIndex</code> (composite, <code>IncludeProperties</code>, <code>HasFilter</code>, <code>IsUnique</code>) so they ship with migrations.</li>
+<li><code>AsSplitQuery()</code> for multiple collection includes; keyset pagination for deep pages.</li>
+<li><code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code> for set-based changes; <code>SqlBulkCopy</code> for large inserts.</li>
+<li>Compiled queries help hot paths a little; compiled models help startup for large models.</li>
+<li><code>AddDbContextPool</code> reduces per-request allocation; the context must be stateless.</li>
+<li><code>Contains</code> translation changed across versions (constants → OPENJSON in 8 → padded parameters by default in 10); avoid huge lists.</li>
+<li>Stream big results with <code>AsAsyncEnumerable</code>; resiliency buffering trades memory for retries.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">db.Claims.TagWith(&quot;Feature.Query&quot;).TagWithCallSite();
+o.LogTo(Console.WriteLine, [DbLoggerCategory.Database.Command.Name], LogLevel.Information);
+db.Claims.Where(...).ToQueryString();
+
+b.HasIndex(c =&gt; new { c.Status, c.ClaimDate }).IncludeProperties(c =&gt; new { c.Amount }).HasFilter(&quot;[Status] = &#39;Pending&#39;&quot;);
+b.HasIndex(p =&gt; p.PolicyNo).IsUnique();
+
+db.Claims.AsNoTracking();  o.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+db.Claims.Select(c =&gt; new Row(c.ClaimId, c.Hospital.Name));
+db.Patients.Include(p =&gt; p.Policies).ThenInclude(p =&gt; p.Claims).AsSplitQuery();
+static readonly Func&lt;ClaimsDbContext, int, CancellationToken, Task&lt;Claim?&gt;&gt; Q =
+    EF.CompileAsyncQuery((ClaimsDbContext db, int id, CancellationToken ct) =&gt; db.Claims.FirstOrDefault(c =&gt; c.ClaimId == id));
+// dotnet ef dbcontext optimize  -&gt;  o.UseModel(ClaimsDbContextModel.Instance)
+services.AddDbContextPool&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs));
+db.Claims.Where(...).ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, ClaimStatus.Settled));
+db.Claims.Where(c =&gt; c.ClaimId &gt; lastId).OrderBy(c =&gt; c.ClaimId).Take(50);      // keyset
+await foreach (var r in query.AsAsyncEnumerable()) { }
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Turn on SQL logging and tag a query with <code>TagWith</code></li>
+<li><input disabled="" type="checkbox"> Find a query in Query Store by its tag and read its plan</li>
+<li><input disabled="" type="checkbox"> Reproduce and fix an N+1 problem with a projection</li>
+<li><input disabled="" type="checkbox"> Add a covering and a filtered index with <code>HasIndex</code> and inspect the migration</li>
+<li><input disabled="" type="checkbox"> Benchmark tracked vs no-tracking vs projection with BenchmarkDotNet</li>
+<li><input disabled="" type="checkbox"> Replace a <code>SaveChanges</code>-in-a-loop with one batched save</li>
+<li><input disabled="" type="checkbox"> Convert offset paging to keyset paging</li>
+<li><input disabled="" type="checkbox"> Explain how <code>Contains</code> with a list is translated in EF Core 8 and 10</li>
+<li><input disabled="" type="checkbox"> Stream an export with <code>AsAsyncEnumerable</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How do you find slow EF Core queries?</strong> Log SQL with durations, tag queries, check Query Store / execution plans, and use MiniProfiler or APM to count calls per request.</li>
+<li><strong>What is the N+1 problem and the fix?</strong> One query per row for related data; fix with a projection or <code>Include</code>.</li>
+<li><strong>Why use <code>AsNoTracking</code>?</strong> No snapshots or identity map, so less memory and CPU for read-only queries.</li>
+<li><strong>Why are projections usually fastest?</strong> Fewer columns, no tracking, and EF writes the joins in one query.</li>
+<li><strong>What is cartesian explosion?</strong> Row multiplication from joining several collections in one query; fix with <code>AsSplitQuery</code>.</li>
+<li><strong>How do you define a covering index in EF?</strong> <code>HasIndex(...).IncludeProperties(...)</code> (SQL Server).</li>
+<li><strong>Compiled query vs compiled model?</strong> Compiled query skips per-call query cache work for a hot query; compiled model speeds up startup by pre-building the model.</li>
+<li><strong>What does DbContext pooling do and its rule?</strong> Reuses context instances; the context must not hold per-request state or scoped dependencies.</li>
+<li><strong>How do you bulk insert 1 million rows?</strong> <code>SqlBulkCopy</code> (or a bulk library), not <code>SaveChanges</code>.</li>
+<li><strong>What do <code>ExecuteUpdate</code>/<code>ExecuteDelete</code> bypass?</strong> The change tracker, <code>SaveChanges</code> interceptors and automatic concurrency checks.</li>
+<li><strong>Why are large <code>Skip</code> values slow?</strong> The server still reads and discards skipped rows; use keyset pagination.</li>
+<li><strong>How is <code>ids.Contains(x)</code> translated in EF Core 8?</strong> As <code>IN (SELECT value FROM OPENJSON(@ids))</code> with one JSON parameter.</li>
+<li><strong>When use <code>AsAsyncEnumerable</code>?</strong> Large result sets you process row by row, to avoid buffering everything.</li>
+<li><strong>What is the cost of <code>EnableRetryOnFailure</code>?</strong> Buffered queries and manual transactions must run inside the execution strategy.</li>
+<li><strong>What is the right order of fixes?</strong> Round trips, then rows, then columns, then indexes, then micro-optimisations.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/interceptors-events-and-auditing/"><small>← Previous</small>Interceptors, Events &amp; Auditing</a>
+          <a class="next" href="../../efcore/ef-core-vs-dapper-side-by-side/"><small>Next →</small>EF Core vs Dapper Side by Side</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

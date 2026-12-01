@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grouping, Aggregates &amp; Joins · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How LINQ GroupBy, aggregate operators, joins and set operations translate to SQL in EF Core: what translates and what doesn&#39;t, NULL behaviour of aggregates…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/grouping-aggregates-and-joins/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Grouping, Aggregates &amp; Joins · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How LINQ GroupBy, aggregate operators, joins and set operations translate to SQL in EF Core: what translates and what doesn&#39;t, NULL behaviour of aggregates…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/grouping-aggregates-and-joins/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Grouping, Aggregates &amp; Joins · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How LINQ GroupBy, aggregate operators, joins and set operations translate to SQL in EF Core: what translates and what doesn&#39;t, NULL behaviour of aggregates…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Grouping, Aggregates & Joins","item":"https://execrecall.vercel.app/efcore/grouping-aggregates-and-joins/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Grouping, Aggregates & Joins","description":"How LINQ GroupBy, aggregate operators, joins and set operations translate to SQL in EF Core: what translates and what doesn't, NULL behaviour of aggregates…","url":"https://execrecall.vercel.app/efcore/grouping-aggregates-and-joins/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/" class="active"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Grouping, Aggregates &amp; Joins</span></div>
+          <article class="md" id="md"><h1>Grouping, Aggregates &amp; Joins</h1>
+<p>How LINQ <code>GroupBy</code>, aggregate operators, joins and set operations translate to SQL in EF Core: what translates and what doesn&#39;t, NULL behaviour of aggregates, inner and left joins (including the EF Core 10 <code>LeftJoin</code>/<code>RightJoin</code> operators), and why navigations usually beat explicit joins.</p>
+<h2>1. GroupBy with Aggregates</h2>
+<p>EF Core translates <code>GroupBy</code> to SQL <code>GROUP BY</code> when the result is a <strong>projection of the key and aggregates</strong> (<code>Count</code>, <code>Sum</code>, <code>Average</code>, <code>Min</code>, <code>Max</code>).</p>
+<p><strong>Claims per hospital</strong></p>
+<pre><code class="language-csharp">var perHospital = await db.Claims
+    .GroupBy(c =&gt; c.Hospital.Name)
+    .Select(g =&gt; new
+    {
+        Hospital      = g.Key,
+        Claims        = g.Count(),
+        TotalClaimed  = g.Sum(c =&gt; c.Amount),
+        TotalApproved = g.Sum(c =&gt; c.ApprovedAmount),
+        AvgClaim      = g.Average(c =&gt; c.Amount)
+    })
+    .OrderBy(x =&gt; x.Hospital)
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT h.Name AS Hospital,
+       COUNT(*) AS Claims,
+       COALESCE(SUM(c.Amount), 0.0) AS TotalClaimed,
+       COALESCE(SUM(c.ApprovedAmount), 0.0) AS TotalApproved,
+       AVG(c.Amount) AS AvgClaim
+FROM Claims AS c
+INNER JOIN Hospitals AS h ON c.HospitalId = h.HospitalId
+GROUP BY h.Name
+ORDER BY h.Name;
+</code></pre>
+<pre><code class="language-text">Hospital     Claims  TotalClaimed  TotalApproved  AvgClaim
+Apollo Plus  2       310000        290000         155000.00
+City Care    3       145000         40000          48333.33
+Lifeline     2       150000         30000          75000.00
+</code></pre>
+<p>Sunrise is missing: it has no claims, and grouping starts from <code>Claims</code>. To include it, start from <code>Hospitals</code> (section 6).</p>
+<p><strong>Claims per status</strong></p>
+<pre><code class="language-csharp">var perStatus = await db.Claims
+    .GroupBy(c =&gt; c.Status)
+    .Select(g =&gt; new { Status = g.Key, Count = g.Count(), Total = g.Sum(c =&gt; c.Amount),
+                       Approved = g.Sum(c =&gt; c.ApprovedAmount) })
+    .OrderBy(x =&gt; x.Status)
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-text">Status    Count  Total   Approved
+Approved  1       30000   30000
+Pending   2      135000       0     &lt;- both NULL; EF&#39;s COALESCE gives 0, raw SQL SUM gives NULL
+Rejected  1       85000       0
+Settled   3      355000  330000
+</code></pre>
+<p><code>Status</code> is stored as a string, so <code>OrderBy(x =&gt; x.Status)</code> sorts <strong>alphabetically in SQL</strong>, not in enum order (<code>Pending, Approved, Rejected, Settled</code>).</p>
+<p><strong>Multiple keys, HAVING, keys from computed values</strong></p>
+<pre><code class="language-csharp">// Composite key
+var byHospitalStatus = db.Claims
+    .GroupBy(c =&gt; new { c.HospitalId, c.Status })
+    .Select(g =&gt; new { g.Key.HospitalId, g.Key.Status, Count = g.Count() });
+
+// HAVING: a Where after the grouping
+var busy = await db.Claims
+    .GroupBy(c =&gt; c.Hospital.Name)
+    .Where(g =&gt; g.Count() &gt; 2)
+    .Select(g =&gt; new { Hospital = g.Key, Count = g.Count(), Total = g.Sum(c =&gt; c.Amount) })
+    .ToListAsync();
+// City Care 3 145000
+
+// Group by year of a date
+var perYear = await db.Claims
+    .GroupBy(c =&gt; c.ClaimDate.Year)
+    .Select(g =&gt; new { Year = g.Key, Count = g.Count(), Total = g.Sum(c =&gt; c.Amount) })
+    .OrderBy(x =&gt; x.Year)
+    .ToListAsync();
+// 2024 2 310000
+// 2025 5 295000
+</code></pre>
+<p>Generated SQL (SQL Server, simplified) for the HAVING query</p>
+<pre><code class="language-sql">SELECT h.Name AS Hospital, COUNT(*) AS Count, COALESCE(SUM(c.Amount), 0.0) AS Total
+FROM Claims AS c
+INNER JOIN Hospitals AS h ON c.HospitalId = h.HospitalId
+GROUP BY h.Name
+HAVING COUNT(*) &gt; 2;
+</code></pre>
+<p><strong>Conditional aggregates</strong> translate to <code>CASE</code> inside the aggregate:</p>
+<pre><code class="language-csharp">var mix = await db.Claims
+    .GroupBy(c =&gt; c.Hospital.Name)
+    .Select(g =&gt; new
+    {
+        Hospital = g.Key,
+        Pending  = g.Count(c =&gt; c.Status == ClaimStatus.Pending),
+        Settled  = g.Sum(c =&gt; c.Status == ClaimStatus.Settled ? c.Amount : 0)
+    })
+    .ToListAsync();
+// Apollo Plus 0 310000 | City Care 1 45000 | Lifeline 1 0
+</code></pre>
+<pre><code class="language-sql">SELECT h.Name, COUNT(CASE WHEN c.Status = &#39;Pending&#39; THEN 1 END) AS Pending,
+       COALESCE(SUM(CASE WHEN c.Status = &#39;Settled&#39; THEN c.Amount ELSE 0.0 END), 0.0) AS Settled
+FROM Claims AS c INNER JOIN Hospitals AS h ON c.HospitalId = h.HospitalId
+GROUP BY h.Name;
+</code></pre>
+<p><strong>String aggregation (EF Core 7+):</strong> <code>string.Join(&quot;, &quot;, g.Select(c =&gt; c.ClaimId.ToString()))</code> inside a grouped projection translates to <code>STRING_AGG</code> on SQL Server.</p>
+<h2>2. Which GroupBy Shapes Translate</h2>
+<table>
+<thead>
+<tr>
+<th>Shape</th>
+<th>Translates to <code>GROUP BY</code>?</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GroupBy(k).Select(g =&gt; new { g.Key, g.Count(), g.Sum(...) })</code></td>
+<td>Yes</td>
+<td>Aggregates computed in SQL</td>
+</tr>
+<tr>
+<td><code>GroupBy(k).Where(g =&gt; g.Count() &gt; 2)</code></td>
+<td>Yes</td>
+<td><code>HAVING</code></td>
+</tr>
+<tr>
+<td><code>GroupBy(k).Select(g =&gt; g.OrderBy(...).First())</code> (top row per group)</td>
+<td>Usually (EF Core 6+)</td>
+<td><code>ROW_NUMBER() OVER (PARTITION BY ...)</code> subquery</td>
+</tr>
+<tr>
+<td><code>GroupBy(k).ToListAsync()</code> (returning <code>IGrouping</code>s)</td>
+<td>No <code>GROUP BY</code></td>
+<td>EF Core 7+: all rows fetched ordered by key and grouped in memory; older versions throw</td>
+</tr>
+<tr>
+<td><code>GroupBy(k).Select(g =&gt; new { g.Key, Items = g.ToList() })</code></td>
+<td>No <code>GROUP BY</code></td>
+<td>Version-dependent; at best loads every row; avoid</td>
+</tr>
+<tr>
+<td>Group element calls a C# method (<code>g.Sum(c =&gt; MyCalc(c))</code>)</td>
+<td>No</td>
+<td>Throws &quot;could not be translated&quot;</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Returns groups: no SQL GROUP BY, every claim row is transferred
+var groups = await db.Claims.GroupBy(c =&gt; c.HospitalId).ToListAsync();   // EF Core 7+
+
+// If you really need groups of entities, load and group explicitly so the cost is visible
+var list   = await db.Claims.AsNoTracking().ToListAsync();
+var byHosp = list.GroupBy(c =&gt; c.HospitalId);                             // LINQ to Objects
+</code></pre>
+<p><strong>Rule:</strong> reduce each group to scalars in SQL; group whole entities only in memory, on data you&#39;ve already filtered.</p>
+<h2>3. Count, Sum, Average, Min, Max and NULL ApprovedAmount</h2>
+<p><code>ApprovedAmount</code> is NULL for 1002 and 1007 and 0 for 1004.</p>
+<pre><code class="language-csharp">int     total       = await db.Claims.CountAsync();                                   // 7
+int     withAmount  = await db.Claims.CountAsync(c =&gt; c.ApprovedAmount != null);      // 5
+decimal claimed     = await db.Claims.SumAsync(c =&gt; c.Amount);                        // 605000
+decimal? approved   = await db.Claims.SumAsync(c =&gt; c.ApprovedAmount);                // 360000 (NULLs skipped)
+decimal avgClaim    = await db.Claims.AverageAsync(c =&gt; c.Amount);                    // 86428.57 (605000 / 7)
+decimal? avgAppr    = await db.Claims.AverageAsync(c =&gt; c.ApprovedAmount);            // 72000   (360000 / 5)
+decimal avgApprAll  = await db.Claims.AverageAsync(c =&gt; c.ApprovedAmount ?? 0);       // 51428.57 (360000 / 7)
+decimal minClaim    = await db.Claims.MinAsync(c =&gt; c.Amount);                        // 15000
+decimal? maxAppr    = await db.Claims.MaxAsync(c =&gt; c.ApprovedAmount);                // 230000
+decimal? minAppr    = await db.Claims.MinAsync(c =&gt; c.ApprovedAmount);                // 0  (1004, not NULL)
+long    big         = await db.Claims.LongCountAsync();                               // COUNT_BIG(*)
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT COUNT(*) FROM Claims AS c;
+SELECT COUNT(*) FROM Claims AS c WHERE c.ApprovedAmount IS NOT NULL;
+SELECT COALESCE(SUM(c.ApprovedAmount), 0.0) FROM Claims AS c;
+SELECT AVG(c.ApprovedAmount) FROM Claims AS c;
+SELECT AVG(COALESCE(c.ApprovedAmount, 0.0)) FROM Claims AS c;
+</code></pre>
+<p><strong>NULL rules</strong></p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>SQL behaviour</th>
+<th>EF Core result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Count()</code></td>
+<td><code>COUNT(*)</code> counts rows</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>Count(c =&gt; c.ApprovedAmount != null)</code></td>
+<td>Filter then count</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>Sum(nullable)</code></td>
+<td><code>SUM</code> ignores NULLs; all NULL -&gt; NULL</td>
+<td>EF wraps in <code>COALESCE(..., 0)</code>, so 0, not null</td>
+</tr>
+<tr>
+<td><code>Average(nullable)</code></td>
+<td><code>AVG</code> ignores NULLs (divides by 5, not 7)</td>
+<td>72000; use <code>?? 0</code> to count NULL as zero</td>
+</tr>
+<tr>
+<td><code>Min</code>/<code>Max(nullable)</code></td>
+<td>Ignore NULLs</td>
+<td>0 / 230000</td>
+</tr>
+<tr>
+<td><code>Max(c =&gt; c.Amount)</code> on <strong>empty</strong> set</td>
+<td>Returns NULL</td>
+<td><strong>Throws</strong> <code>InvalidOperationException</code> (non-nullable result)</td>
+</tr>
+<tr>
+<td><code>Max(c =&gt; (decimal?)c.Amount)</code> on empty set</td>
+<td>NULL</td>
+<td><code>null</code>, safe</td>
+</tr>
+<tr>
+<td><code>Sum</code> on empty set</td>
+<td>NULL</td>
+<td>0 (COALESCE)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Safe max for a hospital with no claims (Sunrise)
+decimal? maxSunrise = await db.Claims.Where(c =&gt; c.HospitalId == 4).MaxAsync(c =&gt; (decimal?)c.Amount);  // null
+</code></pre>
+<p><strong>Decimal averages:</strong> SQL Server&#39;s <code>AVG</code> on <code>decimal(12,2)</code> returns a scaled decimal; on an <code>int</code> column <code>AVG</code> does integer division. EF Core casts where needed so <code>Average</code> of an <code>int</code> returns a <code>double</code>, but check raw SQL you write yourself.</p>
+<h2>4. Join (Inner Join)</h2>
+<p>Use <code>Join</code> when there&#39;s no navigation, or when joining on non-key columns.</p>
+<p><strong>Method syntax</strong></p>
+<pre><code class="language-csharp">var rows = await db.Claims
+    .Join(db.Hospitals,
+          c =&gt; c.HospitalId,
+          h =&gt; h.HospitalId,
+          (c, h) =&gt; new { c.ClaimId, Hospital = h.Name, c.Amount })
+    .OrderBy(x =&gt; x.ClaimId)
+    .ToListAsync();
+// 7 rows: 1001 City Care 45000 ... 1007 City Care 15000
+</code></pre>
+<p><strong>Query syntax</strong> (often easier to read for joins)</p>
+<pre><code class="language-csharp">var sameCity = await (
+    from p in db.Patients
+    join h in db.Hospitals on p.City equals h.City        // non-key join: no navigation exists
+    orderby p.PatientId, h.HospitalId
+    select new { Patient = p.Name, Hospital = h.Name, p.City })
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT p.Name AS Patient, h.Name AS Hospital, p.City
+FROM Patients AS p
+INNER JOIN Hospitals AS h ON p.City = h.City
+ORDER BY p.PatientId, h.HospitalId;
+</code></pre>
+<pre><code class="language-text">Ravi Kumar   City Care    Pune
+Ravi Kumar   Sunrise      Pune
+Sunita Shah  Lifeline     Mumbai
+Arjun Mehta  Apollo Plus  Delhi
+Kavya Nair   City Care    Pune
+Kavya Nair   Sunrise      Pune
+Imran Khan   Lifeline     Mumbai
+</code></pre>
+<p><strong>Composite keys:</strong> <code>on new { a.X, a.Y } equals new { b.X, b.Y }</code> (property names and types must match in both anonymous types).</p>
+<h2>5. Left Join: GroupJoin + SelectMany + DefaultIfEmpty</h2>
+<p>Classic LINQ has no <code>LEFT JOIN</code> operator; the pattern is a group join flattened with <code>DefaultIfEmpty</code>.</p>
+<pre><code class="language-csharp">var hospitalClaims = await (
+    from h in db.Hospitals
+    join c in db.Claims on h.HospitalId equals c.HospitalId into hc   // GroupJoin
+    from c in hc.DefaultIfEmpty()                                     // SelectMany + DefaultIfEmpty
+    orderby h.HospitalId, c.ClaimId
+    select new { h.Name, ClaimId = (int?)c.ClaimId, Amount = (decimal?)c.Amount })
+    .ToListAsync();
+</code></pre>
+<p>Method syntax equivalent:</p>
+<pre><code class="language-csharp">db.Hospitals
+  .GroupJoin(db.Claims, h =&gt; h.HospitalId, c =&gt; c.HospitalId, (h, hc) =&gt; new { h, hc })
+  .SelectMany(x =&gt; x.hc.DefaultIfEmpty(), (x, c) =&gt; new { x.h.Name, ClaimId = (int?)c!.ClaimId });
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT h.Name, c.ClaimId, c.Amount
+FROM Hospitals AS h
+LEFT JOIN Claims AS c ON h.HospitalId = c.HospitalId
+ORDER BY h.HospitalId, c.ClaimId;
+</code></pre>
+<pre><code class="language-text">City Care    1001   45000
+City Care    1004   85000
+City Care    1007   15000
+Lifeline     1002  120000
+Lifeline     1003   30000
+Apollo Plus  1005  250000
+Apollo Plus  1006   60000
+Sunrise      null    null
+</code></pre>
+<p>Cast the right-side columns to nullable (<code>(int?)c.ClaimId</code>): in SQL they are NULL for Sunrise, and a non-nullable <code>int</code> would fail to materialize.</p>
+<p><strong>Left join + aggregate: claims per hospital including Sunrise</strong></p>
+<pre><code class="language-csharp">var totals = await (
+    from h in db.Hospitals
+    join c in db.Claims on h.HospitalId equals c.HospitalId into hc
+    from c in hc.DefaultIfEmpty()
+    group c by h.Name into g
+    select new
+    {
+        Hospital = g.Key,
+        Claims   = g.Count(x =&gt; x != null),              // don&#39;t count the NULL row
+        Total    = g.Sum(x =&gt; x == null ? 0 : x.Amount)
+    })
+    .OrderBy(x =&gt; x.Hospital)
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-text">Apollo Plus  2  310000
+City Care    3  145000
+Lifeline     2  150000
+Sunrise      0       0
+</code></pre>
+<p><code>g.Count()</code> would give Sunrise <strong>1</strong> (the NULL row), the classic left-join counting bug, same as <code>COUNT(*)</code> vs <code>COUNT(c.ClaimId)</code> in SQL.</p>
+<h2>6. Joins vs Navigation Properties (Prefer Navigations)</h2>
+<p>The same report with navigations is shorter, can&#39;t get the join condition wrong, and EF picks <code>INNER</code> vs <code>LEFT</code> from the model.</p>
+<pre><code class="language-csharp">var totals = await db.Hospitals
+    .OrderBy(h =&gt; h.Name)
+    .Select(h =&gt; new
+    {
+        Hospital = h.Name,
+        Claims   = h.Claims.Count,
+        Total    = h.Claims.Sum(c =&gt; c.Amount)
+    })
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT h.Name AS Hospital,
+       (SELECT COUNT(*) FROM Claims AS c WHERE h.HospitalId = c.HospitalId) AS Claims,
+       (SELECT COALESCE(SUM(c0.Amount), 0.0) FROM Claims AS c0 WHERE h.HospitalId = c0.HospitalId) AS Total
+FROM Hospitals AS h
+ORDER BY h.Name;
+</code></pre>
+<pre><code class="language-text">Apollo Plus  2  310000
+City Care    3  145000
+Lifeline     2  150000
+Sunrise      0       0
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Explicit <code>Join</code> / <code>GroupJoin</code></th>
+<th>Navigation properties</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Join condition</td>
+<td>You write it (can be wrong)</td>
+<td>From the model&#39;s foreign keys</td>
+</tr>
+<tr>
+<td>Inner vs left</td>
+<td>You choose the pattern</td>
+<td>Required vs optional FK decides</td>
+</tr>
+<tr>
+<td>Readability</td>
+<td>Verbose, especially left joins</td>
+<td>Reads like the domain (<code>h.Claims.Count</code>)</td>
+</tr>
+<tr>
+<td>Non-key or ad-hoc joins</td>
+<td>Yes</td>
+<td>No (only modelled relationships)</td>
+</tr>
+<tr>
+<td>SQL shape</td>
+<td>Joins + GROUP BY</td>
+<td>Often correlated subqueries (SQL Server optimizes these well)</td>
+</tr>
+</tbody></table>
+<p>Use explicit joins for relationships that aren&#39;t modelled (same city, a lookup on a code column) or when you need control over the exact SQL shape.</p>
+<h2>7. EF Core 10: LeftJoin and RightJoin Operators</h2>
+<p>.NET 10 adds <code>LeftJoin</code> and <code>RightJoin</code> LINQ operators, and EF Core 10 translates them, replacing the <code>GroupJoin</code>/<code>SelectMany</code>/<code>DefaultIfEmpty</code> dance. Check the exact signatures and nullability annotations in the version you use.</p>
+<pre><code class="language-csharp">// EF Core 10 / .NET 10
+var rows = await db.Hospitals
+    .LeftJoin(db.Claims,
+              h =&gt; h.HospitalId,
+              c =&gt; c.HospitalId,
+              (h, c) =&gt; new { h.Name, ClaimId = (int?)c.ClaimId, Amount = (decimal?)c.Amount })
+    .OrderBy(x =&gt; x.Name)
+    .ToListAsync();
+// Same 8 rows as section 5, Sunrise with nulls
+
+// Patients without policies, via a right join from Policies
+var patients = await db.Policies
+    .RightJoin(db.Patients,
+               po =&gt; po.PatientId,
+               p  =&gt; p.PatientId,
+               (po, p) =&gt; new { p.Name, PolicyNo = po.PolicyNo })   // PolicyNo null for Imran Khan
+    .Where(x =&gt; x.PolicyNo == null)
+    .ToListAsync();
+// Imran Khan
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT h.Name, c.ClaimId, c.Amount
+FROM Hospitals AS h
+LEFT JOIN Claims AS c ON h.HospitalId = c.HospitalId
+ORDER BY h.Name;
+
+SELECT p.Name, po.PolicyNo
+FROM Policies AS po
+RIGHT JOIN Patients AS p ON po.PatientId = p.PatientId
+WHERE po.PolicyNo IS NULL;
+</code></pre>
+<p>The simpler way for &quot;patients with no policy&quot; is still a navigation: <code>db.Patients.Where(p =&gt; !p.Policies.Any())</code> (<code>NOT EXISTS</code>).</p>
+<h2>8. Set Operations: Union, Concat, Intersect, Except</h2>
+<p>Both sides must have the <strong>same shape</strong> (same types and column order). Two sets from the seed data:</p>
+<ul>
+<li>Pending claims: {1002, 1007}</li>
+<li>City Care claims: {1001, 1004, 1007}</li>
+</ul>
+<pre><code class="language-csharp">var pending  = db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).Select(c =&gt; c.ClaimId);
+var cityCare = db.Claims.Where(c =&gt; c.HospitalId == 1).Select(c =&gt; c.ClaimId);
+
+var union     = await pending.Union(cityCare).OrderBy(id =&gt; id).ToListAsync();      // 1001, 1002, 1004, 1007
+var concat    = await pending.Concat(cityCare).ToListAsync();                       // 1002, 1007, 1001, 1004, 1007 (5 rows; order not guaranteed without OrderBy)
+var intersect = await pending.Intersect(cityCare).ToListAsync();                    // 1007
+var except    = await pending.Except(cityCare).ToListAsync();                       // 1002
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT u.ClaimId FROM (
+    SELECT c.ClaimId FROM Claims AS c WHERE c.Status = &#39;Pending&#39;
+    UNION
+    SELECT c0.ClaimId FROM Claims AS c0 WHERE c0.HospitalId = 1
+) AS u ORDER BY u.ClaimId;
+
+-- Concat    -&gt; UNION ALL  (keeps duplicates, faster: no de-duplication)
+-- Intersect -&gt; INTERSECT
+-- Except    -&gt; EXCEPT
+</code></pre>
+<p><strong>Cities from two tables</strong></p>
+<pre><code class="language-csharp">var cities = await db.Patients.Select(p =&gt; p.City)
+    .Union(db.Hospitals.Select(h =&gt; h.City))
+    .OrderBy(c =&gt; c)
+    .ToListAsync();
+// Delhi, Mumbai, Pune
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>LINQ</th>
+<th>SQL</th>
+<th>Duplicates</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Union</code></td>
+<td><code>UNION</code></td>
+<td>Removed</td>
+</tr>
+<tr>
+<td><code>Concat</code></td>
+<td><code>UNION ALL</code></td>
+<td>Kept</td>
+</tr>
+<tr>
+<td><code>Intersect</code></td>
+<td><code>INTERSECT</code></td>
+<td>Removed</td>
+</tr>
+<tr>
+<td><code>Except</code></td>
+<td><code>EXCEPT</code></td>
+<td>Removed</td>
+</tr>
+</tbody></table>
+<p>Set operations on full entities of the same type work too (<code>db.Claims.Where(a).Union(db.Claims.Where(b))</code>); prefer a single <code>Where(a || b)</code> when both sides read the same table, as it&#39;s simpler SQL.</p>
+<h2>9. Distinct</h2>
+<pre><code class="language-csharp">var patientCities = await db.Patients.Select(p =&gt; p.City).Distinct().OrderBy(c =&gt; c).ToListAsync();
+// Delhi, Mumbai, Pune
+
+int hospitalsWithClaims = await db.Claims.Select(c =&gt; c.HospitalId).Distinct().CountAsync();   // 3
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT DISTINCT p.City FROM Patients AS p ORDER BY p.City;
+SELECT COUNT(*) FROM (SELECT DISTINCT c.HospitalId FROM Claims AS c) AS t;
+</code></pre>
+<p><code>Distinct()</code> works on the projected columns; on entities it compares all columns (effectively the key). There is no translated <code>DistinctBy</code> for complex cases in older versions; use <code>GroupBy(x =&gt; key).Select(g =&gt; g.First())</code> or project only the key.</p>
+<h2>10. Aggregations over the Self-Reference (Employees per Manager)</h2>
+<p><code>Employee.Manager</code> / <code>Employee.Reports</code> model the <code>ManagerId</code> self-reference.</p>
+<p><strong>GroupBy on the FK</strong></p>
+<pre><code class="language-csharp">var perManagerId = await db.Employees
+    .Where(e =&gt; e.ManagerId != null)
+    .GroupBy(e =&gt; e.ManagerId)
+    .Select(g =&gt; new { ManagerId = g.Key, Reports = g.Count(), Payroll = g.Sum(e =&gt; e.Salary) })
+    .OrderBy(x =&gt; x.ManagerId)
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-text">ManagerId  Reports  Payroll
+1          5        327000   (Rohit, Priya, Neha, Kabir, Sahil)
+2          1         75000   (Amit)
+5          1         82000   (Pooja)
+6          1         48000   (Meera)
+</code></pre>
+<p><strong>Navigation version with names</strong></p>
+<pre><code class="language-csharp">var managers = await db.Employees
+    .Where(m =&gt; m.Reports.Any())
+    .Select(m =&gt; new { Manager = m.Name, Reports = m.Reports.Count, Names = m.Reports.Select(r =&gt; r.Name).ToList() })
+    .OrderByDescending(x =&gt; x.Reports).ThenBy(x =&gt; x.Manager)
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT e.Name AS Manager,
+       (SELECT COUNT(*) FROM Employees AS e0 WHERE e.EmpId = e0.ManagerId) AS Reports,
+       e.EmpId, e1.Name
+FROM Employees AS e
+LEFT JOIN Employees AS e1 ON e.EmpId = e1.ManagerId
+WHERE EXISTS (SELECT 1 FROM Employees AS e2 WHERE e.EmpId = e2.ManagerId)
+ORDER BY Reports DESC, e.Name, e.EmpId;
+</code></pre>
+<pre><code class="language-text">Anita  5  [Rohit, Priya, Neha, Kabir, Sahil]
+Kabir  1  [Meera]
+Neha   1  [Pooja]
+Rohit  1  [Amit]
+</code></pre>
+<p><strong>Employees per department including Legal</strong></p>
+<pre><code class="language-csharp">var depts = await db.Departments
+    .OrderBy(d =&gt; d.DeptId)
+    .Select(d =&gt; new { d.Name, Staff = d.Employees.Count, AvgSalary = d.Employees.Average(e =&gt; (decimal?)e.Salary) })
+    .ToListAsync();
+// IT 3 105000 | HR 1 60000 | Finance 2 82000 | Claims 2 51500 | Legal 0 null
+</code></pre>
+<p>Note the <code>(decimal?)</code> cast: <code>Average</code> over an empty set (Legal) returns NULL in SQL and would throw for a non-nullable <code>decimal</code>. Sahil (no department) is in no group. A full recursive hierarchy (all levels under Anita) needs a recursive CTE via raw SQL or <code>HierarchyId</code> (EF Core 8+); see the Raw SQL, Views, Stored Procedures &amp; Functions page.</p>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>GroupBy</code> translates to <code>GROUP BY</code> only when you project the key and aggregates; returning groups loads all rows (EF Core 7+) or throws (older).</li>
+<li>A <code>Where</code> after <code>GroupBy</code> becomes <code>HAVING</code>; conditional aggregates become <code>CASE</code> inside the aggregate.</li>
+<li>Grouping from the child table drops parents with no children (Sunrise); start from the parent for zero counts.</li>
+<li>EF wraps <code>SUM</code> in <code>COALESCE(..., 0)</code>; <code>AVG</code>, <code>MIN</code>, <code>MAX</code> ignore NULLs; <code>Max</code>/<code>Min</code>/<code>Average</code> of a non-nullable type on an empty set throws, so cast to nullable.</li>
+<li><code>Join</code> is an inner join; left join is <code>GroupJoin</code> + <code>SelectMany</code> + <code>DefaultIfEmpty</code>, or <code>LeftJoin</code> in EF Core 10.</li>
+<li>In a left join, count non-null right-side rows, not <code>Count()</code>.</li>
+<li>Prefer navigations to explicit joins; use joins for unmodelled relationships.</li>
+<li><code>Union</code>/<code>Intersect</code>/<code>Except</code> remove duplicates; <code>Concat</code> is <code>UNION ALL</code>.</li>
+<li>Enum-as-string columns sort and group alphabetically in SQL.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">db.Claims.GroupBy(c =&gt; c.Hospital.Name)
+    .Select(g =&gt; new { g.Key, Count = g.Count(), Total = g.Sum(c =&gt; c.Amount) });      // GROUP BY
+db.Claims.GroupBy(c =&gt; c.HospitalId).Where(g =&gt; g.Count() &gt; 2).Select(g =&gt; g.Key);   // HAVING
+g.Count(c =&gt; c.Status == ClaimStatus.Pending)                                        // COUNT(CASE...)
+db.Claims.MaxAsync(c =&gt; (decimal?)c.Amount);                                         // safe on empty
+db.Claims.AverageAsync(c =&gt; c.ApprovedAmount ?? 0);                                  // count NULL as 0
+db.Claims.Join(db.Hospitals, c =&gt; c.HospitalId, h =&gt; h.HospitalId, (c, h) =&gt; new { c.ClaimId, h.Name });
+from h in db.Hospitals join c in db.Claims on h.HospitalId equals c.HospitalId into hc
+from c in hc.DefaultIfEmpty() select new { h.Name, Id = (int?)c.ClaimId };          // LEFT JOIN
+db.Hospitals.LeftJoin(db.Claims, h =&gt; h.HospitalId, c =&gt; c.HospitalId, (h, c) =&gt; new { h.Name, c.ClaimId }); // EF Core 10
+db.Hospitals.Select(h =&gt; new { h.Name, Count = h.Claims.Count });                    // prefer navigations
+a.Union(b); a.Concat(b); a.Intersect(b); a.Except(b); q.Distinct();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write claims per hospital with count, sum and average and read the <code>GROUP BY</code></li>
+<li><input disabled="" type="checkbox"> Explain why Sunrise is missing and fix it</li>
+<li><input disabled="" type="checkbox"> Explain which <code>GroupBy</code> shapes translate and what returning groups does</li>
+<li><input disabled="" type="checkbox"> State the NULL behaviour of <code>Sum</code>, <code>Average</code>, <code>Max</code> and the empty-set exception</li>
+<li><input disabled="" type="checkbox"> Write an inner join on a non-key column</li>
+<li><input disabled="" type="checkbox"> Write a left join with <code>GroupJoin</code>/<code>DefaultIfEmpty</code> and with EF Core 10 <code>LeftJoin</code></li>
+<li><input disabled="" type="checkbox"> Avoid the left-join <code>Count()</code> bug</li>
+<li><input disabled="" type="checkbox"> Use <code>Union</code>, <code>Concat</code>, <code>Intersect</code>, <code>Except</code> and say which keep duplicates</li>
+<li><input disabled="" type="checkbox"> Count reports per manager with the self-reference</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>When does <code>GroupBy</code> translate to SQL <code>GROUP BY</code>?</strong> When the result projects the key and aggregate functions of each group.</li>
+<li><strong>What happens if you return the groups themselves?</strong> EF Core 7+ loads all rows ordered by the key and groups in memory; older versions throw.</li>
+<li><strong>How do you write HAVING in LINQ?</strong> A <code>Where</code> on the grouping before or after the <code>Select</code> (<code>g.Count() &gt; 2</code>).</li>
+<li><strong>What does EF return for <code>Sum</code> of a nullable column with all NULLs?</strong> 0, because EF wraps <code>SUM</code> in <code>COALESCE</code>.</li>
+<li><strong>How do <code>Average</code> and NULL interact?</strong> NULLs are ignored, so the divisor is the non-null count; use <code>?? 0</code> to include them.</li>
+<li><strong>Why can <code>MaxAsync(c =&gt; c.Amount)</code> throw?</strong> On an empty set SQL returns NULL, which can&#39;t go into a non-nullable <code>decimal</code>; cast to <code>decimal?</code>.</li>
+<li><strong>How do you write a left join in LINQ?</strong> <code>join ... into g</code> then <code>from x in g.DefaultIfEmpty()</code>, or <code>LeftJoin</code> in EF Core 10.</li>
+<li><strong>What&#39;s the left-join counting bug?</strong> <code>Count()</code> counts the NULL row for parents with no children; count non-null children instead.</li>
+<li><strong>Join or navigation property?</strong> Navigation when the relationship is modelled; it&#39;s shorter and the join condition comes from the model.</li>
+<li><strong>Union vs Concat?</strong> <code>Union</code> is <code>UNION</code> (removes duplicates); <code>Concat</code> is <code>UNION ALL</code> (keeps them, cheaper).</li>
+<li><strong>What do <code>Intersect</code> and <code>Except</code> translate to?</strong> SQL <code>INTERSECT</code> and <code>EXCEPT</code>.</li>
+<li><strong>Why does <code>OrderBy(c =&gt; c.Status)</code> sort alphabetically?</strong> The enum is stored as a string, so SQL sorts the text.</li>
+<li><strong>How do you count reports per manager?</strong> <code>GroupBy(e =&gt; e.ManagerId)</code> with <code>Count()</code>, or <code>m.Reports.Count</code> via the self-referencing navigation.</li>
+<li><strong>What do new EF Core 10 <code>LeftJoin</code>/<code>RightJoin</code> replace?</strong> The <code>GroupJoin</code> + <code>SelectMany</code> + <code>DefaultIfEmpty</code> pattern.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/projections-and-dtos/"><small>← Previous</small>Projections &amp; DTOs</a>
+          <a class="next" href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><small>Next →</small>Raw SQL, Views, Stored Procedures &amp; Functions</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

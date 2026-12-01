@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LINQ Queries Basics · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core turns LINQ into SQL against TechNotesDb: IQueryable vs IEnumerable, deferred execution, filtering, sorting, projecting, single-row operators…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/linq-queries-basics/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="LINQ Queries Basics · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core turns LINQ into SQL against TechNotesDb: IQueryable vs IEnumerable, deferred execution, filtering, sorting, projecting, single-row operators…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/linq-queries-basics/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="LINQ Queries Basics · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core turns LINQ into SQL against TechNotesDb: IQueryable vs IEnumerable, deferred execution, filtering, sorting, projecting, single-row operators…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"LINQ Queries Basics","item":"https://execrecall.vercel.app/efcore/linq-queries-basics/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LINQ Queries Basics","description":"How EF Core turns LINQ into SQL against TechNotesDb: IQueryable vs IEnumerable, deferred execution, filtering, sorting, projecting, single-row operators…","url":"https://execrecall.vercel.app/efcore/linq-queries-basics/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/" class="active"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>LINQ Queries Basics</span></div>
+          <article class="md" id="md"><h1>LINQ Queries Basics</h1>
+<p>How EF Core turns LINQ into SQL against TechNotesDb: <code>IQueryable</code> vs <code>IEnumerable</code>, deferred execution, filtering, sorting, projecting, single-row operators, aggregates, <code>Contains</code>, string and date filters, client vs server evaluation, and async queries. Every query shows the SQL EF Core sends and the rows it returns from the seed data.</p>
+<h2>1. <code>IQueryable</code> vs <code>IEnumerable</code></h2>
+<p><code>db.Claims</code> is a <code>DbSet&lt;Claim&gt;</code>, which implements <code>IQueryable&lt;Claim&gt;</code>. LINQ operators on an <code>IQueryable</code> build an <strong>expression tree</strong> that EF Core translates to SQL. Operators on an <code>IEnumerable</code> run <strong>in memory</strong> as C# delegates.</p>
+<pre><code class="language-csharp">// IQueryable: the filter becomes SQL
+IQueryable&lt;Claim&gt; q = db.Claims.Where(c =&gt; c.Amount &gt; 50000);
+var big = q.ToList();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId], [c].[Amount], [c].[ApprovedAmount], [c].[ClaimDate], [c].[HospitalId], [c].[PolicyId], [c].[Status]
+FROM [Claims] AS [c]
+WHERE [c].[Amount] &gt; 50000.0
+-- 4 rows: 1002, 1004, 1005, 1006
+</code></pre>
+<pre><code class="language-csharp">// IEnumerable: ALL claims are loaded, then filtered in C#
+IEnumerable&lt;Claim&gt; e = db.Claims;                 // implicit conversion: query is now IEnumerable
+var bigInMemory = e.Where(c =&gt; c.Amount &gt; 50000).ToList();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL: no WHERE clause
+SELECT [c].[ClaimId], [c].[Amount], ... FROM [Claims] AS [c]
+-- 7 rows travel over the network, 3 are thrown away in memory
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>IQueryable&lt;T&gt;</code></th>
+<th><code>IEnumerable&lt;T&gt;</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Namespace</td>
+<td><code>System.Linq</code> (<code>Queryable</code> methods)</td>
+<td><code>System.Linq</code> (<code>Enumerable</code> methods)</td>
+</tr>
+<tr>
+<td>Lambdas become</td>
+<td><code>Expression&lt;Func&lt;T,bool&gt;&gt;</code> (data)</td>
+<td><code>Func&lt;T,bool&gt;</code> (compiled code)</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td>In the database, as SQL</td>
+<td>In your process</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Building database queries</td>
+<td>Working with results already in memory</td>
+</tr>
+</tbody></table>
+<p><strong>Trap:</strong> a repository method returning <code>IEnumerable&lt;Claim&gt;</code> (or a parameter typed <code>IEnumerable</code>) silently moves every later <code>Where</code>/<code>Take</code> into memory. Keep the type <code>IQueryable</code> until you materialize, or materialize inside the method on purpose.</p>
+<h2>2. Deferred Execution: When a Query Runs</h2>
+<p>Building a query does not touch the database. It runs when you <strong>enumerate</strong> it or call an operator that needs a result.</p>
+<pre><code class="language-csharp">var pending = db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending);   // nothing sent yet
+
+var list  = pending.ToList();            // query runs (1)
+foreach (var c in pending) { }           // query runs AGAIN (2)
+int n     = pending.Count();             // a different query runs: SELECT COUNT(*) (3)
+var first = pending.First();             // SELECT TOP(1) ... (4)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Triggers execution</th>
+<th>Does not execute</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ToList</code>, <code>ToArray</code>, <code>ToDictionary</code>, <code>ToHashSet</code> (+ <code>Async</code>)</td>
+<td><code>Where</code>, <code>Select</code>, <code>OrderBy</code>, <code>Skip</code>, <code>Take</code>, <code>Include</code></td>
+</tr>
+<tr>
+<td><code>foreach</code> / <code>await foreach</code></td>
+<td><code>AsNoTracking</code>, <code>AsQueryable</code></td>
+</tr>
+<tr>
+<td><code>First</code>, <code>Single</code>, <code>Last</code> and <code>OrDefault</code> variants</td>
+<td>Assigning the query to a variable</td>
+</tr>
+<tr>
+<td><code>Count</code>, <code>LongCount</code>, <code>Any</code>, <code>All</code>, <code>Sum</code>, <code>Min</code>, <code>Max</code>, <code>Average</code>, <code>Contains</code> (on the query)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Find</code> (if not already tracked)</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Composing queries conditionally</strong> works because nothing runs until the end:</p>
+<pre><code class="language-csharp">IQueryable&lt;Claim&gt; query = db.Claims;
+if (status is not null)  query = query.Where(c =&gt; c.Status == status);
+if (minAmount is not null) query = query.Where(c =&gt; c.Amount &gt;= minAmount);
+var results = await query.OrderBy(c =&gt; c.ClaimId).ToListAsync();      // one SQL statement
+</code></pre>
+<p>Materialize once (<code>ToList</code>) when you need the results more than once.</p>
+<h2>3. <code>Where</code></h2>
+<pre><code class="language-csharp">var pending = db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .OrderBy(c =&gt; c.ClaimId)
+    .ToList();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId], [c].[Amount], [c].[ApprovedAmount], [c].[ClaimDate], [c].[HospitalId], [c].[PolicyId], [c].[Status]
+FROM [Claims] AS [c]
+WHERE [c].[Status] = &#39;Pending&#39;
+ORDER BY [c].[ClaimId]
+</code></pre>
+<pre><code class="language-text">ClaimId | Amount    | ApprovedAmount | Status
+1002    | 120000.00 | NULL           | Pending
+1007    |  15000.00 | NULL           | Pending
+</code></pre>
+<p>The enum constant is converted to <code>&#39;Pending&#39;</code> by the value converter (see the Value Converters &amp; JSON Columns page).</p>
+<p><strong>Variables become parameters</strong> (one cached plan for every value):</p>
+<pre><code class="language-csharp">decimal minAmount = 50000;
+var big = db.Claims.Where(c =&gt; c.Amount &gt; minAmount).OrderBy(c =&gt; c.ClaimId).Select(c =&gt; c.ClaimId).ToList();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+-- @minAmount decimal(12,2) = 50000.00   (EF Core 9 and earlier name it @__minAmount_0)
+SELECT [c].[ClaimId]
+FROM [Claims] AS [c]
+WHERE [c].[Amount] &gt; @minAmount
+ORDER BY [c].[ClaimId]
+-- 1002, 1004, 1005, 1006
+</code></pre>
+<p><strong>Combining conditions and nulls</strong></p>
+<pre><code class="language-csharp">// &amp;&amp; / || / ! map to AND / OR / NOT
+var x = db.Claims.Where(c =&gt; c.Status == ClaimStatus.Settled &amp;&amp; c.Amount &lt; 100000).Select(c =&gt; c.ClaimId).ToList();
+// 1001, 1006
+
+// == null becomes IS NULL
+var noEmail = db.Employees.Where(e =&gt; e.Email == null).Select(e =&gt; e.Name).ToList();
+// Sahil
+</code></pre>
+<pre><code class="language-sql">WHERE [c].[Status] = &#39;Settled&#39; AND [c].[Amount] &lt; 100000.0
+WHERE [e].[Email] IS NULL
+</code></pre>
+<p>EF Core applies C# null semantics: <code>e.DeptId != 1</code> translates to <code>[e].[DeptId] &lt;&gt; 1 OR [e].[DeptId] IS NULL</code>, so Sahil (NULL department) <strong>is</strong> returned, unlike plain SQL. That gives 6 employees (everyone except Anita, Rohit and Amit).</p>
+<h2>4. <code>OrderBy</code> / <code>ThenBy</code></h2>
+<pre><code class="language-csharp">var bySalary = db.Employees
+    .OrderByDescending(e =&gt; e.Salary)
+    .ThenBy(e =&gt; e.Name)                 // tie-break: Neha and Pooja both earn 82,000
+    .Select(e =&gt; new { e.Name, e.Salary })
+    .ToList();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [e].[Name], [e].[Salary]
+FROM [Employees] AS [e]
+ORDER BY [e].[Salary] DESC, [e].[Name]
+</code></pre>
+<pre><code class="language-text">Anita 150000 | Rohit 90000 | Neha 82000 | Pooja 82000 | Amit 75000
+Priya 60000  | Kabir 55000 | Meera 48000 | Sahil 40000
+</code></pre>
+<ul>
+<li>Calling <code>OrderBy</code> twice <strong>replaces</strong> the first ordering; use <code>ThenBy</code>/<code>ThenByDescending</code> for secondary keys.</li>
+<li>Without <code>OrderBy</code>, SQL Server returns rows in no guaranteed order. Always order before <code>Skip</code>/<code>Take</code>/<code>First</code>.</li>
+<li>Nulls sort first in ascending order on SQL Server (<code>OrderBy(e =&gt; e.DeptId)</code> puts Sahil first).</li>
+</ul>
+<h2>5. <code>Select</code> (Projection)</h2>
+<p><code>Select</code> controls which columns come back. Selecting only what you need is the single biggest easy performance win (more on the Projections &amp; DTOs page).</p>
+<pre><code class="language-csharp">var pendingWithHospital = db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .OrderBy(c =&gt; c.ClaimId)
+    .Select(c =&gt; new { c.ClaimId, c.Amount, Hospital = c.Hospital.Name })
+    .ToList();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified): navigation in Select = JOIN, no Include needed
+SELECT [c].[ClaimId], [c].[Amount], [h].[Name] AS [Hospital]
+FROM [Claims] AS [c]
+INNER JOIN [Hospitals] AS [h] ON [c].[HospitalId] = [h].[HospitalId]
+WHERE [c].[Status] = &#39;Pending&#39;
+ORDER BY [c].[ClaimId]
+</code></pre>
+<pre><code class="language-text">1002 | 120000.00 | Lifeline
+1007 |  15000.00 | City Care
+</code></pre>
+<p>Projections to anonymous types or DTOs are <strong>not tracked</strong> by the change tracker.</p>
+<h2>6. Single-Row Operators: <code>First</code>, <code>Single</code>, <code>Find</code>...</h2>
+<pre><code class="language-csharp">var largest  = db.Claims.OrderByDescending(c =&gt; c.Amount).First();          // 1005 (250000)
+var missing  = db.Claims.FirstOrDefault(c =&gt; c.ClaimId == 9999);            // null
+var one      = db.Claims.Single(c =&gt; c.ClaimId == 1003);                    // 1003, Approved, 30000
+var boom     = db.Claims.Single(c =&gt; c.Status == ClaimStatus.Pending);      // InvalidOperationException: more than one element
+var found    = db.Claims.Find(1003);                                        // tracked lookup by key
+</code></pre>
+<pre><code class="language-sql">-- First / FirstOrDefault
+SELECT TOP(1) [c].[ClaimId], ... FROM [Claims] AS [c] ORDER BY [c].[Amount] DESC
+
+-- Single / SingleOrDefault: TOP(2) so EF can detect a second row
+SELECT TOP(2) [c].[ClaimId], ... FROM [Claims] AS [c] WHERE [c].[ClaimId] = 1003
+
+-- Find (only if the entity is not already tracked)
+SELECT TOP(1) [c].[ClaimId], ... FROM [Claims] AS [c] WHERE [c].[ClaimId] = @id
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>0 rows</th>
+<th>1 row</th>
+<th>2+ rows</th>
+<th>SQL</th>
+<th>Checks tracked entities first</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>First</code></td>
+<td>Throws</td>
+<td>Returns it</td>
+<td>Returns first</td>
+<td><code>TOP(1)</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>FirstOrDefault</code></td>
+<td><code>null</code></td>
+<td>Returns it</td>
+<td>Returns first</td>
+<td><code>TOP(1)</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>Single</code></td>
+<td>Throws</td>
+<td>Returns it</td>
+<td>Throws</td>
+<td><code>TOP(2)</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>SingleOrDefault</code></td>
+<td><code>null</code></td>
+<td>Returns it</td>
+<td>Throws</td>
+<td><code>TOP(2)</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>Find(key)</code></td>
+<td><code>null</code></td>
+<td>Returns it</td>
+<td>n/a (key)</td>
+<td><code>TOP(1)</code> by PK</td>
+<td><strong>Yes</strong> (identity map)</td>
+</tr>
+<tr>
+<td><code>Last</code> / <code>LastOrDefault</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td>Needs <code>OrderBy</code>; EF reverses it into <code>TOP(1) ... DESC</code></td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p><strong><code>Find</code> and the identity map.</strong> The change tracker keeps one instance per key. <code>Find</code> looks there first and returns the tracked instance <strong>without a query</strong>:</p>
+<pre><code class="language-csharp">var a = db.Claims.Find(1003);        // SQL runs
+var b = db.Claims.Find(1003);        // no SQL: same instance from the tracker
+Console.WriteLine(ReferenceEquals(a, b));   // True
+</code></pre>
+<p>Use <code>Find</code>/<code>FindAsync</code> for &quot;get by primary key&quot;, <code>FirstOrDefault</code> when you need ordering or a non-key filter, and <code>Single</code> only when more than one row would be a bug you want to surface.</p>
+<h2>7. Aggregates: <code>Any</code>, <code>All</code>, <code>Count</code>, <code>Sum</code>, <code>Average</code>, <code>Min</code>, <code>Max</code></h2>
+<p>All of these run on the server and return a scalar.</p>
+<pre><code class="language-csharp">int total           = db.Claims.Count();                                         // 7
+int pendingCount    = db.Claims.Count(c =&gt; c.Status == ClaimStatus.Pending);     // 2
+bool anyRejected    = db.Claims.Any(c =&gt; c.Status == ClaimStatus.Rejected);      // true
+bool allOver10k     = db.Claims.All(c =&gt; c.Amount &gt; 10000);                      // true (smallest is 15000)
+decimal claimed     = db.Claims.Sum(c =&gt; c.Amount);                              // 605000.00
+decimal? approved   = db.Claims.Sum(c =&gt; c.ApprovedAmount);                      // 360000.00 (NULLs ignored)
+decimal avgAmount   = db.Claims.Average(c =&gt; c.Amount);                          // 86428.571428...
+decimal maxAmount   = db.Claims.Max(c =&gt; c.Amount);                              // 250000.00
+decimal minSalary   = db.Employees.Min(e =&gt; e.Salary);                           // 40000.00
+decimal avgSalary   = db.Employees.Average(e =&gt; e.Salary);                       // 75777.777...
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT COUNT(*) FROM [Claims] AS [c] WHERE [c].[Status] = &#39;Pending&#39;
+
+SELECT CASE WHEN EXISTS (
+    SELECT 1 FROM [Claims] AS [c] WHERE [c].[Status] = &#39;Rejected&#39;)
+  THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END
+
+SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM [Claims] AS [c] WHERE [c].[Amount] &lt;= 10000.0)
+  THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END
+
+SELECT COALESCE(SUM([c].[Amount]), 0.0) FROM [Claims] AS [c]
+SELECT AVG([c].[Amount]) FROM [Claims] AS [c]
+SELECT MAX([c].[Amount]) FROM [Claims] AS [c]
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Use <code>Any()</code> to test existence, not <code>Count() &gt; 0</code>: <code>EXISTS</code> stops at the first row.</li>
+<li><code>Sum</code> of an empty set is <code>0</code> (EF adds <code>COALESCE</code>). <code>Average</code>, <code>Min</code>, <code>Max</code> of an empty set <strong>throw</strong> for non-nullable result types; cast to nullable to get <code>null</code>: <code>db.Claims.Where(...).Max(c =&gt; (decimal?)c.Amount)</code>.</li>
+<li>Aggregates over nullable columns ignore NULLs, as in SQL: average approved amount is 360,000 / 5 = 72,000, not / 7.</li>
+<li>Grouped aggregates (<code>GroupBy</code>) are on the Grouping, Aggregates &amp; Joins page.</li>
+</ul>
+<h2>8. <code>Contains</code>: <code>IN</code> Clauses and Parameter Lists</h2>
+<p><strong>A list of values from C#</strong></p>
+<pre><code class="language-csharp">var statuses = new[] { ClaimStatus.Pending, ClaimStatus.Rejected };
+var ids = db.Claims.Where(c =&gt; statuses.Contains(c.Status))
+                   .OrderBy(c =&gt; c.ClaimId).Select(c =&gt; c.ClaimId).ToList();
+// 1002, 1004, 1007
+
+int[] wanted = [1001, 1003, 1009];
+var some = db.Claims.Where(c =&gt; wanted.Contains(c.ClaimId)).Select(c =&gt; c.ClaimId).ToList();
+// 1001, 1003 (1009 does not exist)
+</code></pre>
+<p>How the list is sent depends on the version:</p>
+<pre><code class="language-sql">-- Constant array inline (simple case)
+WHERE [c].[Status] IN (&#39;Pending&#39;, &#39;Rejected&#39;)
+
+-- EF Core 8/9: the list is ONE JSON parameter, so the plan is reused for any list length
+-- @wanted = &#39;[1001,1003,1009]&#39;
+WHERE [c].[ClaimId] IN (SELECT [w].[value] FROM OPENJSON(@wanted) WITH ([value] int &#39;$&#39;) AS [w])
+
+-- EF Core 10 default (per release notes): separate parameters, padded to limit plan count
+WHERE [c].[ClaimId] IN (@wanted1, @wanted2, @wanted3)
+</code></pre>
+<p><strong><code>Contains</code> on the query itself</strong> (is this value in the table?):</p>
+<pre><code class="language-csharp">bool exists = db.Hospitals.Select(h =&gt; h.Name).Contains(&quot;Sunrise&quot;);     // true
+</code></pre>
+<p><strong>Subquery <code>IN</code>:</strong> a <code>Contains</code> over another <code>IQueryable</code> stays in SQL:</p>
+<pre><code class="language-csharp">var pendingPolicies = db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).Select(c =&gt; c.PolicyId);
+var nos = db.Policies.Where(p =&gt; pendingPolicies.Contains(p.PolicyId)).Select(p =&gt; p.PolicyNo).ToList();
+// POL-1001, POL-1004
+</code></pre>
+<pre><code class="language-sql">SELECT [p].[PolicyNo] FROM [Policies] AS [p]
+WHERE [p].[PolicyId] IN (SELECT [c].[PolicyId] FROM [Claims] AS [c] WHERE [c].[Status] = &#39;Pending&#39;)
+</code></pre>
+<h2>9. String Filters: <code>StartsWith</code>, <code>Contains</code>, <code>EndsWith</code>, <code>EF.Functions.Like</code></h2>
+<pre><code class="language-csharp">var k     = db.Patients.Where(p =&gt; p.Name.StartsWith(&quot;K&quot;)).Select(p =&gt; p.Name).ToList();     // Kavya Nair
+var an    = db.Patients.Where(p =&gt; p.Name.Contains(&quot;an&quot;)).Select(p =&gt; p.Name).ToList();      // Imran Khan
+var shah  = db.Patients.Where(p =&gt; EF.Functions.Like(p.Name, &quot;%Shah&quot;)).Select(p =&gt; p.Name).ToList(); // Sunita Shah
+int mails = db.Employees.Count(e =&gt; e.Email!.EndsWith(&quot;@example.com&quot;));                       // 8 (Sahil has NULL)
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+WHERE [p].[Name] LIKE &#39;K%&#39;
+WHERE [p].[Name] LIKE &#39;%an%&#39;
+WHERE [p].[Name] LIKE &#39;%Shah&#39;
+WHERE [e].[Email] LIKE &#39;%@example.com&#39;
+</code></pre>
+<ul>
+<li>With a <strong>variable</strong> instead of a constant, EF Core 8+ escapes the wildcard characters in the value and adds <code>ESCAPE</code>, so user input <code>&quot;50%&quot;</code> is matched literally. Older versions used <code>CHARINDEX</code>/<code>LEFT</code> for some cases; the result is the same.</li>
+<li><code>EF.Functions.Like</code> passes your pattern through as-is (<code>%</code>, <code>_</code>, <code>[...]</code> are wildcards): use it when you want pattern syntax.</li>
+<li>Case sensitivity comes from the <strong>column collation</strong>, not from C#. TechNotesDb uses the default case-insensitive collation, so <code>Contains(&quot;an&quot;)</code> also matches &quot;AN&quot;.</li>
+<li>Avoid <code>p.Name.ToLower() == &quot;kavya nair&quot;</code>: it wraps the column in <code>LOWER()</code> and prevents index seeks. Leading-wildcard <code>LIKE &#39;%x&#39;</code> cannot seek either.</li>
+<li><code>string.Equals(a, b, StringComparison.OrdinalIgnoreCase)</code> is not translatable.</li>
+</ul>
+<h2>10. <code>DateOnly</code> Comparisons</h2>
+<p><code>DateOnly</code> maps to SQL Server <code>date</code> (EF Core 8+ for the SQL Server provider). Compare with <code>DateOnly</code> values; components like <code>Year</code> and <code>Month</code> are translated with <code>DATEPART</code>.</p>
+<pre><code class="language-csharp">var since2025 = db.Claims.Where(c =&gt; c.ClaimDate &gt;= new DateOnly(2025, 1, 1))
+                         .OrderBy(c =&gt; c.ClaimDate).Select(c =&gt; c.ClaimId).ToList();
+// 1001 (2025-05-10), 1003 (2025-07-15), 1002 (2025-09-02), 1007 (2025-11-05), 1004 (2025-12-01)
+
+var in2024 = db.Claims.Where(c =&gt; c.ClaimDate.Year == 2024).Select(c =&gt; c.ClaimId).ToList();
+// 1005, 1006
+
+var asOf = new DateOnly(2025, 12, 1);
+var active = db.Policies.Where(p =&gt; p.StartDate &lt;= asOf &amp;&amp; p.EndDate &gt;= asOf)
+                        .Select(p =&gt; p.PolicyNo).ToList();
+// POL-1001, POL-1002, POL-1004 (POL-1003 ended 2024-12-31)
+
+var veterans = db.Employees.Where(e =&gt; e.HireDate &lt; new DateOnly(2020, 1, 1)).Select(e =&gt; e.Name).ToList();
+// Anita, Rohit, Neha
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+WHERE [c].[ClaimDate] &gt;= &#39;2025-01-01&#39;
+WHERE DATEPART(year, [c].[ClaimDate]) = 2024
+WHERE [p].[StartDate] &lt;= @asOf AND [p].[EndDate] &gt;= @asOf
+</code></pre>
+<p>Prefer a range (<code>&gt;= 2024-01-01 AND &lt; 2025-01-01</code>) over <code>DATEPART(year, ...)</code> on large tables: the range can use an index on <code>ClaimDate</code>, the function cannot. Use <code>DateOnly.FromDateTime(DateTime.Today)</code> to compare with &quot;today&quot; (it becomes a parameter).</p>
+<h2>11. Client vs Server Evaluation</h2>
+<p>EF Core translates everything it can. <strong>Since EF Core 3.0</strong> it only evaluates on the client in the <strong>final projection</strong> (<code>Select</code> at the end); anywhere else an untranslatable expression throws.</p>
+<pre><code class="language-csharp">static string Describe(ClaimStatus s) =&gt; s switch
+{
+    ClaimStatus.Pending =&gt; &quot;Awaiting decision&quot;,
+    ClaimStatus.Settled =&gt; &quot;Paid&quot;,
+    _ =&gt; s.ToString()
+};
+
+// OK: Describe runs in .NET on each row after SQL returns ClaimId and Status
+var labels = db.Claims.Where(c =&gt; c.Amount &gt; 100000)
+                      .Select(c =&gt; new { c.ClaimId, Label = Describe(c.Status) })
+                      .ToList();
+// 1002 Awaiting decision, 1005 Paid
+</code></pre>
+<pre><code class="language-sql">SELECT [c].[ClaimId], [c].[Status] FROM [Claims] AS [c] WHERE [c].[Amount] &gt; 100000.0
+</code></pre>
+<pre><code class="language-csharp">// FAILS: Describe cannot be translated inside Where
+var bad = db.Claims.Where(c =&gt; Describe(c.Status) == &quot;Paid&quot;).ToList();
+</code></pre>
+<pre><code class="language-text">System.InvalidOperationException: The LINQ expression &#39;DbSet&lt;Claim&gt;().Where(c =&gt; Describe(c.Status) == &quot;Paid&quot;)&#39;
+could not be translated. ... switch to client evaluation explicitly by inserting a call to
+&#39;AsEnumerable&#39;, &#39;AsAsyncEnumerable&#39;, &#39;ToList&#39;, or &#39;ToListAsync&#39;.
+</code></pre>
+<p><strong>Fixes, best first</strong></p>
+<ol>
+<li>Rewrite in translatable terms: <code>Where(c =&gt; c.Status == ClaimStatus.Settled)</code>.</li>
+<li>Map a database function (<code>HasDbFunction</code>) or use <code>EF.Functions</code> helpers.</li>
+<li>Filter as much as possible on the server, then switch explicitly: <code>db.Claims.Where(c =&gt; c.Amount &gt; 0).AsEnumerable().Where(c =&gt; Describe(c.Status) == &quot;Paid&quot;)</code>, aware that every row matching the server part is downloaded.</li>
+</ol>
+<h2>12. Async Queries</h2>
+<p>Every executing operator has an async version in <code>Microsoft.EntityFrameworkCore</code> (<code>EntityFrameworkQueryableExtensions</code>). Use them in web apps so threads are not blocked on I/O.</p>
+<pre><code class="language-csharp">public async Task&lt;List&lt;ClaimRow&gt;&gt; GetPendingAsync(CancellationToken ct)
+{
+    return await db.Claims
+        .AsNoTracking()
+        .Where(c =&gt; c.Status == ClaimStatus.Pending)
+        .OrderBy(c =&gt; c.ClaimId)
+        .Select(c =&gt; new ClaimRow(c.ClaimId, c.Amount, c.Hospital.Name))
+        .ToListAsync(ct);                     // 1002 Lifeline, 1007 City Care
+}
+
+public record ClaimRow(int ClaimId, decimal Amount, string Hospital);
+
+var claim   = await db.Claims.FindAsync([1003], ct);                            // key values as an array when passing a token
+var count   = await db.Claims.CountAsync(c =&gt; c.Status == ClaimStatus.Settled, ct);   // 3
+var total   = await db.Claims.SumAsync(c =&gt; c.Amount, ct);                      // 605000.00
+var any     = await db.Claims.AnyAsync(c =&gt; c.HospitalId == 4, ct);             // false (Sunrise has no claims)
+
+await foreach (var c in db.Claims.AsNoTracking().AsAsyncEnumerable().WithCancellation(ct))
+{
+    // streams rows one by one instead of buffering a list
+}
+</code></pre>
+<ul>
+<li>Pass the request&#39;s <code>CancellationToken</code>: if the client disconnects, the SQL command is cancelled.</li>
+<li>Do not run two queries <strong>in parallel on the same DbContext</strong> (<code>Task.WhenAll</code> over one context throws); a context is not thread-safe.</li>
+<li><code>AsAsyncEnumerable</code> streams; <code>ToListAsync</code> buffers. Streaming keeps the connection open while you process.</li>
+<li>Avoid <code>.Result</code> / <code>.Wait()</code> on async EF calls (deadlocks in some hosts, wasted threads).</li>
+</ul>
+<h2>13. Preview: <code>AsNoTracking</code></h2>
+<p>By default, entities returned by a query are <strong>tracked</strong>: the context snapshots them so <code>SaveChanges</code> can detect changes. For read-only queries that is wasted work.</p>
+<pre><code class="language-csharp">var readOnly = await db.Claims.AsNoTracking()
+    .Where(c =&gt; c.Amount &gt; 50000)
+    .ToListAsync(ct);                   // 1002, 1004, 1005, 1006; not in the change tracker
+</code></pre>
+<p>The SQL is identical; the difference is in memory and CPU on the .NET side. Projections (<code>Select</code> into DTOs) are untracked anyway. Details, <code>AsNoTrackingWithIdentityResolution</code> and context-wide defaults are on the Change Tracking in Depth page.</p>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>IQueryable</code> builds SQL; <code>IEnumerable</code> runs in memory. Switching to <code>IEnumerable</code> too early downloads whole tables.</li>
+<li>Queries are deferred: they run on <code>ToList</code>, <code>foreach</code>, <code>First</code>, <code>Count</code>, etc., and run again each time you enumerate.</li>
+<li>Local variables become SQL parameters; constants may be inlined.</li>
+<li><code>First</code> = <code>TOP(1)</code>, <code>Single</code> = <code>TOP(2)</code>; <code>Find</code> checks the change tracker before querying.</li>
+<li>Use <code>Any</code> instead of <code>Count() &gt; 0</code>; <code>Sum</code> of nothing is 0, <code>Max</code>/<code>Average</code> of nothing throws unless nullable.</li>
+<li><code>list.Contains(x)</code> becomes <code>IN</code> (JSON parameter in EF Core 8/9, expanded parameters by default in EF Core 10).</li>
+<li>String filters become <code>LIKE</code>; case sensitivity follows the column collation.</li>
+<li><code>DateOnly</code> maps to <code>date</code>; prefer ranges over <code>DATEPART</code> for index use.</li>
+<li>Client evaluation is allowed only in the final <code>Select</code>; elsewhere untranslatable code throws.</li>
+<li>Use async operators with a <code>CancellationToken</code>; never run parallel queries on one context.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending)                 // WHERE Status = &#39;Pending&#39;
+         .OrderByDescending(c =&gt; c.Amount).ThenBy(c =&gt; c.ClaimId)    // ORDER BY ... DESC, ...
+         .Select(c =&gt; new { c.ClaimId, Hospital = c.Hospital.Name }) // JOIN via navigation
+         .ToListAsync(ct);
+
+await db.Claims.FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);   // TOP(1)
+await db.Claims.SingleAsync(c =&gt; c.ClaimId == id, ct);           // TOP(2), throws on 0 or 2+
+await db.Claims.FindAsync([id], ct);                             // tracker first, then TOP(1)
+
+await db.Claims.AnyAsync(c =&gt; c.Status == ClaimStatus.Rejected, ct);   // EXISTS
+await db.Claims.SumAsync(c =&gt; c.Amount, ct);                           // 605000
+await db.Claims.MaxAsync(c =&gt; (decimal?)c.Amount, ct);                 // null-safe
+
+db.Claims.Where(c =&gt; ids.Contains(c.ClaimId));                   // IN
+db.Patients.Where(p =&gt; EF.Functions.Like(p.Name, &quot;%Shah&quot;));      // LIKE
+db.Claims.Where(c =&gt; c.ClaimDate &gt;= new DateOnly(2025, 1, 1));   // date comparison
+db.Claims.AsNoTracking();                                        // read-only
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Show the SQL difference between filtering an <code>IQueryable</code> and an <code>IEnumerable</code></li>
+<li><input disabled="" type="checkbox"> List which operators execute a query and which only compose it</li>
+<li><input disabled="" type="checkbox"> Return pending claims 1002 and 1007 with their hospital names in one query</li>
+<li><input disabled="" type="checkbox"> Explain <code>First</code> vs <code>Single</code> vs <code>Find</code> including the SQL and the identity map</li>
+<li><input disabled="" type="checkbox"> Compute count, sum (605,000), average and max of claim amounts on the server</li>
+<li><input disabled="" type="checkbox"> Use <code>Contains</code> with a C# list and read the generated <code>IN</code></li>
+<li><input disabled="" type="checkbox"> Filter patients with <code>StartsWith</code> and <code>EF.Functions.Like</code></li>
+<li><input disabled="" type="checkbox"> Find policies active on 2025-12-01 with <code>DateOnly</code></li>
+<li><input disabled="" type="checkbox"> Trigger and fix an &quot;could not be translated&quot; exception</li>
+<li><input disabled="" type="checkbox"> Convert a query to async with a <code>CancellationToken</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the difference between <code>IQueryable</code> and <code>IEnumerable</code>?</strong> <code>IQueryable</code> holds an expression tree translated to SQL; <code>IEnumerable</code> runs delegates in memory on data already loaded.</li>
+<li><strong>What is deferred execution?</strong> A query is only a definition until enumerated or a terminal operator runs it; each enumeration runs it again.</li>
+<li><strong>Which methods execute a query?</strong> <code>ToList</code>/<code>ToArray</code>/<code>ToDictionary</code>, <code>foreach</code>, <code>First</code>/<code>Single</code>/<code>Last</code>, <code>Count</code>, <code>Any</code>, <code>All</code>, <code>Sum</code>, <code>Min</code>, <code>Max</code>, <code>Average</code>, <code>Find</code> (and their async versions).</li>
+<li><strong><code>First</code> vs <code>FirstOrDefault</code>?</strong> <code>First</code> throws when there are no rows; <code>FirstOrDefault</code> returns <code>null</code>/default.</li>
+<li><strong><code>First</code> vs <code>Single</code>?</strong> <code>Single</code> throws if more than one row matches and uses <code>TOP(2)</code>; <code>First</code> takes the first with <code>TOP(1)</code>.</li>
+<li><strong>What is special about <code>Find</code>?</strong> It looks up by primary key in the change tracker first and only queries if the entity is not tracked.</li>
+<li><strong>Why prefer <code>Any()</code> over <code>Count() &gt; 0</code>?</strong> <code>Any</code> becomes <code>EXISTS</code>, which stops at the first match.</li>
+<li><strong>How is <code>list.Contains(c.Id)</code> translated?</strong> As an <code>IN</code> clause; EF Core 8/9 send the list as one JSON parameter with <code>OPENJSON</code>, EF Core 10 defaults to expanded parameters.</li>
+<li><strong>Are string comparisons case-sensitive in EF Core on SQL Server?</strong> It depends on the column collation; the default is case-insensitive.</li>
+<li><strong>What does <code>EF.Functions.Like</code> add over <code>Contains</code>?</strong> It passes a SQL <code>LIKE</code> pattern with wildcards unchanged instead of escaping them.</li>
+<li><strong>What is client evaluation and when is it allowed?</strong> Running parts of a query in .NET; EF Core 3.0+ allows it only in the final projection and throws elsewhere.</li>
+<li><strong>How do you fix &quot;could not be translated&quot;?</strong> Rewrite with translatable expressions, map a DB function, or explicitly switch to <code>AsEnumerable</code> after server-side filtering.</li>
+<li><strong>Why use async query methods?</strong> They free the thread during database I/O and accept a <code>CancellationToken</code>.</li>
+<li><strong>Can you run two queries in parallel on one DbContext?</strong> No; a DbContext is not thread-safe. Use separate contexts.</li>
+<li><strong>What does <code>AsNoTracking</code> do?</strong> Returns entities without registering them in the change tracker, which is faster for read-only queries.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/seeding-data/"><small>← Previous</small>Seeding Data</a>
+          <a class="next" href="../../efcore/loading-related-data/"><small>Next →</small>Loading Related Data</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

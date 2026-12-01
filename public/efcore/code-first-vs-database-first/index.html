@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code-First vs Database-First · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="The two ways to keep an EF Core model and a database in step: code-first (C# model and migrations drive the schema) and database-first (scaffold the model from…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/code-first-vs-database-first/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Code-First vs Database-First · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="The two ways to keep an EF Core model and a database in step: code-first (C# model and migrations drive the schema) and database-first (scaffold the model from…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/code-first-vs-database-first/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Code-First vs Database-First · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="The two ways to keep an EF Core model and a database in step: code-first (C# model and migrations drive the schema) and database-first (scaffold the model from…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Code-First vs Database-First","item":"https://execrecall.vercel.app/efcore/code-first-vs-database-first/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Code-First vs Database-First","description":"The two ways to keep an EF Core model and a database in step: code-first (C# model and migrations drive the schema) and database-first (scaffold the model from…","url":"https://execrecall.vercel.app/efcore/code-first-vs-database-first/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/" class="active"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Code-First vs Database-First</span></div>
+          <article class="md" id="md"><h1>Code-First vs Database-First</h1>
+<p>The two ways to keep an EF Core model and a database in step: code-first (C# model and migrations drive the schema) and database-first (scaffold the model from an existing database such as <code>TechNotesDb</code>). Includes what the scaffolder generates, how to re-scaffold without losing work, T4 template customisation, and how to choose.</p>
+<h2>1. The Two Workflows</h2>
+<pre><code class="language-mermaid">flowchart TB
+    subgraph CF[&quot;Code-first&quot;]
+        direction LR
+        A1[&quot;C# entities +&lt;br/&gt;configuration&quot;] --&gt; A2[&quot;dotnet ef&lt;br/&gt;migrations add&quot;]
+        A2 --&gt; A3[&quot;Migration classes&lt;br/&gt;+ model snapshot&quot;]
+        A3 --&gt; A4[&quot;dotnet ef database update&lt;br/&gt;or SQL script / bundle&quot;]
+        A4 --&gt; A5[(&quot;Database&quot;)]
+    end
+    subgraph DF[&quot;Database-first&quot;]
+        direction LR
+        B1[(&quot;Existing database&lt;br/&gt;TechNotesDb&quot;)] --&gt; B2[&quot;dotnet ef&lt;br/&gt;dbcontext scaffold&quot;]
+        B2 --&gt; B3[&quot;Generated entities +&lt;br/&gt;DbContext&quot;]
+        B3 --&gt; B4[&quot;Your app code&quot;]
+        B1 -. &quot;DBA changes schema&quot; .-&gt; B1
+        B1 -. &quot;re-scaffold --force&quot; .-&gt; B2
+    end
+</code></pre>
+<p><strong>Source of truth</strong> is the key difference: in code-first it is the C# model (plus migrations in source control); in database-first it is the database schema (often maintained by a DBA with SQL scripts or a SQL Server Database Project).</p>
+<h2>2. Pros and Cons</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Code-first</th>
+<th>Database-first</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Source of truth</td>
+<td>C# model + migrations</td>
+<td>Database schema</td>
+</tr>
+<tr>
+<td>Schema changes</td>
+<td><code>migrations add</code> + review + apply</td>
+<td>Change the DB (script/DBA), then re-scaffold</td>
+</tr>
+<tr>
+<td>Version control</td>
+<td>Migrations are code, reviewed in PRs</td>
+<td>Needs a separate mechanism (SQL scripts, DB project)</td>
+</tr>
+<tr>
+<td>Model readability</td>
+<td>Clean, hand-written entities and config</td>
+<td>Generated code, constraint names, verbose config</td>
+</tr>
+<tr>
+<td>Domain modelling</td>
+<td>Full control: enums, value objects, complex types, inheritance</td>
+<td>Mostly 1:1 table mapping; customise via partials/templates</td>
+</tr>
+<tr>
+<td>Fits</td>
+<td>Greenfield apps, teams that own their database</td>
+<td>Legacy/shared databases, DBA-owned schemas, reporting DBs</td>
+</tr>
+<tr>
+<td>Main risk</td>
+<td>A careless migration drops a column or table</td>
+<td>Re-scaffolding overwrites customisations</td>
+</tr>
+<tr>
+<td>Deploy</td>
+<td>Idempotent scripts or migration bundles</td>
+<td>Whatever process the DB team uses</td>
+</tr>
+<tr>
+<td>Tooling</td>
+<td><code>dotnet ef migrations ...</code></td>
+<td><code>dotnet ef dbcontext scaffold</code>, EF Core Power Tools</td>
+</tr>
+</tbody></table>
+<p>There is no &quot;model-first&quot; designer (EDMX) in EF Core; that was EF6 only.</p>
+<h2>3. Code-First Walkthrough</h2>
+<p>Use a separate database name so you do not touch the <code>TechNotesDb</code> you seeded by hand.</p>
+<p><strong>Step 1: the model.</strong> Entities from the Introduction to EF Core page plus the configuration from the Conventions, Data Annotations &amp; Fluent API page. Example for <code>Hospital</code>:</p>
+<pre><code class="language-csharp">public class HospitalConfiguration : IEntityTypeConfiguration&lt;Hospital&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Hospital&gt; b)
+    {
+        b.ToTable(&quot;Hospitals&quot;);
+        b.HasKey(h =&gt; h.HospitalId);
+        b.Property(h =&gt; h.HospitalId).ValueGeneratedNever();
+        b.Property(h =&gt; h.Name).HasMaxLength(50).IsUnicode(false);
+        b.Property(h =&gt; h.City).HasMaxLength(50).IsUnicode(false);
+    }
+}
+</code></pre>
+<p><strong>Step 2: create a migration.</strong></p>
+<pre><code class="language-bash"># Connection string for the tools: points at a NEW database
+#   (PowerShell: $env:ConnectionStrings__TechNotesDb = &quot;...&quot;)
+export ConnectionStrings__TechNotesDb=&quot;Server=localhost;Database=TechNotesDbCodeFirst;Trusted_Connection=True;TrustServerCertificate=True&quot;
+
+dotnet ef migrations add InitialCreate --project ClaimsData --startup-project ClaimsData.Playground --output-dir Migrations
+</code></pre>
+<p>Generated files:</p>
+<pre><code class="language-text">ClaimsData/Migrations/
+  20261201101500_InitialCreate.cs              Up() and Down()
+  20261201101500_InitialCreate.Designer.cs     model metadata for this migration
+  ClaimsDbContextModelSnapshot.cs              current model; diffed by the next migration
+</code></pre>
+<pre><code class="language-csharp">// 20261201101500_InitialCreate.cs (excerpt)
+public partial class InitialCreate : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: &quot;Hospitals&quot;,
+            columns: table =&gt; new
+            {
+                HospitalId = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false),
+                Name = table.Column&lt;string&gt;(type: &quot;varchar(50)&quot;, unicode: false, maxLength: 50, nullable: false),
+                City = table.Column&lt;string&gt;(type: &quot;varchar(50)&quot;, unicode: false, maxLength: 50, nullable: false)
+            },
+            constraints: table =&gt;
+            {
+                table.PrimaryKey(&quot;PK_Hospitals&quot;, x =&gt; x.HospitalId);
+            });
+
+        // ... Departments, Patients, Employees, Policies, Claims, then indexes
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(name: &quot;Claims&quot;);
+        // ... in reverse dependency order
+        migrationBuilder.DropTable(name: &quot;Hospitals&quot;);
+    }
+}
+</code></pre>
+<p>Note <code>HospitalId</code> has no <code>SqlServer:Identity</code> annotation because of <code>ValueGeneratedNever()</code>. Without it, the column would be <code>int IDENTITY(1,1)</code>.</p>
+<p><strong>Step 3: apply it.</strong></p>
+<pre><code class="language-bash">dotnet ef database update --project ClaimsData --startup-project ClaimsData.Playground
+
+# Or produce SQL for review / a DBA / a pipeline
+dotnet ef migrations script --idempotent --output InitialCreate.sql --project ClaimsData --startup-project ClaimsData.Playground
+</code></pre>
+<pre><code class="language-sql">-- From the generated script (SQL Server, simplified)
+CREATE TABLE [Hospitals] (
+    [HospitalId] int NOT NULL,
+    [Name] varchar(50) NOT NULL,
+    [City] varchar(50) NOT NULL,
+    CONSTRAINT [PK_Hospitals] PRIMARY KEY ([HospitalId])
+);
+
+CREATE TABLE [Claims] (
+    [ClaimId] int NOT NULL,
+    [PolicyId] int NOT NULL,
+    [HospitalId] int NOT NULL,
+    [ClaimDate] date NOT NULL,
+    [Amount] decimal(12,2) NOT NULL,
+    [ApprovedAmount] decimal(12,2) NULL,
+    [Status] varchar(10) NOT NULL,
+    CONSTRAINT [PK_Claims] PRIMARY KEY ([ClaimId]),
+    CONSTRAINT [CK_Claims_Status] CHECK (Status IN (&#39;Pending&#39;,&#39;Approved&#39;,&#39;Rejected&#39;,&#39;Settled&#39;)),
+    CONSTRAINT [FK_Claims_Hospitals_HospitalId] FOREIGN KEY ([HospitalId]) REFERENCES [Hospitals] ([HospitalId]),
+    CONSTRAINT [FK_Claims_Policies_PolicyId] FOREIGN KEY ([PolicyId]) REFERENCES [Policies] ([PolicyId])
+);
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N&#39;20261201101500_InitialCreate&#39;, N&#39;10.0.0&#39;);
+</code></pre>
+<p><strong>Step 4: evolve.</strong> Change the model, add a migration, review it, apply it. The Migrations in Depth page covers renames, data migrations, bundles and production rollout.</p>
+<pre><code class="language-bash">dotnet ef migrations add AddClaimRemarks   # after adding `public string? Remarks { get; set; }`
+dotnet ef migrations remove                # undo the last migration if not yet applied
+</code></pre>
+<h2>4. Database-First: Scaffolding TechNotesDb</h2>
+<p><code>TechNotesDb</code> already exists with data, so reverse-engineer it.</p>
+<pre><code class="language-bash">dotnet ef dbcontext scaffold &quot;Server=localhost;Database=TechNotesDb;Trusted_Connection=True;TrustServerCertificate=True&quot; Microsoft.EntityFrameworkCore.SqlServer -o Entities --context ClaimsDbContext --no-onconfiguring --data-annotations --project ClaimsData --startup-project ClaimsData.Playground
+</code></pre>
+<p>Safer, with the connection string read from configuration or user secrets of the startup project:</p>
+<pre><code class="language-bash">dotnet ef dbcontext scaffold &quot;Name=ConnectionStrings:TechNotesDb&quot; Microsoft.EntityFrameworkCore.SqlServer \
+    -o Entities --context ClaimsDbContext --context-dir . \
+    --namespace ClaimsData.Entities --context-namespace ClaimsData \
+    --no-onconfiguring --data-annotations \
+    --project ClaimsData --startup-project ClaimsData.Playground
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>-o, --output-dir Entities</code></td>
+<td>Folder for entity classes</td>
+</tr>
+<tr>
+<td><code>--context ClaimsDbContext</code></td>
+<td>Name of the generated context (default derives from the database name: <code>TechNotesDbContext</code>)</td>
+</tr>
+<tr>
+<td><code>--context-dir</code></td>
+<td>Folder for the context class</td>
+</tr>
+<tr>
+<td><code>--no-onconfiguring</code></td>
+<td>Do not generate <code>OnConfiguring</code> with the connection string embedded (always use it)</td>
+</tr>
+<tr>
+<td><code>--data-annotations</code> (<code>-d</code>)</td>
+<td>Use attributes where possible; Fluent API for the rest. Without it, everything goes in <code>OnModelCreating</code></td>
+</tr>
+<tr>
+<td><code>--table Claims --table Policies</code> (<code>-t</code>)</td>
+<td>Scaffold only some tables</td>
+</tr>
+<tr>
+<td><code>--schema dbo</code></td>
+<td>Only tables in a schema</td>
+</tr>
+<tr>
+<td><code>--use-database-names</code></td>
+<td>Keep table/column names exactly (no singularising or PascalCasing)</td>
+</tr>
+<tr>
+<td><code>--no-pluralize</code></td>
+<td>Disable the singular entity / plural <code>DbSet</code> naming</td>
+</tr>
+<tr>
+<td><code>--force</code> (<code>-f</code>)</td>
+<td>Overwrite existing files</td>
+</tr>
+</tbody></table>
+<p><strong>What it generates</strong></p>
+<pre><code class="language-text">ClaimsData/
+  ClaimsDbContext.cs
+  Entities/
+    Claim.cs  Department.cs  Employee.cs  Hospital.cs  Patient.cs  Policy.cs
+</code></pre>
+<p>Tables <code>Claims</code>, <code>Policies</code>... become entity types <code>Claim</code>, <code>Policy</code> (singularised) and <code>DbSet</code>s keep the plural names.</p>
+<p><strong>Generated <code>Claim</code> class (with <code>--data-annotations</code>, typical EF Core 10 output)</strong></p>
+<pre><code class="language-csharp">using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClaimsData.Entities;
+
+public partial class Claim
+{
+    [Key]
+    public int ClaimId { get; set; }
+
+    public int PolicyId { get; set; }
+
+    public int HospitalId { get; set; }
+
+    public DateOnly ClaimDate { get; set; }
+
+    [Column(TypeName = &quot;decimal(12, 2)&quot;)]
+    public decimal Amount { get; set; }
+
+    [Column(TypeName = &quot;decimal(12, 2)&quot;)]
+    public decimal? ApprovedAmount { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string Status { get; set; } = null!;
+
+    [ForeignKey(&quot;HospitalId&quot;)]
+    [InverseProperty(&quot;Claims&quot;)]
+    public virtual Hospital Hospital { get; set; } = null!;
+
+    [ForeignKey(&quot;PolicyId&quot;)]
+    [InverseProperty(&quot;Claims&quot;)]
+    public virtual Policy Policy { get; set; } = null!;
+}
+</code></pre>
+<p><strong>Generated <code>OnModelCreating</code> (excerpt)</strong></p>
+<pre><code class="language-csharp">public partial class ClaimsDbContext : DbContext
+{
+    public ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; options) : base(options) { }
+
+    public virtual DbSet&lt;Claim&gt; Claims { get; set; }
+    public virtual DbSet&lt;Department&gt; Departments { get; set; }
+    public virtual DbSet&lt;Employee&gt; Employees { get; set; }
+    public virtual DbSet&lt;Hospital&gt; Hospitals { get; set; }
+    public virtual DbSet&lt;Patient&gt; Patients { get; set; }
+    public virtual DbSet&lt;Policy&gt; Policies { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity&lt;Claim&gt;(entity =&gt;
+        {
+            entity.HasKey(e =&gt; e.ClaimId).HasName(&quot;PK__Claims__EF2E139B5A1C2D3E&quot;);
+
+            entity.Property(e =&gt; e.ClaimId).ValueGeneratedNever();
+
+            entity.HasOne(d =&gt; d.Hospital).WithMany(p =&gt; p.Claims)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName(&quot;FK__Claims__Hospital__4E88ABD4&quot;);
+
+            entity.HasOne(d =&gt; d.Policy).WithMany(p =&gt; p.Claims)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName(&quot;FK__Claims__PolicyId__4D94879B&quot;);
+        });
+
+        modelBuilder.Entity&lt;Employee&gt;(entity =&gt;
+        {
+            entity.HasKey(e =&gt; e.EmpId).HasName(&quot;PK__Employee__AF2DBB99...&quot;);
+            entity.Property(e =&gt; e.EmpId).ValueGeneratedNever();
+
+            entity.HasOne(d =&gt; d.Dept).WithMany(p =&gt; p.Employees)
+                .HasConstraintName(&quot;FK__Employees__DeptI__...&quot;);
+
+            entity.HasOne(d =&gt; d.Manager).WithMany(p =&gt; p.InverseManager)
+                .HasConstraintName(&quot;FK__Employees__Manag__...&quot;);
+        });
+
+        // ... Department, Hospital, Patient, Policy
+
+        OnModelCreatingPartial(modelBuilder);
+    }
+
+    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+}
+</code></pre>
+<p><strong>Reading the output: what matches, what to fix</strong></p>
+<table>
+<thead>
+<tr>
+<th>Generated</th>
+<th>Why</th>
+<th>What you might want</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ValueGeneratedNever()</code> on every key</td>
+<td>The columns are <code>INT PRIMARY KEY</code> without <code>IDENTITY</code></td>
+<td>Correct: keep it; you supply ids</td>
+</tr>
+<tr>
+<td><code>string Status</code> with <code>[StringLength(10)]</code>, <code>[Unicode(false)]</code></td>
+<td>The column is <code>VARCHAR(10)</code>; the database knows nothing about the enum</td>
+<td><code>ClaimStatus Status</code> + <code>HasConversion&lt;string&gt;()</code> (section 5)</td>
+</tr>
+<tr>
+<td><code>[Column(TypeName = &quot;decimal(12, 2)&quot;)]</code></td>
+<td>Exact column type</td>
+<td>Fine; <code>[Precision(12, 2)]</code> is equivalent</td>
+</tr>
+<tr>
+<td><code>DateOnly ClaimDate</code></td>
+<td><code>date</code> columns map to <code>DateOnly</code> (EF Core 8+)</td>
+<td>Fine</td>
+</tr>
+<tr>
+<td><code>string Gender</code> (<code>char(1)</code> column)</td>
+<td><code>char(n)</code> maps to <code>string</code> with <code>IsFixedLength()</code></td>
+<td>Keep, or change to <code>char</code> via template</td>
+</tr>
+<tr>
+<td><code>HasName(&quot;PK__Claims__...&quot;)</code>, <code>HasConstraintName(&quot;FK__...&quot;)</code></td>
+<td>The script used unnamed constraints, so SQL Server generated names</td>
+<td>Name constraints in the SQL script for stable, readable output</td>
+</tr>
+<tr>
+<td><code>Dept</code> navigation, <code>InverseManager</code> collection</td>
+<td>Navigation names derive from FK column names (<code>DeptId</code> -&gt; <code>Dept</code>); the inverse of a self-reference becomes <code>Inverse&lt;Nav&gt;</code></td>
+<td>Rename via template or accept</td>
+</tr>
+<tr>
+<td><code>virtual</code> navigations, <code>ICollection&lt;T&gt;</code> initialised to <code>new List&lt;T&gt;()</code></td>
+<td>Ready for lazy-loading proxies</td>
+<td>Harmless</td>
+</tr>
+<tr>
+<td><code>DeleteBehavior.ClientSetNull</code></td>
+<td>FKs are <code>NO ACTION</code> in the database</td>
+<td>Correct for existing DB</td>
+</tr>
+<tr>
+<td>No check constraints (<code>CK_Policies_Dates</code>, salary, gender, status)</td>
+<td>The scaffolder does not reverse-engineer check constraints</td>
+<td>The database still enforces them; add <code>HasCheckConstraint</code> only if you later generate migrations</td>
+</tr>
+</tbody></table>
+<h2>5. Re-Scaffolding Safely</h2>
+<p>Schemas change. When a DBA adds a column, re-run the same command with <code>--force</code>, which <strong>overwrites every generated file</strong>. Any hand edits in those files are lost, so never edit them. Customise in places the scaffolder does not touch:</p>
+<p><strong>Partial classes for extra members</strong> (separate files, e.g. <code>Entities/Partials/Claim.cs</code>):</p>
+<pre><code class="language-csharp">namespace ClaimsData.Entities;
+
+public partial class Claim
+{
+    [NotMapped]
+    public ClaimStatus StatusValue =&gt; Enum.Parse&lt;ClaimStatus&gt;(Status);   // typed view over the string column
+
+    public bool IsOpen =&gt; Status is &quot;Pending&quot; or &quot;Approved&quot;;
+}
+</code></pre>
+<p><strong><code>OnModelCreatingPartial</code> for extra configuration:</strong></p>
+<pre><code class="language-csharp">// ClaimsDbContext.Partial.cs (not generated)
+public partial class ClaimsDbContext
+{
+    partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity&lt;Claim&gt;().HasIndex(c =&gt; c.Status);               // model-only metadata
+        modelBuilder.Entity&lt;Claim&gt;().ToTable(t =&gt; t.HasCheckConstraint(
+            &quot;CK_Claims_Status&quot;, &quot;Status IN (&#39;Pending&#39;,&#39;Approved&#39;,&#39;Rejected&#39;,&#39;Settled&#39;)&quot;));
+    }
+}
+</code></pre>
+<p><strong>What partials cannot do:</strong> change the type of a generated property. To make <code>Status</code> a real <code>ClaimStatus</code>, change the generator (section 6) and add the conversion in <code>OnModelCreatingPartial</code>:</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;().Property(c =&gt; c.Status).HasConversion&lt;string&gt;();
+</code></pre>
+<p><strong>Safe re-scaffold routine</strong></p>
+<ol>
+<li>Commit before scaffolding.</li>
+<li>Run the exact same command (keep it in a script, e.g. <code>scaffold.ps1</code>) with <code>--force</code>.</li>
+<li>Review the diff: new columns, renamed navigations, removed types.</li>
+<li>Build and run tests; fix partials that reference removed members.</li>
+</ol>
+<h2>6. Customising the Generated Code with T4 Templates</h2>
+<p>Since EF Core 7 the scaffolder can use your own T4 templates. Install the template package and add the default templates to the project that is scaffolded into:</p>
+<pre><code class="language-bash">dotnet new install Microsoft.EntityFrameworkCore.Templates
+cd ClaimsData
+dotnet new ef-templates
+</code></pre>
+<pre><code class="language-text">ClaimsData/
+  CodeTemplates/
+    EFCore/
+      DbContext.t4                  the context class
+      EntityType.t4                 one entity class
+      EntityTypeConfiguration.t4    (8+) optional: one IEntityTypeConfiguration&lt;T&gt; per entity
+</code></pre>
+<p><code>dotnet ef dbcontext scaffold</code> uses these automatically when present. Typical customisations:</p>
+<ul>
+<li>Emit <code>ClaimStatus</code> instead of <code>string</code> for <code>Claims.Status</code> and add <code>HasConversion&lt;string&gt;()</code> in <code>DbContext.t4</code>.</li>
+<li>Remove <code>virtual</code> from navigations, use <code>List&lt;T&gt;</code> and <code>= []</code> instead of <code>ICollection&lt;T&gt;</code> and <code>new List&lt;T&gt;()</code>.</li>
+<li>Add XML doc comments from column descriptions (<code>MS_Description</code>), or a base class / interface (<code>IAuditable</code>).</li>
+<li>Generate <code>IEntityTypeConfiguration&lt;T&gt;</code> classes instead of one huge <code>OnModelCreating</code>.</li>
+</ul>
+<p>Illustrative edit inside <code>EntityType.t4</code> where the property type is written (the exact surrounding code varies by version):</p>
+<pre><code class="language-csharp">&lt;#
+    var clrType = EntityType.Name == &quot;Claim&quot; &amp;&amp; property.Name == &quot;Status&quot;
+        ? &quot;ClaimStatus&quot;
+        : code.Reference(property.ClrType);
+#&gt;
+    public &lt;#= clrType #&gt; &lt;#= property.Name #&gt; { get; set; }&lt;#= needsInitializer ? &quot; = null!;&quot; : &quot;&quot; #&gt;
+</code></pre>
+<p>Templates are code in your repo, so the customisation survives every <code>--force</code> re-scaffold. <strong>EF Core Power Tools</strong> (a Visual Studio extension) offers the same reverse engineering with a UI, saved options and template support.</p>
+<h2>7. Hybrid Approaches</h2>
+<p>Real projects often mix the two:</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Scaffold once, then code-first</td>
+<td>Scaffold, clean up the model, add an initial <strong>baseline</strong> migration that does nothing on the existing DB</td>
+<td>Taking ownership of a legacy database</td>
+</tr>
+<tr>
+<td>Database-first with code-first features</td>
+<td>Scaffold with <code>--force</code> regularly; use partials, templates, <code>OnModelCreatingPartial</code></td>
+<td>DBA keeps ownership, app wants richer types</td>
+</tr>
+<tr>
+<td>Code-first model, DBA-owned scripts</td>
+<td>Write the model by hand to match the schema (as this section does for <code>TechNotesDb</code>); never run migrations against production; DBAs apply SQL</td>
+<td>Shared DB, strict change control</td>
+</tr>
+<tr>
+<td>Migrations as SQL source</td>
+<td>Developers use migrations; pipeline runs <code>migrations script --idempotent</code> and DBAs review the SQL</td>
+<td>Regulated environments</td>
+</tr>
+</tbody></table>
+<p><strong>Baseline migration for an existing database</strong></p>
+<pre><code class="language-bash">dotnet ef migrations add Baseline
+</code></pre>
+<pre><code class="language-csharp">public partial class Baseline : Migration
+{
+    // Tables already exist in TechNotesDb; record the starting point without changing anything.
+    protected override void Up(MigrationBuilder migrationBuilder) { }
+    protected override void Down(MigrationBuilder migrationBuilder) { }
+}
+</code></pre>
+<pre><code class="language-bash">dotnet ef database update      # creates __EFMigrationsHistory and records &#39;Baseline&#39;
+</code></pre>
+<p>Keep the generated <code>.Designer.cs</code> and snapshot: they hold the model the next migration is diffed against. On a fresh environment, an empty baseline creates nothing, so either keep a full <code>CREATE</code> script for new databases or generate the baseline normally and only mark it as applied (insert its row into <code>__EFMigrationsHistory</code>) on existing databases.</p>
+<h2>8. Choosing</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>New service, your team owns the database</td>
+<td>Code-first</td>
+</tr>
+<tr>
+<td>Existing database shared with other apps or reporting</td>
+<td>Database-first (or hand-written model, no migrations)</td>
+</tr>
+<tr>
+<td>DBA team owns schema changes</td>
+<td>Database-first, or code-first with reviewed scripts</td>
+</tr>
+<tr>
+<td>Legacy database you will now own</td>
+<td>Scaffold once, baseline, then code-first</td>
+</tr>
+<tr>
+<td>Rich domain model (value objects, inheritance, enums)</td>
+<td>Code-first, or database-first with templates</td>
+</tr>
+<tr>
+<td>Hundreds of tables, only a few used</td>
+<td>Database-first with <code>--table</code> for just those tables</td>
+</tr>
+<tr>
+<td>Prototype or demo</td>
+<td>Code-first with <code>EnsureCreated</code> (no migrations)</td>
+</tr>
+</tbody></table>
+<p><strong>This section&#39;s choice:</strong> <code>TechNotesDb</code> was created by a SQL script, and the model is written by hand to match it exactly (non-identity keys, <code>Status</code> as <code>varchar(10)</code>, explicit precision). That is the &quot;code-first model, existing schema&quot; hybrid. The Migrations in Depth page then shows code-first schema evolution against a separate database.</p>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Code-first: the C# model and migrations are the source of truth. Database-first: the database is.</li>
+<li>Migrations are three files: the migration, its designer file and the model snapshot; commit all of them.</li>
+<li>Always review migrations and prefer idempotent scripts or bundles for production.</li>
+<li><code>dotnet ef dbcontext scaffold</code> singularises entity names, maps <code>date</code> to <code>DateOnly</code>, and maps non-identity keys with <code>ValueGeneratedNever()</code>.</li>
+<li>The scaffolder maps <code>varchar</code> columns to <code>string</code>; it cannot know about enums. Add enum types via templates plus <code>HasConversion&lt;string&gt;()</code>.</li>
+<li>Use <code>--no-onconfiguring</code> and <code>Name=ConnectionStrings:...</code> to keep connection strings out of code.</li>
+<li>Re-scaffold with <code>--force</code>; never edit generated files; customise with partial classes, <code>OnModelCreatingPartial</code> and T4 templates.</li>
+<li>Check constraints are not scaffolded; the database still enforces them.</li>
+<li>To adopt migrations on an existing database, add a baseline migration.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash"># Code-first
+dotnet ef migrations add InitialCreate -p ClaimsData -s ClaimsData.Playground -o Migrations
+dotnet ef database update            -p ClaimsData -s ClaimsData.Playground
+dotnet ef migrations script --idempotent -o migrate.sql
+dotnet ef migrations remove
+
+# Database-first
+dotnet ef dbcontext scaffold &quot;Name=ConnectionStrings:TechNotesDb&quot; Microsoft.EntityFrameworkCore.SqlServer \
+  -o Entities --context ClaimsDbContext --no-onconfiguring --data-annotations \
+  -t Claims -t Policies --force -p ClaimsData -s ClaimsData.Playground
+
+# Templates (EF Core 7+)
+dotnet new install Microsoft.EntityFrameworkCore.Templates
+dotnet new ef-templates
+</code></pre>
+<pre><code class="language-csharp">// Customise without touching generated files
+public partial class Claim { [NotMapped] public bool IsOpen =&gt; Status is &quot;Pending&quot; or &quot;Approved&quot;; }
+
+public partial class ClaimsDbContext
+{
+    partial void OnModelCreatingPartial(ModelBuilder mb) =&gt;
+        mb.Entity&lt;Claim&gt;().HasIndex(c =&gt; c.Status);
+}
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Draw both workflows and name the source of truth for each</li>
+<li><input disabled="" type="checkbox"> Create <code>InitialCreate</code> against a separate <code>TechNotesDbCodeFirst</code> database and read the generated SQL</li>
+<li><input disabled="" type="checkbox"> Explain the migration, designer and snapshot files</li>
+<li><input disabled="" type="checkbox"> Scaffold <code>TechNotesDb</code> with <code>--data-annotations --no-onconfiguring</code></li>
+<li><input disabled="" type="checkbox"> Find <code>ValueGeneratedNever()</code> on the keys and <code>string Status</code> in the output</li>
+<li><input disabled="" type="checkbox"> Add a partial class and <code>OnModelCreatingPartial</code>, re-scaffold with <code>--force</code>, confirm they survive</li>
+<li><input disabled="" type="checkbox"> Install the EF templates and change one thing in <code>EntityType.t4</code></li>
+<li><input disabled="" type="checkbox"> Add a baseline migration to an existing database</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is code-first?</strong> You write the C# model; EF Core migrations create and evolve the database schema from it.</li>
+<li><strong>What is database-first?</strong> You generate (scaffold) the entity classes and <code>DbContext</code> from an existing database schema.</li>
+<li><strong>Does EF Core support model-first with a designer?</strong> No; EDMX designers were EF6 only.</li>
+<li><strong>What files does <code>migrations add</code> create?</strong> The migration (<code>Up</code>/<code>Down</code>), its <code>.Designer.cs</code> metadata and the updated model snapshot.</li>
+<li><strong>What does the model snapshot do?</strong> Holds the current model; the next <code>migrations add</code> diffs the model against it to compute changes.</li>
+<li><strong>Which command reverse-engineers a database?</strong> <code>dotnet ef dbcontext scaffold &quot;&lt;connection&gt;&quot; &lt;provider&gt;</code> (or <code>Scaffold-DbContext</code> in the Package Manager Console).</li>
+<li><strong>Why use <code>--no-onconfiguring</code>?</strong> So the connection string is not hard-coded into the generated <code>OnConfiguring</code>; configure it through DI instead.</li>
+<li><strong>How do you keep customisations when re-scaffolding?</strong> Put them in partial classes, <code>OnModelCreatingPartial</code> and T4 templates; never edit generated files.</li>
+<li><strong>How does the scaffolder handle a non-identity <code>INT</code> primary key?</strong> It generates <code>ValueGeneratedNever()</code>, so EF expects you to supply the key.</li>
+<li><strong>Why is <code>Status</code> scaffolded as <code>string</code>?</strong> The column is <code>VARCHAR(10)</code>; the database has no enum type, so you add the enum and <code>HasConversion&lt;string&gt;()</code> yourself.</li>
+<li><strong>What are EF Core T4 templates?</strong> Customisable <code>DbContext.t4</code>/<code>EntityType.t4</code> files (EF Core 7+) added with <code>dotnet new ef-templates</code> that control scaffolded code.</li>
+<li><strong>How do you adopt migrations for an existing database?</strong> Scaffold or write the model, add a baseline migration with an empty <code>Up</code>, and apply it so history starts there.</li>
+<li><strong>Which approach for a database shared with other systems?</strong> Database-first (or a hand-written model without migrations), so the app never changes a schema it does not own.</li>
+<li><strong>What does <code>--force</code> do?</strong> Overwrites existing generated files during scaffolding.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/dbcontext-lifetime-and-configuration/"><small>← Previous</small>DbContext Lifetime &amp; Configuration</a>
+          <a class="next" href="../../efcore/conventions-data-annotations-and-fluent-api/"><small>Next →</small>Conventions, Data Annotations &amp; Fluent API</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

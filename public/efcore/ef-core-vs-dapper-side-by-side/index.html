@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EF Core vs Dapper Side by Side · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="The same eight data-access tasks on TechNotesDb written with EF Core and with Dapper, followed by performance, productivity and maintainability trade-offs, how…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/ef-core-vs-dapper-side-by-side/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="EF Core vs Dapper Side by Side · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="The same eight data-access tasks on TechNotesDb written with EF Core and with Dapper, followed by performance, productivity and maintainability trade-offs, how…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/ef-core-vs-dapper-side-by-side/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="EF Core vs Dapper Side by Side · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="The same eight data-access tasks on TechNotesDb written with EF Core and with Dapper, followed by performance, productivity and maintainability trade-offs, how…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"EF Core vs Dapper Side by Side","item":"https://execrecall.vercel.app/efcore/ef-core-vs-dapper-side-by-side/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"EF Core vs Dapper Side by Side","description":"The same eight data-access tasks on TechNotesDb written with EF Core and with Dapper, followed by performance, productivity and maintainability trade-offs, how…","url":"https://execrecall.vercel.app/efcore/ef-core-vs-dapper-side-by-side/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/" class="active"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>EF Core vs Dapper Side by Side</span></div>
+          <article class="md" id="md"><h1>EF Core vs Dapper Side by Side</h1>
+<p>The same eight data-access tasks on TechNotesDb written with EF Core and with Dapper, followed by performance, productivity and maintainability trade-offs, how to use both in one application, and a decision table.</p>
+<h2>1. What Dapper Is</h2>
+<p>Dapper is a <strong>micro-ORM</strong>: a set of extension methods on ADO.NET&#39;s <code>IDbConnection</code> that run the SQL you write and map result rows to objects (and objects to parameters). It was built at Stack Overflow.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>EF Core</th>
+<th>Dapper</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>You write</td>
+<td>LINQ (EF writes SQL)</td>
+<td>SQL</td>
+</tr>
+<tr>
+<td>Mapping</td>
+<td>Model with relationships, conventions, Fluent API</td>
+<td>Column name → property name, per query</td>
+</tr>
+<tr>
+<td>Change tracking</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>Yes</td>
+<td>No (use DbUp, SSDT, Flyway, or EF migrations)</td>
+</tr>
+<tr>
+<td>Relationships</td>
+<td>Navigations, <code>Include</code>, projections</td>
+<td>Multi-mapping (<code>splitOn</code>) or separate queries</td>
+</tr>
+<tr>
+<td>Unit of work</td>
+<td><code>SaveChanges</code> batches all changes</td>
+<td>Each <code>Execute</code> is a command</td>
+</tr>
+<tr>
+<td>Provider portability</td>
+<td>Mostly (LINQ is provider-neutral)</td>
+<td>SQL is vendor-specific</td>
+</tr>
+</tbody></table>
+<p>Dapper does <strong>not</strong> generate SQL, track changes or manage the schema. That is the point: nothing between you and the database.</p>
+<h2>2. Setup</h2>
+<pre><code class="language-bash">dotnet add package Dapper
+dotnet add package Microsoft.Data.SqlClient
+dotnet add package Dapper.SqlBuilder        # optional, for dynamic WHERE clauses
+</code></pre>
+<pre><code class="language-csharp">// A small connection factory (registered as a singleton)
+public interface IDbConnectionFactory { SqlConnection Create(); }
+
+public sealed class SqlConnectionFactory(IConfiguration config) : IDbConnectionFactory
+{
+    private readonly string _cs = config.GetConnectionString(&quot;TechNotesDb&quot;)!;
+    public SqlConnection Create() =&gt; new(_cs);
+}
+
+builder.Services.AddSingleton&lt;IDbConnectionFactory, SqlConnectionFactory&gt;();
+</code></pre>
+<p><strong>Type notes for the shared model</strong></p>
+<ul>
+<li><code>ClaimStatus</code> is stored as text. Dapper parses a string column into an enum when reading, but <strong>sends an enum parameter as an int</strong>. Pass <code>status.ToString()</code> in parameters.</li>
+<li><code>DateOnly</code>: older Dapper versions need a type handler; recent 2.1.x releases may handle it (check your version). A handler is harmless:</li>
+</ul>
+<pre><code class="language-csharp">public sealed class DateOnlyHandler : SqlMapper.TypeHandler&lt;DateOnly&gt;
+{
+    public override DateOnly Parse(object value) =&gt; DateOnly.FromDateTime((DateTime)value);
+    public override void SetValue(IDbDataParameter p, DateOnly value)
+    { p.DbType = DbType.Date; p.Value = value.ToDateTime(TimeOnly.MinValue); }
+}
+SqlMapper.AddTypeHandler(new DateOnlyHandler());   // once at startup
+</code></pre>
+<ul>
+<li><code>char Gender</code> maps from <code>CHAR(1)</code>; <code>decimal</code> from <code>DECIMAL(12,2)</code>.</li>
+</ul>
+<p>The DTOs used below:</p>
+<pre><code class="language-csharp">public record ClaimRow(int ClaimId, string PolicyNo, string PatientName, string HospitalName,
+                       DateOnly ClaimDate, decimal Amount, decimal? ApprovedAmount, string Status);
+public record HospitalTotals(string Hospital, int ClaimCount, decimal TotalAmount, decimal TotalApproved);
+</code></pre>
+<p>Dapper maps by <strong>column name</strong> (case-insensitive) or, for records, by constructor parameter order and names, so the SQL aliases must match.</p>
+<h2>3. Task 1: List Pending Claims</h2>
+<p><strong>EF Core</strong></p>
+<pre><code class="language-csharp">var pending = await db.Claims.AsNoTracking()
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .OrderBy(c =&gt; c.ClaimDate)
+    .Select(c =&gt; new ClaimRow(c.ClaimId, c.Policy.PolicyNo, c.Policy.Patient.Name, c.Hospital.Name,
+                              c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+    .ToListAsync(ct);
+</code></pre>
+<p><strong>Dapper</strong></p>
+<pre><code class="language-csharp">const string sql = &quot;&quot;&quot;
+    SELECT c.ClaimId, p.PolicyNo, pt.Name AS PatientName, h.Name AS HospitalName,
+           c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status
+    FROM Claims c
+    JOIN Policies p  ON p.PolicyId = c.PolicyId
+    JOIN Patients pt ON pt.PatientId = p.PatientId
+    JOIN Hospitals h ON h.HospitalId = c.HospitalId
+    WHERE c.Status = @Status
+    ORDER BY c.ClaimDate
+    &quot;&quot;&quot;;
+await using var conn = factory.Create();
+var pending = (await conn.QueryAsync&lt;ClaimRow&gt;(
+    new CommandDefinition(sql, new { Status = &quot;Pending&quot; }, cancellationToken: ct))).AsList();
+</code></pre>
+<pre><code class="language-text">1002  POL-1001  Ravi Kumar  Lifeline   2025-09-02  120000.00  NULL  Pending
+1007  POL-1004  Kavya Nair  City Care  2025-11-05   15000.00  NULL  Pending
+</code></pre>
+<p><strong>Notes:</strong> essentially the same SQL. EF writes the joins from navigations; Dapper needs the aliases to match the record. Dapper opens and closes a closed connection for you. Use <code>CommandDefinition</code> to pass a <code>CancellationToken</code>.</p>
+<h2>4. Task 2: One Claim by Id with Its Related Data</h2>
+<p><strong>EF Core</strong>: load an entity graph.</p>
+<pre><code class="language-csharp">var claim = await db.Claims.AsNoTracking()
+    .Include(c =&gt; c.Hospital)
+    .Include(c =&gt; c.Policy).ThenInclude(p =&gt; p.Patient)
+    .FirstOrDefaultAsync(c =&gt; c.ClaimId == 1001, ct);
+// claim.Policy.Patient.Name = &quot;Ravi Kumar&quot;, claim.Hospital.Name = &quot;City Care&quot;
+</code></pre>
+<p><strong>Dapper</strong>: multi-mapping. One row is split into several objects at the columns named in <code>splitOn</code>.</p>
+<pre><code class="language-csharp">const string sql = &quot;&quot;&quot;
+    SELECT c.ClaimId, c.PolicyId, c.HospitalId, c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status,
+           p.PolicyId, p.PatientId, p.PolicyNo, p.SumInsured, p.StartDate, p.EndDate,
+           pt.PatientId, pt.Name, pt.Gender, pt.DOB, pt.City,
+           h.HospitalId, h.Name, h.City
+    FROM Claims c
+    JOIN Policies p  ON p.PolicyId = c.PolicyId
+    JOIN Patients pt ON pt.PatientId = p.PatientId
+    JOIN Hospitals h ON h.HospitalId = c.HospitalId
+    WHERE c.ClaimId = @Id
+    &quot;&quot;&quot;;
+
+var result = await conn.QueryAsync&lt;Claim, Policy, Patient, Hospital, Claim&gt;(
+    sql,
+    (claim, policy, patient, hospital) =&gt;
+    {
+        policy.Patient = patient;
+        claim.Policy = policy;
+        claim.Hospital = hospital;
+        return claim;
+    },
+    new { Id = 1001 },
+    splitOn: &quot;PolicyId,PatientId,HospitalId&quot;);    // first column of each next object
+
+var claim = result.SingleOrDefault();
+</code></pre>
+<p><strong>Notes:</strong> <code>splitOn</code> names the column where each new object <strong>starts</strong>, scanning left to right; the claim&#39;s own <code>PolicyId</code> comes before the split point, so the second <code>PolicyId</code> (from <code>p</code>) starts the <code>Policy</code> object. Mistakes here give silently empty objects. For one-to-many (a policy with its claims), Dapper returns one row per child and you de-duplicate with a dictionary yourself; EF does this for you.</p>
+<h2>5. Task 3: Insert a Claim</h2>
+<p><strong>EF Core</strong></p>
+<pre><code class="language-csharp">var claim = new Claim { ClaimId = 1008, PolicyId = 4, HospitalId = 4, ClaimDate = new DateOnly(2025, 12, 10),
+                        Amount = 22000m, Status = ClaimStatus.Pending };
+db.Claims.Add(claim);
+await db.SaveChangesAsync(ct);
+</code></pre>
+<p><strong>Dapper</strong></p>
+<pre><code class="language-csharp">const string sql = &quot;&quot;&quot;
+    INSERT INTO Claims (ClaimId, PolicyId, HospitalId, ClaimDate, Amount, ApprovedAmount, Status)
+    VALUES (@ClaimId, @PolicyId, @HospitalId, @ClaimDate, @Amount, NULL, @Status)
+    &quot;&quot;&quot;;
+int rows = await conn.ExecuteAsync(sql, new
+{
+    ClaimId = 1008, PolicyId = 4, HospitalId = 4, ClaimDate = new DateOnly(2025, 12, 10),
+    Amount = 22000m, Status = nameof(ClaimStatus.Pending)
+});
+// For identity keys: &quot;... OUTPUT INSERTED.ClaimId VALUES (...)&quot; with ExecuteScalarAsync&lt;int&gt;
+</code></pre>
+<p><strong>Notes:</strong> with EF you construct the object and EF writes the column list; renaming a property is a compile-time change. With Dapper, a renamed column breaks at run time. Passing a list to <code>ExecuteAsync</code> runs the statement once per item (convenient, but not a bulk insert).</p>
+<h2>6. Task 4: Update a Claim&#39;s Status</h2>
+<p><strong>EF Core</strong>: load-modify-save (only changed columns are updated), or set-based.</p>
+<pre><code class="language-csharp">var claim = await db.Claims.FindAsync([1002], ct);
+claim!.Status = ClaimStatus.Approved;
+claim.ApprovedAmount = 100000m;
+await db.SaveChangesAsync(ct);
+// UPDATE [Claims] SET [ApprovedAmount] = @p0, [Status] = @p1 WHERE [ClaimId] = @p2
+
+// or, without loading (EF Core 7+)
+await db.Claims.Where(c =&gt; c.ClaimId == 1002)
+    .ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, ClaimStatus.Approved)
+                              .SetProperty(c =&gt; c.ApprovedAmount, 100000m), ct);
+</code></pre>
+<p><strong>Dapper</strong></p>
+<pre><code class="language-csharp">int rows = await conn.ExecuteAsync(
+    &quot;UPDATE Claims SET Status = @Status, ApprovedAmount = @Approved WHERE ClaimId = @Id AND Status = &#39;Pending&#39;&quot;,
+    new { Status = &quot;Approved&quot;, Approved = 100000m, Id = 1002 });
+if (rows == 0) { /* not found or not pending */ }
+</code></pre>
+<p><strong>Notes:</strong> EF&#39;s load-modify-save is two round trips but runs your domain rules on the object and supports concurrency tokens automatically. Dapper is one round trip; you write the guard (<code>AND Status = &#39;Pending&#39;</code>) in SQL.</p>
+<h2>7. Task 5: Delete</h2>
+<pre><code class="language-csharp">// EF Core
+int n = await db.Claims.Where(c =&gt; c.ClaimId == 1008).ExecuteDeleteAsync(ct);   // or Remove + SaveChanges
+
+// Dapper
+int n = await conn.ExecuteAsync(&quot;DELETE FROM Claims WHERE ClaimId = @Id&quot;, new { Id = 1008 });
+</code></pre>
+<p><strong>Notes:</strong> identical SQL. With EF and a soft-delete query filter, remember <code>ExecuteDelete</code> does a real delete; with Dapper there is no filter at all, so every query must add <code>WHERE IsDeleted = 0</code> itself.</p>
+<h2>8. Task 6: Paged Search with Dynamic Filters</h2>
+<p>Filters: optional status, hospital id, minimum amount; newest first; page 1 of size 3.</p>
+<p><strong>EF Core</strong>: compose <code>IQueryable</code>.</p>
+<pre><code class="language-csharp">public record ClaimSearch(ClaimStatus? Status, int? HospitalId, decimal? MinAmount, int Page = 1, int Size = 20);
+
+IQueryable&lt;Claim&gt; q = db.Claims.AsNoTracking();
+if (s.Status is { } st)     q = q.Where(c =&gt; c.Status == st);
+if (s.HospitalId is { } hid) q = q.Where(c =&gt; c.HospitalId == hid);
+if (s.MinAmount is { } min) q = q.Where(c =&gt; c.Amount &gt;= min);
+
+int total = await q.CountAsync(ct);
+var items = await q.OrderByDescending(c =&gt; c.ClaimDate).ThenBy(c =&gt; c.ClaimId)
+    .Skip((s.Page - 1) * s.Size).Take(s.Size)
+    .Select(c =&gt; new ClaimRow(c.ClaimId, c.Policy.PolicyNo, c.Policy.Patient.Name, c.Hospital.Name,
+                              c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status.ToString()))
+    .ToListAsync(ct);
+</code></pre>
+<p><strong>Dapper</strong>: <code>SqlBuilder</code> templates (or <code>DynamicParameters</code> with a hand-built <code>StringBuilder</code>).</p>
+<pre><code class="language-csharp">var builder = new SqlBuilder();
+var page = builder.AddTemplate(&quot;&quot;&quot;
+    SELECT c.ClaimId, p.PolicyNo, pt.Name AS PatientName, h.Name AS HospitalName,
+           c.ClaimDate, c.Amount, c.ApprovedAmount, c.Status
+    FROM Claims c
+    JOIN Policies p ON p.PolicyId = c.PolicyId
+    JOIN Patients pt ON pt.PatientId = p.PatientId
+    JOIN Hospitals h ON h.HospitalId = c.HospitalId
+    /**where**/
+    ORDER BY c.ClaimDate DESC, c.ClaimId
+    OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY
+    &quot;&quot;&quot;, new { Skip = (s.Page - 1) * s.Size, Take = s.Size });
+var count = builder.AddTemplate(&quot;SELECT COUNT(*) FROM Claims c /**where**/&quot;);
+
+if (s.Status is { } st)      builder.Where(&quot;c.Status = @Status&quot;, new { Status = st.ToString() });
+if (s.HospitalId is { } hid) builder.Where(&quot;c.HospitalId = @HospitalId&quot;, new { HospitalId = hid });
+if (s.MinAmount is { } min)  builder.Where(&quot;c.Amount &gt;= @MinAmount&quot;, new { MinAmount = min });
+
+int total = await conn.ExecuteScalarAsync&lt;int&gt;(count.RawSql, count.Parameters);
+var items = (await conn.QueryAsync&lt;ClaimRow&gt;(page.RawSql, page.Parameters)).AsList();
+</code></pre>
+<pre><code class="language-csharp">// DynamicParameters alternative
+var p = new DynamicParameters();
+var where = new List&lt;string&gt;();
+if (s.Status is { } st) { where.Add(&quot;c.Status = @Status&quot;); p.Add(&quot;Status&quot;, st.ToString(), DbType.AnsiString, size: 10); }
+string sql = $&quot;SELECT ... FROM Claims c {(where.Count &gt; 0 ? &quot;WHERE &quot; + string.Join(&quot; AND &quot;, where) : &quot;&quot;)} ORDER BY ...&quot;;
+// only fixed SQL fragments are concatenated; values always go through parameters
+</code></pre>
+<p>Search <code>{ MinAmount = 50000 }</code>, page 1, size 3:</p>
+<pre><code class="language-text">total = 4
+1004  POL-1002  Sunita Shah  City Care    2025-12-01   85000.00       0.00  Rejected
+1002  POL-1001  Ravi Kumar   Lifeline     2025-09-02  120000.00       NULL  Pending
+1006  POL-1003  Arjun Mehta  Apollo Plus  2024-08-11   60000.00   60000.00  Settled
+</code></pre>
+<p><strong>Notes:</strong> this is where EF shines: composable, type-safe filters with no string handling. Dapper is fine but you own every fragment; never concatenate values. Note <code>DbType.AnsiString</code> to match the <code>varchar</code> column and avoid implicit conversions that kill index seeks (Dapper sends strings as <code>nvarchar(4000)</code> by default).</p>
+<h2>9. Task 7: Aggregates per Hospital</h2>
+<p><strong>EF Core</strong></p>
+<pre><code class="language-csharp">var totals = await db.Hospitals.AsNoTracking()
+    .Select(h =&gt; new HospitalTotals(
+        h.Name,
+        h.Claims.Count(),
+        h.Claims.Sum(c =&gt; (decimal?)c.Amount) ?? 0,
+        h.Claims.Sum(c =&gt; c.ApprovedAmount) ?? 0))
+    .OrderByDescending(x =&gt; x.TotalAmount)
+    .ToListAsync(ct);
+</code></pre>
+<p><strong>Dapper</strong></p>
+<pre><code class="language-csharp">var totals = await conn.QueryAsync&lt;HospitalTotals&gt;(&quot;&quot;&quot;
+    SELECT h.Name AS Hospital, COUNT(c.ClaimId) AS ClaimCount,
+           COALESCE(SUM(c.Amount), 0) AS TotalAmount,
+           COALESCE(SUM(c.ApprovedAmount), 0) AS TotalApproved
+    FROM Hospitals h
+    LEFT JOIN Claims c ON c.HospitalId = h.HospitalId
+    GROUP BY h.Name
+    ORDER BY TotalAmount DESC
+    &quot;&quot;&quot;);
+</code></pre>
+<pre><code class="language-text">Apollo Plus  2  310000.00  290000.00
+Lifeline     2  150000.00   30000.00
+City Care    3  145000.00   40000.00
+Sunrise      0       0.00       0.00
+</code></pre>
+<p><strong>Notes:</strong> EF produces correlated subqueries per hospital (fine at this size; check the plan for big tables). The Dapper SQL is the one a DBA would write. Reporting queries are Dapper&#39;s sweet spot.</p>
+<h2>10. Task 8: Call a Stored Procedure</h2>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.GetClaimsByPolicy @PolicyId INT AS
+SELECT ClaimId, PolicyId, HospitalId, ClaimDate, Amount, ApprovedAmount, Status
+FROM Claims WHERE PolicyId = @PolicyId ORDER BY ClaimDate;
+</code></pre>
+<pre><code class="language-csharp">// EF Core: entity result (all entity columns must be returned), not composable after EXEC
+var claims = await db.Claims.FromSql($&quot;EXEC dbo.GetClaimsByPolicy @PolicyId = {1}&quot;).AsNoTracking().ToListAsync(ct);
+// or unmapped type (EF Core 8+): db.Database.SqlQuery&lt;ClaimRow&gt;($&quot;EXEC ...&quot;)
+
+// Dapper
+var claims = await conn.QueryAsync&lt;Claim&gt;(&quot;dbo.GetClaimsByPolicy&quot;, new { PolicyId = 1 },
+                                          commandType: CommandType.StoredProcedure);
+// 1001 (2025-05-10, Settled), 1002 (2025-09-02, Pending)
+</code></pre>
+<p>Output parameters and multiple result sets are simpler in Dapper (<code>DynamicParameters</code> with <code>ParameterDirection.Output</code>, <code>QueryMultipleAsync</code>). In EF, use raw ADO.NET via <code>GetDbConnection()</code> for those.</p>
+<h2>11. Task 9: Transactions</h2>
+<p><strong>EF Core</strong></p>
+<pre><code class="language-csharp">var strategy = db.Database.CreateExecutionStrategy();
+await strategy.ExecuteAsync(async () =&gt;
+{
+    await using var tx = await db.Database.BeginTransactionAsync(ct);
+    var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1003, ct);
+    claim.Status = ClaimStatus.Settled;
+    db.Payments.Add(new Payment { ClaimId = 1003, Amount = 30000m, PaidOnUtc = DateTime.UtcNow });
+    await db.SaveChangesAsync(ct);            // both rows in one SaveChanges is already atomic;
+    await tx.CommitAsync(ct);                 // the explicit tx matters when several calls are involved
+});
+</code></pre>
+<p><strong>Dapper</strong></p>
+<pre><code class="language-csharp">await using var conn = factory.Create();
+await conn.OpenAsync(ct);
+await using var tx = await conn.BeginTransactionAsync(ct);
+await conn.ExecuteAsync(&quot;UPDATE Claims SET Status = &#39;Settled&#39; WHERE ClaimId = @Id AND Status = &#39;Approved&#39;&quot;,
+                        new { Id = 1003 }, tx);
+await conn.ExecuteAsync(&quot;INSERT INTO Payments (ClaimId, Amount, PaidOnUtc) VALUES (@Id, @Amount, SYSUTCDATETIME())&quot;,
+                        new { Id = 1003, Amount = 30000m }, tx);
+await tx.CommitAsync(ct);
+</code></pre>
+<p><strong>Notes:</strong> with Dapper you must pass <code>tx</code> to <strong>every</strong> call; forgetting it throws (&quot;ExecuteNonQuery requires the command to have a transaction...&quot;). (<code>Payment</code> is the demo table from the Transactions page.)</p>
+<h2>12. Performance Comparison (Illustrative)</h2>
+<p>Indicative numbers for small reads on a local SQL Server; network and SQL time usually dominate, so run your own BenchmarkDotNet tests.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>EF Core (tracked)</th>
+<th>EF Core <code>AsNoTracking</code> + projection</th>
+<th>Dapper</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Single row by key</td>
+<td>~1.3x Dapper</td>
+<td>~1.05-1.15x Dapper</td>
+<td>1.0x</td>
+</tr>
+<tr>
+<td>1,000 rows, 8 columns</td>
+<td>~2x Dapper, more allocations</td>
+<td>~1.1x Dapper</td>
+<td>1.0x</td>
+</tr>
+<tr>
+<td>Insert 1 row</td>
+<td>Similar</td>
+<td>n/a</td>
+<td>Similar</td>
+</tr>
+<tr>
+<td>Insert 1,000 rows</td>
+<td>Batched, few round trips</td>
+<td>n/a</td>
+<td>1,000 commands unless you use TVP/bulk copy</td>
+</tr>
+<tr>
+<td>Set-based update</td>
+<td><code>ExecuteUpdate</code>: one statement</td>
+<td>n/a</td>
+<td>One statement</td>
+</tr>
+<tr>
+<td>Compiled query hot path</td>
+<td>Close to Dapper</td>
+<td>Close to Dapper</td>
+<td>1.0x</td>
+</tr>
+</tbody></table>
+<p>Takeaway: modern EF Core with <code>AsNoTracking</code> and a projection is close to Dapper for simple reads. The big gaps come from tracking large result sets, N+1, over-fetching, and poor LINQ translations, not from EF itself. For batched writes, EF can even beat naive Dapper loops.</p>
+<h2>13. Trade-offs</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>EF Core</th>
+<th>Dapper</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Productivity for CRUD</td>
+<td>High: no SQL, change tracking, migrations</td>
+<td>Lower: write and maintain every statement</td>
+</tr>
+<tr>
+<td>Complex reporting SQL</td>
+<td>LINQ may be awkward or translate poorly</td>
+<td>Natural: write the exact SQL</td>
+</tr>
+<tr>
+<td>Type safety / refactoring</td>
+<td>Compile-time checked LINQ</td>
+<td>SQL strings checked only at run time (tests needed)</td>
+</tr>
+<tr>
+<td>Schema evolution</td>
+<td>Migrations from the model</td>
+<td>External tool</td>
+</tr>
+<tr>
+<td>Domain model</td>
+<td>Rich entities, owned/complex types, inheritance</td>
+<td>Flat DTOs; you map aggregates by hand</td>
+</tr>
+<tr>
+<td>Control of SQL</td>
+<td>Indirect (<code>ToQueryString</code>, tags, raw SQL escape hatch)</td>
+<td>Total</td>
+</tr>
+<tr>
+<td>Learning curve</td>
+<td>Larger (tracking, loading, translation rules)</td>
+<td>Small if you know SQL</td>
+</tr>
+<tr>
+<td>Hidden costs</td>
+<td>Accidental N+1, tracking, cartesian joins</td>
+<td>Copy-pasted SQL, missing parameters, nvarchar mismatches</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>Needs a real database for query behaviour</td>
+<td>Needs a real database for everything</td>
+</tr>
+</tbody></table>
+<h2>14. Using Both in One App</h2>
+<p>A common split: <strong>EF Core for writes and aggregate loading</strong> (change tracking, concurrency, interceptors), <strong>Dapper for read-heavy reporting</strong> (hand-tuned SQL). They can share one connection and transaction.</p>
+<pre><code class="language-csharp">public sealed class ClaimReports(ClaimsDbContext db)
+{
+    public async Task&lt;IReadOnlyList&lt;HospitalTotals&gt;&gt; HospitalTotalsAsync(CancellationToken ct)
+    {
+        var conn = db.Database.GetDbConnection();                   // EF&#39;s connection, not disposed by us
+        var tx = db.Database.CurrentTransaction?.GetDbTransaction(); // join EF&#39;s transaction if one is open
+        var rows = await conn.QueryAsync&lt;HospitalTotals&gt;(
+            new CommandDefinition(HospitalTotalsSql, transaction: tx, cancellationToken: ct));
+        return rows.AsList();
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">// A write and a Dapper read in the same transaction
+await using var tx = await db.Database.BeginTransactionAsync(ct);
+claim.Approve(30000m);
+await db.SaveChangesAsync(ct);
+var check = await db.Database.GetDbConnection()
+    .ExecuteScalarAsync&lt;int&gt;(&quot;SELECT COUNT(*) FROM Claims WHERE Status = &#39;Approved&#39;&quot;,
+                             transaction: tx.GetDbTransaction());
+await tx.CommitAsync(ct);
+</code></pre>
+<p>Rules: do not dispose the connection you get from <code>GetDbConnection()</code>; pass the EF transaction explicitly; remember Dapper writes are invisible to EF&#39;s change tracker (reload tracked entities or call <code>ChangeTracker.Clear()</code>), and EF query filters (soft delete, tenant) do not apply to Dapper SQL.</p>
+<h2>15. Decision Table</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CRUD-heavy line-of-business app, rich domain</td>
+<td>EF Core</td>
+</tr>
+<tr>
+<td>Team strong in SQL, existing stored procedures, reporting system</td>
+<td>Dapper</td>
+</tr>
+<tr>
+<td>Mostly EF, a few slow or complex reports</td>
+<td>EF Core + Dapper for those reads</td>
+</tr>
+<tr>
+<td>Need migrations and model-first schema</td>
+<td>EF Core</td>
+</tr>
+<tr>
+<td>Bulk loads / ETL</td>
+<td>Neither alone: <code>SqlBulkCopy</code> or SSIS/ADF</td>
+</tr>
+<tr>
+<td>Hot read path where every microsecond counts</td>
+<td>Dapper or EF compiled query; benchmark both</td>
+</tr>
+<tr>
+<td>Multiple database vendors from one code base</td>
+<td>EF Core (LINQ is portable)</td>
+</tr>
+<tr>
+<td>Microservice with 5 simple queries</td>
+<td>Either; Dapper keeps it tiny</td>
+</tr>
+</tbody></table>
+<h2>16. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Dapper is a micro-ORM: extension methods on <code>IDbConnection</code> that map SQL results to objects; no SQL generation, tracking or migrations.</li>
+<li>Multi-mapping splits each row into several objects at the <code>splitOn</code> columns.</li>
+<li>Dynamic filters: EF composes <code>IQueryable</code>; Dapper uses <code>SqlBuilder</code> or <code>DynamicParameters</code> with fixed fragments only.</li>
+<li>Dapper sends enums as ints and strings as <code>nvarchar(4000)</code> by default: pass <code>ToString()</code> and <code>DbType.AnsiString</code> for varchar columns.</li>
+<li>With Dapper, pass the transaction to every call.</li>
+<li>EF with <code>AsNoTracking</code> and projections is close to Dapper for simple reads.</li>
+<li>Use both: EF for writes, Dapper for reporting, sharing <code>GetDbConnection()</code> and <code>GetDbTransaction()</code>.</li>
+<li>Dapper bypasses EF query filters, interceptors and the change tracker.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">await conn.QueryAsync&lt;T&gt;(sql, new { Id = 1 });                 // list
+await conn.QuerySingleOrDefaultAsync&lt;T&gt;(sql, new { Id = 1 });  // one row
+await conn.ExecuteScalarAsync&lt;int&gt;(&quot;SELECT COUNT(*) FROM Claims&quot;);
+await conn.ExecuteAsync(&quot;UPDATE ... WHERE ClaimId = @Id&quot;, new { Id = 1 }, tx);
+await conn.QueryAsync&lt;Claim, Hospital, Claim&gt;(sql, (c, h) =&gt; { c.Hospital = h; return c; }, splitOn: &quot;HospitalId&quot;);
+await conn.QueryAsync&lt;Claim&gt;(&quot;dbo.GetClaimsByPolicy&quot;, new { PolicyId = 1 }, commandType: CommandType.StoredProcedure);
+using var multi = await conn.QueryMultipleAsync(&quot;SELECT ...; SELECT ...&quot;);
+var p = new DynamicParameters(); p.Add(&quot;Status&quot;, &quot;Pending&quot;, DbType.AnsiString, size: 10);
+var b = new SqlBuilder(); var t = b.AddTemplate(&quot;SELECT ... /**where**/&quot;); b.Where(&quot;c.Amount &gt;= @Min&quot;, new { Min = 50000m });
+
+var conn2 = db.Database.GetDbConnection();                     // share EF&#39;s connection
+var tx2 = db.Database.CurrentTransaction?.GetDbTransaction();  // and transaction
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write the pending-claims query with both EF Core and Dapper</li>
+<li><input disabled="" type="checkbox"> Use multi-mapping with <code>splitOn</code> to load a claim with policy, patient and hospital</li>
+<li><input disabled="" type="checkbox"> Build a dynamic search with <code>SqlBuilder</code> and with <code>IQueryable</code></li>
+<li><input disabled="" type="checkbox"> Call a stored procedure with both libraries</li>
+<li><input disabled="" type="checkbox"> Run two Dapper commands in a transaction</li>
+<li><input disabled="" type="checkbox"> Run a Dapper report on EF&#39;s connection inside an EF transaction</li>
+<li><input disabled="" type="checkbox"> Benchmark EF no-tracking projection vs Dapper for one query</li>
+<li><input disabled="" type="checkbox"> Explain when you would pick each</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is Dapper?</strong> A micro-ORM: extension methods on <code>IDbConnection</code> that execute SQL and map rows to objects.</li>
+<li><strong>What does Dapper not do?</strong> Generate SQL, track changes, manage relationships automatically, or run migrations.</li>
+<li><strong>What is <code>splitOn</code>?</strong> The column names where multi-mapping starts each next object in a row.</li>
+<li><strong>How do you build dynamic WHERE clauses safely in Dapper?</strong> <code>SqlBuilder</code> or <code>DynamicParameters</code>, concatenating only fixed fragments, never values.</li>
+<li><strong>Is EF Core much slower than Dapper?</strong> Not for simple no-tracking projections; the gap is small. Tracking and bad query shapes cause most of the difference.</li>
+<li><strong>Pitfall with enums in Dapper?</strong> They are sent as ints; pass the string for text columns.</li>
+<li><strong>Why specify <code>DbType.AnsiString</code>?</strong> To send <code>varchar</code> instead of <code>nvarchar</code>, avoiding implicit conversion and index scans.</li>
+<li><strong>How do Dapper transactions work?</strong> Open the connection, <code>BeginTransaction</code>, pass <code>tx</code> to every call, then commit.</li>
+<li><strong>Can EF and Dapper share a transaction?</strong> Yes: <code>db.Database.GetDbConnection()</code> and <code>CurrentTransaction.GetDbTransaction()</code>.</li>
+<li><strong>What do you lose with Dapper next to EF?</strong> Query filters, interceptors, change tracking and compile-time-checked queries.</li>
+<li><strong>When choose Dapper?</strong> Reporting, complex hand-tuned SQL, stored-procedure-heavy systems, tiny services.</li>
+<li><strong>When choose EF Core?</strong> CRUD, rich domain models, migrations, dynamic composable queries, portability.</li>
+<li><strong>How do you load one-to-many with Dapper?</strong> Multi-mapping plus a dictionary to de-duplicate parents, or <code>QueryMultiple</code> with two result sets.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/performance-tuning/"><small>← Previous</small>Performance Tuning</a>
+          <a class="next" href="../../efcore/testing-with-ef-core/"><small>Next →</small>Testing with EF Core</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

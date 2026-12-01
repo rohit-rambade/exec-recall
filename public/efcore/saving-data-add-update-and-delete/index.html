@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saving Data: Add, Update &amp; Delete · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="Everything about writing to TechNotesDb with EF Core: inserting single entities and graphs, what SaveChanges actually does, updating tracked and disconnected…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/saving-data-add-update-and-delete/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Saving Data: Add, Update &amp; Delete · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="Everything about writing to TechNotesDb with EF Core: inserting single entities and graphs, what SaveChanges actually does, updating tracked and disconnected…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/saving-data-add-update-and-delete/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Saving Data: Add, Update &amp; Delete · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="Everything about writing to TechNotesDb with EF Core: inserting single entities and graphs, what SaveChanges actually does, updating tracked and disconnected…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Saving Data: Add, Update & Delete","item":"https://execrecall.vercel.app/efcore/saving-data-add-update-and-delete/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Saving Data: Add, Update & Delete","description":"Everything about writing to TechNotesDb with EF Core: inserting single entities and graphs, what SaveChanges actually does, updating tracked and disconnected…","url":"https://execrecall.vercel.app/efcore/saving-data-add-update-and-delete/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/" class="active"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Saving Data: Add, Update &amp; Delete</span></div>
+          <article class="md" id="md"><h1>Saving Data: Add, Update &amp; Delete</h1>
+<p>Everything about writing to <code>TechNotesDb</code> with EF Core: inserting single entities and graphs, what <code>SaveChanges</code> actually does, updating tracked and disconnected entities, deleting (tracked, stub and cascade), set-based <code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code>, return values, cancellation, batching and the mistakes that cause lost data or slow saves.</p>
+<h2>1. Adding Entities: Add and AddRange</h2>
+<p><code>Add</code> puts an entity in the <code>Added</code> state; nothing hits the database until <code>SaveChanges</code>. Our keys use <code>ValueGeneratedNever()</code>, so you must set them yourself.</p>
+<pre><code class="language-csharp">await using var db = new ClaimsDbContext(options);
+
+var claim = new Claim
+{
+    ClaimId = 1008, PolicyId = 1, HospitalId = 4,
+    ClaimDate = new DateOnly(2025, 12, 10), Amount = 20000m, Status = ClaimStatus.Pending
+};
+db.Claims.Add(claim);                     // or db.Add(claim)
+Console.WriteLine(db.Entry(claim).State); // Added
+
+int rows = await db.SaveChangesAsync();   // 1
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">INSERT INTO [Claims] ([ClaimId], [Amount], [ApprovedAmount], [ClaimDate], [HospitalId], [PolicyId], [Status])
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6);
+-- @p0=1008, @p1=20000.00, @p2=NULL, @p3=&#39;2025-12-10&#39;, @p4=4, @p5=1, @p6=&#39;Pending&#39;
+</code></pre>
+<p><code>AddRange</code> adds several at once and triggers change detection once instead of once per entity:</p>
+<pre><code class="language-csharp">db.Claims.AddRange(claimA, claimB, claimC);   // also AddRangeAsync, only needed for HiLo key generation
+</code></pre>
+<p><code>AddAsync</code> exists only for value generators that need the database (e.g. SQL Server HiLo sequences); for everything else use the synchronous <code>Add</code>.</p>
+<h3>Inserting a graph: a new policy with its claims</h3>
+<p>Imran Khan (patient 105) has no policy. Add one with two claims in a single call; EF walks the navigations and marks every reachable new entity <code>Added</code>.</p>
+<pre><code class="language-csharp">var policy = new Policy
+{
+    PolicyId = 5, PatientId = 105, PolicyNo = &quot;POL-1005&quot;, SumInsured = 300000m,
+    StartDate = new DateOnly(2025, 12, 1), EndDate = new DateOnly(2026, 11, 30),
+    Claims =
+    [
+        new Claim { ClaimId = 1009, HospitalId = 4, ClaimDate = new DateOnly(2025, 12, 15),
+                    Amount = 18000m, Status = ClaimStatus.Pending },
+        new Claim { ClaimId = 1010, HospitalId = 2, ClaimDate = new DateOnly(2025, 12, 20),
+                    Amount = 42000m, Status = ClaimStatus.Pending }
+    ]
+};
+db.Policies.Add(policy);
+int rows = await db.SaveChangesAsync();
+Console.WriteLine(rows);                         // 3 (1 policy + 2 claims)
+Console.WriteLine(policy.Claims[0].PolicyId);    // 5: FK fixed up from the navigation
+</code></pre>
+<pre><code class="language-sql">INSERT INTO [Policies] ([PolicyId], [EndDate], [PatientId], [PolicyNo], [StartDate], [SumInsured])
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5);
+INSERT INTO [Claims] ([ClaimId], [Amount], [ApprovedAmount], [ClaimDate], [HospitalId], [PolicyId], [Status])
+VALUES (@p6, @p7, @p8, @p9, @p10, @p11, @p12),
+       (@p13, @p14, @p15, @p16, @p17, @p18, @p19);
+</code></pre>
+<p>You never set <code>Claim.PolicyId</code>: <strong>relationship fix-up</strong> copied it from the parent. To link to an <em>existing</em> principal (hospital 4) set the FK value, not the navigation to a new <code>Hospital</code> object, or EF will try to insert that hospital too.</p>
+<h2>2. How SaveChanges Works</h2>
+<pre><code class="language-mermaid">flowchart LR
+    A[SaveChanges] --&gt; B[DetectChanges]
+    B --&gt; C[SavingChanges event / interceptors]
+    C --&gt; D[Build commands from Added / Modified / Deleted entries]
+    D --&gt; E[Sort by dependencies]
+    E --&gt; F[Batch into as few round trips as possible]
+    F --&gt; G[Execute inside a transaction]
+    G --&gt; H[Read back generated values, check rows affected]
+    H --&gt; I[Commit, AcceptAllChanges, SavedChanges event]
+</code></pre>
+<ol>
+<li><strong>Detect changes</strong>: runs <code>DetectChanges</code> (unless auto-detect is off) so every modified property is known.</li>
+<li><strong>Build commands</strong>: one <code>INSERT</code> per <code>Added</code>, one <code>UPDATE</code> per <code>Modified</code> (only modified columns), one <code>DELETE</code> per <code>Deleted</code> entity.</li>
+<li><strong>Order</strong>: commands are topologically sorted by foreign keys: principals are inserted before dependents (<code>Policies</code> before <code>Claims</code>) and dependents deleted before principals.</li>
+<li><strong>Batch</strong>: multiple commands are sent in one round trip (section 9). The example above is one round trip for three rows.</li>
+<li><strong>Transaction</strong>: if no transaction is active, EF starts one, so the whole save is atomic (see the Transactions page).</li>
+<li><strong>Generated values</strong>: identity, defaults, computed columns and <code>rowversion</code> values are read back (via <code>OUTPUT</code>) and written into your entity objects.</li>
+<li><strong>Rows-affected check</strong>: if an <code>UPDATE</code>/<code>DELETE</code> affects 0 rows, EF throws <code>DbUpdateConcurrencyException</code>.</li>
+<li><strong>Accept changes</strong>: states become <code>Unchanged</code> (or <code>Detached</code> for deleted), snapshots are reset.</li>
+</ol>
+<h3>Generated values propagated back</h3>
+<p>The seed tables use explicit keys, so to see generated values define a small entity with an identity key:</p>
+<pre><code class="language-csharp">public class ClaimNote
+{
+    public int NoteId { get; set; }                  // IDENTITY by convention
+    public int ClaimId { get; set; }
+    public Claim Claim { get; set; } = null!;
+    public required string Text { get; set; }
+    public DateTime CreatedAtUtc { get; set; }       // default from SQL
+}
+
+// OnModelCreating
+modelBuilder.Entity&lt;ClaimNote&gt;(b =&gt;
+{
+    b.HasKey(n =&gt; n.NoteId);
+    b.Property(n =&gt; n.Text).HasMaxLength(500);
+    b.Property(n =&gt; n.CreatedAtUtc).HasDefaultValueSql(&quot;SYSUTCDATETIME()&quot;);
+});
+</code></pre>
+<pre><code class="language-csharp">var note = new ClaimNote { ClaimId = 1007, Text = &quot;Discharge summary received&quot; };
+db.ClaimNotes.Add(note);
+Console.WriteLine(note.NoteId);        // 0 before saving (a temporary value is tracked internally)
+await db.SaveChangesAsync();
+Console.WriteLine(note.NoteId);        // e.g. 1, read back from the database
+Console.WriteLine(note.CreatedAtUtc);  // value produced by SYSUTCDATETIME()
+</code></pre>
+<pre><code class="language-sql">INSERT INTO [ClaimNotes] ([ClaimId], [Text])
+OUTPUT INSERTED.[NoteId], INSERTED.[CreatedAtUtc]
+VALUES (@p0, @p1);
+</code></pre>
+<p>Note that <code>CreatedAtUtc</code> is left out of the <code>INSERT</code> because its CLR value is the default (<code>DateTime.MinValue</code>), so EF lets the database default apply.</p>
+<h2>3. Updating a Tracked Entity</h2>
+<p>Load, change, save. EF writes only the columns whose values differ from the snapshot.</p>
+<pre><code class="language-csharp">var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1007);   // Pending, 15000, NULL
+claim.Status = ClaimStatus.Approved;
+claim.ApprovedAmount = 15000m;
+await db.SaveChangesAsync();
+</code></pre>
+<pre><code class="language-sql">UPDATE [Claims] SET [ApprovedAmount] = @p0, [Status] = @p1
+WHERE [ClaimId] = @p2;
+-- @p0=15000.00, @p1=&#39;Approved&#39;, @p2=1007
+</code></pre>
+<p>Setting a property to the <strong>same</strong> value it already has does not mark it modified; if nothing changed, <code>SaveChanges</code> sends no SQL and returns 0.</p>
+<h2>4. Updating Disconnected Entities</h2>
+<p>In a Web API, the entity is built from a request in a new context. Three options (the Change Tracking in Depth page explains the states behind them):</p>
+<pre><code class="language-csharp">public record UpdateClaimRequest(decimal Amount, decimal? ApprovedAmount, ClaimStatus Status);
+</code></pre>
+<p><strong>A. Load and copy (recommended default)</strong></p>
+<pre><code class="language-csharp">var claim = await db.Claims.SingleOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+if (claim is null) return Results.NotFound();
+db.Entry(claim).CurrentValues.SetValues(req);   // property names must match
+await db.SaveChangesAsync(ct);
+</code></pre>
+<p><strong>B. <code>Update</code> the whole entity</strong></p>
+<pre><code class="language-csharp">db.Claims.Update(fullClaimFromClient);   // every column written
+await db.SaveChangesAsync(ct);
+</code></pre>
+<p><strong>C. Attach and mark specific properties</strong></p>
+<pre><code class="language-csharp">var claim = new Claim { ClaimId = id, Status = req.Status, ApprovedAmount = req.ApprovedAmount };
+db.Attach(claim);
+db.Entry(claim).Property(c =&gt; c.Status).IsModified = true;
+db.Entry(claim).Property(c =&gt; c.ApprovedAmount).IsModified = true;
+await db.SaveChangesAsync(ct);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Round trips</th>
+<th>Columns written</th>
+<th>404 handling</th>
+<th>Business rule checks on current row</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Load and copy</td>
+<td>2 (SELECT + UPDATE)</td>
+<td>Only changed</td>
+<td>Natural (<code>null</code>)</td>
+<td>Yes</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><code>Update</code></td>
+<td>1</td>
+<td>All</td>
+<td><code>DbUpdateConcurrencyException</code></td>
+<td>No</td>
+<td>Overwrites unsent columns with defaults</td>
+</tr>
+<tr>
+<td>Attach + <code>IsModified</code></td>
+<td>1</td>
+<td>The ones you mark</td>
+<td><code>DbUpdateConcurrencyException</code></td>
+<td>No</td>
+<td>Must list properties by hand</td>
+</tr>
+<tr>
+<td><code>ExecuteUpdateAsync</code></td>
+<td>1</td>
+<td>The ones you set</td>
+<td>Returns 0 rows</td>
+<td>No (unless in the <code>Where</code>)</td>
+<td>Bypasses tracker, interceptors</td>
+</tr>
+</tbody></table>
+<p>The extra <code>SELECT</code> in load-and-copy is cheap (primary key seek) and buys validation, concurrency checks and auditing. Use the one-round-trip options when profiling shows it matters.</p>
+<h2>5. Deleting</h2>
+<p><strong>Tracked entity</strong></p>
+<pre><code class="language-csharp">var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1004);
+db.Claims.Remove(claim);                 // Deleted
+await db.SaveChangesAsync();             // DELETE FROM [Claims] WHERE [ClaimId] = @p0;
+</code></pre>
+<p><strong>Stub entity (no SELECT)</strong>: only the key is needed to build the <code>DELETE</code>.</p>
+<pre><code class="language-csharp">db.Claims.Remove(new Claim { ClaimId = 1004 });
+await db.SaveChangesAsync();             // throws DbUpdateConcurrencyException if 1004 does not exist
+</code></pre>
+<p>For an entity with <code>required</code> members (e.g. <code>Hospital</code>) you must still satisfy the compiler: <code>new Hospital { HospitalId = 4, Name = &quot;&quot;, City = &quot;&quot; }</code>. <code>ExecuteDeleteAsync</code> (section 6) avoids stubs entirely.</p>
+<p><strong>Cascade delete</strong></p>
+<p>A required relationship (<code>Claim.PolicyId</code> is non-nullable) gets <code>DeleteBehavior.Cascade</code> by convention in the EF model. What happens depends on what is tracked and on the real database FK:</p>
+<pre><code class="language-csharp">var policy = await db.Policies.Include(p =&gt; p.Claims).SingleAsync(p =&gt; p.PolicyId == 2);
+db.Policies.Remove(policy);
+// Tracked claims 1003 and 1004 are marked Deleted immediately (CascadeDeleteTiming = Immediate)
+await db.SaveChangesAsync();
+</code></pre>
+<pre><code class="language-sql">DELETE FROM [Claims] WHERE [ClaimId] = @p0;
+DELETE FROM [Claims] WHERE [ClaimId] = @p1;
+DELETE FROM [Policies] WHERE [PolicyId] = @p2;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Delete behavior</th>
+<th>Tracked dependents</th>
+<th>Database FK (from migrations)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Cascade</code></td>
+<td>Deleted by EF</td>
+<td><code>ON DELETE CASCADE</code></td>
+</tr>
+<tr>
+<td><code>ClientCascade</code></td>
+<td>Deleted by EF</td>
+<td><code>NO ACTION</code></td>
+</tr>
+<tr>
+<td><code>Restrict</code> / <code>NoAction</code></td>
+<td>Error if dependents tracked</td>
+<td><code>NO ACTION</code></td>
+</tr>
+<tr>
+<td><code>SetNull</code></td>
+<td>FK set to NULL (optional FK only)</td>
+<td><code>ON DELETE SET NULL</code></td>
+</tr>
+<tr>
+<td><code>ClientSetNull</code> (default for optional)</td>
+<td>FK set to NULL by EF</td>
+<td><code>NO ACTION</code></td>
+</tr>
+</tbody></table>
+<p>The TechNotesDb script creates FKs <strong>without</strong> <code>ON DELETE CASCADE</code>. If you delete a policy without loading its claims, EF only sends <code>DELETE FROM Policies</code>, and SQL Server rejects it with an FK violation. Either load the dependents, delete them first, or let migrations create cascading FKs. Many teams use <code>Restrict</code> for business data and soft delete instead (see the Global Query Filters, Soft Delete &amp; Multi-Tenancy page).</p>
+<p><strong>Orphans</strong>: removing a claim from <code>policy.Claims</code> (required FK) deletes it, because a claim cannot exist without a policy (<code>DeleteOrphansTiming</code>).</p>
+<h2>6. Bulk Operations: ExecuteUpdateAsync and ExecuteDeleteAsync (EF Core 7+)</h2>
+<p>These translate a LINQ query straight into one <code>UPDATE</code> or <code>DELETE</code>. No entities are loaded, nothing is tracked, and the statement runs <strong>immediately</strong> (not at <code>SaveChanges</code>).</p>
+<p><strong>Auto-reject pending claims older than a cutoff</strong></p>
+<pre><code class="language-csharp">var cutoff = new DateOnly(2025, 10, 1);
+
+int rejected = await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending &amp;&amp; c.ClaimDate &lt; cutoff)
+    .ExecuteUpdateAsync(s =&gt; s
+        .SetProperty(c =&gt; c.Status, ClaimStatus.Rejected)
+        .SetProperty(c =&gt; c.ApprovedAmount, 0m), ct);
+
+Console.WriteLine(rejected);   // 1 (claim 1002, 2025-09-02; claim 1007 is after the cutoff)
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">UPDATE [c]
+SET [c].[ApprovedAmount] = 0.0,
+    [c].[Status] = &#39;Rejected&#39;
+FROM [Claims] AS [c]
+WHERE [c].[Status] = &#39;Pending&#39; AND [c].[ClaimDate] &lt; @cutoff;
+</code></pre>
+<p><strong>Set a column from another column</strong></p>
+<pre><code class="language-csharp">// Approve small pending claims in full
+await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending &amp;&amp; c.Amount &lt;= 20000m)
+    .ExecuteUpdateAsync(s =&gt; s
+        .SetProperty(c =&gt; c.ApprovedAmount, c =&gt; c.Amount)
+        .SetProperty(c =&gt; c.Status, ClaimStatus.Approved), ct);   // claim 1007 only: 1 row
+</code></pre>
+<p><strong>EF Core 10: regular lambda setters.</strong> Before EF Core 10 the setter argument was an expression tree, so conditional setters required building expressions by hand. EF Core 10 also accepts a normal lambda (statement body), so you can use <code>if</code>. Treat the exact overload shape as something to check against your version:</p>
+<pre><code class="language-csharp">bool zeroApproved = true;
+await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending &amp;&amp; c.ClaimDate &lt; cutoff)
+    .ExecuteUpdateAsync(s =&gt;
+    {
+        s.SetProperty(c =&gt; c.Status, ClaimStatus.Rejected);
+        if (zeroApproved)
+            s.SetProperty(c =&gt; c.ApprovedAmount, 0m);
+    }, ct);
+</code></pre>
+<p><strong>Bulk delete</strong></p>
+<pre><code class="language-csharp">int deleted = await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Rejected &amp;&amp; c.ClaimDate &lt; new DateOnly(2026, 1, 1))
+    .ExecuteDeleteAsync(ct);    // 1 (claim 1004)
+</code></pre>
+<pre><code class="language-sql">DELETE FROM [c]
+FROM [Claims] AS [c]
+WHERE [c].[Status] = &#39;Rejected&#39; AND [c].[ClaimDate] &lt; &#39;2026-01-01&#39;;
+</code></pre>
+<p><strong>Caveats</strong></p>
+<ul>
+<li>They bypass the change tracker: entities already tracked in the context keep their old values. Run them before loading, or <code>Clear()</code>/reload afterwards.</li>
+<li><code>SaveChanges</code> interceptors, <code>SavingChanges</code> events, audit code in a <code>SaveChanges</code> override and soft-delete conversions do <strong>not</strong> run.</li>
+<li>Concurrency tokens are not checked automatically; add them to the <code>Where</code> yourself.</li>
+<li>Each call is its own statement (auto-committed) unless you start an explicit transaction.</li>
+<li>Global query filters <strong>do</strong> apply to the <code>Where</code> (a soft-deleted row is not updated unless you <code>IgnoreQueryFilters()</code>).</li>
+<li>Database cascades (<code>ON DELETE CASCADE</code>) still happen; EF&#39;s client-side cascade does not.</li>
+</ul>
+<h2>7. The SaveChanges Return Value</h2>
+<p><code>SaveChanges</code> returns the number of <strong>state entries written</strong> to the database: inserted + updated + deleted entities (including owned/join entities).</p>
+<pre><code class="language-csharp">claim1007.Status = ClaimStatus.Approved;   // 1 update
+db.Remove(new Claim { ClaimId = 1004 });   // 1 delete
+db.Add(newClaimNote);                      // 1 insert
+int n = await db.SaveChangesAsync();       // 3
+</code></pre>
+<ul>
+<li>0 means nothing was pending (not an error).</li>
+<li>It is not an &quot;affected rows&quot; count from SQL Server; database triggers or cascades do not add to it.</li>
+<li><code>SaveChanges(acceptAllChangesOnSuccess: false)</code> leaves states as they were after saving, so you can retry within a distributed transaction and call <code>ChangeTracker.AcceptAllChanges()</code> yourself. Rarely needed.</li>
+</ul>
+<h2>8. SaveChangesAsync and Cancellation</h2>
+<p>Always use <code>SaveChangesAsync</code> in web apps so the request thread is released while SQL Server works.</p>
+<pre><code class="language-csharp">app.MapPut(&quot;/api/claims/{id:int}/approve&quot;, async (int id, ClaimsDbContext db, CancellationToken ct) =&gt;
+{
+    var claim = await db.Claims.SingleOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null) return Results.NotFound();
+    claim.Status = ClaimStatus.Approved;
+    claim.ApprovedAmount = claim.Amount;
+    await db.SaveChangesAsync(ct);
+    return Results.NoContent();
+});
+</code></pre>
+<ul>
+<li>If the token is cancelled before or during the save, EF throws <code>OperationCanceledException</code> and the transaction is rolled back, so the database is not left half-written.</li>
+<li>If cancellation arrives after SQL Server committed but before the response, the change <em>is</em> saved while the caller sees an exception. For writes that must not be &quot;maybe done&quot;, consider not passing the request-aborted token (or pass <code>CancellationToken.None</code>) and make the operation idempotent.</li>
+<li>Do not run two async operations on the same context in parallel (<code>Task.WhenAll</code> over one <code>db</code>); a <code>DbContext</code> is not thread-safe and throws &quot;A second operation was started on this context instance&quot;.</li>
+</ul>
+<h2>9. Batching Settings (MaxBatchSize)</h2>
+<p>EF groups multiple commands into one round trip. Defaults are tuned per provider; for SQL Server the maximum batch is 42 statements and very small saves are not batched (a minimum batch size of about 4). Treat both numbers as version-dependent defaults rather than guarantees.</p>
+<pre><code class="language-csharp">options.UseSqlServer(
+    builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;),
+    sql =&gt;
+    {
+        sql.MaxBatchSize(100);   // more statements per round trip
+        sql.MinBatchSize(1);     // batch even 2 statements
+    });
+</code></pre>
+<ul>
+<li>Bigger batches mean fewer round trips but larger parameter lists (SQL Server allows about 2,100 parameters per command; EF splits batches to stay under it).</li>
+<li><code>MaxBatchSize(1)</code> disables batching, useful when debugging which statement failed.</li>
+<li>For inserts of tens of thousands of rows, batching still sends one parameterized <code>INSERT</code> per row; use <code>SqlBulkCopy</code> or a bulk library instead (see the SQL section&#39;s &quot;SQL Server from C#&quot; page).</li>
+</ul>
+<h2>10. Common Mistakes</h2>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Update()</code> with a partially filled object</td>
+<td>Columns overwritten with <code>0</code>/<code>NULL</code>/<code>0001-01-01</code>, FK errors</td>
+<td>Load and copy, or <code>Attach</code> + <code>IsModified</code></td>
+</tr>
+<tr>
+<td>Setting a navigation to a new object for an existing row</td>
+<td>Duplicate key / unexpected <code>INSERT</code> of a hospital</td>
+<td>Set the FK (<code>HospitalId = 4</code>) or attach the existing entity</td>
+</tr>
+<tr>
+<td>Forgetting <code>SaveChanges</code></td>
+<td>No error, nothing saved</td>
+<td>Always call <code>SaveChangesAsync</code> at the end of the unit of work</td>
+</tr>
+<tr>
+<td>Calling <code>SaveChanges</code> inside a loop</td>
+<td>One round trip and transaction per row</td>
+<td>Add all, then save once (or in chunks)</td>
+</tr>
+<tr>
+<td><code>ExecuteUpdate</code> then reading a tracked entity</td>
+<td>Stale values in memory</td>
+<td>Run bulk ops first, or <code>Clear()</code>/<code>ReloadAsync()</code></td>
+</tr>
+<tr>
+<td>Expecting audit/soft-delete logic to run for <code>ExecuteDelete</code></td>
+<td>Hard deletes, no audit rows</td>
+<td>Use tracked deletes, or replicate the logic in the bulk call</td>
+</tr>
+<tr>
+<td>Deleting a principal with unloaded children and <code>NO ACTION</code> FKs</td>
+<td>SQL error 547 (FK conflict)</td>
+<td>Load/delete children, cascade FK, or soft delete</td>
+</tr>
+<tr>
+<td>Stub delete of a non-existent key</td>
+<td><code>DbUpdateConcurrencyException</code></td>
+<td>Catch and map to 404, or use <code>ExecuteDeleteAsync</code> and check 0</td>
+</tr>
+<tr>
+<td>Long-lived context reused across requests</td>
+<td>Growing tracker, stale data, memory</td>
+<td>Scoped/short-lived contexts, <code>Clear()</code> in batch jobs</td>
+</tr>
+<tr>
+<td>Parallel operations on one context</td>
+<td>&quot;A second operation was started...&quot;</td>
+<td>Await sequentially or use separate contexts</td>
+</tr>
+</tbody></table>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>Add</code>/<code>AddRange</code> mark entities <code>Added</code>; graphs are inserted together and FKs are fixed up from navigations.</li>
+<li><code>SaveChanges</code> detects changes, orders commands by FK dependencies, batches them, wraps them in a transaction and reads generated values back.</li>
+<li>Tracked updates write only changed columns; no changes means no SQL.</li>
+<li>For disconnected updates prefer load-and-copy with <code>CurrentValues.SetValues</code>; <code>Update</code> writes every column.</li>
+<li>Stub entities delete without a <code>SELECT</code>; deleting a missing key throws <code>DbUpdateConcurrencyException</code>.</li>
+<li>EF&#39;s cascade only touches tracked dependents; the database FK decides the rest.</li>
+<li><code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code> (EF Core 7+) run immediately, bypass the tracker and <code>SaveChanges</code> logic, but respect query filters.</li>
+<li>EF Core 10 lets <code>ExecuteUpdateAsync</code> take a regular lambda so setters can be conditional.</li>
+<li><code>SaveChanges</code> returns the number of entities written.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">db.Add(e); db.AddRange(a, b);                          // INSERT on save
+db.Policies.Add(policyWithClaims);                     // graph insert
+claim.Status = ClaimStatus.Approved;                   // tracked update
+db.Entry(claim).CurrentValues.SetValues(dto);          // copy DTO
+db.Update(e);                                          // all columns modified
+db.Attach(e); db.Entry(e).Property(x =&gt; x.Status).IsModified = true;
+db.Remove(e); db.Remove(new Claim { ClaimId = 1004 }); // tracked / stub delete
+int n = await db.SaveChangesAsync(ct);                 // entities written
+await q.ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, ClaimStatus.Rejected), ct);
+await q.ExecuteDeleteAsync(ct);
+o.UseSqlServer(cs, sql =&gt; sql.MaxBatchSize(100));
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Insert claim 1008 and read the generated <code>INSERT</code></li>
+<li><input disabled="" type="checkbox"> Insert POL-1005 for patient 105 with two claims in one <code>SaveChanges</code> and confirm it returns 3</li>
+<li><input disabled="" type="checkbox"> Add an identity-keyed <code>ClaimNote</code> and see the key read back via <code>OUTPUT</code></li>
+<li><input disabled="" type="checkbox"> Update claim 1007 while tracked and confirm only changed columns appear</li>
+<li><input disabled="" type="checkbox"> Implement PUT with load-and-copy and with <code>Attach</code> + <code>IsModified</code></li>
+<li><input disabled="" type="checkbox"> Delete claim 1004 with a stub entity</li>
+<li><input disabled="" type="checkbox"> Try deleting policy 2 without loading claims and observe the FK error</li>
+<li><input disabled="" type="checkbox"> Auto-reject old pending claims with <code>ExecuteUpdateAsync</code> (expect 1 row)</li>
+<li><input disabled="" type="checkbox"> Set <code>MaxBatchSize(1)</code> and compare round trips in the log</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What does <code>Add</code> do?</strong> Marks the entity (and reachable new entities) <code>Added</code>; the <code>INSERT</code> happens at <code>SaveChanges</code>.</li>
+<li><strong>What steps does <code>SaveChanges</code> perform?</strong> DetectChanges, build and order commands, batch them, run in a transaction, read generated values, accept changes.</li>
+<li><strong>How does EF order inserts for a policy and its claims?</strong> Topologically by FK: the policy first, then the claims.</li>
+<li><strong>How do identity values get back into your objects?</strong> EF uses <code>OUTPUT INSERTED.[Id]</code> and writes the value into the entity.</li>
+<li><strong>Which columns does a tracked update write?</strong> Only properties whose values differ from the snapshot.</li>
+<li><strong>Why prefer load-and-copy for a PUT?</strong> It handles 404s, validates against the current row, writes only changed columns and supports concurrency tokens.</li>
+<li><strong>What is a stub delete?</strong> Attaching an object with just the key and removing it, avoiding a <code>SELECT</code>.</li>
+<li><strong>Does EF cascade-delete children that are not loaded?</strong> No; only the database FK (<code>ON DELETE CASCADE</code>) can do that.</li>
+<li><strong>What are <code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code>?</strong> EF Core 7+ set-based operations that run one SQL statement immediately without loading or tracking.</li>
+<li><strong>What do bulk operations skip?</strong> Change tracking, <code>SaveChanges</code> interceptors/overrides and automatic concurrency checks; query filters still apply.</li>
+<li><strong>What changed for <code>ExecuteUpdateAsync</code> in EF Core 10?</strong> It accepts a regular lambda, so setters can be added conditionally.</li>
+<li><strong>What does <code>SaveChanges</code> return?</strong> The number of entities written (inserted, updated, deleted).</li>
+<li><strong>What happens if <code>SaveChangesAsync</code> is cancelled midway?</strong> It throws <code>OperationCanceledException</code> and the transaction rolls back.</li>
+<li><strong>What does <code>MaxBatchSize</code> control?</strong> The maximum number of statements EF sends per round trip.</li>
+<li><strong>Why not call <code>SaveChanges</code> inside a loop?</strong> Each call is a separate round trip and transaction; save once after the loop or in chunks.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/change-tracking-in-depth/"><small>← Previous</small>Change Tracking in Depth</a>
+          <a class="next" href="../../efcore/transactions/"><small>Next →</small>Transactions</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

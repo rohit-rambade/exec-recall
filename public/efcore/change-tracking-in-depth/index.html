@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Change Tracking in Depth · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How ClaimsDbContext knows what to write when you call SaveChanges: entity states, snapshot change detection, the ChangeTracker and EntityEntry APIs, identity…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/change-tracking-in-depth/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Change Tracking in Depth · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How ClaimsDbContext knows what to write when you call SaveChanges: entity states, snapshot change detection, the ChangeTracker and EntityEntry APIs, identity…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/change-tracking-in-depth/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Change Tracking in Depth · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How ClaimsDbContext knows what to write when you call SaveChanges: entity states, snapshot change detection, the ChangeTracker and EntityEntry APIs, identity…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Change Tracking in Depth","item":"https://execrecall.vercel.app/efcore/change-tracking-in-depth/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Change Tracking in Depth","description":"How ClaimsDbContext knows what to write when you call SaveChanges: entity states, snapshot change detection, the ChangeTracker and EntityEntry APIs, identity…","url":"https://execrecall.vercel.app/efcore/change-tracking-in-depth/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/" class="active"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Change Tracking in Depth</span></div>
+          <article class="md" id="md"><h1>Change Tracking in Depth</h1>
+<p>How <code>ClaimsDbContext</code> knows what to write when you call <code>SaveChanges</code>: entity states, snapshot change detection, the <code>ChangeTracker</code> and <code>EntityEntry</code> APIs, identity resolution, tracking vs no-tracking queries, and how to attach disconnected entities (the Web API PUT scenario) without overwriting data by accident.</p>
+<h2>1. Entity States</h2>
+<p>Every entity instance a context knows about has exactly one <code>EntityState</code>. <code>SaveChanges</code> reads the states and turns them into SQL.</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+<th>What <code>SaveChanges</code> does</th>
+<th>Typical way to get there</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Detached</code></td>
+<td>Not tracked by this context</td>
+<td>Nothing</td>
+<td><code>new Claim()</code>, <code>AsNoTracking()</code> results, after <code>ChangeTracker.Clear()</code></td>
+</tr>
+<tr>
+<td><code>Added</code></td>
+<td>New, not yet in the database</td>
+<td><code>INSERT</code></td>
+<td><code>Add</code>, <code>AddRange</code>, adding to a tracked navigation</td>
+</tr>
+<tr>
+<td><code>Unchanged</code></td>
+<td>Tracked, same as the database</td>
+<td>Nothing</td>
+<td>Tracking query, <code>Attach</code>, after a successful <code>SaveChanges</code></td>
+</tr>
+<tr>
+<td><code>Modified</code></td>
+<td>Tracked, at least one property changed</td>
+<td><code>UPDATE</code> (modified columns only)</td>
+<td>Changing a property, <code>Update</code>, <code>IsModified = true</code></td>
+</tr>
+<tr>
+<td><code>Deleted</code></td>
+<td>Tracked, to be removed</td>
+<td><code>DELETE</code></td>
+<td><code>Remove</code>, cascade from a deleted principal</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; Detached : new Claim()
+    Detached --&gt; Added : Add()
+    Detached --&gt; Unchanged : Attach() / tracking query
+    Detached --&gt; Modified : Update()
+    Unchanged --&gt; Modified : property changed + DetectChanges
+    Unchanged --&gt; Deleted : Remove()
+    Modified --&gt; Deleted : Remove()
+    Modified --&gt; Unchanged : SaveChanges()
+    Added --&gt; Unchanged : SaveChanges()
+    Added --&gt; Detached : Remove() (never saved)
+    Deleted --&gt; Detached : SaveChanges()
+    Unchanged --&gt; Detached : Clear() / State = Detached
+</code></pre>
+<p>Two transitions surprise people:</p>
+<ul>
+<li>Calling <code>Remove</code> on an <code>Added</code> entity just detaches it: nothing was in the database, so there is nothing to delete.</li>
+<li>After <code>SaveChanges</code>, <code>Deleted</code> entities become <code>Detached</code> and <code>Added</code>/<code>Modified</code> entities become <code>Unchanged</code> (the snapshot is reset to the new values).</li>
+</ul>
+<h2>2. Snapshot Change Detection and DetectChanges</h2>
+<p>By default EF Core uses <strong>snapshot change tracking</strong>. When a tracking query materializes an entity, EF stores a copy of every property value (the <em>original values</em>). Your entity is a plain POCO with no change notification, so EF finds changes by comparing current values against that snapshot. That comparison is <code>DetectChanges</code>.</p>
+<pre><code class="language-csharp">await using var db = new ClaimsDbContext(options);
+
+var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1007);   // Pending, 15000, ApprovedAmount NULL
+Console.WriteLine(db.Entry(claim).State);       // Unchanged
+
+claim.Status = ClaimStatus.Approved;            // plain property set: EF does not know yet
+claim.ApprovedAmount = 15000m;
+
+Console.WriteLine(db.Entry(claim).State);       // Modified (Entry() runs DetectChanges for this entity)
+</code></pre>
+<p><strong><code>DetectChanges</code> runs automatically</strong> before these calls (when <code>AutoDetectChangesEnabled</code> is true, the default):</p>
+<ul>
+<li><code>SaveChanges</code> / <code>SaveChangesAsync</code></li>
+<li><code>ChangeTracker.Entries()</code>, <code>ChangeTracker.HasChanges()</code></li>
+<li><code>DbContext.Entry(entity)</code> (local detection for that entity only)</li>
+<li><code>DbSet&lt;T&gt;.Local</code></li>
+<li>Some <code>Add</code>/<code>Attach</code>/<code>Remove</code> calls and query execution for consistency</li>
+</ul>
+<p>You rarely need to call <code>db.ChangeTracker.DetectChanges()</code> yourself, except when you turned automatic detection off (section 10).</p>
+<h2>3. ChangeTracker.Entries() and DebugView</h2>
+<p><code>ChangeTracker</code> is the context&#39;s view of everything it tracks. <code>Entries()</code> returns an <code>EntityEntry</code> for each tracked instance.</p>
+<pre><code class="language-csharp">var claims = await db.Claims.Where(c =&gt; c.PolicyId == 1).ToListAsync();   // 1001, 1002
+claims[1].Amount = 110000m;                                               // change 1002
+db.Claims.Add(new Claim { ClaimId = 1008, PolicyId = 1, HospitalId = 4,
+    ClaimDate = new DateOnly(2025, 12, 10), Amount = 20000m, Status = ClaimStatus.Pending });
+
+foreach (var e in db.ChangeTracker.Entries&lt;Claim&gt;())
+    Console.WriteLine($&quot;{e.Entity.ClaimId}: {e.State}&quot;);
+
+Console.WriteLine(db.ChangeTracker.HasChanges());
+</code></pre>
+<pre><code class="language-text">1001: Unchanged
+1002: Modified
+1008: Added
+True
+</code></pre>
+<p><strong><code>DebugView</code></strong> prints the tracker&#39;s state in a readable form, which is the fastest way to answer &quot;why did EF generate that UPDATE?&quot;.</p>
+<pre><code class="language-csharp">Console.WriteLine(db.ChangeTracker.DebugView.ShortView);
+Console.WriteLine(db.ChangeTracker.DebugView.LongView);
+</code></pre>
+<pre><code class="language-text">Claim {ClaimId: 1001} Unchanged
+Claim {ClaimId: 1002} Modified
+Claim {ClaimId: 1008} Added
+
+Claim {ClaimId: 1002} Modified
+  ClaimId: 1002 PK
+  Amount: 110000 Modified Originally 120000
+  ApprovedAmount: &lt;null&gt;
+  ClaimDate: 9/2/2025
+  HospitalId: 2 FK
+  PolicyId: 1 FK
+  Status: &#39;Pending&#39;
+  Hospital: &lt;null&gt;
+  Policy: &lt;null&gt;
+...
+</code></pre>
+<p>(<code>LongView</code> output trimmed; formatting of dates and decimals depends on culture and EF version.) In the debugger you can also expand <code>db.ChangeTracker.DebugView</code> directly.</p>
+<h2>4. Working with a Single Entry: State, IsModified, Original and Current Values</h2>
+<p><code>db.Entry(entity)</code> gives you an <code>EntityEntry&lt;T&gt;</code> with full control over one entity.</p>
+<pre><code class="language-csharp">var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1007);
+var entry = db.Entry(claim);
+
+claim.Status = ClaimStatus.Approved;
+claim.ApprovedAmount = 15000m;
+
+// State
+Console.WriteLine(entry.State);                                         // Modified
+
+// Per-property flags and values
+var status = entry.Property(c =&gt; c.Status);
+Console.WriteLine(status.IsModified);                                   // True
+Console.WriteLine(status.OriginalValue);                                // Pending
+Console.WriteLine(status.CurrentValue);                                 // Approved
+Console.WriteLine(entry.Property(c =&gt; c.Amount).IsModified);            // False
+
+// All values as a property bag
+PropertyValues original = entry.OriginalValues;
+PropertyValues current  = entry.CurrentValues;
+foreach (var p in entry.Properties.Where(p =&gt; p.IsModified))
+    Console.WriteLine($&quot;{p.Metadata.Name}: {p.OriginalValue ?? &quot;NULL&quot;} -&gt; {p.CurrentValue}&quot;);
+</code></pre>
+<pre><code class="language-text">ApprovedAmount: NULL -&gt; 15000
+Status: Pending -&gt; Approved
+</code></pre>
+<p><strong>Useful manipulations</strong></p>
+<pre><code class="language-csharp">entry.Property(c =&gt; c.Status).IsModified = false;       // do not write Status (reverts the flag, not the value)
+entry.CurrentValues.SetValues(dto);                     // copy matching property names from a DTO
+entry.OriginalValues.SetValues(entry.CurrentValues);    // treat current values as &quot;what the DB has&quot;
+entry.State = EntityState.Unchanged;                    // discard pending changes for this entity (values stay)
+await entry.ReloadAsync();                              // re-read the row and overwrite current + original values
+</code></pre>
+<p><code>CurrentValues.SetValues(object)</code> only marks properties whose values actually differ as modified, which is why it is the preferred way to copy a DTO onto a tracked entity (see section 7).</p>
+<h2>5. Identity Resolution: One Instance per Key</h2>
+<p>A context tracks <strong>at most one instance per entity type and primary key</strong>. If a tracking query returns a row whose key is already tracked, EF hands back the existing instance.</p>
+<pre><code class="language-csharp">var a = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1003);
+var b = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1003);
+Console.WriteLine(ReferenceEquals(a, b));     // True: same object
+</code></pre>
+<p>Consequences you must know:</p>
+<ul>
+<li><strong>Tracked values are not refreshed.</strong> If another process changed claim 1003 between the two queries, <code>b</code> still shows the old values, because EF keeps the tracked instance (and any local edits). Use <code>ReloadAsync()</code>, a new context, or <code>AsNoTracking()</code> to see fresh data.</li>
+<li><strong>Shared principals in graphs.</strong> <code>db.Claims.Include(c =&gt; c.Policy)</code> for claims 1001 and 1002 gives one <code>Policy</code> object for POL-1001, referenced by both claims.</li>
+<li><strong>&quot;The instance of entity type &#39;Claim&#39; cannot be tracked because another instance with the key value &#39;{ClaimId: 1003}&#39; is already being tracked.&quot;</strong> This happens when you <code>Attach</code>/<code>Update</code> a second instance with a key the context already tracks, typically a DTO-mapped object after you already loaded the same row.</li>
+</ul>
+<pre><code class="language-csharp">var loaded = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1003);
+var fromRequest = new Claim { ClaimId = 1003, PolicyId = 2, HospitalId = 2,
+    ClaimDate = new DateOnly(2025, 7, 15), Amount = 30000m, ApprovedAmount = 28000m, Status = ClaimStatus.Approved };
+db.Update(fromRequest);   // InvalidOperationException: already tracking ClaimId 1003
+</code></pre>
+<p>Fix: copy values onto the tracked instance (<code>db.Entry(loaded).CurrentValues.SetValues(fromRequest)</code>) instead of attaching a second one.</p>
+<h2>6. Tracking vs AsNoTracking vs AsNoTrackingWithIdentityResolution</h2>
+<table>
+<thead>
+<tr>
+<th>Behaviour</th>
+<th>Tracking (default)</th>
+<th><code>AsNoTracking()</code></th>
+<th><code>AsNoTrackingWithIdentityResolution()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Entities tracked after the query</td>
+<td>Yes</td>
+<td>No (<code>Detached</code>)</td>
+<td>No (<code>Detached</code>)</td>
+</tr>
+<tr>
+<td>Snapshot stored</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Same key returned twice</td>
+<td>Same instance</td>
+<td><strong>Two separate instances</strong></td>
+<td>Same instance (within this query only)</td>
+</tr>
+<tr>
+<td>Picks up already-tracked instance</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Can call <code>SaveChanges</code> on results</td>
+<td>Yes</td>
+<td>Only after <code>Attach</code>/<code>Update</code></td>
+<td>Only after <code>Attach</code>/<code>Update</code></td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Highest</td>
+<td>Lowest</td>
+<td>In between (uses a temporary tracker)</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Load, modify, save</td>
+<td>Read-only lists, API GETs</td>
+<td>Read-only graphs where duplicates matter</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">var withPolicy = await db.Claims.AsNoTracking()
+    .Include(c =&gt; c.Policy)
+    .Where(c =&gt; c.PolicyId == 1)
+    .ToListAsync();
+Console.WriteLine(ReferenceEquals(withPolicy[0].Policy, withPolicy[1].Policy));   // False: POL-1001 materialized twice
+
+var resolved = await db.Claims.AsNoTrackingWithIdentityResolution()
+    .Include(c =&gt; c.Policy)
+    .Where(c =&gt; c.PolicyId == 1)
+    .ToListAsync();
+Console.WriteLine(ReferenceEquals(resolved[0].Policy, resolved[1].Policy));       // True
+</code></pre>
+<p><strong>Projections:</strong> a <code>Select</code> into a DTO or anonymous type is never tracked. If the projection contains entity instances (<code>Select(c =&gt; new { c, c.Policy })</code>), those entities are tracked in a tracking query.</p>
+<p><strong><code>QueryTrackingBehavior</code> default:</strong> a context starts with <code>QueryTrackingBehavior.TrackAll</code>. For read-heavy contexts, change the default and opt in with <code>AsTracking()</code>:</p>
+<pre><code class="language-csharp">services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o
+    .UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;))
+    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+
+// per context instance
+db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTrackingWithIdentityResolution;
+
+// opt back in for one query
+var claim = await db.Claims.AsTracking().SingleAsync(c =&gt; c.ClaimId == 1007);
+</code></pre>
+<h2>7. Disconnected Entities: Attach, Update, Add, Remove</h2>
+<p>In a Web API, the context that loaded a claim (GET) is gone by the time the client sends a PUT. The object you build from the request body is <strong>disconnected</strong>: the new context knows nothing about it. You must tell EF its state.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>State set on the root</th>
+<th>What happens to reachable related entities</th>
+<th>SQL on <code>SaveChanges</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Add(e)</code></td>
+<td><code>Added</code></td>
+<td><code>Added</code> (unless already tracked)</td>
+<td><code>INSERT</code></td>
+</tr>
+<tr>
+<td><code>Attach(e)</code></td>
+<td><code>Unchanged</code></td>
+<td>Key set → <code>Unchanged</code>; generated key not set → <code>Added</code></td>
+<td>Nothing until you modify something</td>
+</tr>
+<tr>
+<td><code>Update(e)</code></td>
+<td><code>Modified</code> (<strong>all properties</strong>)</td>
+<td>Key set → <code>Modified</code>; generated key not set → <code>Added</code></td>
+<td><code>UPDATE</code> of every column</td>
+</tr>
+<tr>
+<td><code>Remove(e)</code></td>
+<td><code>Deleted</code></td>
+<td>Attached as <code>Unchanged</code> if not tracked</td>
+<td><code>DELETE</code></td>
+</tr>
+</tbody></table>
+<p>Because <code>Claim</code> keys use <code>ValueGeneratedNever()</code>, EF cannot use &quot;key is set?&quot; to tell new from existing: <code>Update</code> and <code>Attach</code> treat every reachable entity as existing.</p>
+<p><strong>The PUT scenario: <code>PUT /api/claims/1007</code></strong></p>
+<pre><code class="language-csharp">public record UpdateClaimRequest(decimal Amount, decimal? ApprovedAmount, ClaimStatus Status);
+</code></pre>
+<p><strong>Option A: <code>Update</code> (one round trip, but overwrites every column)</strong></p>
+<pre><code class="language-csharp">var claim = new Claim
+{
+    ClaimId = 1007, Amount = req.Amount, ApprovedAmount = req.ApprovedAmount, Status = req.Status
+    // PolicyId, HospitalId, ClaimDate left at defaults (0, 0, 0001-01-01)!
+};
+db.Claims.Update(claim);
+await db.SaveChangesAsync(ct);
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">UPDATE [Claims] SET [Amount] = @p0, [ApprovedAmount] = @p1, [ClaimDate] = @p2,
+                    [HospitalId] = @p3, [PolicyId] = @p4, [Status] = @p5
+WHERE [ClaimId] = @p6;
+-- @p2 = &#39;0001-01-01&#39;, @p3 = 0, @p4 = 0  -&gt; FK violation, or silent data loss on non-FK columns
+</code></pre>
+<p><strong>Pitfall:</strong> <code>Update</code> marks <strong>all</strong> properties as modified. Every column the client did not send is overwritten with the default value. Only use <code>Update</code> when the incoming object is complete (all columns), and remember it also cascades <code>Modified</code> to any navigations you filled in.</p>
+<p><strong>Option B: <code>Attach</code> + mark specific properties (one round trip, only the columns you choose)</strong></p>
+<pre><code class="language-csharp">var claim = new Claim { ClaimId = 1007, Amount = req.Amount, ApprovedAmount = req.ApprovedAmount, Status = req.Status };
+db.Claims.Attach(claim);                                    // Unchanged
+var entry = db.Entry(claim);
+entry.Property(c =&gt; c.Amount).IsModified = true;
+entry.Property(c =&gt; c.ApprovedAmount).IsModified = true;
+entry.Property(c =&gt; c.Status).IsModified = true;
+await db.SaveChangesAsync(ct);
+</code></pre>
+<pre><code class="language-sql">UPDATE [Claims] SET [Amount] = @p0, [ApprovedAmount] = @p1, [Status] = @p2
+WHERE [ClaimId] = @p3;
+</code></pre>
+<p>If the row does not exist, zero rows are affected and EF throws <code>DbUpdateConcurrencyException</code> (it expected one row). Catch it and return 404.</p>
+<p><strong>Option C: load, copy, save (two round trips, safest; usual recommendation)</strong></p>
+<pre><code class="language-csharp">var claim = await db.Claims.SingleOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+if (claim is null) return NotFound();
+db.Entry(claim).CurrentValues.SetValues(req);   // copies Amount, ApprovedAmount, Status by name
+await db.SaveChangesAsync(ct);                  // UPDATE only columns whose values changed
+</code></pre>
+<p>This handles 404 naturally, lets you validate business rules against the current row, works with concurrency tokens, and sends no <code>UPDATE</code> at all if nothing changed. The Saving Data: Add, Update &amp; Delete page compares these options further.</p>
+<p><strong><code>Remove</code> on a disconnected entity</strong> attaches it then marks it <code>Deleted</code>, so a stub with only the key is enough: <code>db.Remove(new Claim { ClaimId = 1004 });</code>.</p>
+<h2>8. TrackGraph for Fine-Grained Control</h2>
+<p><code>Attach</code>/<code>Update</code> apply one rule to the whole graph. <code>ChangeTracker.TrackGraph</code> visits every reachable entity and lets you decide each state, e.g. a policy with a mix of new and existing claims sent by a client.</p>
+<pre><code class="language-csharp">// Client sends POL-1004 with existing claim 1007 (edited) and a new claim 1009
+var newClaimIds = new HashSet&lt;int&gt; { 1009 };
+
+db.ChangeTracker.TrackGraph(policy, node =&gt;
+{
+    var entry = node.Entry;
+    if (entry.IsKeySet &amp;&amp; entry.Entity is Claim c &amp;&amp; newClaimIds.Contains(c.ClaimId))
+        entry.State = EntityState.Added;
+    else if (entry.Entity is Claim)
+        entry.State = EntityState.Modified;
+    else
+        entry.State = EntityState.Unchanged;   // the Policy itself is unchanged
+});
+await db.SaveChangesAsync(ct);
+</code></pre>
+<p><code>TrackGraph</code> stops traversing at entities that are already tracked, and you must set a state for each node (a node left <code>Detached</code> is not tracked and its children are not visited). Because our keys are not database-generated, you need your own signal for &quot;new&quot; (a set of ids, a flag on the DTO, or an existence query).</p>
+<h2>9. ChangeTracker.Clear()</h2>
+<p><code>Clear()</code> detaches every tracked entity, as if you had a fresh context, but keeps the connection and configuration.</p>
+<pre><code class="language-csharp">foreach (var batch in claimIds.Chunk(500))
+{
+    var claims = await db.Claims.Where(c =&gt; batch.Contains(c.ClaimId)).ToListAsync(ct);
+    foreach (var c in claims) c.Status = ClaimStatus.Settled;
+    await db.SaveChangesAsync(ct);
+    db.ChangeTracker.Clear();   // stop the tracker growing for the next batch
+}
+</code></pre>
+<p>Use it in long-running loops, import jobs and tests (arrange with one context state, then <code>Clear()</code> to assert against a clean tracker). Prefer a new short-lived context per unit of work in normal request code, and prefer <code>ExecuteUpdateAsync</code> when the update is set-based.</p>
+<h2>10. Auto-Detect Changes and Performance</h2>
+<p><code>DetectChanges</code> is O(number of tracked entities × properties). With a few dozen entities it is free. With tens of thousands of tracked entities, calling an API that triggers it (like <code>Add</code> in a loop or <code>Entry()</code>) repeatedly becomes slow.</p>
+<pre><code class="language-csharp">db.ChangeTracker.AutoDetectChangesEnabled = false;
+try
+{
+    foreach (var row in importRows)
+        db.Claims.Add(Map(row));        // no DetectChanges per Add
+    db.ChangeTracker.DetectChanges();   // once, explicitly (needed if you modified tracked entities)
+    await db.SaveChangesAsync(ct);
+}
+finally
+{
+    db.ChangeTracker.AutoDetectChangesEnabled = true;
+}
+</code></pre>
+<p>Better levers, in order of impact:</p>
+<ol>
+<li>Do not track what you will not save: <code>AsNoTracking()</code> or projections.</li>
+<li>Use <code>AddRange</code> instead of many <code>Add</code> calls.</li>
+<li>Use <code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code> for set-based changes (no tracking at all).</li>
+<li>Keep contexts short-lived; <code>Clear()</code> between batches.</li>
+<li>Only then consider turning off <code>AutoDetectChangesEnabled</code>.</li>
+</ol>
+<p>Related tracker options: <code>ChangeTracker.LazyLoadingEnabled</code>, <code>CascadeDeleteTiming</code> and <code>DeleteOrphansTiming</code> (<code>Immediate</code> by default, or <code>OnSaveChanges</code>).</p>
+<h2>11. Notification Entities (Briefly)</h2>
+<p>Instead of snapshots, entities can notify EF when they change by implementing <code>INotifyPropertyChanged</code> (and optionally <code>INotifyPropertyChanging</code>). EF then does not need to scan for changes.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;()
+    .HasChangeTrackingStrategy(ChangeTrackingStrategy.ChangedNotifications);
+// or for all entities: modelBuilder.HasChangeTrackingStrategy(...)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Snapshot of originals</th>
+<th>Entity must implement</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Snapshot</code> (default)</td>
+<td>Yes</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>ChangedNotifications</code></td>
+<td>Yes</td>
+<td><code>INotifyPropertyChanged</code></td>
+</tr>
+<tr>
+<td><code>ChangingAndChangedNotifications</code></td>
+<td>No</td>
+<td><code>INotifyPropertyChanging</code> + <code>INotifyPropertyChanged</code></td>
+</tr>
+<tr>
+<td><code>ChangingAndChangedNotificationsWithOriginalValues</code></td>
+<td>Yes</td>
+<td>Both</td>
+</tr>
+</tbody></table>
+<p>Collections must also notify (e.g. <code>ObservableCollection&lt;T&gt;</code> or <code>ObservableHashSet&lt;T&gt;</code>). Change-tracking proxies (<code>UseChangeTrackingProxies()</code> from <code>Microsoft.EntityFrameworkCore.Proxies</code>, virtual properties) generate this for you. In practice almost every app stays on snapshot tracking; consider notifications only when profiling shows <code>DetectChanges</code> dominating with very large tracked sets.</p>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Five states: <code>Detached</code>, <code>Added</code>, <code>Unchanged</code>, <code>Modified</code>, <code>Deleted</code>; <code>SaveChanges</code> maps them to <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> and resets states afterwards.</li>
+<li>Snapshot tracking stores original values on load; <code>DetectChanges</code> compares and runs automatically before <code>SaveChanges</code>, <code>Entries()</code> and <code>Entry()</code>.</li>
+<li><code>ChangeTracker.DebugView.LongView</code> shows each entity&#39;s state and every modified property with its original value.</li>
+<li>A context tracks one instance per key; tracking queries return the existing instance and do not refresh its values.</li>
+<li><code>AsNoTracking</code> is cheapest but duplicates shared principals; <code>AsNoTrackingWithIdentityResolution</code> de-duplicates without tracking.</li>
+<li>Default <code>QueryTrackingBehavior</code> is <code>TrackAll</code>; change it with <code>UseQueryTrackingBehavior</code> and opt back in with <code>AsTracking()</code>.</li>
+<li><code>Update</code> marks every property modified, so a partial DTO overwrites columns with defaults; prefer load-and-copy or <code>Attach</code> + <code>IsModified</code>.</li>
+<li>With <code>ValueGeneratedNever()</code> keys, EF cannot infer new vs existing from the key value.</li>
+<li><code>TrackGraph</code> lets you set the state per node; <code>Clear()</code> detaches everything.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">db.Entry(e).State                                  // read / set state
+db.Entry(e).Property(x =&gt; x.Status).IsModified     // per-property flag
+db.Entry(e).Property(x =&gt; x.Status).OriginalValue  // value from snapshot
+db.Entry(e).OriginalValues / .CurrentValues        // PropertyValues bags
+db.Entry(e).CurrentValues.SetValues(dto)           // copy DTO, marks only real changes
+await db.Entry(e).ReloadAsync()                    // refresh from DB
+db.ChangeTracker.Entries&lt;Claim&gt;()                  // all tracked claims
+db.ChangeTracker.HasChanges()
+db.ChangeTracker.DetectChanges()
+db.ChangeTracker.DebugView.LongView                // full dump
+db.ChangeTracker.Clear()                           // detach all
+db.ChangeTracker.AutoDetectChangesEnabled = false
+db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking
+db.ChangeTracker.TrackGraph(root, n =&gt; n.Entry.State = EntityState.Unchanged)
+query.AsNoTracking() / .AsNoTrackingWithIdentityResolution() / .AsTracking()
+db.Add(e) / db.Attach(e) / db.Update(e) / db.Remove(e)
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Print <code>ChangeTracker.DebugView.LongView</code> after modifying claim 1007 and read the &quot;Originally&quot; values</li>
+<li><input disabled="" type="checkbox"> Show that two tracking queries for the same key return the same instance</li>
+<li><input disabled="" type="checkbox"> Compare <code>AsNoTracking</code> and <code>AsNoTrackingWithIdentityResolution</code> with <code>Include(c =&gt; c.Policy)</code> for policy 1</li>
+<li><input disabled="" type="checkbox"> Reproduce the &quot;another instance with the same key is already being tracked&quot; error and fix it with <code>SetValues</code></li>
+<li><input disabled="" type="checkbox"> Implement a PUT three ways (Update, Attach + IsModified, load-and-copy) and compare the generated SQL</li>
+<li><input disabled="" type="checkbox"> Use <code>TrackGraph</code> to save a policy with one existing and one new claim</li>
+<li><input disabled="" type="checkbox"> Use <code>ChangeTracker.Clear()</code> in a batch loop</li>
+<li><input disabled="" type="checkbox"> Set the context default to no-tracking and use <code>AsTracking()</code> where you save</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What entity states does EF Core have?</strong> <code>Detached</code>, <code>Added</code>, <code>Unchanged</code>, <code>Modified</code>, <code>Deleted</code>.</li>
+<li><strong>How does EF Core detect changes to POCO entities?</strong> It stores a snapshot of original values on load and <code>DetectChanges</code> compares current values to it.</li>
+<li><strong>When is <code>DetectChanges</code> called?</strong> Automatically before <code>SaveChanges</code>, <code>ChangeTracker.Entries()</code>, <code>HasChanges()</code>, <code>Entry()</code> and <code>Local</code>, unless <code>AutoDetectChangesEnabled</code> is false.</li>
+<li><strong>What is identity resolution?</strong> The guarantee that a context tracks only one instance per entity key; queries return the already-tracked instance.</li>
+<li><strong>Does a second tracking query refresh a tracked entity&#39;s values?</strong> No. The existing instance is returned unchanged; use <code>ReloadAsync</code> or a new context.</li>
+<li><strong><code>AsNoTracking</code> vs <code>AsNoTrackingWithIdentityResolution</code>?</strong> Both skip tracking; the second de-duplicates entities with the same key within the query result.</li>
+<li><strong>What does <code>Update</code> do that <code>Attach</code> does not?</strong> <code>Update</code> marks the entity and all its properties <code>Modified</code>; <code>Attach</code> marks it <code>Unchanged</code>.</li>
+<li><strong>Why is <code>Update</code> dangerous with a partial DTO?</strong> Every column is written, so unset properties overwrite real data with defaults.</li>
+<li><strong>How do you update only specific columns of a disconnected entity?</strong> <code>Attach</code> it and set <code>Property(...).IsModified = true</code> for those properties, or load it and use <code>CurrentValues.SetValues</code>.</li>
+<li><strong>What causes &quot;another instance with the key value is already being tracked&quot;?</strong> Attaching or updating a second object with a key the context already tracks; copy values onto the tracked one instead.</li>
+<li><strong>What is <code>TrackGraph</code> for?</strong> Walking a disconnected graph and setting each entity&#39;s state individually.</li>
+<li><strong>When would you use <code>ChangeTracker.Clear()</code>?</strong> Batch jobs and tests, to drop tracked entities and keep the tracker small.</li>
+<li><strong>How do you make no-tracking the default?</strong> <code>UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)</code> on the options, then <code>AsTracking()</code> per query.</li>
+<li><strong>What is <code>DebugView</code>?</strong> A readable dump of the tracker (<code>ShortView</code>, <code>LongView</code>) showing states, keys and modified properties with original values.</li>
+<li><strong>What are notification entities?</strong> Entities implementing <code>INotifyPropertyChanged</code>/<code>Changing</code> so EF is told about changes instead of scanning snapshots.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/pagination-and-dynamic-queries/"><small>← Previous</small>Pagination &amp; Dynamic Queries</a>
+          <a class="next" href="../../efcore/saving-data-add-update-and-delete/"><small>Next →</small>Saving Data: Add, Update &amp; Delete</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

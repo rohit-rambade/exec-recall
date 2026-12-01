@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loading Related Data · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core fills navigation properties: eager loading with Include/ThenInclude and filtered includes, explicit loading, lazy loading, the N+1 problem…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/loading-related-data/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Loading Related Data · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core fills navigation properties: eager loading with Include/ThenInclude and filtered includes, explicit loading, lazy loading, the N+1 problem…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/loading-related-data/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Loading Related Data · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core fills navigation properties: eager loading with Include/ThenInclude and filtered includes, explicit loading, lazy loading, the N+1 problem…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Loading Related Data","item":"https://execrecall.vercel.app/efcore/loading-related-data/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Loading Related Data","description":"How EF Core fills navigation properties: eager loading with Include/ThenInclude and filtered includes, explicit loading, lazy loading, the N+1 problem…","url":"https://execrecall.vercel.app/efcore/loading-related-data/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/" class="active"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Loading Related Data</span></div>
+          <article class="md" id="md"><h1>Loading Related Data</h1>
+<p>How EF Core fills navigation properties: eager loading with <code>Include</code>/<code>ThenInclude</code> and filtered includes, explicit loading, lazy loading, the N+1 problem, cartesian explosion and split queries, and <code>AutoInclude</code>.</p>
+<h2>1. The Problem: Navigations Are Empty Unless Loaded</h2>
+<p>A query for <code>Claim</code> reads only the <code>Claims</code> table. EF Core does <strong>not</strong> follow navigations on its own, so <code>Policy</code> and <code>Hospital</code> stay <code>null</code> (and collections stay empty) unless you ask for them.</p>
+<pre><code class="language-csharp">var claim = await db.Claims.AsNoTracking().FirstAsync(c =&gt; c.ClaimId == 1002);
+
+Console.WriteLine(claim.PolicyId);          // 1
+Console.WriteLine(claim.Policy is null);    // True  (declared null!, but nothing loaded it)
+Console.WriteLine(claim.Hospital is null);  // True
+// claim.Policy.PolicyNo                    // NullReferenceException
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT TOP(1) c.ClaimId, c.Amount, c.ApprovedAmount, c.ClaimDate, c.HospitalId, c.PolicyId, c.Status
+FROM Claims AS c
+WHERE c.ClaimId = 1002;
+</code></pre>
+<p><strong>Relationship fix-up:</strong> in a <strong>tracking</strong> query, if the related entity is already in the change tracker (for example you loaded hospitals earlier with the same <code>DbContext</code>), EF Core connects the navigation for you. That&#39;s why a navigation is sometimes filled &quot;by accident&quot;. Don&#39;t rely on it: load what you need on purpose.</p>
+<p><strong>Ways to load related data</strong></p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How</th>
+<th>When the SQL runs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Eager</td>
+<td><code>Include</code> / <code>ThenInclude</code></td>
+<td>In the same query (or split queries)</td>
+</tr>
+<tr>
+<td>Explicit</td>
+<td><code>Entry(x).Collection(...).LoadAsync()</code></td>
+<td>Later, when you call it</td>
+</tr>
+<tr>
+<td>Lazy</td>
+<td>Proxies or <code>ILazyLoader</code></td>
+<td>Automatically, when the navigation is first read</td>
+</tr>
+<tr>
+<td>Projection</td>
+<td><code>Select</code> into a DTO</td>
+<td>Same query, only the columns you pick (see the Projections &amp; DTOs page)</td>
+</tr>
+</tbody></table>
+<h2>2. Eager Loading: Include and ThenInclude</h2>
+<p><code>Include</code> loads a navigation in the same query. <code>ThenInclude</code> continues down from the last included navigation.</p>
+<pre><code class="language-csharp">var claims = await db.Claims
+    .AsNoTracking()
+    .Include(c =&gt; c.Policy)              // Claim -&gt; Policy
+        .ThenInclude(p =&gt; p.Patient)     // Policy -&gt; Patient
+    .Include(c =&gt; c.Hospital)            // Claim -&gt; Hospital (new chain from Claim)
+    .OrderBy(c =&gt; c.ClaimId)
+    .ToListAsync();
+
+foreach (var c in claims)
+    Console.WriteLine($&quot;{c.ClaimId} {c.Policy.PolicyNo} {c.Policy.Patient.Name} {c.Hospital.Name}&quot;);
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT c.*, p.*, p0.*, h.*
+FROM Claims AS c
+INNER JOIN Policies  AS p  ON c.PolicyId   = p.PolicyId
+INNER JOIN Patients  AS p0 ON p.PatientId  = p0.PatientId
+INNER JOIN Hospitals AS h  ON c.HospitalId = h.HospitalId
+ORDER BY c.ClaimId;
+</code></pre>
+<pre><code class="language-text">1001 POL-1001 Ravi Kumar  City Care
+1002 POL-1001 Ravi Kumar  Lifeline
+1003 POL-1002 Sunita Shah Lifeline
+1004 POL-1002 Sunita Shah City Care
+1005 POL-1003 Arjun Mehta Apollo Plus
+1006 POL-1003 Arjun Mehta Apollo Plus
+1007 POL-1004 Kavya Nair  City Care
+</code></pre>
+<p>Required references (non-nullable FK) become <code>INNER JOIN</code>; optional references (<code>Employee.Department</code>, <code>DeptId</code> nullable) become <code>LEFT JOIN</code>.</p>
+<p><strong>Including a collection</strong> produces a <code>LEFT JOIN</code> and an <code>ORDER BY</code> on the parent key so EF can stitch child rows back to parents.</p>
+<pre><code class="language-csharp">var patients = await db.Patients
+    .AsNoTracking()
+    .Include(p =&gt; p.Policies)
+        .ThenInclude(po =&gt; po.Claims)
+    .OrderBy(p =&gt; p.PatientId)
+    .ToListAsync();
+
+foreach (var p in patients)
+    Console.WriteLine($&quot;{p.Name}: {p.Policies.Count} policies, {p.Policies.Sum(x =&gt; x.Claims.Count)} claims&quot;);
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT p.*, s.*
+FROM Patients AS p
+LEFT JOIN (
+    SELECT po.*, c.*
+    FROM Policies AS po
+    LEFT JOIN Claims AS c ON po.PolicyId = c.PolicyId
+) AS s ON p.PatientId = s.PatientId
+ORDER BY p.PatientId, s.PolicyId;
+</code></pre>
+<pre><code class="language-text">Ravi Kumar: 1 policies, 2 claims
+Sunita Shah: 1 policies, 2 claims
+Arjun Mehta: 1 policies, 2 claims
+Kavya Nair: 1 policies, 1 claims
+Imran Khan: 0 policies, 0 claims      &lt;- LEFT JOIN keeps him
+</code></pre>
+<p><strong>Syntax notes</strong></p>
+<ul>
+<li>Several paths from the same root: repeat <code>Include</code> from the root (<code>Include(c =&gt; c.Policy).ThenInclude(...)</code> then <code>.Include(c =&gt; c.Hospital)</code>).</li>
+<li>Two branches under a collection: repeat the whole chain, <code>Include(p =&gt; p.Policies).ThenInclude(x =&gt; x.Claims)</code> and <code>Include(p =&gt; p.Policies).ThenInclude(x =&gt; x.SomethingElse)</code>. EF merges the duplicate <code>Policies</code> include.</li>
+<li>String form: <code>.Include(&quot;Policies.Claims&quot;)</code> works but is not refactor-safe.</li>
+<li><code>Include</code> after <code>Select</code> is ignored if the projection doesn&#39;t return the entity type.</li>
+</ul>
+<h2>3. Filtered Include (EF Core 5+)</h2>
+<p>You can filter, sort and page the collection being included with <code>Where</code>, <code>OrderBy</code>, <code>OrderByDescending</code>, <code>ThenBy</code>, <code>Skip</code> and <code>Take</code> inside the <code>Include</code>.</p>
+<pre><code class="language-csharp">var policies = await db.Policies
+    .AsNoTracking()
+    .Include(p =&gt; p.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending))
+    .OrderBy(p =&gt; p.PolicyId)
+    .ToListAsync();
+
+foreach (var p in policies)
+    Console.WriteLine($&quot;{p.PolicyNo}: [{string.Join(&quot;, &quot;, p.Claims.Select(c =&gt; c.ClaimId))}]&quot;);
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT p.*, c0.*
+FROM Policies AS p
+LEFT JOIN (
+    SELECT c.* FROM Claims AS c WHERE c.Status = &#39;Pending&#39;
+) AS c0 ON p.PolicyId = c0.PolicyId
+ORDER BY p.PolicyId;
+</code></pre>
+<pre><code class="language-text">POL-1001: [1002]
+POL-1002: []
+POL-1003: []
+POL-1004: [1007]
+</code></pre>
+<p><strong>Gotchas</strong></p>
+<ul>
+<li>The filter limits <strong>children</strong>, not parents: every policy is still returned. To return only policies that have a pending claim, add <code>.Where(p =&gt; p.Claims.Any(c =&gt; c.Status == ClaimStatus.Pending))</code> on the root as well.</li>
+<li><strong>Tracking queries:</strong> if some claims of a policy are already tracked, fix-up adds them to the collection even if they don&#39;t match the filter. Use <code>AsNoTracking()</code> or a fresh context when the filtered result must be exact.</li>
+<li>Only one filter per navigation; the same navigation included twice must use the same filter.</li>
+</ul>
+<h2>4. Explicit Loading</h2>
+<p>Load a navigation <strong>later</strong>, on an entity you already have, using the change tracker entry. Useful when you only sometimes need the related data.</p>
+<pre><code class="language-csharp">var policy = await db.Policies.SingleAsync(p =&gt; p.PolicyId == 1);   // tracked
+
+// Collection navigation
+await db.Entry(policy).Collection(p =&gt; p.Claims).LoadAsync();
+
+// Reference navigation
+await db.Entry(policy).Reference(p =&gt; p.Patient).LoadAsync();
+
+Console.WriteLine($&quot;{policy.PolicyNo} {policy.Patient.Name} claims={policy.Claims.Count}&quot;);
+// POL-1001 Ravi Kumar claims=2
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT c.* FROM Claims AS c WHERE c.PolicyId = @p;     -- @p = 1
+SELECT p.* FROM Patients AS p WHERE p.PatientId = @p;  -- @p = 101
+</code></pre>
+<p><strong><code>Query()</code> on a navigation:</strong> gives an <code>IQueryable</code> for the related rows, so you can count, filter or aggregate in SQL <strong>without loading</strong> them all.</p>
+<pre><code class="language-csharp">var cityCare = await db.Hospitals.SingleAsync(h =&gt; h.HospitalId == 1);
+
+int pendingCount = await db.Entry(cityCare)
+    .Collection(h =&gt; h.Claims)
+    .Query()
+    .CountAsync(c =&gt; c.Status == ClaimStatus.Pending);           // 1  (claim 1007)
+
+decimal total = await db.Entry(cityCare)
+    .Collection(h =&gt; h.Claims)
+    .Query()
+    .SumAsync(c =&gt; c.Amount);                                    // 145000
+
+// Load only some children into the collection
+await db.Entry(cityCare).Collection(h =&gt; h.Claims).Query()
+    .Where(c =&gt; c.Amount &gt; 40000)
+    .LoadAsync();                                                // 1001, 1004
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT COUNT(*) FROM Claims AS c WHERE c.HospitalId = @p AND c.Status = &#39;Pending&#39;;
+SELECT COALESCE(SUM(c.Amount), 0.0) FROM Claims AS c WHERE c.HospitalId = @p;
+</code></pre>
+<p>Check whether something is loaded with <code>db.Entry(policy).Collection(p =&gt; p.Claims).IsLoaded</code>. Explicit loading needs a <strong>tracked</strong> entity (attach it first if needed).</p>
+<h2>5. Lazy Loading</h2>
+<p>The navigation loads itself the first time you read it. Two ways to enable it.</p>
+<p><strong>Option A: proxies</strong></p>
+<pre><code class="language-bash">dotnet add package Microsoft.EntityFrameworkCore.Proxies
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o
+    .UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;))
+    .UseLazyLoadingProxies());
+
+// Navigations must be virtual, and the class must be public and not sealed
+public class Hospital
+{
+    public int HospitalId { get; set; }
+    public required string Name { get; set; }
+    public required string City { get; set; }
+    public virtual List&lt;Claim&gt; Claims { get; set; } = [];
+}
+</code></pre>
+<p>EF creates a runtime subclass (a proxy, e.g. <code>Castle.Proxies.HospitalProxy</code>) that overrides the <code>virtual</code> getters. Create new instances with <code>db.CreateProxy&lt;Hospital&gt;()</code> if you need them lazy-loading-capable before saving.</p>
+<p><strong>Option B: <code>ILazyLoader</code> (no proxies, no <code>virtual</code>)</strong></p>
+<pre><code class="language-csharp">// ILazyLoader lives in Microsoft.EntityFrameworkCore.Abstractions (Microsoft.EntityFrameworkCore.Infrastructure namespace)
+public class Hospital
+{
+    private readonly ILazyLoader? _lazyLoader;
+    private List&lt;Claim&gt; _claims = [];
+
+    public Hospital() { }
+    private Hospital(ILazyLoader lazyLoader) =&gt; _lazyLoader = lazyLoader;   // EF injects it
+
+    public int HospitalId { get; set; }
+    public required string Name { get; set; }
+    public required string City { get; set; }
+
+    public List&lt;Claim&gt; Claims
+    {
+        get =&gt; _lazyLoader.Load(this, ref _claims!)!;   // extension method: loads on first access
+        set =&gt; _claims = value;
+    }
+}
+</code></pre>
+<p><strong>Usage</strong></p>
+<pre><code class="language-csharp">var hospital = await db.Hospitals.FirstAsync(h =&gt; h.HospitalId == 3);
+Console.WriteLine(hospital.Claims.Count);    // 2  &lt;- a SELECT runs here, synchronously
+</code></pre>
+<p><strong>Why it&#39;s risky in web apps</strong></p>
+<ul>
+<li><strong>N+1 queries</strong> hide inside innocent loops and Razor views (next section).</li>
+<li><strong>Synchronous I/O</strong>: the getter can&#39;t be awaited, so the lazy load blocks a thread-pool thread.</li>
+<li><strong>Serialization</strong>: <code>System.Text.Json</code> walks every navigation, triggering loads and often cycles (<code>Claim -&gt; Hospital -&gt; Claims -&gt; ...</code>).</li>
+<li><strong>Disposed context</strong>: reading a navigation after the request scope ends throws (or, with no-tracking, logs a warning and returns nothing).</li>
+<li>The queries are invisible in code review; only SQL logs reveal them.</li>
+</ul>
+<p>Use lazy loading, if at all, in desktop or batch apps with a long-lived context. In APIs prefer projections or <code>Include</code>.</p>
+<h2>6. The N+1 Problem</h2>
+<p>One query for the parents, then <strong>one more query per parent</strong> for its children.</p>
+<pre><code class="language-csharp">// BAD: lazy loading (or explicit loading in a loop)
+var hospitals = await db.Hospitals.ToListAsync();                  // 1 query
+foreach (var h in hospitals)
+    Console.WriteLine($&quot;{h.Name}: {h.Claims.Count} claims&quot;);       // +1 query per hospital
+</code></pre>
+<p>Logged SQL (with <code>LogTo(Console.WriteLine, LogLevel.Information)</code>)</p>
+<pre><code class="language-text">info: Executed DbCommand (2ms) SELECT h.HospitalId, h.City, h.Name FROM Hospitals AS h
+info: Executed DbCommand (1ms) [Parameters=[@p=&#39;1&#39;]] SELECT c.* FROM Claims AS c WHERE c.HospitalId = @p
+info: Executed DbCommand (1ms) [Parameters=[@p=&#39;2&#39;]] SELECT c.* FROM Claims AS c WHERE c.HospitalId = @p
+info: Executed DbCommand (1ms) [Parameters=[@p=&#39;3&#39;]] SELECT c.* FROM Claims AS c WHERE c.HospitalId = @p
+info: Executed DbCommand (1ms) [Parameters=[@p=&#39;4&#39;]] SELECT c.* FROM Claims AS c WHERE c.HospitalId = @p
+</code></pre>
+<pre><code class="language-text">City Care: 3 claims
+Lifeline: 2 claims
+Apollo Plus: 2 claims
+Sunrise: 0 claims
+</code></pre>
+<p>4 hospitals means 5 round trips. With 10,000 hospitals it&#39;s 10,001, and every claim row is fully loaded just to count it.</p>
+<p><strong>Fix 1: eager load (1 query)</strong></p>
+<pre><code class="language-csharp">var hospitals = await db.Hospitals.AsNoTracking().Include(h =&gt; h.Claims).ToListAsync();
+</code></pre>
+<p><strong>Fix 2 (best here): project, so SQL does the counting (1 query, no claim rows transferred)</strong></p>
+<pre><code class="language-csharp">var counts = await db.Hospitals
+    .Select(h =&gt; new { h.Name, ClaimCount = h.Claims.Count })
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT h.Name, (
+    SELECT COUNT(*) FROM Claims AS c WHERE h.HospitalId = c.HospitalId) AS ClaimCount
+FROM Hospitals AS h;
+</code></pre>
+<p><strong>Finding N+1:</strong> turn on SQL logging in development, watch for the same statement repeated with different parameters, or use a profiler (SQL Server Profiler / Extended Events, MiniProfiler, Application Insights dependency tracking).</p>
+<h2>7. Cartesian Explosion and AsSplitQuery</h2>
+<p>When one query includes <strong>two sibling collections</strong>, SQL joins them both to the parent, so the rows multiply: (claims x doctors) per hospital. To show this, add a demo entity:</p>
+<pre><code class="language-csharp">// Demo only: not in TechNotesDb
+public class Doctor { public int DoctorId { get; set; } public int HospitalId { get; set; } public required string Name { get; set; } }
+// Hospital gets: public List&lt;Doctor&gt; Doctors { get; set; } = [];
+// Assume doctors: City Care 4, Lifeline 3, Apollo Plus 5, Sunrise 2
+</code></pre>
+<pre><code class="language-csharp">var hospitals = await db.Hospitals
+    .AsNoTracking()
+    .Include(h =&gt; h.Claims)
+    .Include(h =&gt; h.Doctors)
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified): single query</p>
+<pre><code class="language-sql">SELECT h.*, c.*, d.*
+FROM Hospitals AS h
+LEFT JOIN Claims  AS c ON h.HospitalId = c.HospitalId
+LEFT JOIN Doctors AS d ON h.HospitalId = d.HospitalId
+ORDER BY h.HospitalId, c.ClaimId;
+</code></pre>
+<pre><code class="language-text">City Care    3 claims x 4 doctors = 12 rows
+Lifeline     2 x 3                =  6 rows
+Apollo Plus  2 x 5                = 10 rows
+Sunrise      0 (1 null row) x 2   =  2 rows
+Total                               30 rows, hospital columns repeated in every row
+</code></pre>
+<p>Scale it up (1,000 claims x 50 doctors per hospital) and it&#39;s 50,000 rows per hospital instead of 1,050. EF Core logs a warning (<code>MultipleCollectionIncludeWarning</code>) when it sees this without an explicit choice.</p>
+<p><strong>Split query: one SQL statement per collection</strong></p>
+<pre><code class="language-csharp">var hospitals = await db.Hospitals
+    .AsNoTracking()
+    .Include(h =&gt; h.Claims)
+    .Include(h =&gt; h.Doctors)
+    .AsSplitQuery()
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT h.* FROM Hospitals AS h ORDER BY h.HospitalId;                        -- 4 rows
+
+SELECT c.*, h.HospitalId FROM Hospitals AS h
+INNER JOIN Claims AS c ON h.HospitalId = c.HospitalId ORDER BY h.HospitalId; -- 7 rows
+
+SELECT d.*, h.HospitalId FROM Hospitals AS h
+INNER JOIN Doctors AS d ON h.HospitalId = d.HospitalId ORDER BY h.HospitalId; -- 14 rows
+</code></pre>
+<p>25 rows in 3 round trips instead of 30 duplicated rows in 1.</p>
+<p><strong>Set it globally, opt out per query</strong></p>
+<pre><code class="language-csharp">options.UseSqlServer(cs, sql =&gt; sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
+
+var one = await db.Hospitals.Include(h =&gt; h.Claims).AsSingleQuery().ToListAsync();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Single query (default)</th>
+<th>Split query (<code>AsSplitQuery</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Round trips</td>
+<td>1</td>
+<td>1 + one per collection include</td>
+</tr>
+<tr>
+<td>Row count</td>
+<td>Product of collections (explosion risk)</td>
+<td>Sum of collections</td>
+</tr>
+<tr>
+<td>Duplicated parent data</td>
+<td>Yes, in every row</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>One statement, one snapshot</td>
+<td>Data can change between statements unless you use a serializable/snapshot transaction</td>
+</tr>
+<tr>
+<td>Paging (<code>Skip</code>/<code>Take</code>)</td>
+<td>Fine</td>
+<td>Needs a unique, stable <code>OrderBy</code> so every statement sees the same page</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Reference navigations, one small collection</td>
+<td>Several or large collections</td>
+</tr>
+</tbody></table>
+<p>Reference navigations (<code>Claim -&gt; Hospital</code>) never explode: they&#39;re one row per child. The problem is only collections.</p>
+<h2>8. AutoInclude</h2>
+<p>Configure a navigation to be included in <strong>every</strong> query of that entity.</p>
+<pre><code class="language-csharp">protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity&lt;Claim&gt;().Navigation(c =&gt; c.Hospital).AutoInclude();
+}
+
+var c = await db.Claims.FirstAsync(c =&gt; c.ClaimId == 1003);
+Console.WriteLine(c.Hospital.Name);               // Lifeline  (no Include written)
+
+// Opt out for one query
+var bare = await db.Claims.IgnoreAutoIncludes().ToListAsync();
+</code></pre>
+<p>Good for small owned-like data that is always needed (e.g. a currency or status lookup). Bad for collections or large graphs, because every query that returns the entity pays for it: every <code>ToList</code> of claims now joins <code>Hospitals</code>, even when the caller never reads <code>Hospital</code>. Aggregates like <code>Count()</code>/<code>Any()</code> and projections that don&#39;t return the entity are not affected.</p>
+<h2>9. Comparison of Loading Strategies</h2>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Queries</th>
+<th>Control</th>
+<th>Async</th>
+<th>Works with no-tracking</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Eager (<code>Include</code>)</td>
+<td>1 (or N with split)</td>
+<td>You pick graph up front</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Need full entities + related, for update or domain logic</td>
+</tr>
+<tr>
+<td>Filtered include</td>
+<td>1</td>
+<td>Filter/sort/page children</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Load only relevant children</td>
+</tr>
+<tr>
+<td>Explicit (<code>Entry().LoadAsync</code>)</td>
+<td>1 per call</td>
+<td>Load on demand</td>
+<td>Yes</td>
+<td>Needs a tracked/attached entity</td>
+<td>Conditional loading, <code>Query()</code> for counts</td>
+</tr>
+<tr>
+<td>Lazy (proxies / <code>ILazyLoader</code>)</td>
+<td>1 per navigation access</td>
+<td>Implicit</td>
+<td>No (sync)</td>
+<td>Limited</td>
+<td>Desktop apps, prototypes</td>
+</tr>
+<tr>
+<td>Projection (<code>Select</code>)</td>
+<td>1</td>
+<td>Exact columns</td>
+<td>Yes</td>
+<td>Always untracked for DTOs</td>
+<td>Read endpoints, lists, reports</td>
+</tr>
+<tr>
+<td><code>AutoInclude</code></td>
+<td>Part of every query</td>
+<td>Model-level</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Always-needed small references</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Navigations are <code>null</code>/empty unless loaded by <code>Include</code>, explicit loading, lazy loading or fix-up from tracked entities.</li>
+<li><code>Include</code> on a required reference generates <code>INNER JOIN</code>; optional references and collections generate <code>LEFT JOIN</code>.</li>
+<li>Filtered include limits children, not parents; tracked entities can still leak into the filtered collection.</li>
+<li><code>Entry().Collection().Query()</code> lets SQL count/sum related rows without loading them.</li>
+<li>Lazy loading needs <code>Microsoft.EntityFrameworkCore.Proxies</code> + <code>UseLazyLoadingProxies()</code> + <code>virtual</code>, or <code>ILazyLoader</code> injection; avoid it in web APIs.</li>
+<li>N+1 = 1 query for parents + 1 per parent; fix with <code>Include</code> or, better, a projection.</li>
+<li>Two or more collection includes in one query cause cartesian explosion; use <code>AsSplitQuery()</code>.</li>
+<li>Split queries are not a single snapshot and need stable ordering when paging.</li>
+<li><code>AutoInclude</code> applies to every query; <code>IgnoreAutoIncludes()</code> turns it off per query.</li>
+<li>For read-only endpoints, a projection usually beats any <code>Include</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Eager
+db.Claims.Include(c =&gt; c.Policy).ThenInclude(p =&gt; p.Patient).Include(c =&gt; c.Hospital);
+// Filtered include
+db.Policies.Include(p =&gt; p.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).OrderBy(c =&gt; c.ClaimDate));
+// Explicit
+await db.Entry(policy).Collection(p =&gt; p.Claims).LoadAsync();
+await db.Entry(policy).Reference(p =&gt; p.Patient).LoadAsync();
+int n = await db.Entry(h).Collection(x =&gt; x.Claims).Query().CountAsync();
+// Lazy
+options.UseLazyLoadingProxies();          // + virtual navigations, Proxies package
+// Split vs single
+db.Hospitals.Include(h =&gt; h.Claims).Include(h =&gt; h.Doctors).AsSplitQuery();
+sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);   // global
+db.Hospitals.Include(h =&gt; h.Claims).AsSingleQuery();
+// AutoInclude
+modelBuilder.Entity&lt;Claim&gt;().Navigation(c =&gt; c.Hospital).AutoInclude();
+db.Claims.IgnoreAutoIncludes();
+// N+1 fix with projection
+db.Hospitals.Select(h =&gt; new { h.Name, Count = h.Claims.Count });
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why <code>claim.Policy</code> is <code>null</code> after a plain query</li>
+<li><input disabled="" type="checkbox"> Write <code>Include</code>/<code>ThenInclude</code> for Claims -&gt; Policy -&gt; Patient and Hospital</li>
+<li><input disabled="" type="checkbox"> Write a filtered include for pending claims and explain the tracking caveat</li>
+<li><input disabled="" type="checkbox"> Use <code>Entry().Collection().Query()</code> to count without loading</li>
+<li><input disabled="" type="checkbox"> Enable lazy loading both ways and list four risks in web apps</li>
+<li><input disabled="" type="checkbox"> Spot an N+1 in SQL logs and fix it two ways</li>
+<li><input disabled="" type="checkbox"> Explain cartesian explosion with numbers and fix it with <code>AsSplitQuery</code></li>
+<li><input disabled="" type="checkbox"> Configure and disable <code>AutoInclude</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What are the ways to load related data in EF Core?</strong> Eager (<code>Include</code>), explicit (<code>Entry().Reference/Collection().Load</code>), lazy (proxies or <code>ILazyLoader</code>), and projection with <code>Select</code>.</li>
+<li><strong>Why is a navigation property null after a query?</strong> EF only loads the queried table; navigations load only when included, explicitly loaded, lazy-loaded, or fixed up from tracked entities.</li>
+<li><strong>Difference between <code>Include</code> and <code>ThenInclude</code>?</strong> <code>Include</code> starts from the query root; <code>ThenInclude</code> continues from the previously included navigation.</li>
+<li><strong>What is a filtered include?</strong> A <code>Where</code>/<code>OrderBy</code>/<code>Skip</code>/<code>Take</code> inside <code>Include</code> that limits which children load (EF Core 5+).</li>
+<li><strong>What is relationship fix-up?</strong> The change tracker automatically connecting navigations between entities it already tracks.</li>
+<li><strong>What does <code>Query()</code> on a navigation entry do?</strong> Returns an <code>IQueryable</code> of the related entities so you can filter or aggregate in SQL without loading them.</li>
+<li><strong>How do you enable lazy loading?</strong> Install the Proxies package, call <code>UseLazyLoadingProxies()</code> and make navigations <code>virtual</code>; or inject <code>ILazyLoader</code> into the entity.</li>
+<li><strong>Why avoid lazy loading in web APIs?</strong> Hidden N+1 queries, synchronous I/O, serialization cycles and errors after the context is disposed.</li>
+<li><strong>What is the N+1 problem?</strong> One query for N parents plus one query per parent for children; fix with eager loading or projection.</li>
+<li><strong>What is cartesian explosion?</strong> Multiple collection includes in one SQL query multiply rows (children A x children B per parent).</li>
+<li><strong>What does <code>AsSplitQuery</code> do?</strong> Loads each collection include with a separate SQL statement, avoiding duplicated rows.</li>
+<li><strong>Downsides of split queries?</strong> More round trips, no single consistent snapshot, and paging needs a deterministic order.</li>
+<li><strong>What is <code>AutoInclude</code>?</strong> A model setting that includes a navigation in every query; disable per query with <code>IgnoreAutoIncludes()</code>.</li>
+<li><strong>Include or projection for a read-only list endpoint?</strong> Projection: fewer columns, no tracking, no cycles, and aggregates run in SQL.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/linq-queries-basics/"><small>← Previous</small>LINQ Queries Basics</a>
+          <a class="next" href="../../efcore/projections-and-dtos/"><small>Next →</small>Projections &amp; DTOs</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

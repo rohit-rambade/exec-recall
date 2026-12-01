@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conventions, Data Annotations &amp; Fluent API · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core builds its model: the conventions it applies by default, data annotations on entity classes, the Fluent API in OnModelCreating and…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/conventions-data-annotations-and-fluent-api/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Conventions, Data Annotations &amp; Fluent API · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core builds its model: the conventions it applies by default, data annotations on entity classes, the Fluent API in OnModelCreating and…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/conventions-data-annotations-and-fluent-api/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Conventions, Data Annotations &amp; Fluent API · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core builds its model: the conventions it applies by default, data annotations on entity classes, the Fluent API in OnModelCreating and…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Conventions, Data Annotations & Fluent API","item":"https://execrecall.vercel.app/efcore/conventions-data-annotations-and-fluent-api/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Conventions, Data Annotations & Fluent API","description":"How EF Core builds its model: the conventions it applies by default, data annotations on entity classes, the Fluent API in OnModelCreating and…","url":"https://execrecall.vercel.app/efcore/conventions-data-annotations-and-fluent-api/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/" class="active"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Conventions, Data Annotations &amp; Fluent API</span></div>
+          <article class="md" id="md"><h1>Conventions, Data Annotations &amp; Fluent API</h1>
+<p>How EF Core builds its model: the conventions it applies by default, data annotations on entity classes, the Fluent API in <code>OnModelCreating</code> and <code>IEntityTypeConfiguration&lt;T&gt;</code> classes, which one wins, model-wide defaults with <code>ConfigureConventions</code>, inspecting the result, and the complete configuration of the <code>TechNotesDb</code> model.</p>
+<h2>1. How EF Core Discovers the Model</h2>
+<p>The first time a context type is used, EF Core builds a model in three layers, each able to override the one before:</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;1. Conventions&lt;br/&gt;(built-in rules)&quot;] --&gt; B[&quot;2. Pre-convention config&lt;br/&gt;ConfigureConventions&quot;]
+    B --&gt; C[&quot;3. Data annotations&lt;br/&gt;[Key], [MaxLength]...&quot;]
+    C --&gt; D[&quot;4. Fluent API&lt;br/&gt;OnModelCreating&quot;]
+    D --&gt; M[&quot;Final model&lt;br/&gt;(cached per context type)&quot;]
+</code></pre>
+<p>(Pre-convention configuration is applied before the conventions run, but conventions do not override it, so in effect it sits between conventions and annotations.)</p>
+<p><strong>Which types become entities</strong></p>
+<ul>
+<li>Every type exposed as a <code>DbSet&lt;T&gt;</code> property on the context.</li>
+<li>Every type registered in <code>OnModelCreating</code> (<code>modelBuilder.Entity&lt;T&gt;()</code>).</li>
+<li>Every type <strong>reachable</strong> through navigation properties of those types, recursively. <code>Department</code> would be in the model even without a <code>DbSet&lt;Department&gt;</code>, because <code>Employee.Department</code> points to it.</li>
+<li>Excluded: types marked <code>[NotMapped]</code> or <code>modelBuilder.Ignore&lt;T&gt;()</code>.</li>
+</ul>
+<p><strong>Main conventions</strong></p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Convention</th>
+<th>TechNotesDb result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Table name</td>
+<td><code>DbSet</code> property name; otherwise the class name</td>
+<td><code>Claims</code>, <code>Policies</code>, <code>Employees</code></td>
+</tr>
+<tr>
+<td>Column name</td>
+<td>Property name</td>
+<td><code>ClaimDate</code>, <code>ApprovedAmount</code></td>
+</tr>
+<tr>
+<td>Properties</td>
+<td>Public properties with a getter and setter (or init) of a mappable type</td>
+<td>All scalar properties</td>
+</tr>
+<tr>
+<td>Primary key</td>
+<td>Property named <code>Id</code> or <code>&lt;TypeName&gt;Id</code></td>
+<td><code>ClaimId</code>, <code>PolicyId</code>, <code>PatientId</code>, <code>HospitalId</code> found; <strong><code>DeptId</code> and <code>EmpId</code> not found</strong></td>
+</tr>
+<tr>
+<td>Key generation</td>
+<td>Integer/GUID single-column keys are generated (<code>int</code> -&gt; <code>IDENTITY</code>)</td>
+<td>Wrong for <code>TechNotesDb</code>; needs <code>ValueGeneratedNever()</code></td>
+</tr>
+<tr>
+<td>Foreign key</td>
+<td><code>&lt;navigation&gt;Id</code>, <code>&lt;navigation&gt;&lt;PK&gt;</code>, <code>&lt;principalType&gt;Id</code>, <code>&lt;principalType&gt;&lt;PK&gt;</code></td>
+<td><code>Claim.PolicyId</code>, <code>Policy.PatientId</code>, <code>Employee.ManagerId</code> found; <code>Employee.DeptId</code> <strong>not</strong> found (navigation is <code>Department</code>, key is <code>DeptId</code>)</td>
+</tr>
+<tr>
+<td>Relationship pairing</td>
+<td>A reference and a collection between two types are paired as inverse navigations</td>
+<td><code>Claim.Policy</code> / <code>Policy.Claims</code></td>
+</tr>
+<tr>
+<td>Required relationship</td>
+<td>Non-nullable FK (<code>int</code>) = required, cascade delete; nullable FK (<code>int?</code>) = optional</td>
+<td><code>Claim -&gt; Policy</code> required; <code>Employee -&gt; Department</code> optional</td>
+</tr>
+<tr>
+<td>Nullability (NRTs on)</td>
+<td><code>string</code> = <code>NOT NULL</code>, <code>string?</code> = <code>NULL</code>; value types by <code>?</code></td>
+<td><code>Email</code> nullable, <code>Name</code> required</td>
+</tr>
+<tr>
+<td>Strings</td>
+<td><code>nvarchar(max)</code> (or <code>nvarchar(450)</code> if part of a key or index)</td>
+<td>Wrong for <code>varchar(50)</code> columns</td>
+</tr>
+<tr>
+<td>Decimals</td>
+<td><code>decimal(18,2)</code> plus a warning</td>
+<td>Wrong for <code>decimal(10,2)</code> / <code>(12,2)</code></td>
+</tr>
+<tr>
+<td>Enums</td>
+<td>Stored as the underlying <code>int</code></td>
+<td>Wrong for <code>Status varchar(10)</code></td>
+</tr>
+<tr>
+<td><code>DateOnly</code></td>
+<td><code>date</code> (EF Core 8+)</td>
+<td>Correct</td>
+</tr>
+<tr>
+<td>Indexes</td>
+<td>One on every foreign key</td>
+<td><code>IX_Claims_PolicyId</code>, <code>IX_Claims_HospitalId</code></td>
+</tr>
+</tbody></table>
+<p><strong>What a missed FK looks like.</strong> With no configuration, <code>Employee.DeptId</code> is a plain <code>int?</code> column and EF invents a <strong>shadow</strong> FK property <code>DepartmentDeptId</code> for the <code>Department</code> navigation. Queries then join on a column that does not exist in <code>TechNotesDb</code> (<em>Invalid column name &#39;DepartmentDeptId&#39;</em>). The fix is an explicit <code>HasForeignKey(e =&gt; e.DeptId)</code> or <code>[ForeignKey(nameof(DeptId))]</code>.</p>
+<p><strong>Nullable reference types matter.</strong> With <code>&lt;Nullable&gt;enable&lt;/Nullable&gt;</code>, <code>public string Name</code> is required and <code>public string? Email</code> is optional. Without NRTs, every <code>string</code> is nullable unless configured. The <code>required</code> C# keyword affects object initialisers only; EF reads the NRT annotation.</p>
+<h2>2. Data Annotations</h2>
+<p>Attributes on the entity class from <code>System.ComponentModel.DataAnnotations</code>, <code>...DataAnnotations.Schema</code> and <code>Microsoft.EntityFrameworkCore</code>.</p>
+<pre><code class="language-csharp">using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
+
+[Table(&quot;Employees&quot;)]
+[Index(nameof(Email), IsUnique = true, Name = &quot;UX_Employees_Email&quot;)]
+public class Employee
+{
+    [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.None)]   // = ValueGeneratedNever()
+    public int EmpId { get; set; }
+
+    [Required]                                           // redundant with NRTs, harmless
+    [MaxLength(50)]
+    [Unicode(false)]                                     // varchar instead of nvarchar (EF Core 6+)
+    public required string Name { get; set; }
+
+    [ForeignKey(nameof(Department))]
+    public int? DeptId { get; set; }
+    public Department? Department { get; set; }
+
+    public int? ManagerId { get; set; }
+    [ForeignKey(nameof(ManagerId))]
+    [InverseProperty(nameof(Reports))]
+    public Employee? Manager { get; set; }
+    public List&lt;Employee&gt; Reports { get; set; } = [];
+
+    [Precision(10, 2)]                                   // EF Core 6+
+    public decimal Salary { get; set; }
+
+    [Column(&quot;HireDate&quot;, TypeName = &quot;date&quot;)]
+    public DateOnly HireDate { get; set; }
+
+    [StringLength(100)]
+    [Unicode(false)]
+    public string? Email { get; set; }
+
+    [NotMapped]                                          // computed in C#, no column
+    public int YearsOfService =&gt; DateTime.Today.Year - HireDate.Year;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Namespace</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>[Key]</code></td>
+<td>DataAnnotations</td>
+<td>Primary key</td>
+</tr>
+<tr>
+<td><code>[PrimaryKey(nameof(A), nameof(B))]</code> (class, 7+)</td>
+<td>EF Core</td>
+<td>Composite primary key</td>
+</tr>
+<tr>
+<td><code>[Required]</code></td>
+<td>DataAnnotations</td>
+<td><code>NOT NULL</code> (and MVC validation)</td>
+</tr>
+<tr>
+<td><code>[MaxLength(n)]</code>, <code>[StringLength(n)]</code></td>
+<td>DataAnnotations</td>
+<td>Column length</td>
+</tr>
+<tr>
+<td><code>[Unicode(false)]</code></td>
+<td>EF Core</td>
+<td><code>varchar</code> instead of <code>nvarchar</code></td>
+</tr>
+<tr>
+<td><code>[Precision(p, s)]</code></td>
+<td>EF Core</td>
+<td><code>decimal(p,s)</code></td>
+</tr>
+<tr>
+<td><code>[Column(&quot;name&quot;, TypeName = &quot;...&quot;)]</code></td>
+<td>Schema</td>
+<td>Column name / exact store type</td>
+</tr>
+<tr>
+<td><code>[Table(&quot;name&quot;, Schema = &quot;dbo&quot;)]</code></td>
+<td>Schema</td>
+<td>Table name and schema</td>
+</tr>
+<tr>
+<td><code>[Index(nameof(...), IsUnique = true)]</code> (class)</td>
+<td>EF Core</td>
+<td>Index (there is no <code>[Index]</code> on a property)</td>
+</tr>
+<tr>
+<td><code>[NotMapped]</code></td>
+<td>Schema</td>
+<td>Exclude a property or type</td>
+</tr>
+<tr>
+<td><code>[DatabaseGenerated(None / Identity / Computed)]</code></td>
+<td>Schema</td>
+<td>Value generation</td>
+</tr>
+<tr>
+<td><code>[ForeignKey]</code>, <code>[InverseProperty]</code></td>
+<td>Schema</td>
+<td>Relationship configuration</td>
+</tr>
+<tr>
+<td><code>[Timestamp]</code>, <code>[ConcurrencyCheck]</code></td>
+<td>DataAnnotations</td>
+<td>Concurrency tokens (see the Concurrency Handling page)</td>
+</tr>
+<tr>
+<td><code>[Owned]</code>, <code>[ComplexType]</code> (8+)</td>
+<td>EF Core / Schema</td>
+<td>Owned / complex types</td>
+</tr>
+<tr>
+<td><code>[DeleteBehavior(...)]</code> (8+)</td>
+<td>EF Core</td>
+<td>Delete behaviour on a navigation</td>
+</tr>
+<tr>
+<td><code>[EntityTypeConfiguration(typeof(...))]</code> (6+)</td>
+<td>EF Core</td>
+<td>Points the entity at its configuration class</td>
+</tr>
+</tbody></table>
+<p><strong>Pros:</strong> visible next to the property; <code>[Required]</code>/<code>[MaxLength]</code> also drive ASP.NET Core validation. <strong>Cons:</strong> couples domain classes to persistence; cannot express everything (cascade rules in older versions, value converters, check constraints, seed data, table splitting, filters).</p>
+<h2>3. The Fluent API</h2>
+<p>Configuration in code, in <code>OnModelCreating</code>. It can do everything annotations can, plus the rest.</p>
+<pre><code class="language-csharp">protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity&lt;Claim&gt;(b =&gt;
+    {
+        b.ToTable(&quot;Claims&quot;);
+        b.HasKey(c =&gt; c.ClaimId);
+        b.Property(c =&gt; c.ClaimId).ValueGeneratedNever();
+        b.Property(c =&gt; c.Amount).HasPrecision(12, 2);
+        b.Property(c =&gt; c.Status).HasConversion&lt;string&gt;().HasMaxLength(10).IsUnicode(false);
+        b.HasOne(c =&gt; c.Hospital).WithMany(h =&gt; h.Claims)
+         .HasForeignKey(c =&gt; c.HospitalId)
+         .OnDelete(DeleteBehavior.Restrict);
+    });
+}
+</code></pre>
+<p>Only the Fluent API can configure: value converters, <code>HasData</code> seeding, check constraints, query filters, table splitting / entity splitting, sequences, <code>HasDefaultValueSql</code>, computed columns, keyless entity types mapped to views (<code>ToView</code>), owned collections and JSON mapping (<code>ToJson</code>), and model-wide settings (<code>HasDefaultSchema</code>).</p>
+<p><strong><code>IEntityTypeConfiguration&lt;T&gt;</code>: one class per entity.</strong> A single <code>OnModelCreating</code> with 30 entities becomes unreadable. Split it:</p>
+<pre><code class="language-csharp">public class ClaimConfiguration : IEntityTypeConfiguration&lt;Claim&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Claim&gt; b) { /* ... */ }
+}
+
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    // Finds every non-abstract IEntityTypeConfiguration&lt;T&gt; with a parameterless constructor
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClaimsDbContext).Assembly);
+
+    // or explicitly, one by one
+    // modelBuilder.ApplyConfiguration(new ClaimConfiguration());
+}
+</code></pre>
+<p>If two contexts live in one assembly, <code>ApplyConfigurationsFromAssembly</code> picks up all configurations for both; use the overload with a predicate (<code>t =&gt; t.Namespace == &quot;ClaimsData.Configurations&quot;</code>) or apply them explicitly.</p>
+<h2>4. Precedence</h2>
+<p><strong>Fluent API &gt; data annotations &gt; pre-convention configuration &gt; conventions.</strong></p>
+<pre><code class="language-csharp">public class Hospital
+{
+    [MaxLength(100)]                             // annotation says 100
+    public required string Name { get; set; }
+}
+
+// ConfigureConventions: all strings 200
+configurationBuilder.Properties&lt;string&gt;().HaveMaxLength(200);
+
+// Fluent API: 50
+modelBuilder.Entity&lt;Hospital&gt;().Property(h =&gt; h.Name).HasMaxLength(50);
+
+// Final model: Name is varchar(50)  (Fluent wins)
+// City (no annotation, no fluent): 200 from ConfigureConventions, not nvarchar(max)
+</code></pre>
+<p>If configuration seems to be ignored, check for a higher-precedence setting elsewhere, or for two configuration classes for the same entity.</p>
+<h2>5. Pre-Convention Configuration: ConfigureConventions</h2>
+<p><code>ConfigureConventions</code> (EF Core 6+) sets defaults for <strong>every property of a CLR type</strong> before the conventions run. Ideal for &quot;all decimals are (12,2)&quot;, &quot;all strings are varchar&quot;, &quot;all enums are text&quot;.</p>
+<pre><code class="language-csharp">protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+{
+    configurationBuilder.Properties&lt;decimal&gt;().HavePrecision(12, 2);   // overridden for Salary below
+    configurationBuilder.Properties&lt;string&gt;().AreUnicode(false).HaveMaxLength(50);
+    configurationBuilder.Properties&lt;Enum&gt;().HaveConversion&lt;string&gt;();  // every enum stored as text
+    configurationBuilder.Properties&lt;DateOnly&gt;().HaveColumnType(&quot;date&quot;);
+
+    // Custom value types: e.g. a Money struct with its own converter
+    // configurationBuilder.Properties&lt;Money&gt;().HaveConversion&lt;MoneyConverter&gt;();
+}
+</code></pre>
+<ul>
+<li>Specific settings (<code>HasMaxLength(100)</code> on <code>Email</code>, <code>HasPrecision(10, 2)</code> on <code>Salary</code>) still override these defaults.</li>
+<li><code>Properties&lt;Enum&gt;()</code> matches every enum type; with <code>HaveConversion&lt;string&gt;()</code> you can still add <code>HasMaxLength(10)</code> per property.</li>
+<li><code>configurationBuilder.IgnoreAny&lt;AuditInfo&gt;()</code> ignores a type everywhere.</li>
+<li><code>DefaultTypeMapping&lt;T&gt;()</code> sets the mapping used when a type appears in queries (for example in <code>SqlQuery&lt;T&gt;</code> scalars) without being a mapped property.</li>
+</ul>
+<h2>6. Custom Conventions (Briefly)</h2>
+<p>EF Core 7+ lets you add, remove or replace the convention classes themselves:</p>
+<pre><code class="language-csharp">protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+{
+    // Remove a built-in convention: no automatic index on every foreign key
+    configurationBuilder.Conventions.Remove(typeof(ForeignKeyIndexConvention));
+
+    // Add your own
+    configurationBuilder.Conventions.Add(_ =&gt; new KeysNeverGeneratedConvention());
+}
+
+// Every single-column int key: ValueGeneratedNever (matches TechNotesDb)
+public class KeysNeverGeneratedConvention : IModelFinalizingConvention
+{
+    public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder,
+                                       IConventionContext&lt;IConventionModelBuilder&gt; context)
+    {
+        foreach (var entityType in modelBuilder.Metadata.GetEntityTypes())
+        {
+            var key = entityType.FindPrimaryKey();
+            if (key is { Properties.Count: 1 } &amp;&amp; key.Properties[0].ClrType == typeof(int))
+                key.Properties[0].Builder.ValueGenerated(ValueGenerated.Never);
+        }
+    }
+}
+</code></pre>
+<p>Use custom conventions sparingly: they are powerful but less discoverable than explicit configuration. Explicit <code>ValueGeneratedNever()</code> per key (as below) is clearer for six entities.</p>
+<h2>7. Inspecting the Model</h2>
+<p>Always check what EF actually built, especially after relying on conventions.</p>
+<pre><code class="language-csharp">using Microsoft.EntityFrameworkCore.Infrastructure;   // ToDebugString
+
+await using var db = new ClaimsDbContext(options);
+Console.WriteLine(db.Model.ToDebugString(MetadataDebugStringOptions.ShortDefault));
+
+// Store-level details: column names and types
+var claimType = db.Model.FindEntityType(typeof(Claim))!;
+foreach (var p in claimType.GetProperties())
+    Console.WriteLine($&quot;{p.Name,-15} {p.GetColumnType(),-14} nullable={p.IsColumnNullable()}&quot;);
+</code></pre>
+<pre><code class="language-text">Model:
+  EntityType: Claim
+    Properties:
+      ClaimId (int) Required PK AfterSave:Throw ValueGenerated.Never
+      Amount (decimal) Required
+      ApprovedAmount (decimal?)
+      ClaimDate (DateOnly) Required
+      HospitalId (int) Required FK Index
+      PolicyId (int) Required FK Index
+      Status (ClaimStatus) Required MaxLength(10) Ansi
+    Navigations:
+      Hospital (Hospital) ToPrincipal Hospital Inverse: Claims
+      Policy (Policy) ToPrincipal Policy Inverse: Claims
+    Keys:
+      ClaimId PK
+    Foreign keys:
+      Claim {&#39;HospitalId&#39;} -&gt; Hospital {&#39;HospitalId&#39;} Required Restrict ToDependent: Claims ToPrincipal: Hospital
+      Claim {&#39;PolicyId&#39;} -&gt; Policy {&#39;PolicyId&#39;} Required Restrict ToDependent: Claims ToPrincipal: Policy
+    Indexes:
+      HospitalId
+      PolicyId
+  ...
+(abridged; exact format varies by version)
+
+ClaimId         int            nullable=False
+Amount          decimal(12,2)  nullable=False
+ApprovedAmount  decimal(12,2)  nullable=True
+ClaimDate       date           nullable=False
+HospitalId      int            nullable=False
+PolicyId        int            nullable=False
+Status          varchar(10)    nullable=False
+</code></pre>
+<p>Other ways to inspect:</p>
+<pre><code class="language-csharp">string ddl = db.Database.GenerateCreateScript();   // full CREATE TABLE script for the model
+</code></pre>
+<pre><code class="language-bash">dotnet ef dbcontext info -p ClaimsData -s ClaimsData.Playground
+dotnet ef migrations add Check -p ClaimsData -s ClaimsData.Playground   # read the generated migration, then remove it
+dotnet ef migrations remove -p ClaimsData -s ClaimsData.Playground
+</code></pre>
+<p>Comparing <code>GenerateCreateScript()</code> with the Sample Database page&#39;s <code>CREATE TABLE</code> script is the quickest way to prove the model matches <code>TechNotesDb</code>.</p>
+<h2>8. Full Configuration of the Shared Model</h2>
+<p>This is the configuration every page in this section uses. It maps exactly onto the SQL script: explicit keys (not identity), <code>varchar</code> lengths, decimal precision, <code>Status</code> as text, check constraints, unique indexes, and no cascade deletes.</p>
+<pre><code class="language-csharp">// ClaimsData/ClaimsDbContext.cs
+public class ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Department&gt; Departments =&gt; Set&lt;Department&gt;();
+    public DbSet&lt;Employee&gt;   Employees   =&gt; Set&lt;Employee&gt;();
+    public DbSet&lt;Patient&gt;    Patients    =&gt; Set&lt;Patient&gt;();
+    public DbSet&lt;Policy&gt;     Policies    =&gt; Set&lt;Policy&gt;();
+    public DbSet&lt;Hospital&gt;   Hospitals   =&gt; Set&lt;Hospital&gt;();
+    public DbSet&lt;Claim&gt;      Claims      =&gt; Set&lt;Claim&gt;();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder cb)
+    {
+        cb.Properties&lt;string&gt;().AreUnicode(false).HaveMaxLength(50);   // VARCHAR(50) default
+        cb.Properties&lt;decimal&gt;().HavePrecision(12, 2);                 // DECIMAL(12,2) default
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =&gt;
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClaimsDbContext).Assembly);
+}
+</code></pre>
+<pre><code class="language-csharp">// ClaimsData/Configurations/*.cs
+using ClaimsData.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ClaimsData.Configurations;
+
+public class DepartmentConfiguration : IEntityTypeConfiguration&lt;Department&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Department&gt; b)
+    {
+        b.ToTable(&quot;Departments&quot;);
+        b.HasKey(d =&gt; d.DeptId);                                   // not found by convention
+        b.Property(d =&gt; d.DeptId).ValueGeneratedNever();
+        b.Property(d =&gt; d.Name).HasMaxLength(50);
+        b.Property(d =&gt; d.City).HasMaxLength(50);
+        b.HasIndex(d =&gt; d.Name).IsUnique();                        // Name VARCHAR(50) UNIQUE
+    }
+}
+
+public class EmployeeConfiguration : IEntityTypeConfiguration&lt;Employee&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Employee&gt; b)
+    {
+        b.ToTable(&quot;Employees&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Employees_Salary&quot;, &quot;Salary &gt; 0&quot;));
+        b.HasKey(e =&gt; e.EmpId);
+        b.Property(e =&gt; e.EmpId).ValueGeneratedNever();
+        b.Property(e =&gt; e.Name).HasMaxLength(50);
+        b.Property(e =&gt; e.Salary).HasPrecision(10, 2);             // overrides the (12,2) default
+        b.Property(e =&gt; e.Email).HasMaxLength(100);                // overrides the 50 default
+
+        b.HasOne(e =&gt; e.Department)                                 // optional: DeptId is int?
+         .WithMany(d =&gt; d.Employees)
+         .HasForeignKey(e =&gt; e.DeptId)                              // convention would miss this
+         .OnDelete(DeleteBehavior.Restrict);
+
+        b.HasOne(e =&gt; e.Manager)                                    // self-reference
+         .WithMany(m =&gt; m.Reports)
+         .HasForeignKey(e =&gt; e.ManagerId)
+         .OnDelete(DeleteBehavior.Restrict);                        // SQL Server rejects cascade cycles
+    }
+}
+
+public class PatientConfiguration : IEntityTypeConfiguration&lt;Patient&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Patient&gt; b)
+    {
+        b.ToTable(&quot;Patients&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Patients_Gender&quot;, &quot;Gender IN (&#39;M&#39;, &#39;F&#39;)&quot;));
+        b.HasKey(p =&gt; p.PatientId);
+        b.Property(p =&gt; p.PatientId).ValueGeneratedNever();
+        b.Property(p =&gt; p.Name).HasMaxLength(50);
+        b.Property(p =&gt; p.Gender).HasColumnType(&quot;char(1)&quot;);         // C# char -&gt; CHAR(1), not NCHAR(1)
+        b.Property(p =&gt; p.City).HasMaxLength(50);
+    }
+}
+
+public class PolicyConfiguration : IEntityTypeConfiguration&lt;Policy&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Policy&gt; b)
+    {
+        b.ToTable(&quot;Policies&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Policies_Dates&quot;, &quot;EndDate &gt; StartDate&quot;));
+        b.HasKey(p =&gt; p.PolicyId);
+        b.Property(p =&gt; p.PolicyId).ValueGeneratedNever();
+        b.Property(p =&gt; p.PolicyNo).HasMaxLength(20);
+        b.HasIndex(p =&gt; p.PolicyNo).IsUnique();
+        b.Property(p =&gt; p.SumInsured).HasPrecision(12, 2);
+
+        b.HasOne(p =&gt; p.Patient)
+         .WithMany(pt =&gt; pt.Policies)
+         .HasForeignKey(p =&gt; p.PatientId)
+         .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class HospitalConfiguration : IEntityTypeConfiguration&lt;Hospital&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Hospital&gt; b)
+    {
+        b.ToTable(&quot;Hospitals&quot;);
+        b.HasKey(h =&gt; h.HospitalId);
+        b.Property(h =&gt; h.HospitalId).ValueGeneratedNever();
+        b.Property(h =&gt; h.Name).HasMaxLength(50);
+        b.Property(h =&gt; h.City).HasMaxLength(50);
+    }
+}
+
+public class ClaimConfiguration : IEntityTypeConfiguration&lt;Claim&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Claim&gt; b)
+    {
+        b.ToTable(&quot;Claims&quot;, t =&gt; t.HasCheckConstraint(
+            &quot;CK_Claims_Status&quot;, &quot;Status IN (&#39;Pending&#39;, &#39;Approved&#39;, &#39;Rejected&#39;, &#39;Settled&#39;)&quot;));
+        b.HasKey(c =&gt; c.ClaimId);
+        b.Property(c =&gt; c.ClaimId).ValueGeneratedNever();
+        b.Property(c =&gt; c.Amount).HasPrecision(12, 2);
+        b.Property(c =&gt; c.ApprovedAmount).HasPrecision(12, 2);
+        b.Property(c =&gt; c.Status)
+         .HasConversion&lt;string&gt;()                                  // &#39;Pending&#39;, not 0
+         .HasMaxLength(10)
+         .IsUnicode(false);                                        // enum, so the string default does not apply
+
+        b.HasOne(c =&gt; c.Policy)
+         .WithMany(p =&gt; p.Claims)
+         .HasForeignKey(c =&gt; c.PolicyId)
+         .OnDelete(DeleteBehavior.Restrict);
+
+        b.HasOne(c =&gt; c.Hospital)
+         .WithMany(h =&gt; h.Claims)
+         .HasForeignKey(c =&gt; c.HospitalId)
+         .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+</code></pre>
+<p><strong>Checking it against the data</strong></p>
+<pre><code class="language-csharp">var depts = await db.Departments
+    .OrderBy(d =&gt; d.DeptId)
+    .Select(d =&gt; new { d.Name, Count = d.Employees.Count, Total = d.Employees.Sum(e =&gt; e.Salary) })
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [d].[Name],
+       (SELECT COUNT(*) FROM [Employees] AS [e] WHERE [d].[DeptId] = [e].[DeptId]) AS [Count],
+       (SELECT COALESCE(SUM([e0].[Salary]), 0.0) FROM [Employees] AS [e0] WHERE [d].[DeptId] = [e0].[DeptId]) AS [Total]
+FROM [Departments] AS [d]
+ORDER BY [d].[DeptId]
+</code></pre>
+<pre><code class="language-text">IT       3  315000.00
+HR       1   60000.00
+Finance  2  164000.00
+Claims   2  103000.00
+Legal    0       0.00
+</code></pre>
+<p>Sahil (no department) is in no group; the total over departments is 642,000, plus Sahil&#39;s 40,000 gives the 682,000 company total. The join uses <code>DeptId</code>, proving the FK is mapped correctly.</p>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>The model comes from conventions, then pre-convention config, then annotations, then Fluent API; later layers win.</li>
+<li>Entities are <code>DbSet</code> types, types configured in <code>OnModelCreating</code>, and anything reachable through navigations.</li>
+<li>Key convention is <code>Id</code> / <code>&lt;Type&gt;Id</code>; <code>DeptId</code> and <code>EmpId</code> need <code>HasKey</code>. Int keys default to identity; <code>TechNotesDb</code> needs <code>ValueGeneratedNever()</code>.</li>
+<li>FK convention misses <code>DeptId</code> for a <code>Department</code> navigation and would create a shadow <code>DepartmentDeptId</code>; configure it.</li>
+<li>NRTs drive nullability: <code>string</code> required, <code>string?</code> optional.</li>
+<li>Defaults to fix: <code>nvarchar(max)</code> strings, <code>decimal(18,2)</code>, enums as <code>int</code>, cascade delete on required FKs.</li>
+<li>Use <code>IEntityTypeConfiguration&lt;T&gt;</code> + <code>ApplyConfigurationsFromAssembly</code> to keep configuration organised.</li>
+<li><code>ConfigureConventions</code> sets model-wide defaults: decimal precision, string length/unicode, enums as strings.</li>
+<li>Verify with <code>Model.ToDebugString()</code> and <code>Database.GenerateCreateScript()</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Annotations
+[Table(&quot;Claims&quot;)] [Index(nameof(Status))] [PrimaryKey(nameof(A), nameof(B))]
+[Key] [DatabaseGenerated(DatabaseGeneratedOption.None)] [Required] [MaxLength(50)] [Unicode(false)]
+[Precision(12, 2)] [Column(&quot;Name&quot;, TypeName = &quot;varchar(50)&quot;)] [NotMapped] [ForeignKey(nameof(DeptId))]
+
+// Fluent API
+b.ToTable(&quot;Claims&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Claims_Status&quot;, &quot;Status IN (...)&quot;));
+b.HasKey(c =&gt; c.ClaimId);
+b.Property(c =&gt; c.ClaimId).ValueGeneratedNever();
+b.Property(c =&gt; c.Status).HasConversion&lt;string&gt;().HasMaxLength(10).IsUnicode(false);
+b.Property(c =&gt; c.Amount).HasPrecision(12, 2);
+b.HasIndex(p =&gt; p.PolicyNo).IsUnique();
+b.HasOne(c =&gt; c.Policy).WithMany(p =&gt; p.Claims).HasForeignKey(c =&gt; c.PolicyId).OnDelete(DeleteBehavior.Restrict);
+b.Ignore(c =&gt; c.SomeComputedProperty);
+
+// Organisation
+modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClaimsDbContext).Assembly);
+
+// Model-wide defaults
+protected override void ConfigureConventions(ModelConfigurationBuilder cb)
+{
+    cb.Properties&lt;decimal&gt;().HavePrecision(12, 2);
+    cb.Properties&lt;string&gt;().AreUnicode(false).HaveMaxLength(50);
+    cb.Properties&lt;Enum&gt;().HaveConversion&lt;string&gt;();
+}
+
+// Inspect
+Console.WriteLine(db.Model.ToDebugString());
+Console.WriteLine(db.Database.GenerateCreateScript());
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> List the key, FK, table-name and nullability conventions</li>
+<li><input disabled="" type="checkbox"> Explain why <code>DeptId</code> and <code>EmpId</code> are not discovered as keys</li>
+<li><input disabled="" type="checkbox"> Reproduce the shadow <code>DepartmentDeptId</code> column, then fix it with <code>HasForeignKey</code></li>
+<li><input disabled="" type="checkbox"> Configure one entity with annotations and the same entity with Fluent API</li>
+<li><input disabled="" type="checkbox"> Move all configuration into <code>IEntityTypeConfiguration&lt;T&gt;</code> classes</li>
+<li><input disabled="" type="checkbox"> Prove Fluent API wins over an annotation using <code>ToDebugString()</code></li>
+<li><input disabled="" type="checkbox"> Add <code>ConfigureConventions</code> for decimals, strings and enums</li>
+<li><input disabled="" type="checkbox"> Compare <code>GenerateCreateScript()</code> with the Sample Database <code>CREATE TABLE</code> script</li>
+<li><input disabled="" type="checkbox"> Run the per-department salary query and match 315,000 / 60,000 / 164,000 / 103,000 / 0</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How does EF Core decide which classes are entities?</strong> <code>DbSet</code> properties, types configured in <code>OnModelCreating</code>, and types reachable through navigations, minus ignored types.</li>
+<li><strong>What is the primary key convention?</strong> A property named <code>Id</code> or <code>&lt;TypeName&gt;Id</code>; otherwise configure <code>[Key]</code>/<code>HasKey</code>.</li>
+<li><strong>How are integer keys generated by default?</strong> As identity columns on SQL Server; use <code>ValueGeneratedNever()</code> when you supply ids.</li>
+<li><strong>How does EF find foreign keys?</strong> By name patterns combining the navigation or principal type name with <code>Id</code> or the principal key name; otherwise it creates a shadow FK.</li>
+<li><strong>What is a shadow property?</strong> A property in the EF model with no CLR property on the class, stored only in the change tracker (e.g. an inferred FK).</li>
+<li><strong>How do nullable reference types affect the model?</strong> <code>string</code> maps to <code>NOT NULL</code>, <code>string?</code> to <code>NULL</code>.</li>
+<li><strong>Data annotations or Fluent API?</strong> Fluent API can do everything and keeps entities clean; annotations are fine for simple cases and also drive validation. Many teams use Fluent API only.</li>
+<li><strong>What is the precedence order?</strong> Fluent API, then data annotations, then pre-convention configuration, then conventions.</li>
+<li><strong>What is <code>IEntityTypeConfiguration&lt;T&gt;</code>?</strong> A class holding one entity&#39;s Fluent API configuration; apply all with <code>ApplyConfigurationsFromAssembly</code>.</li>
+<li><strong>What is <code>ConfigureConventions</code> for?</strong> Model-wide defaults by CLR type, such as all decimals <code>(12,2)</code>, all strings <code>varchar(50)</code>, all enums as strings.</li>
+<li><strong>What are EF&#39;s defaults for string, decimal and enum?</strong> <code>nvarchar(max)</code>, <code>decimal(18,2)</code> with a warning, and the enum&#39;s underlying <code>int</code>.</li>
+<li><strong>Which configurations are only possible in the Fluent API?</strong> Value converters, seed data, check constraints, query filters, sequences, table/entity splitting, default SQL values.</li>
+<li><strong>How do you inspect the model EF built?</strong> <code>context.Model.ToDebugString()</code>, <code>FindEntityType(...)</code> metadata APIs, <code>Database.GenerateCreateScript()</code>, or a throwaway migration.</li>
+<li><strong>Why <code>OnDelete(DeleteBehavior.Restrict)</code> for TechNotesDb?</strong> Required FKs default to cascade; the existing database has no cascades, and SQL Server rejects cascade cycles on self-references.</li>
+<li><strong>Can you write your own conventions?</strong> Yes (EF Core 7+): implement convention interfaces such as <code>IModelFinalizingConvention</code> and add or remove them in <code>ConfigureConventions</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/code-first-vs-database-first/"><small>← Previous</small>Code-First vs Database-First</a>
+          <a class="next" href="../../efcore/keys-and-value-generation/"><small>Next →</small>Keys &amp; Value Generation</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

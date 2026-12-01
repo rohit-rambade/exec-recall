@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Global Query Filters, Soft Delete &amp; Multi-Tenancy · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="Global query filters add a WHERE predicate to every query for an entity type. This page uses them for soft delete (with an interceptor that turns deletes into…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/global-query-filters-soft-delete-and-multi-tenancy/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Global Query Filters, Soft Delete &amp; Multi-Tenancy · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="Global query filters add a WHERE predicate to every query for an entity type. This page uses them for soft delete (with an interceptor that turns deletes into…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/global-query-filters-soft-delete-and-multi-tenancy/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Global Query Filters, Soft Delete &amp; Multi-Tenancy · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="Global query filters add a WHERE predicate to every query for an entity type. This page uses them for soft delete (with an interceptor that turns deletes into…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Global Query Filters, Soft Delete & Multi-Tenancy","item":"https://execrecall.vercel.app/efcore/global-query-filters-soft-delete-and-multi-tenancy/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Global Query Filters, Soft Delete & Multi-Tenancy","description":"Global query filters add a WHERE predicate to every query for an entity type. This page uses them for soft delete (with an interceptor that turns deletes into…","url":"https://execrecall.vercel.app/efcore/global-query-filters-soft-delete-and-multi-tenancy/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/" class="active"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></div>
+          <article class="md" id="md"><h1>Global Query Filters, Soft Delete &amp; Multi-Tenancy</h1>
+<p>Global query filters add a <code>WHERE</code> predicate to every query for an entity type. This page uses them for soft delete (with an interceptor that turns deletes into updates) and multi-tenancy (filtering by <code>TenantId</code> from the current request), covers bypassing filters, the required-navigation pitfall, applying filters to many entities at once, EF Core 10 named filters, indexing, and alternatives such as SQL Server row-level security.</p>
+<h2>1. HasQueryFilter Basics</h2>
+<p>A filter is a LINQ predicate configured once in <code>OnModelCreating</code>. EF adds it to every query that touches the entity: direct <code>DbSet</code> queries, <code>Include</code>s, navigations in projections, <code>Find</code>, and the <code>Where</code> of <code>ExecuteUpdate</code>/<code>ExecuteDelete</code>.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Hospital&gt;()
+    .HasQueryFilter(h =&gt; h.City != &quot;Delhi&quot;);    // toy example: hide Delhi hospitals
+
+var hospitals = await db.Hospitals.OrderBy(h =&gt; h.HospitalId).Select(h =&gt; h.Name).ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">SELECT [h].[Name]
+FROM [Hospitals] AS [h]
+WHERE [h].[City] &lt;&gt; &#39;Delhi&#39;
+ORDER BY [h].[HospitalId];
+</code></pre>
+<pre><code class="language-text">City Care
+Lifeline
+Sunrise
+</code></pre>
+<p>(Apollo Plus is in Delhi and filtered out.) Real uses are soft delete and tenant isolation, below.</p>
+<p>Rules:</p>
+<ul>
+<li>Filters are defined on the <strong>root</strong> entity type of an inheritance hierarchy only.</li>
+<li>Before EF Core 10 there is <strong>one</strong> filter per entity type; calling <code>HasQueryFilter</code> twice replaces the first (combine conditions with <code>&amp;&amp;</code>). EF Core 10 adds named filters (section 7).</li>
+<li>Filters are applied to <code>FromSql</code> entity queries (EF wraps your SQL as a subquery and adds the predicate), but not to <code>ExecuteSql</code>, <code>SqlQuery&lt;T&gt;</code> over unmapped types, or Dapper.</li>
+</ul>
+<h2>2. Soft Delete</h2>
+<p>Business data like claims is rarely physically deleted: auditors need history, and a mistaken delete must be recoverable. Soft delete marks the row instead.</p>
+<pre><code class="language-csharp">public interface ISoftDeletable
+{
+    bool IsDeleted { get; set; }
+    DateTime? DeletedAtUtc { get; set; }
+}
+
+public class Claim : ISoftDeletable
+{
+    // ...existing properties
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
+}
+
+// ClaimConfiguration
+b.Property(c =&gt; c.IsDeleted).HasDefaultValue(false);
+b.HasQueryFilter(c =&gt; !c.IsDeleted);
+</code></pre>
+<pre><code class="language-sql">-- migration (simplified)
+ALTER TABLE [Claims] ADD [IsDeleted] bit NOT NULL DEFAULT CAST(0 AS bit);
+ALTER TABLE [Claims] ADD [DeletedAtUtc] datetime2 NULL;
+</code></pre>
+<h3>Turning deletes into updates with an interceptor</h3>
+<p>Application code keeps calling <code>Remove</code>; a <code>SaveChangesInterceptor</code> rewrites the state before SQL is generated.</p>
+<pre><code class="language-csharp">public sealed class SoftDeleteInterceptor(TimeProvider clock) : SaveChangesInterceptor
+{
+    public override ValueTask&lt;InterceptionResult&lt;int&gt;&gt; SavingChangesAsync(
+        DbContextEventData eventData, InterceptionResult&lt;int&gt; result, CancellationToken ct = default)
+    {
+        if (eventData.Context is not null)
+            ConvertDeletes(eventData.Context);
+        return base.SavingChangesAsync(eventData, result, ct);
+    }
+
+    public override InterceptionResult&lt;int&gt; SavingChanges(DbContextEventData eventData, InterceptionResult&lt;int&gt; result)
+    {
+        if (eventData.Context is not null)
+            ConvertDeletes(eventData.Context);
+        return base.SavingChanges(eventData, result);
+    }
+
+    private void ConvertDeletes(DbContext context)
+    {
+        foreach (var entry in context.ChangeTracker.Entries&lt;ISoftDeletable&gt;())
+        {
+            if (entry.State != EntityState.Deleted) continue;
+            entry.State = EntityState.Modified;          // UPDATE instead of DELETE
+            entry.Entity.IsDeleted = true;
+            entry.Entity.DeletedAtUtc = clock.GetUtcNow().UtcDateTime;
+        }
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">services.AddSingleton(TimeProvider.System);
+services.AddSingleton&lt;SoftDeleteInterceptor&gt;();
+services.AddDbContext&lt;ClaimsDbContext&gt;((sp, o) =&gt; o
+    .UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;))
+    .AddInterceptors(sp.GetRequiredService&lt;SoftDeleteInterceptor&gt;()));
+</code></pre>
+<pre><code class="language-csharp">var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1004);   // Rejected claim
+db.Claims.Remove(claim);
+await db.SaveChangesAsync();
+
+var count = await db.Claims.CountAsync();                           // 6 (was 7)
+</code></pre>
+<pre><code class="language-sql">UPDATE [Claims] SET [DeletedAtUtc] = @p0, [IsDeleted] = @p1 WHERE [ClaimId] = @p2;   -- not DELETE
+
+SELECT COUNT(*) FROM [Claims] AS [c] WHERE [c].[IsDeleted] = CAST(0 AS bit);          -- 6
+</code></pre>
+<p>Setting the state to <code>Modified</code> marks <strong>all</strong> properties modified, so the <code>UPDATE</code> may list every column; that is harmless here. If you prefer a minimal update, set <code>entry.State = EntityState.Unchanged</code> and then mark only <code>IsDeleted</code>/<code>DeletedAtUtc</code> as modified.</p>
+<p><strong>Alternative: override <code>SaveChanges</code></strong> in <code>ClaimsDbContext</code> and call the same <code>ConvertDeletes</code> before <code>base.SaveChangesAsync</code>. The interceptor keeps the context clean and is reusable across contexts; the override is simpler to discover. Either way:</p>
+<ul>
+<li>Cascade deletes of tracked dependents happen <em>before</em> <code>SavingChanges</code> runs, so dependents that are <code>ISoftDeletable</code> are converted too; those that are not are really deleted.</li>
+<li><code>ExecuteDeleteAsync</code> bypasses both mechanisms and hard-deletes. Use <code>ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.IsDeleted, true))</code> for bulk soft deletes.</li>
+<li>Unique indexes must account for deleted rows (filtered index, section 9), or you cannot re-create a &quot;deleted&quot; policy number.</li>
+</ul>
+<h2>3. IgnoreQueryFilters</h2>
+<p>Admin screens, restores and reports need deleted rows.</p>
+<pre><code class="language-csharp">var all = await db.Claims.IgnoreQueryFilters().CountAsync();        // 7
+
+var deleted = await db.Claims
+    .IgnoreQueryFilters()
+    .Where(c =&gt; c.IsDeleted)
+    .Select(c =&gt; new { c.ClaimId, c.DeletedAtUtc })
+    .ToListAsync();                                                 // claim 1004
+
+// Restore
+var claim = await db.Claims.IgnoreQueryFilters().SingleAsync(c =&gt; c.ClaimId == 1004);
+claim.IsDeleted = false;
+claim.DeletedAtUtc = null;
+await db.SaveChangesAsync();
+</code></pre>
+<p><code>IgnoreQueryFilters()</code> applies to the whole query, including <code>Include</code>d navigations, and (before EF Core 10) removes <strong>all</strong> filters, including the tenant filter. That is a security risk in a multi-tenant app: if you ignore filters to see deleted rows, re-add the tenant condition yourself, or use EF Core 10 named filters to ignore only the soft-delete one.</p>
+<h2>4. Filters on Related Data and the Required-Navigation Pitfall</h2>
+<p>Filters apply to navigations too:</p>
+<pre><code class="language-csharp">var policy = await db.Policies
+    .Include(p =&gt; p.Claims)            // soft-deleted claims are excluded from the collection
+    .SingleAsync(p =&gt; p.PolicyId == 2);
+Console.WriteLine(policy.Claims.Count);   // 1 after deleting 1004 (only 1003)
+</code></pre>
+<p><strong>The pitfall</strong> appears when the <strong>principal</strong> of a <strong>required</strong> relationship has a filter. Suppose <code>Policy</code> is soft-deletable and policy 3 (Arjun Mehta, expired 2024) is soft-deleted:</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Policy&gt;().HasQueryFilter(p =&gt; !p.IsDeleted);
+
+var claims = await db.Claims.Include(c =&gt; c.Policy).ToListAsync();
+</code></pre>
+<pre><code class="language-sql">SELECT [c].*, [p0].*
+FROM [Claims] AS [c]
+INNER JOIN (
+    SELECT [p].* FROM [Policies] AS [p] WHERE [p].[IsDeleted] = CAST(0 AS bit)
+) AS [p0] ON [c].[PolicyId] = [p0].[PolicyId]
+WHERE [c].[IsDeleted] = CAST(0 AS bit);
+</code></pre>
+<p>Because <code>Claim.Policy</code> is required, EF uses an <code>INNER JOIN</code>, so claims 1005 and 1006 <strong>disappear from the result</strong> even though they are not deleted. Without the <code>Include</code>, <code>db.Claims.CountAsync()</code> would still count them. The same query returns different rows depending on <code>Include</code>, which is a nasty bug to diagnose.</p>
+<blockquote>
+<p><strong>Warning:</strong> EF Core logs a model-validation warning for this setup, roughly: &quot;Entity &#39;Policy&#39; has a global query filter defined and is the required end of a relationship with the entity &#39;Claim&#39;. This may lead to unexpected results when the required entity is filtered out.&quot; Do not ignore it.</p>
+</blockquote>
+<p>Fixes, in order of preference:</p>
+<ol>
+<li><strong>Apply a consistent filter to both sides</strong>: when a policy is soft-deleted, soft-delete its claims too, and give <code>Claim</code> a filter that also checks the policy (<code>c =&gt; !c.IsDeleted &amp;&amp; !c.Policy.IsDeleted</code>), so both queries agree.</li>
+<li>Make the navigation optional (<code>IsRequired(false)</code>) so EF uses a <code>LEFT JOIN</code> and <code>claim.Policy</code> can be <code>null</code>.</li>
+<li>Put the filter only on the dependents.</li>
+</ol>
+<h2>5. Multi-Tenancy with a TenantId Filter</h2>
+<p>Suppose several insurers (tenants) share one database and every row carries a <code>TenantId</code>. Each request must only see its own tenant&#39;s rows.</p>
+<pre><code class="language-csharp">public interface ITenantProvider
+{
+    string TenantId { get; }
+}
+
+public sealed class HeaderTenantProvider(IHttpContextAccessor accessor) : ITenantProvider
+{
+    public string TenantId =&gt;
+        accessor.HttpContext?.User.FindFirst(&quot;tenant_id&quot;)?.Value      // from the JWT, not a raw header, in production
+        ?? throw new InvalidOperationException(&quot;No tenant for this request.&quot;);
+}
+
+public interface ITenantOwned
+{
+    string TenantId { get; set; }
+}
+</code></pre>
+<pre><code class="language-csharp">public class ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; options, ITenantProvider tenant)
+    : DbContext(options)
+{
+    // The filter must reference a member of the context, so EF re-evaluates it per context instance
+    public string CurrentTenantId =&gt; tenant.TenantId;
+
+    public DbSet&lt;Claim&gt; Claims =&gt; Set&lt;Claim&gt;();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity&lt;Claim&gt;().HasQueryFilter(c =&gt; c.TenantId == CurrentTenantId &amp;&amp; !c.IsDeleted);
+    }
+
+    public override Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default)
+    {
+        foreach (var e in ChangeTracker.Entries&lt;ITenantOwned&gt;().Where(e =&gt; e.State == EntityState.Added))
+            e.Entity.TenantId = CurrentTenantId;                  // stamp new rows
+        return base.SaveChangesAsync(ct);
+    }
+}
+</code></pre>
+<pre><code class="language-sql">SELECT ... FROM [Claims] AS [c]
+WHERE [c].[TenantId] = @__ef_filter__CurrentTenantId_0 AND [c].[IsDeleted] = CAST(0 AS bit);
+</code></pre>
+<p>The tenant id becomes a <strong>parameter</strong> (the exact parameter name varies by version). This only works because the filter references a property of the context. If you captured a local variable or a constant in <code>OnModelCreating</code>, its value would be baked into the cached model and every tenant would see the first tenant&#39;s data.</p>
+<p><strong>Lifetime rules</strong></p>
+<ul>
+<li>Register <code>ClaimsDbContext</code> as scoped (the default for <code>AddDbContext</code>) so each request gets a context with its own <code>ITenantProvider</code>.</li>
+<li><strong>Pooling caveat.</strong> With <code>AddDbContextPool</code>, context instances are reused across requests and the constructor does not run per request, so constructor-injected scoped services (like a per-request tenant) do not work. Use a pooled factory and set the tenant each time you lease a context:</li>
+</ul>
+<pre><code class="language-csharp">services.AddPooledDbContextFactory&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs));
+services.AddScoped&lt;ClaimsDbContextScopedFactory&gt;();
+services.AddScoped(sp =&gt; sp.GetRequiredService&lt;ClaimsDbContextScopedFactory&gt;().CreateDbContext());
+
+public sealed class ClaimsDbContextScopedFactory(
+    IDbContextFactory&lt;ClaimsDbContext&gt; pooledFactory, ITenantProvider tenant)
+{
+    public ClaimsDbContext CreateDbContext()
+    {
+        var context = pooledFactory.CreateDbContext();
+        context.TenantId = tenant.TenantId;    // a settable property on the context, used by the filter
+        return context;
+    }
+}
+</code></pre>
+<p>(For this pattern the context has a <code>public string TenantId { get; set; }</code> property instead of a constructor parameter. The pool resets state between leases, but not your custom property, so always set it.)</p>
+<ul>
+<li>Tenant filtering is defence in depth, not your only guard: also validate the tenant in authorization, and be careful with <code>IgnoreQueryFilters</code>, raw SQL and <code>ExecuteUpdate</code>/<code>ExecuteDelete</code> (filters apply to the latter two only through their LINQ <code>Where</code>).</li>
+</ul>
+<h2>6. Applying Filters to All Entities via an Interface</h2>
+<p>Configuring each entity by hand is error-prone. Loop over the model and build the lambda for every type implementing the interface:</p>
+<pre><code class="language-csharp">protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClaimsDbContext).Assembly);
+
+    foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+    {
+        var clrType = entityType.ClrType;
+        if (entityType.BaseType is not null) continue;              // filters go on root types only
+
+        var e = Expression.Parameter(clrType, &quot;e&quot;);
+        Expression? body = null;
+
+        if (typeof(ISoftDeletable).IsAssignableFrom(clrType))
+            body = Expression.Not(Expression.Property(e, nameof(ISoftDeletable.IsDeleted)));
+
+        if (typeof(ITenantOwned).IsAssignableFrom(clrType))
+        {
+            var tenantMatch = Expression.Equal(
+                Expression.Property(e, nameof(ITenantOwned.TenantId)),
+                Expression.Property(Expression.Constant(this), nameof(CurrentTenantId)));  // context member
+            body = body is null ? tenantMatch : Expression.AndAlso(body, tenantMatch);
+        }
+
+        if (body is not null)
+            modelBuilder.Entity(clrType).HasQueryFilter(Expression.Lambda(body, e));
+    }
+}
+</code></pre>
+<ul>
+<li><code>Expression.Constant(this)</code> refers to the context instance; EF recognises it and parameterises <code>CurrentTenantId</code> per context, the same as the lambda form.</li>
+<li>Before EF Core 10, put all conditions in one lambda (as above) because a second <code>HasQueryFilter</code> call replaces the first.</li>
+<li>A generic helper (<code>static void ApplySoftDelete&lt;T&gt;(ModelBuilder b) where T : class, ISoftDeletable =&gt; b.Entity&lt;T&gt;().HasQueryFilter(x =&gt; !x.IsDeleted);</code> invoked via reflection) is an alternative to hand-built expressions.</li>
+</ul>
+<h2>7. EF Core 10: Named Query Filters</h2>
+<p>EF Core 10 lets an entity have several filters with names, so you can ignore one and keep the other. The shape below matches the announced API; check the exact signatures for your version.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;()
+    .HasQueryFilter(&quot;SoftDelete&quot;, c =&gt; !c.IsDeleted)
+    .HasQueryFilter(&quot;Tenant&quot;, c =&gt; c.TenantId == CurrentTenantId);
+
+// Admin &quot;recycle bin&quot;: include deleted rows but STILL only this tenant&#39;s rows
+var deletedForTenant = await db.Claims
+    .IgnoreQueryFilters([&quot;SoftDelete&quot;])
+    .Where(c =&gt; c.IsDeleted)
+    .ToListAsync();
+
+// IgnoreQueryFilters() with no arguments still removes all filters
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Before EF Core 10</th>
+<th>EF Core 10</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Filters per entity</td>
+<td>One (combine with <code>&amp;&amp;</code>)</td>
+<td>Many, each named</td>
+</tr>
+<tr>
+<td>Ignore</td>
+<td>All or nothing</td>
+<td>Selected names, or all</td>
+</tr>
+<tr>
+<td>Soft delete + tenant</td>
+<td>Ignoring for recycle bin also drops tenant isolation</td>
+<td>Ignore just <code>&quot;SoftDelete&quot;</code></td>
+</tr>
+</tbody></table>
+<p>Keep filter names in constants (<code>QueryFilters.SoftDelete</code>) to avoid typos.</p>
+<h2>8. Indexes for Filtered Columns</h2>
+<p>Every query now has <code>IsDeleted = 0</code> and/or <code>TenantId = @t</code> in its <code>WHERE</code>. Index accordingly.</p>
+<pre><code class="language-csharp">b.HasIndex(c =&gt; new { c.TenantId, c.Status });                 // tenant first: every query filters on it
+
+b.HasIndex(c =&gt; c.PolicyId)
+ .HasFilter(&quot;[IsDeleted] = 0&quot;);                                // filtered index on live rows only
+
+modelBuilder.Entity&lt;Policy&gt;()
+    .HasIndex(p =&gt; new { p.TenantId, p.PolicyNo })
+    .IsUnique()
+    .HasFilter(&quot;[IsDeleted] = 0&quot;);                             // policy numbers unique among live rows
+</code></pre>
+<pre><code class="language-sql">CREATE INDEX [IX_Claims_PolicyId] ON [Claims] ([PolicyId]) WHERE [IsDeleted] = 0;
+CREATE UNIQUE INDEX [IX_Policies_TenantId_PolicyNo] ON [Policies] ([TenantId], [PolicyNo]) WHERE [IsDeleted] = 0;
+</code></pre>
+<p>Note: SQL Server can only use a filtered index when the query&#39;s predicate matches it and is not hidden behind a parameter it cannot reason about; <code>IsDeleted = CAST(0 AS bit)</code> from the filter is a literal, so it works. See the SQL section&#39;s &quot;Indexes&quot; page for filtered and composite index design.</p>
+<h2>9. Alternatives: Row-Level Security and Database-per-Tenant</h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How</th>
+<th>Isolation strength</th>
+<th>Ops cost</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EF global query filter (shared tables)</td>
+<td><code>TenantId</code> column + <code>HasQueryFilter</code></td>
+<td>Application-level; bypassed by raw SQL, <code>IgnoreQueryFilters</code>, other tools</td>
+<td>Low</td>
+<td>Simple, one schema, easy cross-tenant reporting</td>
+</tr>
+<tr>
+<td>SQL Server row-level security (RLS)</td>
+<td>Security policy + predicate function using <code>SESSION_CONTEXT(N&#39;TenantId&#39;)</code></td>
+<td>Database-enforced for every client</td>
+<td>Medium</td>
+<td>Set session context per connection (e.g. a <code>DbConnectionInterceptor</code>); works for Dapper and ad-hoc queries too</td>
+</tr>
+<tr>
+<td>Schema-per-tenant</td>
+<td>Same tables in <code>tenant1.Claims</code>, <code>tenant2.Claims</code></td>
+<td>Strong</td>
+<td>Medium-high</td>
+<td>Migrations per schema; model caching per schema needs care</td>
+</tr>
+<tr>
+<td>Database-per-tenant</td>
+<td>Connection string chosen per request</td>
+<td>Strongest; easy per-tenant backup/restore</td>
+<td>High (many databases)</td>
+<td>Use <code>AddDbContext</code> with a per-request connection string; elastic pools help</td>
+</tr>
+</tbody></table>
+<p>A common combination is the EF filter (convenience, correct LINQ) plus RLS as a safety net. Sketch of the RLS side:</p>
+<pre><code class="language-sql">CREATE FUNCTION dbo.fn_TenantPredicate(@TenantId varchar(20))
+RETURNS TABLE WITH SCHEMABINDING
+AS RETURN SELECT 1 AS ok WHERE @TenantId = CAST(SESSION_CONTEXT(N&#39;TenantId&#39;) AS varchar(20));
+
+CREATE SECURITY POLICY TenantPolicy
+ADD FILTER PREDICATE dbo.fn_TenantPredicate(TenantId) ON dbo.Claims
+WITH (STATE = ON);
+</code></pre>
+<pre><code class="language-csharp">// DbConnectionInterceptor: set the session context whenever EF opens a connection
+public override async Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData, CancellationToken ct = default)
+{
+    await using var cmd = connection.CreateCommand();
+    cmd.CommandText = &quot;EXEC sp_set_session_context @key = N&#39;TenantId&#39;, @value = @t, @read_only = 1;&quot;;
+    var p = cmd.CreateParameter(); p.ParameterName = &quot;@t&quot;; p.Value = _tenant.TenantId; cmd.Parameters.Add(p);
+    await cmd.ExecuteNonQueryAsync(ct);
+}
+</code></pre>
+<p><code>@read_only = 1</code> prevents later code on the same connection from changing the tenant. Be careful with connection pooling: session context is reset when a pooled connection is reused, so set it on every open, as above.</p>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>HasQueryFilter</code> adds a predicate to every query for the entity, including <code>Include</code>s, navigations and the <code>Where</code> of bulk operations.</li>
+<li>Soft delete: <code>IsDeleted</code> + <code>DeletedAtUtc</code>, a <code>!IsDeleted</code> filter, and an interceptor or <code>SaveChanges</code> override turning <code>Deleted</code> into <code>Modified</code>.</li>
+<li><code>ExecuteDeleteAsync</code> bypasses soft-delete conversion and hard-deletes.</li>
+<li><code>IgnoreQueryFilters()</code> removes all filters (including tenant filters) before EF Core 10; named filters in EF Core 10 allow ignoring one.</li>
+<li>A filter on the principal of a required relationship turns <code>Include</code> into an <code>INNER JOIN</code> that hides dependents; EF warns about it.</li>
+<li>Tenant filters must reference a context member so the value is parameterised per context; never capture a constant.</li>
+<li>Context pooling reuses instances, so per-request tenant values must be set on each lease, not via the constructor.</li>
+<li>Index the filter columns (tenant first; filtered indexes on <code>IsDeleted = 0</code>).</li>
+<li>RLS gives database-enforced isolation; database-per-tenant gives the strongest isolation at higher cost.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">b.HasQueryFilter(c =&gt; !c.IsDeleted);
+b.HasQueryFilter(c =&gt; c.TenantId == CurrentTenantId &amp;&amp; !c.IsDeleted);   // one filter pre-EF 10
+b.HasQueryFilter(&quot;SoftDelete&quot;, c =&gt; !c.IsDeleted);                       // EF Core 10 named
+db.Claims.IgnoreQueryFilters();                                          // all filters off
+db.Claims.IgnoreQueryFilters([&quot;SoftDelete&quot;]);                            // EF Core 10: one off
+entry.State = EntityState.Modified; entry.Entity.IsDeleted = true;       // in SavingChanges
+o.AddInterceptors(sp.GetRequiredService&lt;SoftDeleteInterceptor&gt;());
+modelBuilder.Entity(clrType).HasQueryFilter(Expression.Lambda(body, e)); // loop over model
+b.HasIndex(c =&gt; c.PolicyId).HasFilter(&quot;[IsDeleted] = 0&quot;);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Add <code>IsDeleted</code>/<code>DeletedAtUtc</code> to <code>Claim</code> with a <code>!IsDeleted</code> filter</li>
+<li><input disabled="" type="checkbox"> Write a <code>SoftDeleteInterceptor</code> and confirm <code>Remove</code> produces an <code>UPDATE</code></li>
+<li><input disabled="" type="checkbox"> Count claims with and without <code>IgnoreQueryFilters</code> (6 vs 7 after deleting 1004)</li>
+<li><input disabled="" type="checkbox"> Reproduce the required-navigation pitfall with a filtered <code>Policy</code> and <code>Include</code></li>
+<li><input disabled="" type="checkbox"> Add a <code>TenantId</code> filter driven by <code>ITenantProvider</code> and inspect the parameterised SQL</li>
+<li><input disabled="" type="checkbox"> Apply soft-delete and tenant filters to all entities with a model loop</li>
+<li><input disabled="" type="checkbox"> Try EF Core 10 named filters and ignore only <code>SoftDelete</code></li>
+<li><input disabled="" type="checkbox"> Add a filtered unique index on <code>PolicyNo</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a global query filter?</strong> A model-level LINQ predicate EF adds to every query for an entity type.</li>
+<li><strong>How do you implement soft delete in EF Core?</strong> An <code>IsDeleted</code> flag, a <code>!IsDeleted</code> query filter, and converting <code>Deleted</code> entries to <code>Modified</code> in an interceptor or <code>SaveChanges</code> override.</li>
+<li><strong>How do you see soft-deleted rows?</strong> <code>IgnoreQueryFilters()</code> on the query.</li>
+<li><strong>Why is <code>IgnoreQueryFilters()</code> risky in multi-tenant apps?</strong> Before EF Core 10 it removes every filter, including tenant isolation.</li>
+<li><strong>What are named query filters?</strong> EF Core 10 feature allowing several named filters per entity and ignoring them selectively.</li>
+<li><strong>What is the required-navigation pitfall?</strong> Filtering the principal of a required relationship makes <code>Include</code> use an <code>INNER JOIN</code> that drops dependents whose principal is filtered out.</li>
+<li><strong>Why must a tenant filter reference a context property?</strong> So EF parameterises it per context instance; a captured constant is baked into the cached model.</li>
+<li><strong>Why does context pooling complicate multi-tenancy?</strong> Pooled instances are reused and constructors do not run per request, so the tenant must be set each time the context is leased.</li>
+<li><strong>Do filters apply to <code>ExecuteUpdate</code>/<code>ExecuteDelete</code>?</strong> Yes, to their <code>Where</code>; but <code>ExecuteDelete</code> bypasses soft-delete conversion.</li>
+<li><strong>How do you apply a filter to every entity implementing an interface?</strong> Loop over <code>modelBuilder.Model.GetEntityTypes()</code>, build a lambda with <code>Expression</code>, and call <code>HasQueryFilter</code> on root types.</li>
+<li><strong>Can derived types have their own filter?</strong> No; filters are defined on the root of the hierarchy.</li>
+<li><strong>How should you index soft-deleted tables?</strong> Filtered indexes <code>WHERE IsDeleted = 0</code>, and filtered unique indexes for business keys.</li>
+<li><strong>What is SQL Server row-level security?</strong> A database-enforced filter predicate (often based on <code>SESSION_CONTEXT</code>) applied to every query from any client.</li>
+<li><strong>When choose database-per-tenant?</strong> When tenants need strong isolation, separate backups or data residency, and you can afford the operational cost.</li>
+<li><strong>Are filters applied to <code>FromSql</code> queries?</strong> Yes; EF wraps the SQL as a subquery and adds the predicate. They are not applied to <code>ExecuteSql</code> or Dapper.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/concurrency-handling/"><small>← Previous</small>Concurrency Handling</a>
+          <a class="next" href="../../efcore/interceptors-events-and-auditing/"><small>Next →</small>Interceptors, Events &amp; Auditing</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

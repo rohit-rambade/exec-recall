@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Testing with EF Core · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How to test code that uses EF Core with confidence: what to test, why the InMemory provider misleads you, when SQLite in-memory is good enough, real SQL Server…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/testing-with-ef-core/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Testing with EF Core · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How to test code that uses EF Core with confidence: what to test, why the InMemory provider misleads you, when SQLite in-memory is good enough, real SQL Server…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/testing-with-ef-core/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Testing with EF Core · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How to test code that uses EF Core with confidence: what to test, why the InMemory provider misleads you, when SQLite in-memory is good enough, real SQL Server…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Testing with EF Core","item":"https://execrecall.vercel.app/efcore/testing-with-ef-core/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Testing with EF Core","description":"How to test code that uses EF Core with confidence: what to test, why the InMemory provider misleads you, when SQLite in-memory is good enough, real SQL Server…","url":"https://execrecall.vercel.app/efcore/testing-with-ef-core/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/" class="active"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Testing with EF Core</span></div>
+          <article class="md" id="md"><h1>Testing with EF Core</h1>
+<p>How to test code that uses EF Core with confidence: what to test, why the InMemory provider misleads you, when SQLite in-memory is good enough, real SQL Server with Testcontainers and Respawn, testing repositories, services, migrations and Web API endpoints, test data builders and keeping the suite fast.</p>
+<h2>1. What to Test</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Why</th>
+<th>Needs a real database?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Queries</strong> (LINQ translation, filters, projections, paging)</td>
+<td>The SQL is the behaviour; translation errors only show at run time</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>Mappings</strong> (column types, conversions, keys, relationships, query filters)</td>
+<td>A wrong <code>HasConversion</code> or precision silently corrupts data</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>Constraints</strong> (unique, FK, check, rowversion)</td>
+<td>Enforced by SQL Server, not EF</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>Business logic</strong> (<code>Claim.Approve</code> rules, fee calculation)</td>
+<td>Pure C#</td>
+<td>No: plain unit tests</td>
+</tr>
+<tr>
+<td><strong>Services / handlers</strong> (load, apply rules, save)</td>
+<td>Glue between rules and data</td>
+<td>Usually yes (integration)</td>
+</tr>
+<tr>
+<td><strong>Migrations</strong></td>
+<td>They must apply cleanly to an empty and to an existing database</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>API endpoints</strong></td>
+<td>Status codes, validation, serialisation end to end</td>
+<td>Yes (via <code>WebApplicationFactory</code>)</td>
+</tr>
+</tbody></table>
+<p>The guiding rule: <strong>keep business rules in plain C# and unit test them without EF; test everything that touches the database against the same engine you run in production.</strong></p>
+<pre><code class="language-csharp">// Pure unit test: no DbContext at all
+[Fact]
+public void Approve_more_than_claimed_throws()
+{
+    var claim = new Claim { ClaimId = 1002, Amount = 120000m, Status = ClaimStatus.Pending };
+    var act = () =&gt; claim.Approve(130000m);          // domain method (see the capstone page)
+    act.Should().Throw&lt;DomainException&gt;();
+}
+</code></pre>
+<h2>2. Why the InMemory Provider Is Discouraged</h2>
+<p><code>Microsoft.EntityFrameworkCore.InMemory</code> stores entities in a dictionary. It is <strong>not a relational database</strong>, and Microsoft&#39;s own docs recommend against using it for testing.</p>
+<table>
+<thead>
+<tr>
+<th>Behaviour</th>
+<th>SQL Server</th>
+<th>InMemory provider</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Foreign keys</td>
+<td>Enforced</td>
+<td>Not enforced</td>
+</tr>
+<tr>
+<td>Unique indexes / check constraints</td>
+<td>Enforced</td>
+<td>Ignored</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>Real</td>
+<td>Ignored (warning by default, can be made to throw)</td>
+</tr>
+<tr>
+<td>Raw SQL (<code>FromSql</code>, <code>ExecuteSql</code>)</td>
+<td>Works</td>
+<td>Not supported</td>
+</tr>
+<tr>
+<td><code>ExecuteUpdate</code>/<code>ExecuteDelete</code></td>
+<td>Works</td>
+<td>Not supported (EF Core 7-8; check your version)</td>
+</tr>
+<tr>
+<td>String comparison</td>
+<td>Case-insensitive (default collation)</td>
+<td>Case-sensitive (.NET)</td>
+</tr>
+<tr>
+<td>Untranslatable LINQ</td>
+<td>Throws</td>
+<td>Often works (runs in .NET)</td>
+</tr>
+<tr>
+<td><code>decimal(12,2)</code> precision, <code>varchar(10)</code> length</td>
+<td>Truncation/error</td>
+<td>Stored as is</td>
+</tr>
+<tr>
+<td>rowversion / concurrency tokens</td>
+<td>Generated by the server</td>
+<td>Simulated only partly</td>
+</tr>
+</tbody></table>
+<p><strong>Examples of tests that pass on InMemory and fail in production</strong></p>
+<pre><code class="language-csharp">// 1. Case sensitivity: SQL Server finds &quot;Ravi Kumar&quot;, InMemory returns nothing (or the opposite for ==)
+var p = await db.Patients.Where(x =&gt; x.Name == &quot;ravi kumar&quot;).ToListAsync();
+
+// 2. FK violation: InMemory saves a claim for a non-existent policy; SQL Server throws DbUpdateException
+db.Claims.Add(new Claim { ClaimId = 2001, PolicyId = 999, HospitalId = 1, Amount = 10m, ClaimDate = new(2025, 1, 1) });
+await db.SaveChangesAsync();
+
+// 3. Untranslatable expression: works in memory, throws &quot;could not be translated&quot; on SQL Server
+var big = await db.Claims.Where(c =&gt; IsLarge(c)).ToListAsync();
+static bool IsLarge(Claim c) =&gt; c.Amount &gt; 100000;
+
+// 4. Duplicate PolicyNo: unique index ignored
+</code></pre>
+<p>Use InMemory only for throwaway demos, never as evidence that queries work.</p>
+<h2>3. SQLite In-Memory</h2>
+<p>SQLite is relational (FKs, transactions, real SQL), fast, and needs no server. An in-memory database lives as long as <strong>its connection is open</strong>, so open one connection and keep it for the test.</p>
+<pre><code class="language-csharp">public sealed class SqliteClaimsDb : IDisposable
+{
+    private readonly SqliteConnection _connection = new(&quot;DataSource=:memory:&quot;);
+
+    public SqliteClaimsDb()
+    {
+        _connection.Open();                                   // keep open, or the database disappears
+        using var db = CreateContext();
+        db.Database.EnsureCreated();                          // schema from the model (not migrations)
+    }
+
+    public ClaimsDbContext CreateContext() =&gt;
+        new(new DbContextOptionsBuilder&lt;ClaimsDbContext&gt;().UseSqlite(_connection).Options);
+
+    public void Dispose() =&gt; _connection.Dispose();
+}
+</code></pre>
+<p><strong>Differences from SQL Server that bite</strong></p>
+<ul>
+<li>SQL Server-specific mapping fails or is ignored: <code>HasColumnType(&quot;varchar(10)&quot;)</code>, <code>IsRowVersion()</code> (no automatic rowversion), <code>HasDefaultValueSql(&quot;SYSUTCDATETIME()&quot;)</code>, <code>IncludeProperties</code>, filtered index syntax <code>[Status] = &#39;Pending&#39;</code>, sequences, schemas.</li>
+<li><code>decimal</code> is stored as TEXT/REAL; <code>ORDER BY</code>/<code>SUM</code> on decimals is limited or client-evaluated (EF throws for some decimal ops).</li>
+<li><code>DateOnly</code>/<code>DateTimeOffset</code> comparisons and functions differ; <code>EF.Functions.Like</code> and collations differ.</li>
+<li>Migrations generated for SQL Server cannot run on SQLite; you use <code>EnsureCreated</code>, so migrations are untested.</li>
+<li>Raw SQL in T-SQL dialect will not run.</li>
+</ul>
+<p>Verdict: acceptable for fast tests of simple LINQ when the model has no SQL Server-specific pieces. For TechNotesDb (rowversion, filtered indexes, varchar, decimal precision) prefer real SQL Server.</p>
+<h2>4. Real SQL Server with Testcontainers</h2>
+<p><code>Testcontainers.MsSql</code> starts a SQL Server Docker container for the test run. Same engine as production, disposable, works in CI with Docker.</p>
+<pre><code class="language-bash">dotnet add package Testcontainers.MsSql
+dotnet add package Respawn
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer
+dotnet add package xunit
+dotnet add package FluentAssertions        # optional; check its licence for your version
+</code></pre>
+<p><strong>Shared fixture: one container and one migration per test run</strong></p>
+<pre><code class="language-csharp">using Microsoft.Data.SqlClient;
+using Respawn;
+using Testcontainers.MsSql;
+
+public sealed class SqlServerFixture : IAsyncLifetime
+{
+    private readonly MsSqlContainer _container = new MsSqlBuilder()
+        .WithImage(&quot;mcr.microsoft.com/mssql/server:2022-latest&quot;)   // newer Testcontainers versions may take the image in the constructor
+        .Build();
+
+    private Respawner _respawner = null!;
+    public string ConnectionString { get; private set; } = &quot;&quot;;
+
+    public async Task InitializeAsync()                // xUnit v3: ValueTask
+    {
+        await _container.StartAsync();
+
+        // The container&#39;s string points at master; use our own database name
+        ConnectionString = new SqlConnectionStringBuilder(_container.GetConnectionString())
+        { InitialCatalog = &quot;TechNotesDb_Tests&quot; }.ConnectionString;
+
+        await using (var db = CreateContext())
+            await db.Database.MigrateAsync();          // apply real migrations once: also tests them
+
+        _respawner = await Respawner.CreateAsync(ConnectionString, new RespawnerOptions
+        {
+            DbAdapter = DbAdapter.SqlServer,
+            TablesToIgnore = [new Respawn.Graph.Table(&quot;__EFMigrationsHistory&quot;)]
+        });
+    }
+
+    public ClaimsDbContext CreateContext() =&gt;
+        new(new DbContextOptionsBuilder&lt;ClaimsDbContext&gt;().UseSqlServer(ConnectionString).Options);
+
+    public Task ResetAsync() =&gt; _respawner.ResetAsync(ConnectionString);   // delete all data, FK-aware order
+
+    public Task DisposeAsync() =&gt; _container.DisposeAsync().AsTask();
+}
+
+[CollectionDefinition(nameof(DatabaseCollection))]
+public sealed class DatabaseCollection : ICollectionFixture&lt;SqlServerFixture&gt;;
+</code></pre>
+<p><strong>Reset data between tests</strong></p>
+<p>Respawn deletes rows from every table (in foreign-key order) without dropping the schema. That is much faster than recreating the database. Seed what each test needs in the test itself.</p>
+<pre><code class="language-csharp">[Collection(nameof(DatabaseCollection))]
+public abstract class DatabaseTest(SqlServerFixture fx) : IAsyncLifetime
+{
+    protected SqlServerFixture Fx { get; } = fx;
+
+    public async Task InitializeAsync()
+    {
+        await Fx.ResetAsync();
+        await using var db = Fx.CreateContext();
+        await TestData.SeedTechNotesAsync(db);       // the TechNotesDb seed rows (section 8)
+    }
+
+    public Task DisposeAsync() =&gt; Task.CompletedTask;
+}
+</code></pre>
+<p>Alternatives to Respawn: wrap each test in a transaction and roll back (fast, but breaks if the code under test opens its own transaction or uses several contexts), or one database per test class (slow).</p>
+<p><strong>Tips:</strong> tests in a collection run sequentially, which is what you want with a shared database. Different collections can use different databases on the same container for parallelism. Docker must be available on dev machines and CI agents.</p>
+<h2>5. Testing Queries, Repositories and Services</h2>
+<p>Use a <strong>fresh context for arrange, act and assert</strong> so you never read from the change tracker by accident.</p>
+<pre><code class="language-csharp">public sealed class ClaimQueriesTests(SqlServerFixture fx) : DatabaseTest(fx)
+{
+    [Fact]
+    public async Task Pending_claims_are_listed_oldest_first_with_names()
+    {
+        await using var db = Fx.CreateContext();
+        var sut = new ClaimQueries(db);
+
+        var rows = await sut.GetPendingAsync(CancellationToken.None);
+
+        rows.Select(r =&gt; (r.ClaimId, r.Patient, r.Hospital)).Should().Equal(
+            (1002, &quot;Ravi Kumar&quot;, &quot;Lifeline&quot;),
+            (1007, &quot;Kavya Nair&quot;, &quot;City Care&quot;));
+    }
+
+    [Fact]
+    public async Task Hospital_totals_include_hospitals_without_claims()
+    {
+        await using var db = Fx.CreateContext();
+        var totals = await new ClaimQueries(db).HospitalTotalsAsync(CancellationToken.None);
+
+        totals.Should().HaveCount(4);
+        totals.Single(t =&gt; t.Hospital == &quot;Sunrise&quot;).TotalAmount.Should().Be(0m);
+        totals.Sum(t =&gt; t.TotalAmount).Should().Be(605000m);
+        totals.Sum(t =&gt; t.TotalApproved).Should().Be(360000m);
+    }
+}
+</code></pre>
+<p><strong>Testing a service that writes</strong></p>
+<pre><code class="language-csharp">[Fact]
+public async Task Approving_a_pending_claim_persists_status_and_amount()
+{
+    await using (var db = Fx.CreateContext())
+        await new ClaimCommands(db).ApproveAsync(1002, 100000m, CancellationToken.None);
+
+    await using var verify = Fx.CreateContext();                 // new context: reads from the DB
+    var claim = await verify.Claims.AsNoTracking().SingleAsync(c =&gt; c.ClaimId == 1002);
+    claim.Status.Should().Be(ClaimStatus.Approved);
+    claim.ApprovedAmount.Should().Be(100000m);
+}
+
+[Fact]
+public async Task Duplicate_policy_number_is_rejected_by_the_database()
+{
+    await using var db = Fx.CreateContext();
+    db.Policies.Add(new Policy { PolicyId = 9, PatientId = 105, PolicyNo = &quot;POL-1001&quot;,
+                                 SumInsured = 1m, StartDate = new(2026, 1, 1), EndDate = new(2026, 12, 31) });
+    var act = () =&gt; db.SaveChangesAsync();
+    await act.Should().ThrowAsync&lt;DbUpdateException&gt;();          // unique index IX_Policies_PolicyNo
+}
+
+[Fact]   // requires the RowVersion column from the Concurrency Handling page
+public async Task Concurrent_updates_raise_a_concurrency_exception()
+{
+    await using var a = Fx.CreateContext();
+    await using var b = Fx.CreateContext();
+    var c1 = await a.Claims.SingleAsync(c =&gt; c.ClaimId == 1002);
+    var c2 = await b.Claims.SingleAsync(c =&gt; c.ClaimId == 1002);
+
+    c1.ApprovedAmount = 100000m; await a.SaveChangesAsync();
+    c2.ApprovedAmount = 90000m;
+    await FluentActions.Awaiting(() =&gt; b.SaveChangesAsync()).Should().ThrowAsync&lt;DbUpdateConcurrencyException&gt;();
+}
+</code></pre>
+<p><strong>Testing mappings explicitly</strong> (cheap and catches silent corruption):</p>
+<pre><code class="language-csharp">[Fact]
+public async Task Status_is_stored_as_text()
+{
+    await using var db = Fx.CreateContext();
+    var raw = await db.Database.SqlQuery&lt;string&gt;($&quot;SELECT Status AS Value FROM Claims WHERE ClaimId = 1001&quot;).SingleAsync();
+    raw.Should().Be(&quot;Settled&quot;);
+}
+</code></pre>
+<h2>6. Mocking DbContext: Why Not</h2>
+<p>Mocking <code>DbSet&lt;T&gt;</code> (Moq, NSubstitute, <code>MockQueryable</code>) replaces the database with LINQ to Objects, which has all the problems of InMemory plus brittle setup.</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mock <code>DbContext</code>/<code>DbSet</code></td>
+<td>Tests LINQ to Objects, not SQL; async query mocks are fiddly; verifies &quot;called Add&quot; instead of results</td>
+</tr>
+<tr>
+<td>InMemory provider</td>
+<td>Same semantics problem, less setup</td>
+</tr>
+<tr>
+<td>Abstract queries behind an interface (<code>IClaimQueries</code>, repository)</td>
+<td>Mock it when testing <strong>callers</strong> (controllers, handlers); test the implementation against SQL Server</td>
+</tr>
+<tr>
+<td>Real SQL Server (Testcontainers)</td>
+<td>Tests what runs in production</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Handler under test depends on an abstraction, not on EF
+public interface IClaimQueries { Task&lt;ClaimDetails?&gt; GetAsync(int id, CancellationToken ct); }
+
+[Fact]
+public async Task Endpoint_returns_404_when_claim_missing()
+{
+    var queries = Substitute.For&lt;IClaimQueries&gt;();
+    queries.GetAsync(42, Arg.Any&lt;CancellationToken&gt;()).Returns((ClaimDetails?)null);
+    var result = await ClaimEndpoints.GetById(42, queries, CancellationToken.None);
+    result.Result.Should().BeOfType&lt;NotFound&gt;();
+}
+</code></pre>
+<p>The <code>IClaimQueries</code> implementation itself gets integration tests (section 5). See the Repository, Unit of Work &amp; Clean Architecture with EF Core page for where such seams belong.</p>
+<h2>7. Testing Migrations</h2>
+<pre><code class="language-csharp">[Fact]
+public async Task All_migrations_apply_to_an_empty_database()
+{
+    var cs = new SqlConnectionStringBuilder(Fx.ConnectionString) { InitialCatalog = $&quot;Mig_{Guid.NewGuid():N}&quot; }.ConnectionString;
+    await using var db = new ClaimsDbContext(new DbContextOptionsBuilder&lt;ClaimsDbContext&gt;().UseSqlServer(cs).Options);
+
+    await db.Database.MigrateAsync();
+
+    (await db.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
+    await db.Database.EnsureDeletedAsync();
+}
+
+[Fact]
+public void Model_has_no_pending_changes()
+{
+    using var db = Fx.CreateContext();
+    db.Database.HasPendingModelChanges().Should().BeFalse();   // EF Core 8+: someone forgot &quot;migrations add&quot;
+}
+</code></pre>
+<p>In CI, also run <code>dotnet ef migrations script --idempotent</code> and <code>dotnet ef migrations bundle</code> so the release artefacts are produced from the same commit, and apply the script to a copy of the production schema where possible. Testing <code>Down</code> migrations is optional; most teams roll forward. See the Migrations in Teams &amp; Production page.</p>
+<h2>8. Test Data Builders</h2>
+<p>Seed only what each test needs, with sensible defaults and readable overrides.</p>
+<pre><code class="language-csharp">public sealed class ClaimBuilder
+{
+    private static int _nextId = 5000;
+    private readonly Claim _c = new()
+    {
+        ClaimId = Interlocked.Increment(ref _nextId), PolicyId = 1, HospitalId = 1,
+        ClaimDate = new DateOnly(2025, 6, 1), Amount = 10000m, Status = ClaimStatus.Pending
+    };
+
+    public ClaimBuilder ForPolicy(int id)     { _c.PolicyId = id; return this; }
+    public ClaimBuilder AtHospital(int id)    { _c.HospitalId = id; return this; }
+    public ClaimBuilder WithAmount(decimal a) { _c.Amount = a; return this; }
+    public ClaimBuilder Approved(decimal a)   { _c.Status = ClaimStatus.Approved; _c.ApprovedAmount = a; return this; }
+    public Claim Build() =&gt; _c;
+    public static implicit operator Claim(ClaimBuilder b) =&gt; b.Build();
+}
+
+db.Claims.AddRange(new ClaimBuilder().WithAmount(250000m), new ClaimBuilder().AtHospital(4).Approved(5000m));
+</code></pre>
+<pre><code class="language-csharp">public static class TestData
+{
+    public static async Task SeedTechNotesAsync(ClaimsDbContext db)
+    {
+        db.Patients.AddRange(
+            new Patient { PatientId = 101, Name = &quot;Ravi Kumar&quot;,  Gender = &#39;M&#39;, DOB = new(1985, 3, 12), City = &quot;Pune&quot; },
+            new Patient { PatientId = 102, Name = &quot;Sunita Shah&quot;, Gender = &#39;F&#39;, DOB = new(1990, 7, 25), City = &quot;Mumbai&quot; },
+            /* ...103-105, policies, hospitals, claims exactly as on the Sample Database page (SQL section) */);
+        await db.SaveChangesAsync();
+    }
+}
+</code></pre>
+<p>Avoid one giant shared fixture that every test depends on: a change for one test breaks fifty others.</p>
+<h2>9. Web API Integration Tests with WebApplicationFactory</h2>
+<p>Run the real app in memory, pointed at the container database.</p>
+<pre><code class="language-csharp">public sealed class ClaimsApiFactory(SqlServerFixture fx) : WebApplicationFactory&lt;Program&gt;
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment(&quot;Testing&quot;);
+        builder.UseSetting(&quot;ConnectionStrings:TechNotesDb&quot;, fx.ConnectionString);   // replace the connection string
+
+        builder.ConfigureTestServices(services =&gt;
+        {
+            // Fallback if Program.cs reads the connection string too early for UseSetting to apply:
+            services.RemoveAll&lt;DbContextOptions&lt;ClaimsDbContext&gt;&gt;();
+            services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(fx.ConnectionString));
+            services.AddAuthentication(TestAuthHandler.Scheme)
+                    .AddScheme&lt;AuthenticationSchemeOptions, TestAuthHandler&gt;(TestAuthHandler.Scheme, _ =&gt; { });
+        });
+    }
+}
+
+public sealed class ClaimsEndpointsTests(SqlServerFixture fx) : DatabaseTest(fx)
+{
+    [Fact]
+    public async Task Get_claim_returns_details()
+    {
+        await using var factory = new ClaimsApiFactory(Fx);
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync(&quot;/api/claims/1001&quot;);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var dto = await response.Content.ReadFromJsonAsync&lt;ClaimDetails&gt;();
+        dto!.Hospital.Should().Be(&quot;City Care&quot;);
+        dto.ApprovedAmount.Should().Be(40000m);
+    }
+}
+</code></pre>
+<p>Notes: <code>Program</code> must be visible to the test project (<code>public partial class Program;</code> at the end of <code>Program.cs</code>). Do not run <code>Migrate()</code> on app startup in tests if the fixture already migrated. With <code>AddDbContextPool</code>, remove the pool registrations too, or make the connection string come from configuration so <code>UseSetting</code> is enough. See the Web API section&#39;s &quot;Testing Web APIs&quot; page for authentication and HTTP-level testing.</p>
+<h2>10. Speed Tips</h2>
+<table>
+<thead>
+<tr>
+<th>Tip</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>One container per test run (collection/assembly fixture)</td>
+<td>Container start (~5-15 s) paid once</td>
+</tr>
+<tr>
+<td>Migrate once, Respawn between tests</td>
+<td>Reset in milliseconds instead of recreating the DB</td>
+</tr>
+<tr>
+<td>Seed minimal data per test</td>
+<td>Fewer inserts, clearer intent</td>
+</tr>
+<tr>
+<td>Keep pure domain tests separate (no DB)</td>
+<td>Thousands per second</td>
+</tr>
+<tr>
+<td>Reuse containers locally (<code>WithReuse(true)</code>, experimental)</td>
+<td>Faster inner loop; not for CI</td>
+</tr>
+<tr>
+<td>Parallelise by giving each collection its own database</td>
+<td>Uses more cores safely</td>
+</tr>
+<tr>
+<td>Avoid <code>EnsureDeleted</code>/<code>EnsureCreated</code> per test</td>
+<td>Very slow on SQL Server</td>
+</tr>
+<tr>
+<td>Share one <code>WebApplicationFactory</code> per class</td>
+<td>App startup paid once</td>
+</tr>
+</tbody></table>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Unit test domain rules without EF; integration test queries, mappings and constraints against SQL Server.</li>
+<li>The InMemory provider is not relational: no FKs, constraints, transactions, raw SQL, and different string and translation semantics.</li>
+<li>SQLite in-memory is relational but not SQL Server; keep the connection open and expect mapping differences.</li>
+<li>Testcontainers runs a real SQL Server in Docker; migrate once in an <code>IAsyncLifetime</code> fixture, reset with Respawn.</li>
+<li>Use separate contexts for arrange, act and assert.</li>
+<li>Do not mock <code>DbSet</code>; mock your own query/repository abstraction when testing callers.</li>
+<li>Test that migrations apply and that <code>HasPendingModelChanges()</code> is false.</li>
+<li><code>WebApplicationFactory</code> + replaced connection string gives end-to-end API tests.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">var sql = new MsSqlBuilder().WithImage(&quot;mcr.microsoft.com/mssql/server:2022-latest&quot;).Build();
+await sql.StartAsync();
+var cs = new SqlConnectionStringBuilder(sql.GetConnectionString()) { InitialCatalog = &quot;TechNotesDb_Tests&quot; }.ConnectionString;
+await using var db = new ClaimsDbContext(new DbContextOptionsBuilder&lt;ClaimsDbContext&gt;().UseSqlServer(cs).Options);
+await db.Database.MigrateAsync();
+
+var respawner = await Respawner.CreateAsync(cs, new RespawnerOptions
+    { DbAdapter = DbAdapter.SqlServer, TablesToIgnore = [new Table(&quot;__EFMigrationsHistory&quot;)] });
+await respawner.ResetAsync(cs);
+
+var conn = new SqliteConnection(&quot;DataSource=:memory:&quot;); conn.Open();   // SQLite: keep open
+db.Database.HasPendingModelChanges();                                   // EF Core 8+
+
+builder.UseSetting(&quot;ConnectionStrings:TechNotesDb&quot;, cs);               // WebApplicationFactory
+services.RemoveAll&lt;DbContextOptions&lt;ClaimsDbContext&gt;&gt;();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write a pure unit test for a domain rule with no DbContext</li>
+<li><input disabled="" type="checkbox"> Show a test that passes on InMemory and fails on SQL Server</li>
+<li><input disabled="" type="checkbox"> Set up SQLite in-memory and explain why the connection stays open</li>
+<li><input disabled="" type="checkbox"> Build a Testcontainers fixture with <code>IAsyncLifetime</code> that migrates once</li>
+<li><input disabled="" type="checkbox"> Reset data between tests with Respawn</li>
+<li><input disabled="" type="checkbox"> Test a query, a unique constraint and a concurrency conflict against SQL Server</li>
+<li><input disabled="" type="checkbox"> Add a migrations test and a pending-model-changes test</li>
+<li><input disabled="" type="checkbox"> Run an endpoint test with <code>WebApplicationFactory</code> and a replaced connection string</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not use the InMemory provider for tests?</strong> It is not relational: no constraints, transactions or raw SQL, and LINQ behaves like LINQ to Objects.</li>
+<li><strong>Is SQLite in-memory a good substitute?</strong> Better than InMemory, but SQL type, function and migration differences mean it is not SQL Server.</li>
+<li><strong>Why keep the SQLite connection open?</strong> The in-memory database is destroyed when its last connection closes.</li>
+<li><strong>What is Testcontainers?</strong> A library that starts Docker containers (here SQL Server) from tests and disposes them afterwards.</li>
+<li><strong>What does Respawn do?</strong> Deletes data from all tables in FK order to reset the database quickly, keeping the schema.</li>
+<li><strong>Why migrate in the fixture instead of <code>EnsureCreated</code>?</strong> It tests the real migrations and matches production schema.</li>
+<li><strong>Why use a new DbContext to assert?</strong> To read from the database, not from the change tracker&#39;s cached entities.</li>
+<li><strong>Should you mock DbContext?</strong> No; mock your own abstractions when testing callers, and test EF code against a real database.</li>
+<li><strong>How do you test migrations?</strong> Apply all of them to an empty database in CI and assert no pending model changes.</li>
+<li><strong>How do you point <code>WebApplicationFactory</code> at a test DB?</strong> Override the connection string (<code>UseSetting</code>) or replace the DbContext registration in <code>ConfigureTestServices</code>.</li>
+<li><strong>What is a test data builder?</strong> A fluent object with defaults that creates test entities with only the relevant values overridden.</li>
+<li><strong>How do you keep DB tests fast?</strong> One container per run, migrate once, Respawn between tests, minimal seeding.</li>
+<li><strong>Transaction-per-test rollback: downside?</strong> Fails when code under test uses its own transactions or multiple contexts.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/ef-core-vs-dapper-side-by-side/"><small>← Previous</small>EF Core vs Dapper Side by Side</a>
+          <a class="next" href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><small>Next →</small>Repository, Unit of Work &amp; Clean Architecture with EF Core</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

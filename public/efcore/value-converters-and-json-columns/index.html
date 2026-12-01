@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Value Converters &amp; JSON Columns · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core translates between your .NET property types and database column types: built-in and custom value converters, value comparers, strongly-typed IDs…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/value-converters-and-json-columns/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Value Converters &amp; JSON Columns · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core translates between your .NET property types and database column types: built-in and custom value converters, value comparers, strongly-typed IDs…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/value-converters-and-json-columns/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Value Converters &amp; JSON Columns · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core translates between your .NET property types and database column types: built-in and custom value converters, value comparers, strongly-typed IDs…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Value Converters & JSON Columns","item":"https://execrecall.vercel.app/efcore/value-converters-and-json-columns/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Value Converters & JSON Columns","description":"How EF Core translates between your .NET property types and database column types: built-in and custom value converters, value comparers, strongly-typed IDs…","url":"https://execrecall.vercel.app/efcore/value-converters-and-json-columns/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/" class="active"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Value Converters &amp; JSON Columns</span></div>
+          <article class="md" id="md"><h1>Value Converters &amp; JSON Columns</h1>
+<p>How EF Core translates between your .NET property types and database column types: built-in and custom value converters, value comparers, strongly-typed IDs, encrypted columns, JSON columns for nested documents, and primitive collections such as <code>List&lt;string&gt;</code>.</p>
+<h2>1. What a Value Converter Does</h2>
+<p>A <strong>value converter</strong> sits between the property and the column. On write it converts the model value to the provider value; on read it converts back. The column type follows the <strong>provider</strong> type.</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;Claim.Status&lt;br/&gt;ClaimStatus.Pending&quot;] -- &quot;to provider (SaveChanges, parameters)&quot; --&gt; B[&quot;Claims.Status&lt;br/&gt;&#39;Pending&#39; varchar(10)&quot;]
+    B -- &quot;from provider (query materialization)&quot; --&gt; A
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Model type (<code>TModel</code>)</td>
+<td>The CLR type on the entity (<code>ClaimStatus</code>, <code>ClaimId</code>, <code>bool</code>)</td>
+</tr>
+<tr>
+<td>Provider type (<code>TProvider</code>)</td>
+<td>The type the database provider understands (<code>string</code>, <code>int</code>, <code>char</code>)</td>
+</tr>
+<tr>
+<td>Converter</td>
+<td>A pair of expressions: <code>TModel -&gt; TProvider</code> and <code>TProvider -&gt; TModel</code></td>
+</tr>
+<tr>
+<td>Comparer</td>
+<td>How the change tracker decides a value has changed and how it snapshots it</td>
+</tr>
+</tbody></table>
+<p><strong>Rules to know up front</strong></p>
+<ul>
+<li>Converters are expressions, so EF Core can also use them for <strong>parameters and constants</strong> in queries (<code>c.Status == ClaimStatus.Pending</code> becomes <code>&#39;Pending&#39;</code> in SQL).</li>
+<li><code>null</code> is never passed to a converter (by default); EF Core handles nulls itself.</li>
+<li>The database only sees the provider value. Any SQL that needs to understand the model value (<code>LIKE</code>, ranges, ordering on an encrypted column) will not work as you expect.</li>
+</ul>
+<h2>2. Built-in Converters</h2>
+<p>EF Core ships converters for the common cases. You rarely instantiate them; <code>HasConversion&lt;TProvider&gt;()</code> picks the right one.</p>
+<pre><code class="language-csharp">// ClaimsData/Configurations/ClaimConfiguration.cs
+b.Property(c =&gt; c.Status)
+ .HasConversion&lt;string&gt;()          // EnumToStringConverter&lt;ClaimStatus&gt; under the hood
+ .HasMaxLength(10)
+ .IsUnicode(false);                // varchar(10), matches the SQL script
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified): db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending)
+SELECT [c].[ClaimId], [c].[Amount], [c].[Status], ...
+FROM [Claims] AS [c]
+WHERE [c].[Status] = &#39;Pending&#39;
+-- 1002, 1007
+</code></pre>
+<p>Without the conversion the enum is stored as <code>int</code> (<code>0</code> = Pending, <code>1</code> = Approved...). Strings are bigger but readable, survive reordering of enum members, and match the existing <code>CHECK</code> constraint.</p>
+<p><strong>Common built-in converters</strong></p>
+<table>
+<thead>
+<tr>
+<th>Converter</th>
+<th>Model -&gt; Provider</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EnumToStringConverter&lt;TEnum&gt;</code></td>
+<td>enum -&gt; <code>string</code></td>
+<td><code>ClaimStatus</code> as <code>&#39;Pending&#39;</code></td>
+</tr>
+<tr>
+<td><code>EnumToNumberConverter&lt;TEnum, TNumber&gt;</code></td>
+<td>enum -&gt; <code>int</code>/<code>byte</code></td>
+<td>Default for enums</td>
+</tr>
+<tr>
+<td><code>BoolToZeroOneConverter&lt;TProvider&gt;</code></td>
+<td><code>bool</code> -&gt; <code>0</code>/<code>1</code></td>
+<td>Legacy <code>int</code> flags</td>
+</tr>
+<tr>
+<td><code>BoolToStringConverter</code></td>
+<td><code>bool</code> -&gt; <code>&quot;N&quot;</code>/<code>&quot;Y&quot;</code> (you choose)</td>
+<td>Legacy <code>&#39;Y&#39;/&#39;N&#39;</code> columns</td>
+</tr>
+<tr>
+<td><code>BoolToTwoValuesConverter&lt;TProvider&gt;</code></td>
+<td><code>bool</code> -&gt; any two values</td>
+<td><code>bool</code> to <code>&#39;N&#39;</code>/<code>&#39;Y&#39;</code> as <code>char</code></td>
+</tr>
+<tr>
+<td><code>DateTimeToTicksConverter</code></td>
+<td><code>DateTime</code> -&gt; <code>long</code></td>
+<td>Ticks storage</td>
+</tr>
+<tr>
+<td><code>DateTimeOffsetToBinaryConverter</code></td>
+<td><code>DateTimeOffset</code> -&gt; <code>long</code></td>
+<td>Providers without offset support</td>
+</tr>
+<tr>
+<td><code>GuidToStringConverter</code></td>
+<td><code>Guid</code> -&gt; <code>string</code></td>
+<td>Text GUIDs</td>
+</tr>
+<tr>
+<td><code>NumberToStringConverter&lt;T&gt;</code></td>
+<td>number -&gt; <code>string</code></td>
+<td>Rare legacy schemas</td>
+</tr>
+<tr>
+<td><code>TimeSpanToTicksConverter</code></td>
+<td><code>TimeSpan</code> -&gt; <code>long</code></td>
+<td>Durations</td>
+</tr>
+</tbody></table>
+<p><strong>bool to char: an <code>IsCashless</code> flag stored as <code>&#39;Y&#39;</code>/<code>&#39;N&#39;</code></strong></p>
+<pre><code class="language-csharp">public class Hospital
+{
+    // ... HospitalId, Name, City, Claims
+    public bool IsCashless { get; set; }          // demo property for this page
+}
+
+b.Property(h =&gt; h.IsCashless)
+ .HasConversion(new BoolToTwoValuesConverter&lt;char&gt;(&#39;N&#39;, &#39;Y&#39;))   // false -&gt; &#39;N&#39;, true -&gt; &#39;Y&#39;
+ .HasColumnType(&quot;char(1)&quot;);
+</code></pre>
+<p><strong>Conventions for all properties of a type</strong> (<code>ConfigureConventions</code>, EF Core 6+) avoid repeating the same configuration:</p>
+<pre><code class="language-csharp">protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+{
+    configurationBuilder.Properties&lt;ClaimStatus&gt;().HaveConversion&lt;string&gt;().HaveMaxLength(10);
+    configurationBuilder.Properties&lt;decimal&gt;().HavePrecision(12, 2);
+}
+</code></pre>
+<h2>3. Custom Converters: <code>HasConversion</code> with Lambdas and <code>ValueConverter&lt;TModel,TProvider&gt;</code></h2>
+<p><strong>Inline lambdas</strong> for a one-off mapping. Example: a <code>Gender</code> enum on top of the existing <code>Patients.Gender char(1)</code> column.</p>
+<pre><code class="language-csharp">public enum Gender { Male, Female }
+
+b.Property(p =&gt; p.Gender)                     // if Patient.Gender were of type Gender
+ .HasConversion(
+     g =&gt; g == Gender.Male ? &#39;M&#39; : &#39;F&#39;,       // to provider
+     c =&gt; c == &#39;M&#39; ? Gender.Male : Gender.Female)   // from provider
+ .HasColumnType(&quot;char(1)&quot;);
+</code></pre>
+<p><strong>A reusable <code>ValueConverter&lt;TModel, TProvider&gt;</code> class</strong> when the same mapping is used in several places:</p>
+<pre><code class="language-csharp">using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+public sealed class GenderConverter() : ValueConverter&lt;Gender, char&gt;(
+    g =&gt; g == Gender.Male ? &#39;M&#39; : &#39;F&#39;,
+    c =&gt; c == &#39;M&#39; ? Gender.Male : Gender.Female);
+
+b.Property(p =&gt; p.Gender).HasConversion&lt;GenderConverter&gt;();
+// or for every Gender property:
+configurationBuilder.Properties&lt;Gender&gt;().HaveConversion&lt;GenderConverter&gt;();
+</code></pre>
+<p><strong>Limits of custom converters</strong></p>
+<ul>
+<li>The conversion runs in .NET, not SQL. <code>p.Gender == Gender.Female</code> works (EF converts the constant to <code>&#39;F&#39;</code>), but calling a method on the converted value (<code>p.Gender.ToString().StartsWith(&quot;F&quot;)</code>) cannot be translated.</li>
+<li>Converters must be pure expressions: no I/O, no DbContext access.</li>
+<li>A converter cannot map one property to two columns; use a complex type or owned type for that.</li>
+</ul>
+<h2>4. Value Comparers for Mutable Types</h2>
+<p>The change tracker snapshots each property when an entity is loaded and compares later. For immutable values (<code>int</code>, <code>string</code>, enums, records) the default comparison is fine. For a <strong>mutable</strong> reference type converted to a single column (a <code>List&lt;string&gt;</code>, an array, a custom class), the default compares references, so in-place changes go unnoticed.</p>
+<pre><code class="language-csharp">public class Claim
+{
+    // ...
+    public List&lt;string&gt; Notes { get; set; } = [];      // demo: stored as one delimited string
+}
+
+var notesComparer = new ValueComparer&lt;List&lt;string&gt;&gt;(
+    (a, b) =&gt; a!.SequenceEqual(b!),                                     // equality
+    l =&gt; l.Aggregate(0, (h, s) =&gt; HashCode.Combine(h, s.GetHashCode())),// hash code
+    l =&gt; l.ToList());                                                   // snapshot (deep copy)
+
+b.Property(c =&gt; c.Notes)
+ .HasConversion(
+     l =&gt; string.Join(&#39;|&#39;, l),
+     s =&gt; s.Split(&#39;|&#39;, StringSplitOptions.RemoveEmptyEntries).ToList(),
+     notesComparer);
+</code></pre>
+<pre><code class="language-csharp">var claim = await db.Claims.FindAsync(1002);
+claim!.Notes.Add(&quot;Awaiting discharge summary&quot;);    // in-place mutation
+await db.SaveChangesAsync();
+// Without the comparer: no UPDATE is sent (same List reference)
+// With the comparer:    UPDATE [Claims] SET [Notes] = @p0 WHERE [ClaimId] = @p1
+</code></pre>
+<p>You do <strong>not</strong> need a comparer for primitive collections (section 9) or JSON columns (sections 7-8); EF Core supplies one.</p>
+<h2>5. Strongly-Typed IDs</h2>
+<p>Passing <code>int</code> everywhere lets you swap a <code>PolicyId</code> for a <code>ClaimId</code> by mistake. A strongly-typed ID makes that a compile error.</p>
+<pre><code class="language-csharp">public readonly record struct ClaimId(int Value);
+public readonly record struct PolicyId(int Value);
+
+public class Claim
+{
+    public ClaimId ClaimId { get; set; }          // variant of the shared model for this section
+    public PolicyId PolicyId { get; set; }
+    // ...
+}
+
+public sealed class ClaimIdConverter() : ValueConverter&lt;ClaimId, int&gt;(id =&gt; id.Value, v =&gt; new ClaimId(v));
+public sealed class PolicyIdConverter() : ValueConverter&lt;PolicyId, int&gt;(id =&gt; id.Value, v =&gt; new PolicyId(v));
+
+protected override void ConfigureConventions(ModelConfigurationBuilder cb)
+{
+    cb.Properties&lt;ClaimId&gt;().HaveConversion&lt;ClaimIdConverter&gt;();
+    cb.Properties&lt;PolicyId&gt;().HaveConversion&lt;PolicyIdConverter&gt;();
+}
+
+// OnModelCreating
+modelBuilder.Entity&lt;Claim&gt;().HasKey(c =&gt; c.ClaimId);
+modelBuilder.Entity&lt;Claim&gt;().Property(c =&gt; c.ClaimId).ValueGeneratedNever();   // keys are not identity in TechNotesDb
+</code></pre>
+<pre><code class="language-csharp">var id = new ClaimId(1004);
+var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == id);
+// LoadClaim(new PolicyId(2));   // compile error if the method expects ClaimId
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT TOP(2) [c].[ClaimId], [c].[Amount], [c].[Status], ...
+FROM [Claims] AS [c]
+WHERE [c].[ClaimId] = @id          -- @id = 1004 (int): converter applied to the parameter
+-- 1004 | 85000.00 | Rejected
+</code></pre>
+<p><strong>Points to watch</strong></p>
+<ul>
+<li>Database-generated (identity) keys with converted types work, but EF needs to create temporary values; <code>ValueGeneratedNever()</code> (as in TechNotesDb) is simplest.</li>
+<li>Compare the whole ID (<code>c.ClaimId == id</code>), not <code>c.ClaimId.Value == 1004</code>. Member access on a converted value is generally not translatable (some versions translate simple cases; do not rely on it).</li>
+<li>The foreign key property type must match the principal key type (<code>Claim.PolicyId</code> is <code>PolicyId</code> when <code>Policy.PolicyId</code> is <code>PolicyId</code>).</li>
+</ul>
+<h2>6. Encrypting a Column via a Converter</h2>
+<p>A converter can encrypt on write and decrypt on read, for example a patient&#39;s national ID number.</p>
+<pre><code class="language-csharp">public class Patient
+{
+    // ...
+    public string? NationalId { get; set; }      // demo column: sensitive
+}
+
+public sealed class EncryptedStringConverter(IDataProtector protector)
+    : ValueConverter&lt;string, string&gt;(
+        plain =&gt; protector.Protect(plain),
+        cipher =&gt; protector.Unprotect(cipher));
+
+// in ClaimsDbContext (protector injected through the constructor)
+modelBuilder.Entity&lt;Patient&gt;()
+    .Property(p =&gt; p.NationalId)
+    .HasConversion(new EncryptedStringConverter(_protector))
+    .HasMaxLength(500);                          // ciphertext is much longer than the plaintext
+</code></pre>
+<p>The model is built once and cached, so the converter (and the protector it captures) is shared by every context instance: use a singleton protector with a fixed purpose string, never per-request state.</p>
+<p><strong>What stops working</strong></p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Works?</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Load and read <code>p.NationalId</code></td>
+<td>Yes</td>
+<td>Decrypted in .NET after materialization</td>
+</tr>
+<tr>
+<td><code>Where(p =&gt; p.NationalId == &quot;ABC123&quot;)</code></td>
+<td>Only with <strong>deterministic</strong> encryption</td>
+<td>EF encrypts the constant; with randomized encryption (Data Protection, AES with random IV) the ciphertext differs every time, so nothing matches</td>
+</tr>
+<tr>
+<td><code>StartsWith</code>, <code>Contains</code>, <code>LIKE</code></td>
+<td>No</td>
+<td>SQL sees ciphertext</td>
+</tr>
+<tr>
+<td><code>OrderBy</code>, <code>&lt;</code>, <code>&gt;</code></td>
+<td>No (meaningless)</td>
+<td>Ordering of ciphertext</td>
+</tr>
+<tr>
+<td>Index usefulness</td>
+<td>Equality only (deterministic)</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Other cautions:</strong> key rotation needs a re-encryption job; keys must be shared by every app instance; the ciphertext column must be wide enough. For real compliance work consider SQL Server <strong>Always Encrypted</strong> (the driver encrypts transparently, with deterministic equality support) instead of a hand-written converter.</p>
+<h2>7. JSON Columns</h2>
+<p>A JSON column stores a nested object (or collection) in a single <code>nvarchar(max)</code> column, while you still query it with LINQ. Good for data that always travels with its owner and has no independent identity: metadata, settings, address snapshots.</p>
+<p><strong>The demo document: <code>ClaimMetadata</code></strong></p>
+<pre><code class="language-csharp">public class ClaimMetadata
+{
+    public required string Channel { get; set; }          // &quot;Portal&quot;, &quot;Agent&quot;, &quot;Hospital&quot;
+    public bool IsCashless { get; set; }
+    public string? ReferredBy { get; set; }
+    public List&lt;ClaimDocumentInfo&gt; Documents { get; set; } = [];
+}
+
+public class ClaimDocumentInfo
+{
+    public required string Type { get; set; }             // &quot;Bill&quot;, &quot;DischargeSummary&quot;
+    public DateOnly UploadedOn { get; set; }
+}
+
+public class Claim
+{
+    // ... shared model properties
+    public ClaimMetadata? Metadata { get; set; }
+}
+</code></pre>
+<p><strong>Option A: owned type mapped to JSON (EF Core 7+)</strong></p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;().OwnsOne(c =&gt; c.Metadata, mb =&gt;
+{
+    mb.ToJson();                                  // one nvarchar(max) column named Metadata
+    mb.OwnsMany(m =&gt; m.Documents);                // nested collection inside the same JSON
+});
+</code></pre>
+<p><strong>Option B: complex type mapped to JSON (EF Core 10)</strong></p>
+<p>EF Core 10 adds JSON mapping for <strong>complex types</strong> (value semantics, no hidden key), and the EF team positions it as the preferred option over owned types for new code. Check the release notes for your exact version before relying on it.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Claim&gt;().ComplexProperty(c =&gt; c.Metadata, mb =&gt; mb.ToJson());
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Owned type + <code>ToJson()</code></th>
+<th>Complex type + <code>ToJson()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Available</td>
+<td>EF Core 7+</td>
+<td>EF Core 10</td>
+</tr>
+<tr>
+<td>Semantics</td>
+<td>Entity-like (shadow key, tracked as owned entity)</td>
+<td>Value object (compared by value)</td>
+</tr>
+<tr>
+<td>Assign same instance to two owners</td>
+<td>Not allowed</td>
+<td>Allowed (copied)</td>
+</tr>
+<tr>
+<td><code>ExecuteUpdate</code> on inner properties</td>
+<td>Limited</td>
+<td>Supported in EF Core 10 (per release notes)</td>
+</tr>
+</tbody></table>
+<p><strong>What is stored</strong></p>
+<pre><code class="language-csharp">db.Claims.Add(new Claim
+{
+    ClaimId = 1008, PolicyId = 1, HospitalId = 1, ClaimDate = new(2026, 1, 15),
+    Amount = 22000, Status = ClaimStatus.Pending,
+    Metadata = new ClaimMetadata
+    {
+        Channel = &quot;Portal&quot;, IsCashless = true,
+        Documents = [ new() { Type = &quot;Bill&quot;, UploadedOn = new(2026, 1, 15) } ]
+    }
+});
+await db.SaveChangesAsync();
+</code></pre>
+<pre><code class="language-json">{&quot;Channel&quot;:&quot;Portal&quot;,&quot;IsCashless&quot;:true,&quot;ReferredBy&quot;:null,&quot;Documents&quot;:[{&quot;Type&quot;:&quot;Bill&quot;,&quot;UploadedOn&quot;:&quot;2026-01-15&quot;}]}
+</code></pre>
+<h2>8. Querying Inside JSON</h2>
+<p>LINQ over JSON properties is translated to SQL Server JSON functions: <code>JSON_VALUE</code> for scalars and <code>OPENJSON</code> for collections.</p>
+<p><strong>Filter on a scalar inside the document</strong></p>
+<pre><code class="language-csharp">var portalClaims = await db.Claims
+    .Where(c =&gt; c.Metadata!.Channel == &quot;Portal&quot; &amp;&amp; c.Metadata.IsCashless)
+    .Select(c =&gt; new { c.ClaimId, c.Amount })
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId], [c].[Amount]
+FROM [Claims] AS [c]
+WHERE JSON_VALUE([c].[Metadata], &#39;$.Channel&#39;) = N&#39;Portal&#39;
+  AND CAST(JSON_VALUE([c].[Metadata], &#39;$.IsCashless&#39;) AS bit) = CAST(1 AS bit)
+-- 1008 | 22000.00   (only the claim added above has metadata)
+</code></pre>
+<p><strong>Filter on a collection inside the document</strong></p>
+<pre><code class="language-csharp">var withBill = await db.Claims
+    .Where(c =&gt; c.Metadata!.Documents.Any(d =&gt; d.Type == &quot;Bill&quot;))
+    .Select(c =&gt; c.ClaimId)
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId]
+FROM [Claims] AS [c]
+WHERE EXISTS (
+    SELECT 1
+    FROM OPENJSON([c].[Metadata], &#39;$.Documents&#39;) WITH (
+        [Type] nvarchar(max) &#39;$.Type&#39;,
+        [UploadedOn] date &#39;$.UploadedOn&#39;
+    ) AS [d]
+    WHERE [d].[Type] = N&#39;Bill&#39;)
+-- 1008
+</code></pre>
+<p><strong>Updating:</strong> change a property and call <code>SaveChanges</code>. EF Core can send a partial update (<code>JSON_MODIFY</code>) when a single scalar changes, otherwise it rewrites the whole document.</p>
+<pre><code class="language-sql">-- c.Metadata.ReferredBy = &quot;Dr Rao&quot;; SaveChanges()  (simplified)
+UPDATE [Claims] SET [Metadata] = JSON_MODIFY([Metadata], &#39;strict $.ReferredBy&#39;, @p0)
+WHERE [ClaimId] = @p1;
+</code></pre>
+<p><strong>Indexing:</strong> SQL Server cannot index inside <code>nvarchar</code> JSON directly. Add a computed column over <code>JSON_VALUE(Metadata, &#39;$.Channel&#39;)</code> and index that if you filter on it often (see the SQL section&#39;s &quot;Indexes&quot; page).</p>
+<h2>9. Primitive Collections (EF Core 8+)</h2>
+<p>Since EF Core 8, a property of type <code>List&lt;string&gt;</code>, <code>int[]</code>, <code>List&lt;DateOnly&gt;</code> etc. maps to a single column containing a JSON array, with no converter and no extra table.</p>
+<pre><code class="language-csharp">public class Claim
+{
+    // ...
+    public List&lt;string&gt; Tags { get; set; } = [];     // stored as nvarchar(max): [&quot;urgent&quot;,&quot;cashless&quot;]
+}
+</code></pre>
+<pre><code class="language-csharp">var urgent = await db.Claims
+    .Where(c =&gt; c.Tags.Contains(&quot;urgent&quot;))
+    .Select(c =&gt; c.ClaimId)
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId]
+FROM [Claims] AS [c]
+WHERE N&#39;urgent&#39; IN (
+    SELECT [t].[value]
+    FROM OPENJSON([c].[Tags]) WITH ([value] nvarchar(max) &#39;$&#39;) AS [t]
+)
+</code></pre>
+<p>Other operators work too: <code>c.Tags.Count &gt; 1</code>, <code>c.Tags[0] == &quot;urgent&quot;</code>, <code>c.Tags.Any(t =&gt; t.StartsWith(&quot;cash&quot;))</code>.</p>
+<p><strong>Primitive collections as parameters.</strong> The same machinery lets EF Core send a C# list as a single parameter, so one cached plan serves any list length:</p>
+<pre><code class="language-csharp">int[] ids = [1001, 1003, 1009];
+var claims = await db.Claims.Where(c =&gt; ids.Contains(c.ClaimId)).ToListAsync();
+// 1001, 1003 (1009 does not exist)
+</code></pre>
+<pre><code class="language-sql">-- EF Core 8/9 default (simplified)
+WHERE [c].[ClaimId] IN (SELECT [i].[value] FROM OPENJSON(@ids) WITH ([value] int &#39;$&#39;) AS [i])
+-- EF Core 10 default (per release notes): expanded, padded parameters
+WHERE [c].[ClaimId] IN (@ids1, @ids2, @ids3)
+</code></pre>
+<p>The translation mode can be changed (for example with <code>UseParameterizedCollectionMode</code> in EF Core 10, or <code>EF.Constant</code> / <code>EF.Parameter</code> per query). Verify the API name against your version.</p>
+<h2>10. SQL Server Native <code>json</code> Type (SQL Server 2025 / Azure SQL, EF Core 10)</h2>
+<p>SQL Server 2025 and Azure SQL Database add a native <code>json</code> data type (binary storage, validated on write, faster <code>JSON_VALUE</code>). EF Core 10 can use it for JSON columns and primitive collections.</p>
+<pre><code class="language-csharp">// Azure SQL: json type used by default for JSON columns (EF Core 10, per release notes)
+options.UseAzureSql(connectionString);
+
+// SQL Server 2025: opt in via compatibility level 170
+options.UseSqlServer(connectionString, o =&gt; o.UseCompatibilityLevel(170));
+
+// Or explicitly per property
+modelBuilder.Entity&lt;Claim&gt;().Property(c =&gt; c.Tags).HasColumnType(&quot;json&quot;);
+</code></pre>
+<p>Treat the exact defaults as version-specific: switching an existing <code>nvarchar(max)</code> column to <code>json</code> generates an <code>ALTER COLUMN</code> migration, so review it and test it on a copy of production data. Older SQL Server versions do not have the type at all.</p>
+<h2>11. Limitations</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Limitation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Value converters</td>
+<td>Cannot translate method calls on the converted value; null not passed to converter; one property to one column</td>
+</tr>
+<tr>
+<td>Enum as string</td>
+<td>Renaming an enum member breaks existing rows (needs a data migration)</td>
+</tr>
+<tr>
+<td>Strongly-typed IDs</td>
+<td><code>.Value</code> access in queries is unreliable; FK and PK types must match</td>
+</tr>
+<tr>
+<td>Encrypted columns</td>
+<td>Only equality (and only with deterministic encryption); no <code>LIKE</code>, range, sort</td>
+</tr>
+<tr>
+<td>JSON columns</td>
+<td>No FK or constraints inside the document; not directly indexable (use computed columns); whole-document rewrite on many updates</td>
+</tr>
+<tr>
+<td>Owned JSON</td>
+<td>Cannot share an instance between owners; inheritance inside JSON limited</td>
+</tr>
+<tr>
+<td>Primitive collections</td>
+<td>Elements must be primitives (or converted to primitives); no FKs; large arrays are slow to query</td>
+</tr>
+<tr>
+<td>Native <code>json</code> type</td>
+<td>SQL Server 2025 / Azure SQL only; EF Core 10</td>
+</tr>
+</tbody></table>
+<p><strong>When to use a table instead of JSON:</strong> the data is queried on its own, needs FKs or constraints, is updated element by element frequently, or grows without bound. Claim documents with their own lifecycle belong in a <code>ClaimDocuments</code> table; a small metadata snapshot fits JSON.</p>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>A value converter maps a model type to a provider type in both directions; the column type follows the provider type.</li>
+<li><code>HasConversion&lt;string&gt;()</code> on <code>ClaimStatus</code> stores <code>&#39;Pending&#39;</code> and keeps <code>WHERE Status = &#39;Pending&#39;</code> translatable.</li>
+<li>Use <code>ConfigureConventions</code> to apply a converter to every property of a type.</li>
+<li>Mutable types converted to one column need a <code>ValueComparer</code> or in-place changes are not detected.</li>
+<li>Strongly-typed IDs (<code>readonly record struct ClaimId(int Value)</code>) give compile-time safety for the cost of a converter.</li>
+<li>Encrypting via a converter kills <code>LIKE</code>, ranges and ordering; randomized encryption kills equality too.</li>
+<li><code>OwnsOne(...).ToJson()</code> (EF Core 7+) or <code>ComplexProperty(...).ToJson()</code> (EF Core 10) maps a nested object to one JSON column.</li>
+<li>Queries into JSON become <code>JSON_VALUE</code> (scalars) and <code>OPENJSON</code> (collections).</li>
+<li>Primitive collections (<code>List&lt;string&gt; Tags</code>) are JSON arrays in one column, EF Core 8+.</li>
+<li>SQL Server 2025 / Azure SQL native <code>json</code> type is supported by EF Core 10; check defaults per version.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Enum as text
+b.Property(c =&gt; c.Status).HasConversion&lt;string&gt;().HasMaxLength(10).IsUnicode(false);
+
+// bool as &#39;N&#39;/&#39;Y&#39;
+b.Property(h =&gt; h.IsCashless).HasConversion(new BoolToTwoValuesConverter&lt;char&gt;(&#39;N&#39;, &#39;Y&#39;));
+
+// Lambda converter
+b.Property(p =&gt; p.Gender).HasConversion(g =&gt; g == Gender.Male ? &#39;M&#39; : &#39;F&#39;, c =&gt; c == &#39;M&#39; ? Gender.Male : Gender.Female);
+
+// Reusable converter + convention
+public sealed class ClaimIdConverter() : ValueConverter&lt;ClaimId, int&gt;(id =&gt; id.Value, v =&gt; new ClaimId(v));
+cb.Properties&lt;ClaimId&gt;().HaveConversion&lt;ClaimIdConverter&gt;();
+
+// Converter + comparer for a mutable type
+b.Property(c =&gt; c.Notes).HasConversion(toProvider, fromProvider, new ValueComparer&lt;List&lt;string&gt;&gt;(
+    (a, b) =&gt; a!.SequenceEqual(b!), l =&gt; l.Aggregate(0, (h, s) =&gt; HashCode.Combine(h, s.GetHashCode())), l =&gt; l.ToList()));
+
+// JSON column
+modelBuilder.Entity&lt;Claim&gt;().OwnsOne(c =&gt; c.Metadata, mb =&gt; { mb.ToJson(); mb.OwnsMany(m =&gt; m.Documents); });
+modelBuilder.Entity&lt;Claim&gt;().ComplexProperty(c =&gt; c.Metadata, mb =&gt; mb.ToJson());   // EF Core 10
+
+// Primitive collection (EF Core 8+): no configuration needed
+public List&lt;string&gt; Tags { get; set; } = [];
+db.Claims.Where(c =&gt; c.Tags.Contains(&quot;urgent&quot;));
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Store <code>ClaimStatus</code> as <code>varchar(10)</code> text and confirm the SQL uses <code>&#39;Pending&#39;</code></li>
+<li><input disabled="" type="checkbox"> Write a lambda converter and a reusable <code>ValueConverter&lt;TModel,TProvider&gt;</code> class</li>
+<li><input disabled="" type="checkbox"> Register a converter for all properties of a type in <code>ConfigureConventions</code></li>
+<li><input disabled="" type="checkbox"> Add a <code>ValueComparer</code> for a converted <code>List&lt;string&gt;</code> and prove an in-place change is saved</li>
+<li><input disabled="" type="checkbox"> Introduce a <code>ClaimId</code> record struct with a converter and query by it</li>
+<li><input disabled="" type="checkbox"> Explain which queries break on an encrypted column</li>
+<li><input disabled="" type="checkbox"> Map <code>ClaimMetadata</code> to a JSON column and query <code>Channel</code> and <code>Documents</code></li>
+<li><input disabled="" type="checkbox"> Add a <code>List&lt;string&gt; Tags</code> primitive collection and filter with <code>Contains</code></li>
+<li><input disabled="" type="checkbox"> Check whether your SQL Server version supports the native <code>json</code> type</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a value converter?</strong> A pair of expressions that convert a property value to and from the column value when EF Core writes and reads.</li>
+<li><strong>How do you store an enum as a string?</strong> <code>HasConversion&lt;string&gt;()</code> (uses <code>EnumToStringConverter</code>), usually with <code>HasMaxLength</code>.</li>
+<li><strong>Why store enums as strings?</strong> Readable data, safe if enum members are reordered, matches text <code>CHECK</code> constraints; costs a bit more space.</li>
+<li><strong>What is <code>ConfigureConventions</code> used for?</strong> Pre-convention configuration for all properties of a type, such as a converter or precision.</li>
+<li><strong>What is a value comparer and when do you need one?</strong> It defines equality, hashing and snapshotting for change tracking; needed for mutable types converted to a single column.</li>
+<li><strong>What are strongly-typed IDs?</strong> Wrapper types like <code>ClaimId</code> around a primitive key so different IDs cannot be mixed up; mapped with a converter.</li>
+<li><strong>Can you query an encrypted column?</strong> Only by equality, and only if the encryption is deterministic; no <code>LIKE</code>, ranges or ordering.</li>
+<li><strong>What does <code>ToJson()</code> do?</strong> Maps an owned or complex type (and its nested collections) to a single JSON column.</li>
+<li><strong>How are queries into JSON columns translated on SQL Server?</strong> <code>JSON_VALUE</code> for scalar paths, <code>OPENJSON</code> for collections.</li>
+<li><strong>What is a primitive collection?</strong> A collection of primitives such as <code>List&lt;string&gt;</code> stored as a JSON array in one column (EF Core 8+).</li>
+<li><strong>How does EF Core 8+ translate <code>ids.Contains(c.ClaimId)</code>?</strong> As an <code>OPENJSON(@ids)</code> parameter in EF Core 8/9; EF Core 10 defaults to expanded parameters (per release notes).</li>
+<li><strong>Owned types vs complex types for JSON?</strong> Owned types have entity-like identity and cannot be shared; complex types (JSON in EF Core 10) have value semantics.</li>
+<li><strong>When should JSON data be a table instead?</strong> When it is queried independently, needs FKs/constraints, is updated element by element, or grows unbounded.</li>
+<li><strong>How do you index a value inside JSON on SQL Server?</strong> Add a computed column over <code>JSON_VALUE</code> and index it.</li>
+<li><strong>What is the native <code>json</code> type?</strong> A SQL Server 2025 / Azure SQL data type for validated, binary-stored JSON; EF Core 10 can map JSON columns to it.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/inheritance-mapping/"><small>← Previous</small>Inheritance Mapping</a>
+          <a class="next" href="../../efcore/migrations-in-depth/"><small>Next →</small>Migrations in Depth</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

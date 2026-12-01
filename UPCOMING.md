@@ -16,7 +16,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 
 - [ ] 1. **Git & GitHub**: branching, rebase vs merge, conflicts, pull requests, GitHub Actions basics
 - [x] 2. **Design Patterns in C#** (done 2026-11-30, 36 topics): SOLID, creational / structural / behavioural patterns with real examples
-- [ ] 3. **Entity Framework Core (standalone)**: deeper than the Web API pages: modelling, migrations, performance, Dapper side by side
+- [x] 3. **Entity Framework Core** (done 2026-12-01, 33 topics: EF Core 10 modelling, relationships, migrations, LINQ, change tracking, transactions, concurrency, filters, interceptors, performance, Dapper comparison, testing, capstone)
 - [ ] 4. **Azure for .NET Developers**: App Service, Azure SQL, Blob Storage, Key Vault, Functions, Service Bus, App Insights
 - [ ] 5. **Docker & Kubernetes**: images, compose, volumes, then Kubernetes basics for .NET apps
 - [ ] 6. **System Design**: scalability, caching, queues, load balancing, CAP, classic interview designs
@@ -74,6 +74,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] SQL Server (28 topics)
 - [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
 - [x] Projects (how-to guide + 15 project ideas)
+- [x] Entity Framework Core (33 topics, mapped to the SQL section's TechNotesDb)
 - [x] React with Redux (34 topics, Claims Portal front end for the Web API section)
 - [x] Design Patterns in C# (36 topics: SOLID, all 23 GoF patterns, enterprise patterns, anti-patterns, interview practice)
 - [x] SEO (real URLs, sitemap, meta tags), Vercel Web Analytics, credits page, GitHub links

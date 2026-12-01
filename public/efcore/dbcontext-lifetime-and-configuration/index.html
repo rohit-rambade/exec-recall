@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DbContext Lifetime &amp; Configuration · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How long a DbContext should live and why, how to register it (AddDbContext, AddDbContextPool, AddDbContextFactory), where configuration belongs (OnConfiguring…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/dbcontext-lifetime-and-configuration/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="DbContext Lifetime &amp; Configuration · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How long a DbContext should live and why, how to register it (AddDbContext, AddDbContextPool, AddDbContextFactory), where configuration belongs (OnConfiguring…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/dbcontext-lifetime-and-configuration/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="DbContext Lifetime &amp; Configuration · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How long a DbContext should live and why, how to register it (AddDbContext, AddDbContextPool, AddDbContextFactory), where configuration belongs (OnConfiguring…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"DbContext Lifetime & Configuration","item":"https://execrecall.vercel.app/efcore/dbcontext-lifetime-and-configuration/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"DbContext Lifetime & Configuration","description":"How long a DbContext should live and why, how to register it (AddDbContext, AddDbContextPool, AddDbContextFactory), where configuration belongs (OnConfiguring…","url":"https://execrecall.vercel.app/efcore/dbcontext-lifetime-and-configuration/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/" class="active"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>DbContext Lifetime &amp; Configuration</span></div>
+          <article class="md" id="md"><h1>DbContext Lifetime &amp; Configuration</h1>
+<p>How long a <code>DbContext</code> should live and why, how to register it (<code>AddDbContext</code>, <code>AddDbContextPool</code>, <code>AddDbContextFactory</code>), where configuration belongs (<code>OnConfiguring</code> vs DI), the most useful <code>DbContextOptionsBuilder</code> settings, and working with several contexts.</p>
+<h2>1. DbContext Is a Unit of Work</h2>
+<p>A <code>DbContext</code> instance represents <strong>one session with the database</strong> for one logical operation: load some entities, change them, save once.</p>
+<pre><code class="language-csharp">await using var db = new ClaimsDbContext(options);           // 1. start the unit of work
+
+var claim = await db.Claims.FirstAsync(c =&gt; c.ClaimId == 1007);   // 2. load (tracked)
+claim.Status = ClaimStatus.Approved;                          // 3. change in memory
+claim.ApprovedAmount = 15000;
+
+await db.SaveChangesAsync();                                  // 4. commit all changes in one transaction
+                                                              // 5. dispose: tracker and connection released
+</code></pre>
+<p>What one instance holds:</p>
+<table>
+<thead>
+<tr>
+<th>Inside the context</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Change tracker (identity map + snapshots of every tracked entity)</td>
+<td>Grows with every tracking query; stale after other users change data</td>
+</tr>
+<tr>
+<td>A database connection (opened and closed per operation by default)</td>
+<td>Returned to the ADO.NET pool when idle; held open only during a transaction</td>
+</tr>
+<tr>
+<td>Current transaction (if any)</td>
+<td>Must finish before the context is reused for something else</td>
+</tr>
+<tr>
+<td>Internal query/command state</td>
+<td>Only one operation can run at a time</td>
+</tr>
+</tbody></table>
+<p>The model, compiled query cache and internal services are <strong>not</strong> per-instance: they are built once per context type and shared, which is why creating a context is cheap.</p>
+<h2>2. Short-Lived and Not Thread-Safe</h2>
+<p><strong>Short-lived.</strong> Create a context, do the work, dispose it. Long-lived contexts cause:</p>
+<ul>
+<li><strong>Memory growth:</strong> every tracked entity stays in the tracker until disposal.</li>
+<li><strong>Stale data:</strong> a tracking query returns the already-tracked instance for a key; it does not overwrite your in-memory values with newer database values.</li>
+<li><strong>Slow <code>SaveChanges</code>:</strong> <code>DetectChanges</code> scans every tracked entity.</li>
+<li><strong>Broken state after a failure:</strong> a failed <code>SaveChanges</code> leaves entities in Added/Modified state, ready to fail again.</li>
+</ul>
+<p><strong>Not thread-safe.</strong> A context must not be used by two operations at the same time. This fails:</p>
+<pre><code class="language-csharp">// WRONG: two queries in flight on the same context
+var pendingTask = db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).ToListAsync();
+var settledTask = db.Claims.Where(c =&gt; c.Status == ClaimStatus.Settled).ToListAsync();
+await Task.WhenAll(pendingTask, settledTask);
+</code></pre>
+<pre><code class="language-text">System.InvalidOperationException: A second operation was started on this context instance before a
+previous operation completed. This is usually caused by different threads concurrently using the same
+instance of DbContext. For more information on how to avoid threading issues with DbContext, see
+https://go.microsoft.com/fwlink/?linkid=2097913.
+</code></pre>
+<p>Fixes, in order of preference:</p>
+<pre><code class="language-csharp">// 1. Just await each call (sequential): usually fast enough
+var pending = await db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).ToListAsync();   // 1002, 1007
+var settled = await db.Claims.Where(c =&gt; c.Status == ClaimStatus.Settled).ToListAsync();   // 1001, 1005, 1006
+
+// 2. One query instead of two
+var byStatus = await db.Claims
+    .Where(c =&gt; c.Status == ClaimStatus.Pending || c.Status == ClaimStatus.Settled)
+    .ToListAsync();                                                                          // 5 claims
+
+// 3. Truly parallel: one context per task, from a factory (section 5)
+</code></pre>
+<p><strong>Common ways to hit the error by accident:</strong> forgetting an <code>await</code>; <code>async void</code> event handlers; <code>Parallel.ForEach</code> over a shared context; a singleton service holding a context; Blazor Server components sharing a scoped context across events.</p>
+<h2>3. Scoped Lifetime in ASP.NET Core</h2>
+<p><code>AddDbContext</code> registers the context (and its options) as <strong>scoped</strong>: one instance per HTTP request, disposed when the request ends. That matches the unit-of-work idea exactly.</p>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;)));
+
+builder.Services.AddScoped&lt;IClaimService, ClaimService&gt;();   // scoped: same lifetime as the context
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+    R1[&quot;Request 1&quot;] --&gt; S1[&quot;DI scope 1&quot;] --&gt; C1[&quot;ClaimsDbContext #1&quot;]
+    R2[&quot;Request 2&quot;] --&gt; S2[&quot;DI scope 2&quot;] --&gt; C2[&quot;ClaimsDbContext #2&quot;]
+    C1 --&gt; P[(&quot;ADO.NET connection pool&quot;)]
+    C2 --&gt; P
+    P --&gt; DB[(&quot;TechNotesDb&quot;)]
+</code></pre>
+<p><strong>Lifetime rules</strong></p>
+<table>
+<thead>
+<tr>
+<th>Consumer</th>
+<th>Can inject <code>ClaimsDbContext</code>?</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Controller, minimal API endpoint</td>
+<td>Yes</td>
+<td>Created per request</td>
+</tr>
+<tr>
+<td>Scoped service</td>
+<td>Yes</td>
+<td>Same scope as the context</td>
+</tr>
+<tr>
+<td>Transient service</td>
+<td>Yes, if itself resolved from a request scope</td>
+<td>Shares the request&#39;s context</td>
+</tr>
+<tr>
+<td>Singleton service, <code>IHostedService</code>, middleware constructor</td>
+<td><strong>No</strong></td>
+<td>Captive dependency: one context for the whole app, used by many threads. Use <code>IDbContextFactory&lt;T&gt;</code> or <code>IServiceScopeFactory</code></td>
+</tr>
+</tbody></table>
+<p>With <code>ValidateScopes</code> (on by default in Development), resolving a scoped context from the root provider throws <em>&quot;Cannot consume scoped service ... from singleton ...&quot;</em>.</p>
+<p><strong>Background service using a scope</strong></p>
+<pre><code class="language-csharp">public sealed class PendingClaimsReport(IServiceScopeFactory scopes, ILogger&lt;PendingClaimsReport&gt; log)
+    : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
+        while (await timer.WaitForNextTickAsync(ct))
+        {
+            await using var scope = scopes.CreateAsyncScope();            // new scope per run
+            var db = scope.ServiceProvider.GetRequiredService&lt;ClaimsDbContext&gt;();
+            var count = await db.Claims.CountAsync(c =&gt; c.Status == ClaimStatus.Pending, ct);
+            log.LogInformation(&quot;{Count} pending claims&quot;, count);           // 2
+        }
+    }
+}
+</code></pre>
+<h2>4. AddDbContextPool</h2>
+<p>Pooling keeps a set of context instances and <strong>resets</strong> them between uses instead of creating new ones. It saves the allocation and setup cost per request, which matters only at high request rates.</p>
+<pre><code class="language-csharp">builder.Services.AddDbContextPool&lt;ClaimsDbContext&gt;(
+    o =&gt; o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;)),
+    poolSize: 1024);                 // default 1024 (EF Core 6+); beyond this, extra instances are created and disposed normally
+</code></pre>
+<p><strong>What a returned instance gets reset</strong></p>
+<ul>
+<li>The change tracker is cleared (all entities detached).</li>
+<li>Context-level settings changed during the request (<code>ChangeTracker.QueryTrackingBehavior</code>, <code>AutoDetectChangesEnabled</code>, <code>Database.AutoTransactionBehavior</code>, command timeout and similar) go back to the values configured at registration.</li>
+<li>Any open transaction is rolled back and the connection is released.</li>
+</ul>
+<p><strong>What is NOT reset (your responsibility)</strong></p>
+<ul>
+<li>Your own fields and properties on the context (for example a <code>TenantId</code> or <code>CurrentUser</code> set per request). They leak into the next request.</li>
+<li>Event handlers you attached to <code>ChangeTracker.Tracked</code> etc. during the request.</li>
+</ul>
+<p><strong>Constraints</strong></p>
+<table>
+<thead>
+<tr>
+<th>Constraint</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Constructor must take only <code>DbContextOptions&lt;T&gt;</code></td>
+<td>The pool creates instances itself; no other DI services can be injected</td>
+</tr>
+<tr>
+<td><code>OnConfiguring</code> must not depend on per-request state</td>
+<td>It runs once per instance, not per use</td>
+</tr>
+<tr>
+<td>Options are effectively singleton</td>
+<td>The pool and its options are created once</td>
+</tr>
+<tr>
+<td>Per-request data needs a wrapper</td>
+<td>Use <code>AddPooledDbContextFactory</code> and set the value after <code>CreateDbContext()</code> in a scoped factory</td>
+</tr>
+</tbody></table>
+<p><strong>Measure first.</strong> The Microsoft benchmark gains are real but small per request; pooling helps APIs doing thousands of requests per second. It is not the same as <strong>connection pooling</strong>, which ADO.NET always does regardless of how you register the context.</p>
+<h2>5. AddDbContextFactory and IDbContextFactory<T></h2>
+<p>A factory lets code that is <strong>not</strong> request-scoped create its own short-lived contexts.</p>
+<pre><code class="language-csharp">builder.Services.AddDbContextFactory&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;)));
+
+// or pooled: instances come from a pool
+builder.Services.AddPooledDbContextFactory&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;)));
+</code></pre>
+<p><code>IDbContextFactory&lt;ClaimsDbContext&gt;</code> is registered as a singleton, so it can be injected anywhere. <code>AddDbContextFactory</code> also registers the context itself as scoped, so request code can keep injecting <code>ClaimsDbContext</code>.</p>
+<p><strong>Parallel work: one context per task</strong></p>
+<pre><code class="language-csharp">public sealed class HospitalSummaryService(IDbContextFactory&lt;ClaimsDbContext&gt; factory)
+{
+    public async Task&lt;(int Claims, decimal Total)[]&gt; GetForHospitalsAsync(int[] hospitalIds, CancellationToken ct)
+    {
+        var tasks = hospitalIds.Select(async id =&gt;
+        {
+            await using var db = await factory.CreateDbContextAsync(ct);   // own context per task
+            var claims = db.Claims.Where(c =&gt; c.HospitalId == id);
+            return (await claims.CountAsync(ct), await claims.SumAsync(c =&gt; c.Amount, ct));
+        });
+        return await Task.WhenAll(tasks);
+    }
+}
+
+// hospitalIds [1, 2, 3, 4] -&gt;
+// City Care (1):   3 claims, 145000.00   (1001 + 1004 + 1007)
+// Lifeline (2):    2 claims, 150000.00   (1002 + 1003)
+// Apollo Plus (3): 2 claims, 310000.00   (1005 + 1006)
+// Sunrise (4):     0 claims,      0.00
+</code></pre>
+<p>Each task uses its own connection, so this costs connections from the pool. Parallelism helps when the queries are independent and slow; for small queries, one combined <code>GroupBy</code> query is better.</p>
+<p><strong>Blazor Server.</strong> A scoped service in Blazor Server lives for the whole circuit (the user&#39;s session), which is far too long for a context and allows concurrent use from UI events. Inject the factory and create a context per operation:</p>
+<pre><code class="language-csharp">@inject IDbContextFactory&lt;ClaimsDbContext&gt; DbFactory
+
+@code {
+    private List&lt;Claim&gt; pending = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        pending = await db.Claims.AsNoTracking()
+            .Where(c =&gt; c.Status == ClaimStatus.Pending).ToListAsync();
+    }
+}
+</code></pre>
+<p><strong>Background/hosted services and console tools</strong> also use the factory: a singleton <code>BackgroundService</code> can take <code>IDbContextFactory&lt;T&gt;</code> directly, which is simpler than creating DI scopes.</p>
+<h2>6. OnConfiguring vs DI Options</h2>
+<p>Two places can configure the provider:</p>
+<pre><code class="language-csharp">// A. OnConfiguring inside the context
+public class ClaimsDbContext : DbContext
+{
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        if (!optionsBuilder.IsConfigured)                         // do not override DI configuration
+            optionsBuilder.UseSqlServer(&quot;Server=localhost;Database=TechNotesDb;Trusted_Connection=True;TrustServerCertificate=True&quot;);
+    }
+}
+
+// B. Options passed in (DI or a builder): preferred
+public class ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; options) : DbContext(options) { }
+builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs));
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>OnConfiguring</code></th>
+<th>Options via constructor (DI)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Connection string source</td>
+<td>Hard-coded or read manually</td>
+<td>Configuration, secrets, environment</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>Hard to swap provider</td>
+<td>Pass SQLite/test options</td>
+</tr>
+<tr>
+<td>Pooling</td>
+<td>Allowed but must not hold per-request state</td>
+<td>Fully supported</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Quick demos, scaffolded code without <code>--no-onconfiguring</code></td>
+<td>Real applications</td>
+</tr>
+</tbody></table>
+<p>Both can be combined: options from DI are applied first, then <code>OnConfiguring</code> runs on the same builder, which is why <code>IsConfigured</code> exists.</p>
+<h2>7. Useful DbContextOptionsBuilder Settings</h2>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(options =&gt;
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;), sql =&gt;
+    {
+        sql.CommandTimeout(60);                                         // seconds (default 30, from SqlClient)
+        sql.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(10),
+            errorNumbersToAdd: null);                                   // transient faults (Azure SQL)
+        sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery); // default for collection Includes
+        sql.MigrationsAssembly(&quot;ClaimsData&quot;);
+        sql.MigrationsHistoryTable(&quot;__EFMigrationsHistory&quot;, &quot;dbo&quot;);
+    });
+
+    options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);  // read-heavy apps
+    options.ConfigureWarnings(w =&gt; w.Throw(RelationalEventId.MultipleCollectionIncludeWarning));
+
+    if (builder.Environment.IsDevelopment())
+        options.EnableSensitiveDataLogging().EnableDetailedErrors();
+});
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>UseQueryTrackingBehavior(NoTracking)</code></td>
+<td>Queries are no-tracking unless you call <code>AsTracking()</code></td>
+<td>Good for read-mostly APIs; remember <code>AsTracking()</code> before updates</td>
+</tr>
+<tr>
+<td><code>NoTrackingWithIdentityResolution</code></td>
+<td>No tracking, but one instance per key within a query</td>
+<td>Useful when the same entity repeats in a graph</td>
+</tr>
+<tr>
+<td><code>CommandTimeout(seconds)</code></td>
+<td>Timeout for every command</td>
+<td>Override per call with <code>db.Database.SetCommandTimeout(...)</code></td>
+</tr>
+<tr>
+<td><code>EnableRetryOnFailure()</code></td>
+<td>Retries transient SQL errors (deadlock victims, failovers, throttling)</td>
+<td>Breaks user-initiated transactions unless wrapped in an execution strategy (below)</td>
+</tr>
+<tr>
+<td><code>UseQuerySplittingBehavior(SplitQuery)</code></td>
+<td>Collection <code>Include</code>s run as several queries instead of one big join</td>
+<td>Override per query with <code>AsSingleQuery()</code>; see the Loading Related Data page</td>
+</tr>
+<tr>
+<td><code>ConfigureWarnings(...)</code></td>
+<td>Turn specific warnings into exceptions, or ignore them</td>
+<td>Make the multiple-collection-include warning throw in development</td>
+</tr>
+<tr>
+<td><code>UseLazyLoadingProxies()</code></td>
+<td>Lazy loading via proxies</td>
+<td>Needs <code>Microsoft.EntityFrameworkCore.Proxies</code>; usually avoided in web apps</td>
+</tr>
+<tr>
+<td><code>AddInterceptors(...)</code></td>
+<td>Command, connection, transaction and <code>SaveChanges</code> interceptors</td>
+<td>Auditing, soft delete, slow-query logging</td>
+</tr>
+<tr>
+<td><code>UseSeeding</code>/<code>UseAsyncSeeding</code> (9+)</td>
+<td>Seed logic run by <code>EnsureCreated</code>/<code>Migrate</code>/<code>database update</code></td>
+<td>See the Migrations and Seeding pages</td>
+</tr>
+</tbody></table>
+<p><strong>Retry plus explicit transactions.</strong> With <code>EnableRetryOnFailure</code>, a manual <code>BeginTransaction</code> throws (<em>&quot;The configured execution strategy &#39;SqlServerRetryingExecutionStrategy&#39; does not support user-initiated transactions&quot;</em>). Wrap the whole unit in the execution strategy so it can be retried as one block:</p>
+<pre><code class="language-csharp">var strategy = db.Database.CreateExecutionStrategy();
+await strategy.ExecuteAsync(async () =&gt;
+{
+    await using var tx = await db.Database.BeginTransactionAsync();
+    // ... several SaveChangesAsync calls ...
+    await tx.CommitAsync();
+});
+</code></pre>
+<p><strong>Per-instance changes</strong> (not via options):</p>
+<pre><code class="language-csharp">db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+db.ChangeTracker.AutoDetectChangesEnabled = false;      // bulk Add loops; call DetectChanges yourself
+db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5)); // one long report
+</code></pre>
+<h2>8. Multiple DbContexts</h2>
+<p>Reasons to have more than one: separate bounded contexts (claims vs HR), a read-only reporting context with no tracking, or different databases.</p>
+<pre><code class="language-csharp">public class HrDbContext(DbContextOptions&lt;HrDbContext&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Department&gt; Departments =&gt; Set&lt;Department&gt;();
+    public DbSet&lt;Employee&gt;   Employees   =&gt; Set&lt;Employee&gt;();
+}
+
+public class ReportingDbContext(DbContextOptions&lt;ReportingDbContext&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Claim&gt; Claims =&gt; Set&lt;Claim&gt;();
+}
+
+builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs));
+builder.Services.AddDbContext&lt;HrDbContext&gt;(o =&gt; o.UseSqlServer(cs));
+builder.Services.AddDbContext&lt;ReportingDbContext&gt;(o =&gt; o
+    .UseSqlServer(readReplicaCs)
+    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Use the generic <code>DbContextOptions&lt;TContext&gt;</code> in every constructor. With the non-generic <code>DbContextOptions</code>, DI cannot tell the options apart.</li>
+<li>Each context has its own migrations: <code>dotnet ef migrations add Init --context HrDbContext --output-dir Migrations/Hr</code>.</li>
+<li>If two contexts share a database, give each its own history table (<code>MigrationsHistoryTable(&quot;__HrMigrationsHistory&quot;)</code>) or schema (<code>modelBuilder.HasDefaultSchema(&quot;hr&quot;)</code>), and make sure only one context owns each table&#39;s migrations.</li>
+<li>A single <code>SaveChanges</code> cannot span two contexts. To commit both atomically on the same database, share the connection and transaction (<code>db2.Database.UseTransaction(tx.GetDbTransaction())</code>); see the Transactions page.</li>
+<li>An entity type can appear in two contexts (read model and write model), but navigations to types not in a context pull those types in too.</li>
+</ul>
+<h2>9. Disposing</h2>
+<table>
+<thead>
+<tr>
+<th>Created by</th>
+<th>Who disposes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DI (<code>AddDbContext</code>, <code>AddDbContextPool</code>)</td>
+<td>The DI scope. Never call <code>Dispose</code> on an injected context</td>
+</tr>
+<tr>
+<td><code>new ClaimsDbContext(options)</code></td>
+<td>You: <code>await using var db = ...</code></td>
+</tr>
+<tr>
+<td><code>IDbContextFactory&lt;T&gt;.CreateDbContext[Async]()</code></td>
+<td>You: <code>await using var db = ...</code> (a pooled factory returns it to the pool)</td>
+</tr>
+</tbody></table>
+<p>Disposing releases the change tracker and returns the connection to the ADO.NET pool. Prefer <code>await using</code> (<code>DisposeAsync</code>) in async code. Forgetting to dispose rarely exhausts connections (EF closes them after each operation) but leaks tracked entities and can keep a connection open if you opened it manually (<code>db.Database.OpenConnectionAsync()</code>).</p>
+<h2>10. Which Registration When</h2>
+<table>
+<thead>
+<tr>
+<th>Registration</th>
+<th>Context lifetime</th>
+<th>Use when</th>
+<th>Avoid when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AddDbContext&lt;T&gt;</code></td>
+<td>Scoped (one per request/scope)</td>
+<td>Default for Web APIs, MVC, Razor Pages</td>
+<td>Blazor Server components, singletons, parallel work</td>
+</tr>
+<tr>
+<td><code>AddDbContextPool&lt;T&gt;</code></td>
+<td>Scoped, instance reused from a pool</td>
+<td>High-throughput APIs, after measuring</td>
+<td>Context has per-request fields or injects other services</td>
+</tr>
+<tr>
+<td><code>AddDbContextFactory&lt;T&gt;</code></td>
+<td>Factory singleton; contexts you create and dispose</td>
+<td>Blazor Server, background services, parallel queries, console tools</td>
+<td>Plain request code (inject the context instead)</td>
+</tr>
+<tr>
+<td><code>AddPooledDbContextFactory&lt;T&gt;</code></td>
+<td>Factory singleton; contexts from a pool</td>
+<td>Same as factory, at high volume</td>
+<td>Same as pooling</td>
+</tr>
+<tr>
+<td><code>new T(options)</code></td>
+<td>Whatever you decide</td>
+<td>Console apps, tests, design-time factories</td>
+<td>Web apps (bypasses DI configuration)</td>
+</tr>
+<tr>
+<td>Singleton context</td>
+<td>Whole app</td>
+<td><strong>Never</strong></td>
+<td>Always</td>
+</tr>
+</tbody></table>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>A <code>DbContext</code> is a unit of work: create, query, change, <code>SaveChanges</code>, dispose.</li>
+<li>It is cheap to create (the model is cached per type) and should be short-lived.</li>
+<li>It is not thread-safe: one operation at a time; parallel work needs one context per task.</li>
+<li><code>AddDbContext</code> = scoped = one per request; consumers must be scoped or transient, never singleton.</li>
+<li>Pooling resets EF state but not your fields; constructor must take only options; measure before using it.</li>
+<li><code>IDbContextFactory&lt;T&gt;</code> is for Blazor Server, background services, parallel work and anything outside a request scope.</li>
+<li>Prefer options from DI over <code>OnConfiguring</code>; guard <code>OnConfiguring</code> with <code>IsConfigured</code>.</li>
+<li><code>EnableRetryOnFailure</code> requires wrapping manual transactions in <code>CreateExecutionStrategy().ExecuteAsync</code>.</li>
+<li>Multiple contexts need generic options, separate migrations and clear table ownership.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs));                    // scoped
+builder.Services.AddDbContextPool&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs), poolSize: 1024); // pooled
+builder.Services.AddDbContextFactory&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs));             // factory
+
+await using var db = await factory.CreateDbContextAsync(ct);
+
+o.UseSqlServer(cs, sql =&gt; sql
+        .CommandTimeout(60)
+        .EnableRetryOnFailure(5)
+        .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
+ .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+
+var strategy = db.Database.CreateExecutionStrategy();
+await strategy.ExecuteAsync(async () =&gt;
+{
+    await using var tx = await db.Database.BeginTransactionAsync();
+    await db.SaveChangesAsync();
+    await tx.CommitAsync();
+});
+
+protected override void OnConfiguring(DbContextOptionsBuilder b)
+{
+    if (!b.IsConfigured) b.UseSqlServer(fallbackCs);
+}
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why a <code>DbContext</code> is a unit of work and should be short-lived</li>
+<li><input disabled="" type="checkbox"> Reproduce and fix the &quot;second operation was started&quot; exception</li>
+<li><input disabled="" type="checkbox"> Register the context with <code>AddDbContext</code> and consume it from a scoped service</li>
+<li><input disabled="" type="checkbox"> Use <code>IServiceScopeFactory</code> or <code>IDbContextFactory&lt;T&gt;</code> from a <code>BackgroundService</code></li>
+<li><input disabled="" type="checkbox"> Switch to <code>AddDbContextPool</code> and list what is and is not reset</li>
+<li><input disabled="" type="checkbox"> Run per-hospital queries in parallel with a factory (3, 2, 2, 0 claims)</li>
+<li><input disabled="" type="checkbox"> Configure command timeout, retry on failure, split queries and no-tracking</li>
+<li><input disabled="" type="checkbox"> Wrap a manual transaction in an execution strategy</li>
+<li><input disabled="" type="checkbox"> Add a second context with its own migrations folder</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why is DbContext short-lived?</strong> It is a unit of work with a growing change tracker; long-lived instances leak memory, return stale data and slow down <code>SaveChanges</code>.</li>
+<li><strong>Is DbContext thread-safe?</strong> No. Only one operation may run at a time; concurrent use throws &quot;A second operation was started on this context instance&quot;.</li>
+<li><strong>What lifetime does <code>AddDbContext</code> use?</strong> Scoped, one instance per request or DI scope.</li>
+<li><strong>Why not register a DbContext as a singleton?</strong> It would be shared by all requests and threads, never reset, and fail under concurrency.</li>
+<li><strong>What is DbContext pooling?</strong> Reusing context instances from a pool, resetting their EF state between uses, to reduce per-request allocation.</li>
+<li><strong>What does pooling not reset?</strong> Your own fields/properties on the context and event handlers you attached; per-request state leaks.</li>
+<li><strong>Pooling vs connection pooling?</strong> Context pooling reuses <code>DbContext</code> objects; connection pooling (always on in ADO.NET) reuses database connections.</li>
+<li><strong>When do you use <code>IDbContextFactory&lt;T&gt;</code>?</strong> When there is no suitable scope: Blazor Server, background services, parallel tasks, desktop apps.</li>
+<li><strong>Why is a scoped DbContext wrong in Blazor Server?</strong> The scope is the whole circuit, so the context lives too long and UI events can use it concurrently.</li>
+<li><strong>How do you run queries in parallel?</strong> One context per task from a factory, each disposed after use.</li>
+<li><strong><code>OnConfiguring</code> vs <code>AddDbContext</code> options?</strong> DI options are preferred (configuration, testing, pooling); <code>OnConfiguring</code> is for simple cases and should check <code>IsConfigured</code>.</li>
+<li><strong>What does <code>EnableRetryOnFailure</code> do, and what is the catch?</strong> Retries transient failures; manual transactions must be wrapped in <code>CreateExecutionStrategy().ExecuteAsync</code> so the whole block is retried.</li>
+<li><strong>How do you make all queries no-tracking by default?</strong> <code>UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)</code> on the options, then <code>AsTracking()</code> where you update.</li>
+<li><strong>How do you manage migrations for two contexts?</strong> Pass <code>--context</code> to every <code>dotnet ef</code> command, use separate output folders and, if they share a database, separate history tables or schemas.</li>
+<li><strong>Who disposes a context?</strong> DI disposes injected ones; you dispose contexts you create with <code>new</code> or a factory.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/setup-and-your-first-dbcontext/"><small>← Previous</small>Setup &amp; Your First DbContext</a>
+          <a class="next" href="../../efcore/code-first-vs-database-first/"><small>Next →</small>Code-First vs Database-First</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

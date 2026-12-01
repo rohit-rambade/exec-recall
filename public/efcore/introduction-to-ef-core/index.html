@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Introduction to EF Core · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="What an ORM is and which problem it solves, how EF Core turns LINQ into SQL and tracks your objects, how it compares with EF6, Dapper and raw ADO.NET, which…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/introduction-to-ef-core/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Introduction to EF Core · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="What an ORM is and which problem it solves, how EF Core turns LINQ into SQL and tracks your objects, how it compares with EF6, Dapper and raw ADO.NET, which…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/introduction-to-ef-core/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Introduction to EF Core · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="What an ORM is and which problem it solves, how EF Core turns LINQ into SQL and tracks your objects, how it compares with EF6, Dapper and raw ADO.NET, which…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Introduction to EF Core","item":"https://execrecall.vercel.app/efcore/introduction-to-ef-core/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Introduction to EF Core","description":"What an ORM is and which problem it solves, how EF Core turns LINQ into SQL and tracks your objects, how it compares with EF6, Dapper and raw ADO.NET, which…","url":"https://execrecall.vercel.app/efcore/introduction-to-ef-core/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/" class="active"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Introduction to EF Core</span></div>
+          <article class="md" id="md"><h1>Introduction to EF Core</h1>
+<p>What an ORM is and which problem it solves, how EF Core turns LINQ into SQL and tracks your objects, how it compares with EF6, Dapper and raw ADO.NET, which databases and versions it supports, and the <code>TechNotesDb</code> model that every page in this section uses.</p>
+<h2>1. What an ORM Is</h2>
+<p>An <strong>ORM (object-relational mapper)</strong> sits between object-oriented code and a relational database. You work with C# objects (<code>Claim</code>, <code>Policy</code>, <code>Hospital</code>); the ORM writes the SQL, runs it, and turns rows back into objects.</p>
+<p>Without an ORM, every data access looks like this:</p>
+<pre><code class="language-csharp">// Raw ADO.NET: you write SQL, open connections and map columns by hand
+await using var conn = new SqlConnection(cs);
+await conn.OpenAsync();
+await using var cmd = new SqlCommand(
+    &quot;SELECT ClaimId, Amount, Status FROM Claims WHERE Status = @status&quot;, conn);
+cmd.Parameters.AddWithValue(&quot;@status&quot;, &quot;Pending&quot;);
+
+var claims = new List&lt;Claim&gt;();
+await using var reader = await cmd.ExecuteReaderAsync();
+while (await reader.ReadAsync())
+{
+    claims.Add(new Claim
+    {
+        ClaimId = reader.GetInt32(0),
+        Amount  = reader.GetDecimal(1),
+        Status  = Enum.Parse&lt;ClaimStatus&gt;(reader.GetString(2))
+    });
+}
+</code></pre>
+<p>With EF Core the same query is one line, still parameterised and still a single SQL statement:</p>
+<pre><code class="language-csharp">var claims = await db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).ToListAsync();
+// 2 claims: 1002, 1007
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId], [c].[Amount], [c].[ApprovedAmount], [c].[ClaimDate],
+       [c].[HospitalId], [c].[PolicyId], [c].[Status]
+FROM [Claims] AS [c]
+WHERE [c].[Status] = &#39;Pending&#39;
+</code></pre>
+<p>(EF Core inlines the enum constant because it is a literal in the expression; a C# variable would become a parameter such as <code>@status</code>.)</p>
+<h3>The object-relational impedance mismatch</h3>
+<p>Objects and tables model data differently. The &quot;impedance mismatch&quot; is the list of gaps an ORM has to bridge:</p>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Objects (C#)</th>
+<th>Tables (SQL)</th>
+<th>How EF Core bridges it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Identity</td>
+<td>Reference equality (<code>a == b</code>)</td>
+<td>Primary key value</td>
+<td>Identity map in the change tracker: one instance per key per context</td>
+</tr>
+<tr>
+<td>Relationships</td>
+<td>References and collections (<code>claim.Policy</code>, <code>policy.Claims</code>)</td>
+<td>Foreign key columns, joins</td>
+<td>Navigations + FK properties; <code>Include</code> / projections become <code>JOIN</code>s</td>
+</tr>
+<tr>
+<td>Many-to-many</td>
+<td>Two collections</td>
+<td>A join table</td>
+<td>Skip navigations with an implicit or explicit join entity</td>
+</tr>
+<tr>
+<td>Inheritance</td>
+<td><code>class CashPayment : Payment</code></td>
+<td>No inheritance</td>
+<td>TPH, TPT or TPC mapping strategies</td>
+</tr>
+<tr>
+<td>Granularity</td>
+<td>Small value objects (<code>Address</code>, <code>Money</code>)</td>
+<td>Flat columns</td>
+<td>Owned types and complex types (8+)</td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td>Walk the graph in memory</td>
+<td>Set-based queries</td>
+<td>LINQ translated to set-based SQL</td>
+</tr>
+<tr>
+<td>Types</td>
+<td><code>enum</code>, <code>DateOnly</code>, <code>bool</code>, <code>Guid</code></td>
+<td><code>varchar</code>, <code>date</code>, <code>bit</code>, <code>uniqueidentifier</code></td>
+<td>Type mappings and value converters</td>
+</tr>
+<tr>
+<td>Nullability</td>
+<td><code>string?</code>, <code>decimal?</code></td>
+<td><code>NULL</code> / <code>NOT NULL</code></td>
+<td>Nullable reference types drive column nullability</td>
+</tr>
+</tbody></table>
+<p>An ORM removes the boilerplate but not the database. You still need to understand indexes, joins and what SQL is being generated (see the SQL section&#39;s &quot;Indexes&quot; page).</p>
+<h2>2. How EF Core Works</h2>
+<p>EF Core has four moving parts:</p>
+<ol>
+<li><strong>Model building.</strong> On first use, EF builds a model (entity types, properties, keys, relationships, table/column mappings) from your <code>DbContext</code>, conventions, data annotations and Fluent API. The model is built once per context type and cached.</li>
+<li><strong>Query pipeline.</strong> A LINQ query on a <code>DbSet</code> is not executed straight away. It is an <code>IQueryable</code> holding an <strong>expression tree</strong>. When you enumerate it (<code>ToListAsync</code>, <code>FirstAsync</code>, <code>foreach</code>), EF Core translates the expression tree to SQL, caches the compiled query, executes it through the provider, and <strong>materialises</strong> rows into objects.</li>
+<li><strong>Change tracker.</strong> Entities returned by tracking queries are recorded with a snapshot of their original values. <code>SaveChanges</code> compares current values to the snapshot (<code>DetectChanges</code>) and generates <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code> statements in one transaction.</li>
+<li><strong>Database provider.</strong> A NuGet package that knows a specific database&#39;s SQL dialect, type mappings and migrations SQL. The SQL Server provider uses <code>Microsoft.Data.SqlClient</code> (ADO.NET) underneath.</li>
+</ol>
+<pre><code class="language-mermaid">flowchart LR
+    L[&quot;LINQ query&lt;br/&gt;db.Claims.Where(...)&quot;] --&gt; E[&quot;Expression tree&lt;br/&gt;(IQueryable)&quot;]
+    E --&gt; Q[&quot;Query pipeline&lt;br/&gt;translate + cache&quot;]
+    Q --&gt; S[&quot;SQL text +&lt;br/&gt;parameters&quot;]
+    S --&gt; P[&quot;Provider&lt;br/&gt;(SqlServer)&quot;]
+    P --&gt; A[&quot;ADO.NET&lt;br/&gt;Microsoft.Data.SqlClient&quot;]
+    A --&gt; DB[(&quot;TechNotesDb&quot;)]
+    DB --&gt; R[&quot;DbDataReader rows&quot;]
+    R --&gt; M[&quot;Materializer&lt;br/&gt;rows to objects&quot;]
+    M --&gt; T[&quot;Change tracker&lt;br/&gt;snapshot (tracking queries)&quot;]
+    T --&gt; C[&quot;Your code&lt;br/&gt;List of Claim&quot;]
+    C -- &quot;modify, Add, Remove&quot; --&gt; T
+    T -- &quot;SaveChanges:&lt;br/&gt;INSERT / UPDATE / DELETE&quot; --&gt; P
+</code></pre>
+<p><strong>Deferred execution in practice</strong></p>
+<pre><code class="language-csharp">IQueryable&lt;Claim&gt; query = db.Claims.Where(c =&gt; c.Amount &gt; 50000);   // nothing sent yet
+query = query.OrderByDescending(c =&gt; c.Amount);                    // still nothing
+
+string sql = query.ToQueryString();                                // inspect the SQL, no execution
+List&lt;Claim&gt; big = await query.ToListAsync();                       // ONE query runs now
+// 1005 (250000), 1002 (120000), 1004 (85000), 1006 (60000)
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+SELECT [c].[ClaimId], [c].[Amount], [c].[ApprovedAmount], [c].[ClaimDate],
+       [c].[HospitalId], [c].[PolicyId], [c].[Status]
+FROM [Claims] AS [c]
+WHERE [c].[Amount] &gt; 50000.0
+ORDER BY [c].[Amount] DESC
+</code></pre>
+<p><strong>What runs where.</strong> Everything EF can translate runs in the database. Only the final <code>Select</code> projection may contain client code (for example calling a C# method on the result). If EF cannot translate a <code>Where</code> or <code>OrderBy</code>, it throws <code>InvalidOperationException</code> (&quot;could not be translated&quot;) instead of silently loading the whole table; that behaviour has been the default since EF Core 3.0.</p>
+<p><strong>Tracking in practice</strong></p>
+<pre><code class="language-csharp">var claim = await db.Claims.FirstAsync(c =&gt; c.ClaimId == 1007);   // tracked, state Unchanged
+claim.Status = ClaimStatus.Approved;                               // tracker will detect this
+claim.ApprovedAmount = 15000;
+await db.SaveChangesAsync();                                       // UPDATE only the 2 changed columns
+</code></pre>
+<pre><code class="language-sql">-- Generated SQL (SQL Server, simplified)
+UPDATE [Claims] SET [ApprovedAmount] = @p0, [Status] = @p1
+OUTPUT 1
+WHERE [ClaimId] = @p2;
+</code></pre>
+<p>The Change Tracking in Depth page covers entity states in detail.</p>
+<h2>3. EF Core vs EF6 vs Dapper vs Raw ADO.NET</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>EF Core 10</th>
+<th>EF6 (Entity Framework 6.x)</th>
+<th>Dapper</th>
+<th>Raw ADO.NET</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Type</td>
+<td>Full ORM</td>
+<td>Full ORM (legacy)</td>
+<td>Micro-ORM (mapper)</td>
+<td>Low-level API</td>
+</tr>
+<tr>
+<td>Platforms</td>
+<td>.NET (cross-platform)</td>
+<td>.NET Framework; runs on .NET Core 3.1+ but no new features</td>
+<td>Any .NET</td>
+<td>Any .NET</td>
+</tr>
+<tr>
+<td>You write SQL?</td>
+<td>No (LINQ); raw SQL when needed</td>
+<td>No (LINQ)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Change tracking</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>Yes (code-first and bundles)</td>
+<td>Yes</td>
+<td>No (use DbUp, Flyway, SQL projects)</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Relationships</td>
+<td>Navigations, <code>Include</code>, projections</td>
+<td>Navigations, <code>Include</code>, lazy loading by default</td>
+<td>Multi-mapping by hand</td>
+<td>By hand</td>
+</tr>
+<tr>
+<td>EDMX designer</td>
+<td>No (code-based model only)</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Close to Dapper for no-tracking queries; batching on save</td>
+<td>Slower</td>
+<td>Very fast, minimal overhead</td>
+<td>Fastest, most code</td>
+</tr>
+<tr>
+<td>Providers</td>
+<td>Many (SQL Server, PostgreSQL, SQLite, Cosmos...)</td>
+<td>Few</td>
+<td>Any ADO.NET provider</td>
+<td>Any ADO.NET provider</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Actively developed</td>
+<td>Maintenance only</td>
+<td>Active (community)</td>
+<td>Part of .NET</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Most business apps, CRUD, domain models</td>
+<td>Existing .NET Framework apps</td>
+<td>Hot read paths, reporting, complex hand-tuned SQL</td>
+<td>Bulk copy, special drivers, maximum control</td>
+</tr>
+</tbody></table>
+<p><strong>Common real-world mix:</strong> EF Core for writes and most reads; Dapper or <code>SqlQuery&lt;T&gt;</code> (8+) for a few heavy reporting queries; <code>SqlBulkCopy</code> for very large imports. The EF Core vs Dapper Side by Side page goes deeper.</p>
+<h2>4. Supported Databases and Providers</h2>
+<table>
+<thead>
+<tr>
+<th>Database</th>
+<th>Provider package</th>
+<th>Maintained by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL Server, Azure SQL</td>
+<td><code>Microsoft.EntityFrameworkCore.SqlServer</code></td>
+<td>Microsoft</td>
+</tr>
+<tr>
+<td>SQLite</td>
+<td><code>Microsoft.EntityFrameworkCore.Sqlite</code></td>
+<td>Microsoft</td>
+</tr>
+<tr>
+<td>Azure Cosmos DB (NoSQL)</td>
+<td><code>Microsoft.EntityFrameworkCore.Cosmos</code></td>
+<td>Microsoft</td>
+</tr>
+<tr>
+<td>In-memory (testing only, not relational)</td>
+<td><code>Microsoft.EntityFrameworkCore.InMemory</code></td>
+<td>Microsoft (not recommended for new tests)</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>Npgsql.EntityFrameworkCore.PostgreSQL</code></td>
+<td>Npgsql project</td>
+</tr>
+<tr>
+<td>MySQL / MariaDB</td>
+<td><code>Pomelo.EntityFrameworkCore.MySql</code> or <code>MySql.EntityFrameworkCore</code></td>
+<td>Pomelo / Oracle</td>
+</tr>
+<tr>
+<td>Oracle</td>
+<td><code>Oracle.EntityFrameworkCore</code></td>
+<td>Oracle</td>
+</tr>
+<tr>
+<td>MongoDB</td>
+<td><code>MongoDB.EntityFrameworkCore</code></td>
+<td>MongoDB</td>
+</tr>
+</tbody></table>
+<ul>
+<li>The provider version must match your EF Core major version. Third-party providers often ship a few weeks after a new EF Core release.</li>
+<li>Provider choice changes SQL dialect, type mappings (<code>nvarchar</code> vs <code>text</code>), which LINQ functions translate, and features such as JSON columns or sequences.</li>
+<li>Prefer testing against the real provider (SQLite or SQL Server in a container) over the in-memory provider; see the Testing with EF Core page.</li>
+</ul>
+<h2>5. Versions and Support</h2>
+<p>EF Core ships every November with .NET. Even-numbered releases are <strong>LTS</strong> (3 years of support), odd-numbered are <strong>STS</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Released</th>
+<th>Type</th>
+<th>Runs on</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EF Core 6</td>
+<td>Nov 2021</td>
+<td>LTS</td>
+<td>.NET 6</td>
+<td>Out of support</td>
+</tr>
+<tr>
+<td>EF Core 7</td>
+<td>Nov 2022</td>
+<td>STS</td>
+<td>.NET 6+</td>
+<td><code>ExecuteUpdate</code>/<code>ExecuteDelete</code>, JSON columns, TPC; out of support</td>
+</tr>
+<tr>
+<td>EF Core 8</td>
+<td>Nov 2023</td>
+<td>LTS</td>
+<td>.NET 8</td>
+<td>Complex types, primitive collections, <code>SqlQuery&lt;T&gt;</code> for unmapped types, <code>HierarchyId</code>, <code>DateOnly</code>/<code>TimeOnly</code> on SQL Server; support ends Nov 2026</td>
+</tr>
+<tr>
+<td>EF Core 9</td>
+<td>Nov 2024</td>
+<td>STS</td>
+<td>.NET 8+</td>
+<td><code>UseSeeding</code>/<code>UseAsyncSeeding</code>, better LINQ translation, Cosmos overhaul; support ends Nov 2026 (STS support was extended to 24 months)</td>
+</tr>
+<tr>
+<td>EF Core 10</td>
+<td>Nov 2025</td>
+<td>LTS</td>
+<td>.NET 10</td>
+<td><code>LeftJoin</code>/<code>RightJoin</code> operators, named query filters, <code>ExecuteUpdateAsync</code> with a regular lambda, SQL Server <code>json</code> type and vector search; supported to Nov 2028</td>
+</tr>
+</tbody></table>
+<ul>
+<li>These notes target <strong>EF Core 10 with .NET 10 / C# 14</strong>. Where a feature is newer than EF Core 8, the page says &quot;8+&quot;, &quot;9+&quot; or &quot;10&quot;.</li>
+<li>EF Core 10 requires the .NET 10 runtime. A .NET 8 app that cannot move yet should stay on EF Core 8 or 9 and plan the upgrade, as both are at or past end of support.</li>
+<li>Upgrade one major version at a time and read each &quot;Breaking changes&quot; page in the Microsoft docs.</li>
+</ul>
+<h2>6. What This Section Covers and the Model It Uses</h2>
+<p>The pages build one small data layer step by step: setup and <code>DbContext</code> configuration, modelling (conventions, keys, relationships, owned and complex types, inheritance, value conversions), migrations and seeding, querying (LINQ translation, loading related data, projections, raw SQL), saving (change tracking, <code>SaveChanges</code>, bulk <code>ExecuteUpdate</code>/<code>ExecuteDelete</code>), transactions and concurrency, interceptors and logging, performance, testing, and EF Core vs Dapper.</p>
+<p>Everything runs against the <strong><code>TechNotesDb</code></strong> database from the SQL section&#39;s &quot;Sample Database&quot; page, so results can be checked against known data (7 claims totalling 605,000; 9 employees totalling 682,000 in salary).</p>
+<p><strong>Projects</strong></p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Type</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ClaimsData</code></td>
+<td>Class library</td>
+<td><code>ClaimsDbContext</code>, entities in <code>ClaimsData.Entities</code>, configurations, migrations</td>
+</tr>
+<tr>
+<td><code>ClaimsData.Playground</code></td>
+<td>Console app</td>
+<td>Demo code for each page, <code>appsettings.json</code>, user secrets</td>
+</tr>
+</tbody></table>
+<p><strong>The entity model</strong></p>
+<pre><code class="language-mermaid">erDiagram
+    Department ||--o{ Employee : &quot;Employees / Department&quot;
+    Employee |o--o{ Employee : &quot;Manager / Reports&quot;
+    Patient ||--o{ Policy : &quot;Policies / Patient&quot;
+    Policy ||--o{ Claim : &quot;Claims / Policy&quot;
+    Hospital ||--o{ Claim : &quot;Claims / Hospital&quot;
+    Department {
+        int DeptId PK
+        string Name
+        string City
+    }
+    Employee {
+        int EmpId PK
+        string Name
+        int DeptId FK &quot;nullable&quot;
+        int ManagerId FK &quot;nullable&quot;
+        decimal Salary
+        DateOnly HireDate
+        string Email &quot;nullable&quot;
+    }
+    Patient {
+        int PatientId PK
+        string Name
+        char Gender
+        DateOnly DOB
+        string City
+    }
+    Policy {
+        int PolicyId PK
+        int PatientId FK
+        string PolicyNo
+        decimal SumInsured
+        DateOnly StartDate
+        DateOnly EndDate
+    }
+    Hospital {
+        int HospitalId PK
+        string Name
+        string City
+    }
+    Claim {
+        int ClaimId PK
+        int PolicyId FK
+        int HospitalId FK
+        DateOnly ClaimDate
+        decimal Amount
+        decimal ApprovedAmount &quot;nullable&quot;
+        ClaimStatus Status &quot;stored as varchar(10)&quot;
+    }
+</code></pre>
+<pre><code class="language-csharp">namespace ClaimsData.Entities;
+
+public enum ClaimStatus { Pending, Approved, Rejected, Settled }
+
+public class Claim
+{
+    public int ClaimId { get; set; }
+    public int PolicyId { get; set; }
+    public Policy Policy { get; set; } = null!;       // required navigation
+    public int HospitalId { get; set; }
+    public Hospital Hospital { get; set; } = null!;
+    public DateOnly ClaimDate { get; set; }
+    public decimal Amount { get; set; }
+    public decimal? ApprovedAmount { get; set; }      // NULL while pending
+    public ClaimStatus Status { get; set; }           // &#39;Pending&#39;, &#39;Approved&#39;... in the database
+}
+// Department, Employee, Patient, Policy and Hospital follow the same pattern.
+</code></pre>
+<p><strong>Mapping decisions that match the SQL script</strong></p>
+<ul>
+<li>Keys are <strong>not identity</strong> columns (the seed script inserts explicit ids), so every key is configured with <code>ValueGeneratedNever()</code>.</li>
+<li><code>Status</code> is stored as text with <code>HasConversion&lt;string&gt;().HasMaxLength(10)</code>.</li>
+<li>Money columns use <code>HasPrecision(10, 2)</code> (salary) and <code>HasPrecision(12, 2)</code> (sums and amounts).</li>
+<li>Foreign keys have no cascade delete, matching the script.</li>
+</ul>
+<p>The full configuration is on the Conventions, Data Annotations &amp; Fluent API page.</p>
+<h2>7. When Not to Use an ORM</h2>
+<p>EF Core is the right default for most line-of-business apps, but not for everything:</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Better choice</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bulk loads of millions of rows</td>
+<td><code>SqlBulkCopy</code>, BCP, SSIS, or a bulk extension library</td>
+</tr>
+<tr>
+<td>Heavy reporting with window functions, CTEs, pivots</td>
+<td>SQL views/stored procedures, then <code>SqlQuery&lt;T&gt;</code> or Dapper</td>
+</tr>
+<tr>
+<td>Hot read path where every allocation matters</td>
+<td>Dapper or compiled no-tracking queries; measure first</td>
+</tr>
+<tr>
+<td>Schema owned by a DBA team with stored-procedure-only access</td>
+<td>Dapper or ADO.NET calling the procedures (EF can map procedures, but adds little)</td>
+</tr>
+<tr>
+<td>Many databases with very different schemas at run time</td>
+<td>Dynamic SQL or a query builder</td>
+</tr>
+<tr>
+<td>Simple scripts and one-off tools</td>
+<td><code>sqlcmd</code>, a SQL file, or Dapper</td>
+</tr>
+</tbody></table>
+<p><strong>Warning signs that you are fighting the ORM:</strong> loading whole tables to filter in memory, N+1 queries from lazy loading, giant <code>Include</code> chains, or regularly rewriting LINQ to coax out a particular SQL shape. At that point, drop to raw SQL for that query and keep EF for the rest.</p>
+<h2>8. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>An ORM maps classes to tables and LINQ to SQL; it removes boilerplate, not the need to understand SQL.</li>
+<li>The impedance mismatch covers identity, relationships, inheritance, granularity, types and nullability.</li>
+<li>EF Core = model + query pipeline + change tracker + provider.</li>
+<li>LINQ on a <code>DbSet</code> builds an expression tree; SQL runs only when the query is enumerated.</li>
+<li>Untranslatable filters throw instead of silently evaluating on the client (since 3.0).</li>
+<li>Tracking queries snapshot entities; <code>SaveChanges</code> sends only changed columns, in one transaction.</li>
+<li>EF6 is maintenance-only; EF Core is the current ORM. Dapper is a fast mapper with no tracking or migrations.</li>
+<li>EF Core 10 is LTS (Nov 2025 to Nov 2028) and needs .NET 10; EF Core 8 (LTS) and 9 (STS) support ends Nov 2026.</li>
+<li>This section uses <code>ClaimsData</code> + <code>ClaimsData.Playground</code> against <code>TechNotesDb</code>, with non-identity keys and <code>Status</code> stored as text.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Query: deferred until enumerated
+var q = db.Claims.Where(c =&gt; c.Status == ClaimStatus.Pending).OrderBy(c =&gt; c.ClaimDate);
+var sql  = q.ToQueryString();             // see SQL, no execution
+var list = await q.ToListAsync();         // execute
+
+// Read-only, faster
+var dto = await db.Claims.AsNoTracking()
+    .Select(c =&gt; new { c.ClaimId, Hospital = c.Hospital.Name }).ToListAsync();
+
+// Write: track, change, save
+var claim = await db.Claims.FindAsync(1007);
+claim!.Status = ClaimStatus.Approved;
+await db.SaveChangesAsync();              // UPDATE ... WHERE ClaimId = 1007
+
+// Raw SQL when LINQ is the wrong tool (8+ for unmapped types)
+var totals = await db.Database
+    .SqlQuery&lt;decimal&gt;($&quot;SELECT SUM(Amount) AS Value FROM Claims&quot;).SingleAsync();   // 605000.00
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain the impedance mismatch with three concrete examples</li>
+<li><input disabled="" type="checkbox"> Draw the LINQ to expression tree to SQL to objects pipeline</li>
+<li><input disabled="" type="checkbox"> Explain deferred execution and when the SQL actually runs</li>
+<li><input disabled="" type="checkbox"> Compare EF Core, EF6, Dapper and ADO.NET in one sentence each</li>
+<li><input disabled="" type="checkbox"> Name the SQL Server provider package and two third-party providers</li>
+<li><input disabled="" type="checkbox"> State which EF Core versions are LTS and which one these notes target</li>
+<li><input disabled="" type="checkbox"> Sketch the <code>TechNotesDb</code> entity model and its relationships</li>
+<li><input disabled="" type="checkbox"> List three situations where you would not use EF Core</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is an ORM?</strong> A library that maps classes to tables and object operations to SQL, so you work with objects instead of hand-written SQL and data readers.</li>
+<li><strong>What is the object-relational impedance mismatch?</strong> The differences between object graphs and relational tables: identity, references vs foreign keys, inheritance, many-to-many, granularity and types.</li>
+<li><strong>What are the main components of EF Core?</strong> The model, the query pipeline (LINQ translation and materialisation), the change tracker and the database provider.</li>
+<li><strong>When does an EF Core query execute?</strong> When it is enumerated: <code>ToList(Async)</code>, <code>First(Async)</code>, <code>Count(Async)</code>, <code>foreach</code>, <code>Single</code>, <code>Any</code> and similar.</li>
+<li><strong>What is an expression tree, and why does EF need it?</strong> A data structure describing code; <code>IQueryable</code> builds one so EF can translate the lambda to SQL instead of running it as C#.</li>
+<li><strong>What happens if EF cannot translate part of a query?</strong> For filters, ordering and joins it throws; only the final projection may run client-side.</li>
+<li><strong>What does the change tracker do?</strong> Keeps one instance per key, records original values, detects changes and generates the right INSERT/UPDATE/DELETE on <code>SaveChanges</code>.</li>
+<li><strong>EF Core vs EF6?</strong> EF Core is the cross-platform rewrite with active development, more providers and better performance; EF6 is maintenance-only and has EDMX.</li>
+<li><strong>EF Core vs Dapper?</strong> EF gives LINQ, tracking, relationships and migrations; Dapper maps hand-written SQL to objects with minimal overhead and no tracking.</li>
+<li><strong>What is a database provider?</strong> The package that implements SQL generation, type mapping and migrations for one database, e.g. <code>Microsoft.EntityFrameworkCore.SqlServer</code>.</li>
+<li><strong>Which EF Core versions are LTS?</strong> Even-numbered ones: 6, 8 and 10. EF Core 10 (Nov 2025) is supported until Nov 2028.</li>
+<li><strong>Is EF Core slower than raw SQL?</strong> Slightly, because of translation and materialisation; query caching, no-tracking and compiled queries make the gap small for most apps.</li>
+<li><strong>Does EF Core protect against SQL injection?</strong> Yes for LINQ (parameters) and interpolated raw SQL (<code>FromSql</code>, <code>SqlQuery</code>); not for string-concatenated <code>FromSqlRaw</code>.</li>
+<li><strong>When would you avoid EF Core?</strong> Massive bulk loads, complex reporting SQL, stored-procedure-only schemas, or ultra-hot paths where Dapper or ADO.NET is measurably better.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager">
+          <a class="next" href="../../efcore/setup-and-your-first-dbcontext/"><small>Next →</small>Setup &amp; Your First DbContext</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

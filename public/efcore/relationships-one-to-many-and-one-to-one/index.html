@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relationships: One-to-Many &amp; One-to-One · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core models foreign keys between entities: the terminology, one-to-many by convention and with the Fluent API, required vs optional relationships, the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/relationships-one-to-many-and-one-to-one/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Relationships: One-to-Many &amp; One-to-One · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core models foreign keys between entities: the terminology, one-to-many by convention and with the Fluent API, required vs optional relationships, the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/relationships-one-to-many-and-one-to-one/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Relationships: One-to-Many &amp; One-to-One · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core models foreign keys between entities: the terminology, one-to-many by convention and with the Fluent API, required vs optional relationships, the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Relationships: One-to-Many & One-to-One","item":"https://execrecall.vercel.app/efcore/relationships-one-to-many-and-one-to-one/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Relationships: One-to-Many & One-to-One","description":"How EF Core models foreign keys between entities: the terminology, one-to-many by convention and with the Fluent API, required vs optional relationships, the…","url":"https://execrecall.vercel.app/efcore/relationships-one-to-many-and-one-to-one/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/" class="active"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Relationships: One-to-Many &amp; One-to-One</span></div>
+          <article class="md" id="md"><h1>Relationships: One-to-Many &amp; One-to-One</h1>
+<p>How EF Core models foreign keys between entities: the terminology, one-to-many by convention and with the Fluent API, required vs optional relationships, the Employee manager self-reference, one-to-one with a shared primary key, cascade delete behaviours and SQL Server&#39;s multiple-cascade-path error, unidirectional relationships and shadow foreign keys.</p>
+<h2>1. Relationship Terminology</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>TechNotesDb example (Policy → Claims)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Principal</strong> (parent)</td>
+<td>The entity whose key is referenced</td>
+<td><code>Policy</code></td>
+</tr>
+<tr>
+<td><strong>Dependent</strong> (child)</td>
+<td>The entity that holds the foreign key</td>
+<td><code>Claim</code></td>
+</tr>
+<tr>
+<td><strong>Principal key</strong></td>
+<td>Primary or alternate key on the principal</td>
+<td><code>Policy.PolicyId</code></td>
+</tr>
+<tr>
+<td><strong>Foreign key (FK)</strong></td>
+<td>Property on the dependent that stores the principal key</td>
+<td><code>Claim.PolicyId</code></td>
+</tr>
+<tr>
+<td><strong>Reference navigation</strong></td>
+<td>Navigation to a single entity</td>
+<td><code>Claim.Policy</code></td>
+</tr>
+<tr>
+<td><strong>Collection navigation</strong></td>
+<td>Navigation to many entities</td>
+<td><code>Policy.Claims</code></td>
+</tr>
+<tr>
+<td><strong>Inverse navigation</strong></td>
+<td>The navigation on the other end of the same relationship</td>
+<td><code>Policy.Claims</code> is the inverse of <code>Claim.Policy</code></td>
+</tr>
+<tr>
+<td><strong>Required relationship</strong></td>
+<td>FK cannot be NULL; every dependent must have a principal</td>
+<td><code>Claim.PolicyId</code> (<code>int</code>)</td>
+</tr>
+<tr>
+<td><strong>Optional relationship</strong></td>
+<td>FK is nullable</td>
+<td><code>Employee.DeptId</code> (<code>int?</code>)</td>
+</tr>
+<tr>
+<td><strong>Self-referencing</strong></td>
+<td>Principal and dependent are the same type</td>
+<td><code>Employee.ManagerId</code> → <code>Employee.EmpId</code></td>
+</tr>
+</tbody></table>
+<p>The FK always lives on the dependent. In a one-to-many relationship the &quot;many&quot; side is the dependent.</p>
+<h2>2. One-to-Many by Convention</h2>
+<p>The shared model already contains everything EF needs to discover four relationships with no configuration:</p>
+<pre><code class="language-csharp">public class Policy
+{
+    public int PolicyId { get; set; }
+    public int PatientId { get; set; }                    // FK
+    public Patient Patient { get; set; } = null!;         // reference navigation
+    public List&lt;Claim&gt; Claims { get; set; } = [];         // collection navigation
+    ...
+}
+
+public class Claim
+{
+    public int ClaimId { get; set; }
+    public int PolicyId { get; set; }                     // FK: &lt;Navigation&gt;Id / &lt;PrincipalType&gt;Id
+    public Policy Policy { get; set; } = null!;
+    public int HospitalId { get; set; }
+    public Hospital Hospital { get; set; } = null!;
+    ...
+}
+
+public class Hospital
+{
+    public int HospitalId { get; set; }
+    public List&lt;Claim&gt; Claims { get; set; } = [];
+    ...
+}
+</code></pre>
+<p><strong>How EF pairs things up</strong></p>
+<ol>
+<li><code>Policy.Claims</code> (collection of <code>Claim</code>) and <code>Claim.Policy</code> (reference to <code>Policy</code>) point at each other, so they are the two ends of one relationship.</li>
+<li>The FK is found by name: <code>&lt;navigation name&gt;&lt;principal key name&gt;</code>, <code>&lt;navigation name&gt;Id</code>, <code>&lt;principal type name&gt;&lt;principal key name&gt;</code> or <code>&lt;principal type name&gt;Id</code>. <code>Claim.PolicyId</code> matches.</li>
+<li><code>PolicyId</code> is a non-nullable <code>int</code>, so the relationship is <strong>required</strong> and the default delete behaviour is <strong>Cascade</strong>.</li>
+<li>EF creates an index on every FK column (<code>IX_Claims_PolicyId</code>, <code>IX_Claims_HospitalId</code>).</li>
+</ol>
+<p><strong>Using it</strong></p>
+<pre><code class="language-csharp">var counts = await db.Hospitals
+    .Select(h =&gt; new { h.Name, ClaimCount = h.Claims.Count })
+    .OrderByDescending(x =&gt; x.ClaimCount).ThenBy(x =&gt; x.Name)
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">SELECT [h].[Name], (
+    SELECT COUNT(*)
+    FROM [Claims] AS [c]
+    WHERE [h].[HospitalId] = [c].[HospitalId]) AS [ClaimCount]
+FROM [Hospitals] AS [h]
+ORDER BY [ClaimCount] DESC, [h].[Name];
+</code></pre>
+<pre><code class="language-text">Name         ClaimCount
+City Care    3
+Apollo Plus  2
+Lifeline     2
+Sunrise      0
+</code></pre>
+<p><strong>Relationship fix-up</strong>: add a child through the navigation and EF sets the FK for you.</p>
+<pre><code class="language-csharp">var policy = await db.Policies.SingleAsync(p =&gt; p.PolicyNo == &quot;POL-1004&quot;);
+policy.Claims.Add(new Claim
+{
+    ClaimId = 1008, HospitalId = 4, ClaimDate = new DateOnly(2025, 12, 15),
+    Amount = 22000m, Status = ClaimStatus.Pending
+});
+await db.SaveChangesAsync();    // INSERT with PolicyId = 4, taken from the navigation
+</code></pre>
+<h2>3. One-to-Many with the Fluent API</h2>
+<p>Convention covers the happy path; the Fluent API makes the relationship explicit and lets you change delete behaviour, FK names and required-ness. Configure from either end; configure each relationship <strong>once</strong>.</p>
+<pre><code class="language-csharp">public class ClaimConfiguration : IEntityTypeConfiguration&lt;Claim&gt;
+{
+    public void Configure(EntityTypeBuilder&lt;Claim&gt; b)
+    {
+        // From the dependent side: HasOne ... WithMany
+        b.HasOne(c =&gt; c.Policy)
+         .WithMany(p =&gt; p.Claims)
+         .HasForeignKey(c =&gt; c.PolicyId)
+         .IsRequired()
+         .OnDelete(DeleteBehavior.Restrict);           // don&#39;t wipe claims when a policy is deleted
+
+        b.HasOne(c =&gt; c.Hospital)
+         .WithMany(h =&gt; h.Claims)
+         .HasForeignKey(c =&gt; c.HospitalId)
+         .OnDelete(DeleteBehavior.Restrict)
+         .HasConstraintName(&quot;FK_Claims_Hospitals&quot;);    // optional custom name
+    }
+}
+
+// The same Policy -&gt; Claims relationship from the principal side: HasMany ... WithOne
+modelBuilder.Entity&lt;Policy&gt;()
+    .HasMany(p =&gt; p.Claims)
+    .WithOne(c =&gt; c.Policy)
+    .HasForeignKey(c =&gt; c.PolicyId)
+    .OnDelete(DeleteBehavior.Restrict);
+</code></pre>
+<p><strong>Builder methods</strong></p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HasOne(x =&gt; x.Nav)</code> / <code>HasMany(x =&gt; x.Navs)</code></td>
+<td>Start from a reference / collection navigation</td>
+</tr>
+<tr>
+<td><code>WithMany(...)</code> / <code>WithOne(...)</code></td>
+<td>The inverse end (empty parentheses = no inverse navigation)</td>
+</tr>
+<tr>
+<td><code>HasForeignKey(x =&gt; x.Fk)</code></td>
+<td>FK property (or a string for a shadow FK)</td>
+</tr>
+<tr>
+<td><code>HasPrincipalKey(x =&gt; x.Key)</code></td>
+<td>Point at an alternate key instead of the PK</td>
+</tr>
+<tr>
+<td><code>IsRequired()</code> / <code>IsRequired(false)</code></td>
+<td>Required vs optional</td>
+</tr>
+<tr>
+<td><code>OnDelete(DeleteBehavior.X)</code></td>
+<td>Delete behaviour</td>
+</tr>
+<tr>
+<td><code>HasConstraintName(&quot;FK_...&quot;)</code></td>
+<td>FK constraint name</td>
+</tr>
+</tbody></table>
+<h2>4. Required vs Optional Relationships</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Required</th>
+<th>Optional</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FK type</td>
+<td><code>int</code></td>
+<td><code>int?</code></td>
+</tr>
+<tr>
+<td>Example</td>
+<td><code>Claim.PolicyId</code>, <code>Policy.PatientId</code></td>
+<td><code>Employee.DeptId</code>, <code>Employee.ManagerId</code></td>
+</tr>
+<tr>
+<td>Column</td>
+<td><code>NOT NULL</code></td>
+<td><code>NULL</code></td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td><code>Policy Policy = null!</code></td>
+<td><code>Department? Department</code></td>
+</tr>
+<tr>
+<td>Default <code>OnDelete</code></td>
+<td><code>Cascade</code></td>
+<td><code>ClientSetNull</code></td>
+</tr>
+<tr>
+<td>Removing child from parent&#39;s collection</td>
+<td>Child is deleted (orphan)</td>
+<td>Child&#39;s FK set to NULL</td>
+</tr>
+<tr>
+<td>INNER or LEFT JOIN in queries</td>
+<td><code>INNER JOIN</code></td>
+<td><code>LEFT JOIN</code></td>
+</tr>
+</tbody></table>
+<p><strong>Employee → Department is optional</strong> because Sahil has no department.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Employee&gt;()
+    .HasOne(e =&gt; e.Department)
+    .WithMany(d =&gt; d.Employees)
+    .HasForeignKey(e =&gt; e.DeptId)
+    .IsRequired(false);                 // follows from int?, shown for clarity
+
+var rows = await db.Employees
+    .OrderBy(e =&gt; e.EmpId)
+    .Select(e =&gt; new { e.Name, Dept = e.Department!.Name })
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">SELECT [e].[Name], [d].[Name] AS [Dept]
+FROM [Employees] AS [e]
+LEFT JOIN [Departments] AS [d] ON [e].[DeptId] = [d].[DeptId]
+ORDER BY [e].[EmpId];
+</code></pre>
+<pre><code class="language-text">Anita  IT
+Rohit  IT
+Amit   IT
+Priya  HR
+Neha   Finance
+Kabir  Claims
+Meera  Claims
+Sahil  NULL       &lt;- no department; LEFT JOIN keeps him
+Pooja  Finance
+</code></pre>
+<p>The <code>!</code> in <code>e.Department!.Name</code> only silences the compiler; in a translated query EF uses SQL null semantics, so no <code>NullReferenceException</code> occurs.</p>
+<p><strong>Orphan removal with a required relationship</strong>: <code>policy.Claims.Remove(claim)</code> followed by <code>SaveChanges</code> <em>deletes</em> the claim (it cannot exist without a policy) when the delete behaviour is <code>Cascade</code>; with <code>Restrict</code> it throws instead. For an optional relationship, <code>department.Employees.Remove(sahil)</code> just sets <code>DeptId = NULL</code>.</p>
+<h2>5. Self-Referencing: Employee → Manager / Reports</h2>
+<pre><code class="language-csharp">public class Employee
+{
+    public int EmpId { get; set; }
+    public int? ManagerId { get; set; }                 // optional: Anita has no manager
+    public Employee? Manager { get; set; }              // reference navigation
+    public List&lt;Employee&gt; Reports { get; set; } = [];   // collection navigation
+    ...
+}
+
+modelBuilder.Entity&lt;Employee&gt;()
+    .HasOne(e =&gt; e.Manager)
+    .WithMany(m =&gt; m.Reports)
+    .HasForeignKey(e =&gt; e.ManagerId)
+    .OnDelete(DeleteBehavior.Restrict);   // can&#39;t delete a manager who still has reports
+</code></pre>
+<p>With two navigations of the same type, configuring explicitly avoids any ambiguity about which navigations pair up.</p>
+<p><strong>Who manages whom</strong></p>
+<pre><code class="language-csharp">var team = await db.Employees
+    .OrderBy(e =&gt; e.EmpId)
+    .Select(e =&gt; new { e.Name, Manager = e.Manager!.Name })
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-sql">SELECT [e].[Name], [m].[Name] AS [Manager]
+FROM [Employees] AS [e]
+LEFT JOIN [Employees] AS [m] ON [e].[ManagerId] = [m].[EmpId]
+ORDER BY [e].[EmpId];
+</code></pre>
+<pre><code class="language-text">Anita  NULL
+Rohit  Anita
+Amit   Rohit
+Priya  Anita
+Neha   Anita
+Kabir  Anita
+Meera  Kabir
+Sahil  Anita
+Pooja  Neha
+</code></pre>
+<p><strong>Direct reports of Anita</strong></p>
+<pre><code class="language-csharp">var anita = await db.Employees.Include(e =&gt; e.Reports).SingleAsync(e =&gt; e.EmpId == 1);
+// anita.Reports: Rohit, Priya, Neha, Kabir, Sahil  (5)
+</code></pre>
+<p><code>Include</code> loads one level only. For the whole tree (Anita → Rohit → Amit) use a recursive CTE with <code>FromSql</code> (see the SQL section&#39;s &quot;Recursive CTEs&quot; page) or <code>HierarchyId</code> (EF Core 8+).</p>
+<h2>6. One-to-One: Patient ↔ PatientProfile</h2>
+<p>Add a <code>PatientProfile</code> that holds rarely-used medical details, so the main <code>Patients</code> rows stay narrow.</p>
+<pre><code class="language-csharp">public class Patient
+{
+    public int PatientId { get; set; }
+    ...
+    public PatientProfile? Profile { get; set; }       // optional: not every patient has one
+}
+
+public class PatientProfile
+{
+    public int PatientId { get; set; }                 // PK and FK (shared primary key)
+    public Patient Patient { get; set; } = null!;
+    public string? BloodGroup { get; set; }
+    public string? Allergies { get; set; }
+    public string? EmergencyContact { get; set; }
+}
+</code></pre>
+<p><strong>Option A: shared primary key</strong> (dependent&#39;s PK is also the FK; the natural one-to-one)</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;PatientProfile&gt;(b =&gt;
+{
+    b.HasKey(pp =&gt; pp.PatientId);
+    b.Property(pp =&gt; pp.BloodGroup).HasMaxLength(3).IsUnicode(false);
+    b.Property(pp =&gt; pp.Allergies).HasMaxLength(200).IsUnicode(false);
+    b.Property(pp =&gt; pp.EmergencyContact).HasMaxLength(100).IsUnicode(false);
+});
+
+modelBuilder.Entity&lt;Patient&gt;()
+    .HasOne(p =&gt; p.Profile)
+    .WithOne(pp =&gt; pp.Patient)
+    .HasForeignKey&lt;PatientProfile&gt;(pp =&gt; pp.PatientId);   // generic arg says which side is dependent
+</code></pre>
+<p>For one-to-one, <code>HasForeignKey&lt;T&gt;</code> needs the type argument because either side could hold the FK.</p>
+<pre><code class="language-sql">CREATE TABLE [PatientProfiles] (
+    [PatientId]        int          NOT NULL,
+    [BloodGroup]       varchar(3)   NULL,
+    [Allergies]        varchar(200) NULL,
+    [EmergencyContact] varchar(100) NULL,
+    CONSTRAINT [PK_PatientProfiles] PRIMARY KEY ([PatientId]),
+    CONSTRAINT [FK_PatientProfiles_Patients_PatientId] FOREIGN KEY ([PatientId])
+        REFERENCES [Patients] ([PatientId]) ON DELETE CASCADE
+);
+</code></pre>
+<p><strong>Option B: separate key + unique FK</strong></p>
+<pre><code class="language-csharp">public class PatientProfile { public int PatientProfileId { get; set; } public int PatientId { get; set; } ... }
+
+modelBuilder.Entity&lt;Patient&gt;()
+    .HasOne(p =&gt; p.Profile).WithOne(pp =&gt; pp.Patient)
+    .HasForeignKey&lt;PatientProfile&gt;(pp =&gt; pp.PatientId);
+</code></pre>
+<pre><code class="language-sql">CREATE UNIQUE INDEX [IX_PatientProfiles_PatientId] ON [PatientProfiles] ([PatientId]);
+-- With a nullable FK, EF adds a filter: WHERE [PatientId] IS NOT NULL
+</code></pre>
+<p>The unique index is what makes it one-to-one in the database; EF creates it automatically.</p>
+<p><strong>Querying</strong></p>
+<pre><code class="language-csharp">var p = await db.Patients.Include(x =&gt; x.Profile).SingleAsync(x =&gt; x.PatientId == 101);
+// LEFT JOIN [PatientProfiles] ... because Profile is optional
+</code></pre>
+<p><strong>One-to-one or same table?</strong> If the extra columns are always loaded with the patient, keep them on <code>Patients</code>. Split when the data is large, sensitive (separate permissions), or optional for most rows. Owned types with table splitting are another option (see the Owned Types, Complex Types &amp; Value Objects page).</p>
+<h2>7. Cascade Delete Behaviours</h2>
+<p><code>OnDelete</code> controls two things: the <code>ON DELETE</code> action EF puts on the FK constraint in migrations, and what EF does to <strong>tracked</strong> dependents when you delete the principal in the same context.</p>
+<table>
+<thead>
+<tr>
+<th><code>DeleteBehavior</code></th>
+<th>FK constraint created (SQL Server)</th>
+<th>What EF does to tracked dependents</th>
+<th>Default for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Cascade</code></td>
+<td><code>ON DELETE CASCADE</code></td>
+<td>Marks them <code>Deleted</code></td>
+<td>Required relationships</td>
+</tr>
+<tr>
+<td><code>ClientCascade</code></td>
+<td><code>NO ACTION</code></td>
+<td>Marks tracked ones <code>Deleted</code>; untracked rows make the DB delete fail</td>
+<td></td>
+</tr>
+<tr>
+<td><code>SetNull</code></td>
+<td><code>ON DELETE SET NULL</code></td>
+<td>Sets their FK to NULL</td>
+<td>(optional only)</td>
+</tr>
+<tr>
+<td><code>ClientSetNull</code></td>
+<td><code>NO ACTION</code></td>
+<td>Sets tracked FKs to NULL; untracked rows make the delete fail</td>
+<td>Optional relationships</td>
+</tr>
+<tr>
+<td><code>Restrict</code></td>
+<td><code>NO ACTION</code> (SQL Server has no <code>RESTRICT</code> keyword)</td>
+<td>Required: <code>SaveChanges</code> fails; optional: tracked FKs set to NULL</td>
+<td></td>
+</tr>
+<tr>
+<td><code>NoAction</code></td>
+<td><code>NO ACTION</code></td>
+<td>Same as <code>Restrict</code> on SQL Server</td>
+<td></td>
+</tr>
+<tr>
+<td><code>ClientNoAction</code></td>
+<td><code>NO ACTION</code></td>
+<td>Nothing at all; the database rejects the delete</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Example: deleting policy 3 (POL-1003, claims 1005 and 1006)</strong></p>
+<pre><code class="language-csharp">var pol = await db.Policies.FindAsync(3);
+db.Policies.Remove(pol!);
+await db.SaveChangesAsync();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Configured behaviour</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Cascade</code></td>
+<td>SQL Server deletes the policy <strong>and</strong> claims 1005, 1006</td>
+</tr>
+<tr>
+<td><code>Restrict</code> / <code>NoAction</code></td>
+<td><code>DbUpdateException</code>: <em>The DELETE statement conflicted with the REFERENCE constraint &quot;FK_Claims_Policies_PolicyId&quot;</em></td>
+</tr>
+<tr>
+<td><code>SetNull</code></td>
+<td>Not possible: <code>Claims.PolicyId</code> is <code>NOT NULL</code></td>
+</tr>
+</tbody></table>
+<p><strong>Recommendation for TechNotesDb</strong>: <code>Restrict</code> from Claims to Policies and Hospitals (claims are financial records; never delete them by accident), <code>Cascade</code> for owned-like children such as <code>PatientProfile</code>, and <code>Restrict</code>/<code>NoAction</code> for the Employee self-reference. For soft delete, see the Global Query Filters, Soft Delete &amp; Multi-Tenancy page.</p>
+<h2>8. SQL Server&#39;s Multiple Cascade Paths Error</h2>
+<p>SQL Server refuses a set of FKs where a delete on one table could reach another table <strong>by two cascade routes</strong>, or where a cascade loops back on itself.</p>
+<p><strong>Example 1: self-reference with Cascade</strong></p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Employee&gt;()
+    .HasOne(e =&gt; e.Manager).WithMany(m =&gt; m.Reports)
+    .HasForeignKey(e =&gt; e.ManagerId)
+    .OnDelete(DeleteBehavior.Cascade);        // or SetNull: same problem
+</code></pre>
+<pre><code class="language-text">Introducing FOREIGN KEY constraint &#39;FK_Employees_Employees_ManagerId&#39; on table &#39;Employees&#39;
+may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION,
+or modify other FOREIGN KEY constraints.
+</code></pre>
+<p><strong>Example 2: two paths to Claims.</strong> Suppose <code>Claim</code> also gets a direct <code>PatientId</code> FK. Deleting a patient could then cascade <code>Patients → Policies → Claims</code> <strong>and</strong> <code>Patients → Claims</code>:</p>
+<pre><code class="language-mermaid">flowchart LR
+    Patients -- cascade --&gt; Policies
+    Policies -- cascade --&gt; Claims
+    Patients -- cascade --&gt; Claims
+</code></pre>
+<p>Migration <code>Update-Database</code> fails with the same error (message 1785).</p>
+<p><strong>Fixes</strong></p>
+<ul>
+<li>Set one of the paths to <code>Restrict</code>/<code>NoAction</code> (<code>ClientCascade</code> if you still want EF to delete tracked children).</li>
+<li>Remove the redundant FK (<code>Claim.PatientId</code> can be reached through <code>Policy</code>).</li>
+<li>Delete the children in application code or a stored procedure, in the right order.</li>
+</ul>
+<p>Note the shared model is fine by default: <code>Patients → Policies → Claims</code> and <code>Hospitals → Claims</code> start from different tables, so there is only one path from each table.</p>
+<h2>9. Unidirectional Relationships and Shadow Foreign Keys</h2>
+<p>A navigation on only one side is enough. Leave the other <code>With...</code> call empty.</p>
+<pre><code class="language-csharp">// Claim knows its hospital; Hospital has no Claims collection
+modelBuilder.Entity&lt;Claim&gt;()
+    .HasOne(c =&gt; c.Hospital)
+    .WithMany()                                  // no inverse navigation
+    .HasForeignKey(c =&gt; c.HospitalId);
+
+// Department knows its employees; Employee has no Department navigation
+modelBuilder.Entity&lt;Department&gt;()
+    .HasMany(d =&gt; d.Employees)
+    .WithOne()
+    .HasForeignKey(e =&gt; e.DeptId);
+</code></pre>
+<p>Use unidirectional relationships to keep aggregates small (a <code>Hospital</code> that loads thousands of claims is rarely wanted) and to avoid serialisation cycles in APIs.</p>
+<p><strong>Shadow FK</strong>: drop the FK property from the class and EF creates it in the model only.</p>
+<pre><code class="language-csharp">public class ClaimNote
+{
+    public int ClaimNoteId { get; set; }
+    public required string Text { get; set; }
+    public Claim Claim { get; set; } = null!;      // navigation, but no ClaimId property
+}
+
+modelBuilder.Entity&lt;ClaimNote&gt;()
+    .HasOne(n =&gt; n.Claim)
+    .WithMany()
+    .HasForeignKey(&quot;ClaimId&quot;);                    // shadow FK, explicit name
+</code></pre>
+<pre><code class="language-csharp">// Query or set it through EF.Property / the change tracker
+var notes = await db.Set&lt;ClaimNote&gt;()
+    .Where(n =&gt; EF.Property&lt;int&gt;(n, &quot;ClaimId&quot;) == 1002)
+    .ToListAsync();
+</code></pre>
+<p>Shadow FKs keep the domain class clean, but you lose the ability to set the FK without loading the principal (you must attach a <code>Claim</code> or set the shadow value through <code>Entry</code>). Most teams keep explicit FK properties for that reason.</p>
+<p><strong>No navigation at all</strong>: <code>modelBuilder.Entity&lt;ClaimNote&gt;().HasOne&lt;Claim&gt;().WithMany().HasForeignKey(n =&gt; n.ClaimId);</code> creates the FK constraint without navigations on either side.</p>
+<h2>10. ER Diagram and Generated FK Constraints</h2>
+<pre><code class="language-mermaid">erDiagram
+    Departments ||--o{ Employees : &quot;DeptId (optional)&quot;
+    Employees ||--o{ Employees : &quot;ManagerId (optional)&quot;
+    Patients ||--o{ Policies : &quot;PatientId (required)&quot;
+    Patients ||--o| PatientProfiles : &quot;PatientId (1:0..1)&quot;
+    Policies ||--o{ Claims : &quot;PolicyId (required)&quot;
+    Hospitals ||--o{ Claims : &quot;HospitalId (required)&quot;
+</code></pre>
+<p><strong>Migration code</strong> (excerpt from <code>CreateTable(&quot;Claims&quot;)</code>):</p>
+<pre><code class="language-csharp">constraints: table =&gt;
+{
+    table.PrimaryKey(&quot;PK_Claims&quot;, x =&gt; x.ClaimId);
+    table.ForeignKey(
+        name: &quot;FK_Claims_Hospitals_HospitalId&quot;,
+        column: x =&gt; x.HospitalId,
+        principalTable: &quot;Hospitals&quot;,
+        principalColumn: &quot;HospitalId&quot;,
+        onDelete: ReferentialAction.Restrict);
+    table.ForeignKey(
+        name: &quot;FK_Claims_Policies_PolicyId&quot;,
+        column: x =&gt; x.PolicyId,
+        principalTable: &quot;Policies&quot;,
+        principalColumn: &quot;PolicyId&quot;,
+        onDelete: ReferentialAction.Restrict);
+});
+</code></pre>
+<p>Generated SQL (SQL Server, simplified) with the configuration recommended above:</p>
+<pre><code class="language-sql">-- Employees: optional relationships, Restrict/ClientSetNull -&gt; NO ACTION (no ON DELETE clause)
+CONSTRAINT [FK_Employees_Departments_DeptId] FOREIGN KEY ([DeptId]) REFERENCES [Departments] ([DeptId]),
+CONSTRAINT [FK_Employees_Employees_ManagerId] FOREIGN KEY ([ManagerId]) REFERENCES [Employees] ([EmpId]),
+
+-- Policies: required, default Cascade
+CONSTRAINT [FK_Policies_Patients_PatientId] FOREIGN KEY ([PatientId])
+    REFERENCES [Patients] ([PatientId]) ON DELETE CASCADE,
+
+-- Claims: required, Restrict
+CONSTRAINT [FK_Claims_Hospitals_HospitalId] FOREIGN KEY ([HospitalId]) REFERENCES [Hospitals] ([HospitalId]),
+CONSTRAINT [FK_Claims_Policies_PolicyId]   FOREIGN KEY ([PolicyId])   REFERENCES [Policies] ([PolicyId]),
+
+-- PatientProfiles: shared PK, Cascade
+CONSTRAINT [FK_PatientProfiles_Patients_PatientId] FOREIGN KEY ([PatientId])
+    REFERENCES [Patients] ([PatientId]) ON DELETE CASCADE
+
+-- One index per FK column (SQL Server does not create these automatically; EF does)
+CREATE INDEX [IX_Employees_DeptId]    ON [Employees] ([DeptId]);
+CREATE INDEX [IX_Employees_ManagerId] ON [Employees] ([ManagerId]);
+CREATE INDEX [IX_Policies_PatientId]  ON [Policies] ([PatientId]);
+CREATE INDEX [IX_Claims_HospitalId]   ON [Claims] ([HospitalId]);
+CREATE INDEX [IX_Claims_PolicyId]     ON [Claims] ([PolicyId]);
+</code></pre>
+<p>Constraint naming convention: <code>FK_&lt;DependentTable&gt;_&lt;PrincipalTable&gt;_&lt;FkColumn&gt;</code>, index <code>IX_&lt;Table&gt;_&lt;Column&gt;</code>. The hand-written TechNotesDb script uses inline <code>REFERENCES</code> with system-generated names; if you map EF to it, either accept the differences or set <code>HasConstraintName</code> to match.</p>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>The dependent holds the FK; in one-to-many the &quot;many&quot; side is the dependent.</li>
+<li>Navigations plus a conventionally named FK (<code>PolicyId</code>) are enough for EF to discover a relationship.</li>
+<li>Non-nullable FK = required (default <code>Cascade</code>); nullable FK = optional (default <code>ClientSetNull</code>).</li>
+<li>Required relationships produce <code>INNER JOIN</code>, optional ones <code>LEFT JOIN</code>.</li>
+<li>Self-references must not cascade on SQL Server; use <code>Restrict</code>/<code>NoAction</code>.</li>
+<li>One-to-one needs <code>HasForeignKey&lt;TDependent&gt;</code>; EF adds a unique index (or uses the shared PK).</li>
+<li><code>Restrict</code> and <code>NoAction</code> both create <code>NO ACTION</code> on SQL Server.</li>
+<li>Multiple cascade paths or cycles fail at migration time; break one path.</li>
+<li>EF creates an index for every FK; SQL Server itself does not.</li>
+<li>Unidirectional relationships use <code>WithMany()</code>/<code>WithOne()</code> with no argument; shadow FKs use a string name.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// one-to-many
+b.HasOne(c =&gt; c.Policy).WithMany(p =&gt; p.Claims).HasForeignKey(c =&gt; c.PolicyId).OnDelete(DeleteBehavior.Restrict);
+modelBuilder.Entity&lt;Policy&gt;().HasMany(p =&gt; p.Claims).WithOne(c =&gt; c.Policy);   // same, from principal
+// optional
+b.HasOne(e =&gt; e.Department).WithMany(d =&gt; d.Employees).HasForeignKey(e =&gt; e.DeptId).IsRequired(false);
+// self-reference
+b.HasOne(e =&gt; e.Manager).WithMany(m =&gt; m.Reports).HasForeignKey(e =&gt; e.ManagerId).OnDelete(DeleteBehavior.Restrict);
+// one-to-one (shared PK)
+modelBuilder.Entity&lt;Patient&gt;().HasOne(p =&gt; p.Profile).WithOne(pp =&gt; pp.Patient).HasForeignKey&lt;PatientProfile&gt;(pp =&gt; pp.PatientId);
+// unidirectional and shadow FK
+b.HasOne(c =&gt; c.Hospital).WithMany().HasForeignKey(c =&gt; c.HospitalId);
+b.HasOne(n =&gt; n.Claim).WithMany().HasForeignKey(&quot;ClaimId&quot;);
+EF.Property&lt;int&gt;(n, &quot;ClaimId&quot;)
+// alternate principal key
+b.HasOne(f =&gt; f.Policy).WithMany().HasForeignKey(f =&gt; f.PolicyNo).HasPrincipalKey(p =&gt; p.PolicyNo);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Name principal, dependent, FK and navigations for Policy → Claims</li>
+<li><input disabled="" type="checkbox"> Explain how EF discovers a relationship by convention</li>
+<li><input disabled="" type="checkbox"> Configure Policy → Claims and Hospital → Claims with <code>Restrict</code></li>
+<li><input disabled="" type="checkbox"> Show why <code>Employee.DeptId</code> is optional and the LEFT JOIN it produces</li>
+<li><input disabled="" type="checkbox"> Configure the Employee → Manager self-reference and list Anita&#39;s reports</li>
+<li><input disabled="" type="checkbox"> Build Patient ↔ PatientProfile with a shared primary key</li>
+<li><input disabled="" type="checkbox"> Recite the delete behaviours and their defaults</li>
+<li><input disabled="" type="checkbox"> Reproduce and fix the multiple cascade paths error</li>
+<li><input disabled="" type="checkbox"> Configure a unidirectional relationship and a shadow FK</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Principal vs dependent?</strong> The principal owns the referenced key; the dependent holds the foreign key.</li>
+<li><strong>How does EF discover a relationship?</strong> From navigation properties between two entity types, pairing inverses and matching an FK by naming convention.</li>
+<li><strong>What makes a relationship required?</strong> A non-nullable FK (or <code>IsRequired()</code>); the FK column is <code>NOT NULL</code>.</li>
+<li><strong>Default delete behaviour?</strong> <code>Cascade</code> for required, <code>ClientSetNull</code> for optional relationships.</li>
+<li><strong><code>Cascade</code> vs <code>ClientCascade</code>?</strong> <code>Cascade</code> puts <code>ON DELETE CASCADE</code> on the FK; <code>ClientCascade</code> leaves the DB at <code>NO ACTION</code> and EF deletes only tracked dependents.</li>
+<li><strong><code>Restrict</code> vs <code>NoAction</code> on SQL Server?</strong> Both produce <code>NO ACTION</code>; the difference only matters on databases with a real <code>RESTRICT</code>.</li>
+<li><strong>What is the &quot;multiple cascade paths&quot; error?</strong> SQL Server rejects FKs where one delete could cascade to a table by two routes or in a cycle; set one path to <code>NoAction</code>/<code>Restrict</code>.</li>
+<li><strong>How do you configure a self-referencing relationship?</strong> <code>HasOne(e =&gt; e.Manager).WithMany(m =&gt; m.Reports).HasForeignKey(e =&gt; e.ManagerId)</code> with a non-cascading delete.</li>
+<li><strong>Why does one-to-one need <code>HasForeignKey&lt;T&gt;</code>?</strong> Either side could be the dependent; the type argument says which entity holds the FK.</li>
+<li><strong>How is one-to-one enforced in the database?</strong> By a shared primary key or a unique index on the FK.</li>
+<li><strong>What is a shadow FK?</strong> An FK that exists in the model and table but not on the class; configured with <code>HasForeignKey(&quot;Name&quot;)</code>.</li>
+<li><strong>What is a unidirectional relationship?</strong> One with a navigation on only one side, configured with <code>WithMany()</code> or <code>WithOne()</code> with no argument.</li>
+<li><strong>Does SQL Server index FK columns automatically?</strong> No. EF Core creates an index for each FK in migrations.</li>
+<li><strong>What happens when you remove a child from a required collection?</strong> The child is orphaned and deleted on <code>SaveChanges</code> (cascade) or an exception is thrown (restrict).</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/properties-and-column-mapping/"><small>← Previous</small>Properties &amp; Column Mapping</a>
+          <a class="next" href="../../efcore/many-to-many-relationships/"><small>Next →</small>Many-to-Many Relationships</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

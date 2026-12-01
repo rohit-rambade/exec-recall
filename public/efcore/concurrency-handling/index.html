@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concurrency Handling · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="What happens when two users change the same row at the same time, and how EF Core detects it: the lost-update problem, optimistic vs pessimistic concurrency…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/concurrency-handling/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Concurrency Handling · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="What happens when two users change the same row at the same time, and how EF Core detects it: the lost-update problem, optimistic vs pessimistic concurrency…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/concurrency-handling/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Concurrency Handling · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="What happens when two users change the same row at the same time, and how EF Core detects it: the lost-update problem, optimistic vs pessimistic concurrency…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Concurrency Handling","item":"https://execrecall.vercel.app/efcore/concurrency-handling/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Concurrency Handling","description":"What happens when two users change the same row at the same time, and how EF Core detects it: the lost-update problem, optimistic vs pessimistic concurrency…","url":"https://execrecall.vercel.app/efcore/concurrency-handling/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/" class="active"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Concurrency Handling</span></div>
+          <article class="md" id="md"><h1>Concurrency Handling</h1>
+<p>What happens when two users change the same row at the same time, and how EF Core detects it: the lost-update problem, optimistic vs pessimistic concurrency, <code>rowversion</code> and other concurrency tokens, resolving <code>DbUpdateConcurrencyException</code>, returning <code>409 Conflict</code> from an API, pessimistic locks with raw SQL, testing and retrying.</p>
+<h2>1. The Lost-Update Problem</h2>
+<p>Claim 1007 (Kavya Nair, City Care, 15,000, <code>Pending</code>) is open on two claims officers&#39; screens.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant A as Officer Kabir
+    participant DB as SQL Server
+    participant B as Officer Meera
+    A-&gt;&gt;DB: SELECT claim 1007 (Pending, ApprovedAmount NULL)
+    B-&gt;&gt;DB: SELECT claim 1007 (Pending, ApprovedAmount NULL)
+    A-&gt;&gt;DB: UPDATE Status = Approved, ApprovedAmount = 15000
+    B-&gt;&gt;DB: UPDATE Status = Rejected, ApprovedAmount = 0
+    Note over DB: Final row: Rejected, 0. Kabir&#39;s approval is silently lost.
+</code></pre>
+<p>Without concurrency control EF generates <code>UPDATE [Claims] SET ... WHERE [ClaimId] = @p</code>, and the last writer wins. Nobody gets an error; Kabir believes the claim is approved. Worse variants: a reviewer edits <code>Amount</code> while another approves the old amount.</p>
+<h2>2. Optimistic vs Pessimistic Concurrency</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Optimistic</th>
+<th>Pessimistic</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Idea</td>
+<td>Assume conflicts are rare; detect them at write time</td>
+<td>Prevent conflicts by locking the row when reading</td>
+</tr>
+<tr>
+<td>Mechanism</td>
+<td>Concurrency token in the <code>WHERE</code> of <code>UPDATE</code>/<code>DELETE</code></td>
+<td><code>UPDLOCK</code>/<code>HOLDLOCK</code> hints, <code>SELECT ... FOR UPDATE</code> equivalents, higher isolation</td>
+</tr>
+<tr>
+<td>Locks held</td>
+<td>Only during the <code>UPDATE</code> statement</td>
+<td>From read until commit</td>
+</tr>
+<tr>
+<td>Works across HTTP requests</td>
+<td>Yes (token travels to the client and back)</td>
+<td>No (locks cannot outlive the transaction/request)</td>
+</tr>
+<tr>
+<td>On conflict</td>
+<td><code>DbUpdateConcurrencyException</code>; you decide (retry, merge, 409)</td>
+<td>Second reader waits (blocking) or deadlocks</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>High</td>
+<td>Lower; blocking under load</td>
+</tr>
+<tr>
+<td>EF Core support</td>
+<td>Built in (<code>[Timestamp]</code>, <code>IsConcurrencyToken</code>)</td>
+<td>Raw SQL only</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Web APIs, UIs, most business data</td>
+<td>Short critical sections inside one transaction (counters, allocation)</td>
+</tr>
+</tbody></table>
+<p>EF Core&#39;s built-in approach is optimistic. Use pessimistic locking only for short, server-side read-modify-write sequences where waiting is acceptable.</p>
+<h2>3. rowversion Concurrency Tokens</h2>
+<p>A SQL Server <code>rowversion</code> column is an 8-byte value the database changes automatically on every insert and update of the row. It is the best general-purpose token.</p>
+<pre><code class="language-csharp">public class Claim
+{
+    // ...existing properties
+    [Timestamp]                                  // data annotation
+    public byte[] RowVersion { get; set; } = [];
+}
+
+// or Fluent API in ClaimConfiguration
+b.Property(c =&gt; c.RowVersion).IsRowVersion();
+</code></pre>
+<pre><code class="language-bash">dotnet ef migrations add AddClaimRowVersion --project ClaimsData --startup-project ClaimsData.Playground
+dotnet ef database update --project ClaimsData --startup-project ClaimsData.Playground
+</code></pre>
+<pre><code class="language-sql">ALTER TABLE [Claims] ADD [RowVersion] rowversion NOT NULL;
+</code></pre>
+<p><code>IsRowVersion()</code> configures three things: the property is a concurrency token, its value is generated on add and update, and the store type is <code>rowversion</code>.</p>
+<p>Now the approval:</p>
+<pre><code class="language-csharp">var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == 1007);   // RowVersion e.g. 0x00000000000007D3
+claim.Status = ClaimStatus.Approved;
+claim.ApprovedAmount = 15000m;
+await db.SaveChangesAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">SET NOCOUNT ON;
+UPDATE [Claims] SET [ApprovedAmount] = @p0, [Status] = @p1
+OUTPUT INSERTED.[RowVersion]
+WHERE [ClaimId] = @p2 AND [RowVersion] = @p3;
+-- @p3 = original RowVersion loaded with the entity
+</code></pre>
+<ul>
+<li>If the row still has the original version, one row is updated and the <strong>new</strong> <code>RowVersion</code> is read back into the entity.</li>
+<li>If someone else updated it in between, the version no longer matches, <strong>zero rows</strong> are affected, and EF throws <code>DbUpdateConcurrencyException</code>.</li>
+<li><code>DELETE</code> statements get the same extra predicate.</li>
+</ul>
+<p>Replaying the story: Kabir saves first and succeeds; Meera&#39;s <code>UPDATE</code> matches 0 rows and she gets an exception instead of silently overwriting.</p>
+<h2>4. Concurrency Tokens on Regular Columns</h2>
+<p>Without a <code>rowversion</code> column (legacy schema, other databases), mark one or more ordinary columns as tokens. EF then includes their <strong>original</strong> values in the <code>WHERE</code>.</p>
+<pre><code class="language-csharp">b.Property(c =&gt; c.Status).IsConcurrencyToken();
+// or [ConcurrencyCheck] on the property
+</code></pre>
+<pre><code class="language-sql">UPDATE [Claims] SET [ApprovedAmount] = @p0, [Status] = @p1
+WHERE [ClaimId] = @p2 AND [Status] = @p3;     -- @p3 = &#39;Pending&#39; (original)
+</code></pre>
+<p>Trade-offs:</p>
+<ul>
+<li>Only protects against changes to the token columns. If Meera changed <code>Amount</code> but not <code>Status</code>, Kabir&#39;s update still succeeds. That may be exactly what you want (&quot;only one person may move a claim out of Pending&quot;).</li>
+<li>You can mark several columns, but the <code>WHERE</code> grows.</li>
+<li>An application-managed version (<code>int Version</code> incremented in <code>SaveChanges</code>, or a <code>Guid</code> regenerated on each save) is the portable alternative to <code>rowversion</code>:</li>
+</ul>
+<pre><code class="language-csharp">b.Property(c =&gt; c.Version).IsConcurrencyToken();
+
+// in a SaveChanges override or interceptor
+foreach (var e in ChangeTracker.Entries&lt;Claim&gt;().Where(e =&gt; e.State == EntityState.Modified))
+    e.Entity.Version++;
+</code></pre>
+<h2>5. Handling DbUpdateConcurrencyException</h2>
+<p>The exception&#39;s <code>Entries</code> list contains the <code>EntityEntry</code> objects whose save failed. For each, you can read three sets of values:</p>
+<table>
+<thead>
+<tr>
+<th>Values</th>
+<th>Where from</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>entry.CurrentValues</code></td>
+<td>Your entity</td>
+<td>What you are trying to save</td>
+</tr>
+<tr>
+<td><code>entry.OriginalValues</code></td>
+<td>Snapshot</td>
+<td>What you read originally (including the old token)</td>
+</tr>
+<tr>
+<td><code>await entry.GetDatabaseValuesAsync()</code></td>
+<td>New <code>SELECT</code></td>
+<td>What the database has now (<code>null</code> if the row was deleted)</td>
+</tr>
+</tbody></table>
+<p>The fix is always: update <code>OriginalValues</code> (especially the token) to the database values, so the next <code>UPDATE</code> matches, after deciding which values should win.</p>
+<p><strong>Store wins (discard my changes)</strong></p>
+<pre><code class="language-csharp">catch (DbUpdateConcurrencyException ex)
+{
+    foreach (var entry in ex.Entries)
+        await entry.ReloadAsync(ct);   // current + original = database values; state Unchanged
+    // show the user the fresh data
+}
+</code></pre>
+<p><strong>Client wins (overwrite theirs)</strong></p>
+<pre><code class="language-csharp">catch (DbUpdateConcurrencyException ex)
+{
+    foreach (var entry in ex.Entries)
+    {
+        var dbValues = await entry.GetDatabaseValuesAsync(ct);
+        if (dbValues is null) throw new InvalidOperationException(&quot;Claim was deleted.&quot;);
+        entry.OriginalValues.SetValues(dbValues);   // new token in WHERE; my current values stay
+    }
+    await db.SaveChangesAsync(ct);                  // may throw again if another change happened
+}
+</code></pre>
+<p><strong>Merge (decide per property)</strong></p>
+<pre><code class="language-csharp">catch (DbUpdateConcurrencyException ex)
+{
+    var entry = ex.Entries.Single();
+    var proposed = entry.CurrentValues;
+    var original = entry.OriginalValues;
+    var database = await entry.GetDatabaseValuesAsync(ct)
+                   ?? throw new InvalidOperationException(&quot;Claim 1007 was deleted.&quot;);
+
+    foreach (var property in proposed.Properties)
+    {
+        var mine   = proposed[property];
+        var theirs = database[property];
+        var before = original[property];
+
+        bool iChanged    = !Equals(mine, before);
+        bool theyChanged = !Equals(theirs, before);
+
+        if (theyChanged &amp;&amp; !iChanged)
+            proposed[property] = theirs;            // keep their edit
+        else if (theyChanged &amp;&amp; iChanged &amp;&amp; property.Name == nameof(Claim.Status))
+            throw new ConflictException(&quot;Status was changed by someone else.&quot;);   // business decision
+        // iChanged only: keep mine
+    }
+
+    entry.OriginalValues.SetValues(database);      // refresh token
+    await db.SaveChangesAsync(ct);
+}
+</code></pre>
+<p>(<code>byte[]</code> tokens compare by reference with <code>Equals</code>; skip the <code>RowVersion</code> property in the loop or compare with <code>SequenceEqual</code>.)</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Result for claim 1007 when Meera saves second</th>
+<th>When to use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Store wins</td>
+<td>Meera&#39;s rejection discarded, she sees &quot;Approved&quot;</td>
+<td>Default for UIs: show fresh data and let the user redo</td>
+</tr>
+<tr>
+<td>Client wins</td>
+<td>Rejection overwrites approval</td>
+<td>Rarely; only when the latest write is always right</td>
+</tr>
+<tr>
+<td>Merge</td>
+<td>Non-overlapping edits combined, overlapping ones rejected</td>
+<td>Forms with many independent fields</td>
+</tr>
+<tr>
+<td>Fail with 409</td>
+<td>API returns conflict, client reloads</td>
+<td>Web APIs (next section)</td>
+</tr>
+</tbody></table>
+<h2>6. Returning 409 Conflict from an API and Using ETags</h2>
+<p>In an API the round trip spans two HTTP requests, so the client must send back the token it read. Expose <code>RowVersion</code> as a Base64 string (or as an ETag header).</p>
+<pre><code class="language-csharp">public record ClaimDto(int ClaimId, decimal Amount, decimal? ApprovedAmount, string Status, string RowVersion);
+public record ApproveClaimRequest(decimal ApprovedAmount, string RowVersion);
+
+app.MapPut(&quot;/api/claims/{id:int}/approve&quot;, async (int id, ApproveClaimRequest req, ClaimsDbContext db, CancellationToken ct) =&gt;
+{
+    var claim = await db.Claims.SingleOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null) return Results.NotFound();
+
+    // Tell EF which version the client saw, not the one we just loaded
+    db.Entry(claim).Property(c =&gt; c.RowVersion).OriginalValue = Convert.FromBase64String(req.RowVersion);
+
+    claim.Status = ClaimStatus.Approved;
+    claim.ApprovedAmount = req.ApprovedAmount;
+
+    try
+    {
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(new { rowVersion = Convert.ToBase64String(claim.RowVersion) });
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        return Results.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: &quot;Concurrency conflict&quot;,
+            detail: $&quot;Claim {id} was modified by someone else. Reload and try again.&quot;);
+    }
+});
+</code></pre>
+<p>Setting <code>OriginalValue</code> is the crucial line. Without it, EF compares against the version it just loaded milliseconds ago, which hides the conflict that happened while the user was looking at the form.</p>
+<pre><code class="language-text">PUT /api/claims/1007/approve  { &quot;approvedAmount&quot;: 15000, &quot;rowVersion&quot;: &quot;AAAAAAAAB9M=&quot; }  -&gt; 200 OK  { &quot;rowVersion&quot;: &quot;AAAAAAAAB9Q=&quot; }
+PUT /api/claims/1007/approve  { &quot;approvedAmount&quot;: 12000, &quot;rowVersion&quot;: &quot;AAAAAAAAB9M=&quot; }  -&gt; 409 Conflict
+</code></pre>
+<p><strong>ETags.</strong> The HTTP-native version: return <code>ETag: &quot;AAAAAAAAB9M=&quot;</code> on GET, require <code>If-Match</code> on PUT/PATCH/DELETE, and respond <code>412 Precondition Failed</code> when it no longer matches (<code>428 Precondition Required</code> if the header is missing). The Web API section&#39;s Caching page (&quot;ETags and Conditional Requests&quot;) shows the full implementation; the EF part is identical: copy the If-Match value into <code>OriginalValue</code>.</p>
+<h2>7. Pessimistic Locking with Raw SQL</h2>
+<p>Sometimes you want the second caller to <strong>wait</strong> rather than fail, inside a single server-side transaction, e.g. allocating the next payment batch number or decrementing a policy&#39;s remaining sum insured. EF has no locking API, but <code>FromSql</code> plus a table hint inside a transaction works on SQL Server.</p>
+<pre><code class="language-csharp">await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+var claim = await db.Claims
+    .FromSql($&quot;SELECT * FROM Claims WITH (UPDLOCK, ROWLOCK) WHERE ClaimId = {claimId}&quot;)
+    .SingleAsync(ct);                       // second caller blocks here until we commit
+
+if (claim.Status != ClaimStatus.Pending)
+    throw new InvalidOperationException($&quot;Claim {claimId} is already {claim.Status}.&quot;);
+
+claim.Status = ClaimStatus.Approved;
+claim.ApprovedAmount = claim.Amount;
+await db.SaveChangesAsync(ct);
+await tx.CommitAsync(ct);                   // lock released
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">SELECT [c].[ClaimId], [c].[Amount], ... FROM (
+    SELECT * FROM Claims WITH (UPDLOCK, ROWLOCK) WHERE ClaimId = @p0
+) AS [c]
+</code></pre>
+<ul>
+<li><code>UPDLOCK</code> takes an update lock that other <code>UPDLOCK</code> readers wait for, avoiding the classic deadlock of two shared locks both trying to upgrade. <code>ROWLOCK</code> asks for row granularity. Add <code>HOLDLOCK</code> (serializable range lock) if you must also block inserts of matching rows.</li>
+<li>It <strong>must</strong> run inside a transaction; otherwise the lock is released as soon as the <code>SELECT</code> finishes.</li>
+<li>Keep the transaction tiny and never hold it across user think time or HTTP calls.</li>
+<li>Alternatives that avoid locks: a conditional update (<code>ExecuteUpdateAsync</code> with <code>Where(c =&gt; c.Status == ClaimStatus.Pending)</code> and check the row count) or <code>sp_getapplock</code> for named application locks.</li>
+</ul>
+<pre><code class="language-csharp">int changed = await db.Claims
+    .Where(c =&gt; c.ClaimId == 1007 &amp;&amp; c.Status == ClaimStatus.Pending)
+    .ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, ClaimStatus.Approved)
+                              .SetProperty(c =&gt; c.ApprovedAmount, c =&gt; c.Amount), ct);
+if (changed == 0) { /* someone else got there first */ }
+</code></pre>
+<p>See the SQL section&#39;s &quot;Isolation Levels, Locking &amp; Deadlocks&quot; page for lock types and deadlock analysis.</p>
+<h2>8. Testing Concurrency</h2>
+<p>Simulate two users with <strong>two contexts</strong> against a real SQL Server (<code>rowversion</code> generation is a database feature; the in-memory provider and SQLite do not behave the same way, so use LocalDB or Testcontainers).</p>
+<pre><code class="language-csharp">[Fact]
+public async Task Second_approval_of_same_version_throws()
+{
+    await using var kabir = CreateContext();
+    await using var meera = CreateContext();
+
+    var c1 = await kabir.Claims.SingleAsync(c =&gt; c.ClaimId == 1007);
+    var c2 = await meera.Claims.SingleAsync(c =&gt; c.ClaimId == 1007);   // same RowVersion
+
+    c1.Status = ClaimStatus.Approved; c1.ApprovedAmount = 15000m;
+    await kabir.SaveChangesAsync();                                     // succeeds, version changes
+
+    c2.Status = ClaimStatus.Rejected; c2.ApprovedAmount = 0m;
+    await Assert.ThrowsAsync&lt;DbUpdateConcurrencyException&gt;(() =&gt; meera.SaveChangesAsync());
+}
+</code></pre>
+<p>Also test the API path: GET to capture the version, change the row behind the API&#39;s back (<code>ExecuteUpdateAsync</code> from the test), then PUT with the old version and assert <code>409</code>. Run each test in a transaction that is rolled back, or reset the seed data, so tests stay independent.</p>
+<h2>9. Retry Patterns</h2>
+<p>Some conflicts can be resolved automatically, typically for server-side operations where no human needs to see the data (counters, status transitions with rules).</p>
+<pre><code class="language-csharp">public async Task&lt;bool&gt; TryApproveAsync(int claimId, CancellationToken ct, int maxAttempts = 3)
+{
+    for (var attempt = 1; attempt &lt;= maxAttempts; attempt++)
+    {
+        var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == claimId, ct);
+        if (claim.Status != ClaimStatus.Pending) return false;          // rule re-checked on fresh data
+
+        claim.Status = ClaimStatus.Approved;
+        claim.ApprovedAmount = claim.Amount;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException) when (attempt &lt; maxAttempts)
+        {
+            db.ChangeTracker.Clear();                                    // reload on next attempt
+            await Task.Delay(TimeSpan.FromMilliseconds(50 * attempt), ct);   // small backoff
+        }
+    }
+    return false;
+}
+</code></pre>
+<ul>
+<li>Re-read and <strong>re-apply the business rule</strong> on each attempt; blindly reapplying old values is just &quot;client wins&quot;.</li>
+<li>Cap the attempts and back off; a hot row needs a design change, not infinite retries.</li>
+<li>Do not auto-retry user edits; return 409 and let the person decide.</li>
+<li>Concurrency conflicts are not transient errors, so <code>EnableRetryOnFailure</code> does not retry them.</li>
+<li>Polly (<code>Microsoft.Extensions.Resilience</code>) can express the same policy if you already use it.</li>
+</ul>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Without a token, concurrent updates silently overwrite each other (last writer wins).</li>
+<li>EF Core uses optimistic concurrency: the token&#39;s original value goes into the <code>WHERE</code>; 0 rows affected throws <code>DbUpdateConcurrencyException</code>.</li>
+<li><code>rowversion</code> via <code>[Timestamp]</code> or <code>IsRowVersion()</code> is the best token on SQL Server; the new value is read back with <code>OUTPUT</code>.</li>
+<li><code>IsConcurrencyToken()</code>/<code>[ConcurrencyCheck]</code> protects specific columns only.</li>
+<li>Resolve with store wins (<code>ReloadAsync</code>), client wins (<code>OriginalValues.SetValues(dbValues)</code>), or a merge using <code>GetDatabaseValuesAsync</code>.</li>
+<li>In APIs, round-trip the token and set <code>Property(...).OriginalValue</code> to the client&#39;s value, then return 409 (or 412 with ETags).</li>
+<li>Pessimistic locking needs raw SQL hints (<code>UPDLOCK, ROWLOCK</code>) inside a short transaction.</li>
+<li>Test with two contexts on a real SQL Server; retry only server-side operations, re-checking rules each time.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">[Timestamp] public byte[] RowVersion { get; set; } = [];
+b.Property(c =&gt; c.RowVersion).IsRowVersion();
+b.Property(c =&gt; c.Status).IsConcurrencyToken();          // or [ConcurrencyCheck]
+db.Entry(claim).Property(c =&gt; c.RowVersion).OriginalValue = Convert.FromBase64String(dto.RowVersion);
+try { await db.SaveChangesAsync(ct); }
+catch (DbUpdateConcurrencyException ex)
+{
+    var entry  = ex.Entries.Single();
+    var dbVals = await entry.GetDatabaseValuesAsync(ct);  // null = deleted
+    await entry.ReloadAsync(ct);                          // store wins
+    entry.OriginalValues.SetValues(dbVals!);              // client wins (then save again)
+}
+db.Claims.FromSql($&quot;SELECT * FROM Claims WITH (UPDLOCK, ROWLOCK) WHERE ClaimId = {id}&quot;)  // in a tx
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Reproduce the lost update on claim 1007 with two contexts and no token</li>
+<li><input disabled="" type="checkbox"> Add <code>RowVersion</code> with <code>[Timestamp]</code>, migrate, and read the generated <code>UPDATE ... WHERE ... AND [RowVersion] = @p</code></li>
+<li><input disabled="" type="checkbox"> Make the second save throw <code>DbUpdateConcurrencyException</code></li>
+<li><input disabled="" type="checkbox"> Implement store wins, client wins and a merge</li>
+<li><input disabled="" type="checkbox"> Try <code>IsConcurrencyToken()</code> on <code>Status</code> and observe which edits still succeed</li>
+<li><input disabled="" type="checkbox"> Build a PUT endpoint that sets <code>OriginalValue</code> from the request and returns 409</li>
+<li><input disabled="" type="checkbox"> Lock a claim with <code>UPDLOCK, ROWLOCK</code> inside a transaction and watch a second session block</li>
+<li><input disabled="" type="checkbox"> Write an integration test with two contexts</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a lost update?</strong> Two users read the same row and the later write silently overwrites the earlier one.</li>
+<li><strong>Optimistic vs pessimistic concurrency?</strong> Optimistic detects conflicts at write time with a token; pessimistic prevents them by locking rows on read.</li>
+<li><strong>How does EF Core detect a conflict?</strong> It adds the token&#39;s original value to the <code>UPDATE</code>/<code>DELETE</code> <code>WHERE</code>; if 0 rows are affected it throws <code>DbUpdateConcurrencyException</code>.</li>
+<li><strong>What is <code>rowversion</code>?</strong> An 8-byte SQL Server value that changes automatically on every row update; mapped with <code>[Timestamp]</code> or <code>IsRowVersion()</code>.</li>
+<li><strong><code>IsRowVersion()</code> vs <code>IsConcurrencyToken()</code>?</strong> <code>IsRowVersion</code> is a database-generated token on every change; <code>IsConcurrencyToken</code> makes an ordinary column part of the check.</li>
+<li><strong>How do you implement &quot;store wins&quot;?</strong> <code>ReloadAsync()</code> the failed entries and show the fresh data.</li>
+<li><strong>How do you implement &quot;client wins&quot;?</strong> Set <code>OriginalValues</code> to <code>GetDatabaseValuesAsync()</code> results and save again.</li>
+<li><strong>What does <code>GetDatabaseValuesAsync</code> return for a deleted row?</strong> <code>null</code>.</li>
+<li><strong>Why set <code>OriginalValue</code> from the request in an API?</strong> So EF compares against the version the client saw, not the one just loaded.</li>
+<li><strong>Which status code for a conflict?</strong> 409 Conflict, or 412 Precondition Failed when using <code>If-Match</code> ETags.</li>
+<li><strong>Does EF Core support pessimistic locking?</strong> Not directly; use raw SQL hints like <code>UPDLOCK, ROWLOCK</code> inside a transaction.</li>
+<li><strong>Why must the locking query be inside a transaction?</strong> Otherwise the lock is released when the <code>SELECT</code> statement ends.</li>
+<li><strong>Does <code>EnableRetryOnFailure</code> retry concurrency conflicts?</strong> No; they are not transient errors.</li>
+<li><strong>How do you test concurrency?</strong> Two contexts load the same row, both save; assert the second throws, against a real SQL Server.</li>
+<li><strong>Do <code>ExecuteUpdateAsync</code> calls check concurrency tokens?</strong> Not automatically; include the condition in the <code>Where</code> and check the returned row count.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/transactions/"><small>← Previous</small>Transactions</a>
+          <a class="next" href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><small>Next →</small>Global Query Filters, Soft Delete &amp; Multi-Tenancy</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

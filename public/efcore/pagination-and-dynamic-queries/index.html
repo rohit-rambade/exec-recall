@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pagination &amp; Dynamic Queries · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="Page through results with offset (Skip/Take) and keyset (seek) pagination, wrap it in a reusable PagedResult&lt;T&gt; helper, and build filters, sorting and search…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/pagination-and-dynamic-queries/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Pagination &amp; Dynamic Queries · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="Page through results with offset (Skip/Take) and keyset (seek) pagination, wrap it in a reusable PagedResult&lt;T&gt; helper, and build filters, sorting and search…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/pagination-and-dynamic-queries/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Pagination &amp; Dynamic Queries · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="Page through results with offset (Skip/Take) and keyset (seek) pagination, wrap it in a reusable PagedResult&lt;T&gt; helper, and build filters, sorting and search…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Pagination & Dynamic Queries","item":"https://execrecall.vercel.app/efcore/pagination-and-dynamic-queries/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Pagination & Dynamic Queries","description":"Page through results with offset (Skip/Take) and keyset (seek) pagination, wrap it in a reusable PagedResult\u003cT> helper, and build filters, sorting and search…","url":"https://execrecall.vercel.app/efcore/pagination-and-dynamic-queries/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/" class="active"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Pagination &amp; Dynamic Queries</span></div>
+          <article class="md" id="md"><h1>Pagination &amp; Dynamic Queries</h1>
+<p>Page through results with offset (<code>Skip</code>/<code>Take</code>) and keyset (seek) pagination, wrap it in a reusable <code>PagedResult&lt;T&gt;</code> helper, and build filters, sorting and search dynamically from a query object without string SQL.</p>
+<h2>1. Offset Pagination: Skip, Take and Count</h2>
+<p>The classic &quot;page 2 of 3&quot; approach: skip <code>(page - 1) * pageSize</code> rows, take <code>pageSize</code>, and run a separate <code>COUNT</code> for the total.</p>
+<pre><code class="language-csharp">int page = 1, pageSize = 3;
+
+IQueryable&lt;Claim&gt; query = db.Claims.AsNoTracking();
+
+int totalCount = await query.CountAsync();                       // 7
+
+var items = await query
+    .OrderByDescending(c =&gt; c.Amount)
+    .ThenBy(c =&gt; c.ClaimId)                                      // tie-breaker: unique, stable order
+    .Skip((page - 1) * pageSize)
+    .Take(pageSize)
+    .Select(c =&gt; new { c.ClaimId, c.Amount, c.Status })
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT COUNT(*) FROM Claims AS c;
+
+SELECT c.ClaimId, c.Amount, c.Status
+FROM Claims AS c
+ORDER BY c.Amount DESC, c.ClaimId
+OFFSET @p ROWS FETCH NEXT @p0 ROWS ONLY;     -- @p = 0, @p0 = 3
+</code></pre>
+<p><strong>All pages, page size 3, sorted by Amount descending</strong></p>
+<pre><code class="language-text">Page 1 (OFFSET 0): 1005 250000 Settled | 1002 120000 Pending  | 1004 85000 Rejected
+Page 2 (OFFSET 3): 1006  60000 Settled | 1001  45000 Settled  | 1003 30000 Approved
+Page 3 (OFFSET 6): 1007  15000 Pending
+TotalCount = 7, TotalPages = 3
+</code></pre>
+<p><code>Skip</code>/<code>Take</code> values are sent as parameters, so every page reuses the same cached query plan.</p>
+<h2>2. Why Ordering Is Required</h2>
+<blockquote>
+<p><strong>Warning:</strong> SQL tables have no inherent order. Without <code>ORDER BY</code>, the database may return rows in a different order on each execution (after an index change, a parallel plan, new data), so pages can <strong>repeat or skip rows</strong>.</p>
+</blockquote>
+<p>EF Core logs a warning when you use <code>Skip</code>/<code>Take</code> without <code>OrderBy</code>:</p>
+<pre><code class="language-text">warn: The query uses a row limiting operator (&#39;Skip&#39;/&#39;Take&#39;) without an &#39;OrderBy&#39; operator.
+      This may lead to unpredictable results.
+</code></pre>
+<p>SQL Server&#39;s <code>OFFSET ... FETCH</code> requires an <code>ORDER BY</code>, so EF emits a meaningless one:</p>
+<pre><code class="language-sql">SELECT c.* FROM Claims AS c ORDER BY (SELECT 1) OFFSET @p ROWS FETCH NEXT @p0 ROWS ONLY;
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Always <code>OrderBy</code> before <code>Skip</code>/<code>Take</code>.</li>
+<li>Make the order <strong>unique</strong>: if two claims had the same <code>Amount</code>, <code>ThenBy(c =&gt; c.ClaimId)</code> decides which comes first on every execution.</li>
+<li>With <code>AsSplitQuery()</code> and collection includes, a unique order is essential, because each split statement repeats the paging.</li>
+</ul>
+<h2>3. Keyset (Seek) Pagination</h2>
+<p>Instead of &quot;skip N rows&quot;, remember the <strong>last key of the previous page</strong> and ask for rows after it. SQL can seek straight to that point in an index.</p>
+<p><strong>Simple case: by ClaimId</strong></p>
+<pre><code class="language-csharp">int? lastId = null;   // null for the first page; the client sends back the last id it saw
+
+var page = await db.Claims
+    .AsNoTracking()
+    .Where(c =&gt; lastId == null || c.ClaimId &gt; lastId)
+    .OrderBy(c =&gt; c.ClaimId)
+    .Take(3)
+    .Select(c =&gt; new { c.ClaimId, c.Amount })
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified): page 2</p>
+<pre><code class="language-sql">SELECT TOP(@p) c.ClaimId, c.Amount
+FROM Claims AS c
+WHERE c.ClaimId &gt; @lastId          -- @lastId = 1003
+ORDER BY c.ClaimId;
+</code></pre>
+<pre><code class="language-text">Page 1 (lastId = null): 1001, 1002, 1003
+Page 2 (lastId = 1003): 1004, 1005, 1006
+Page 3 (lastId = 1006): 1007
+</code></pre>
+<p><strong>Composite key: sorted by Amount descending, ties by ClaimId</strong></p>
+<pre><code class="language-csharp">// Cursor from the last row of the previous page
+decimal lastAmount = 85000m; int lastClaimId = 1004;
+
+var next = await db.Claims
+    .Where(c =&gt; c.Amount &lt; lastAmount
+             || (c.Amount == lastAmount &amp;&amp; c.ClaimId &gt; lastClaimId))
+    .OrderByDescending(c =&gt; c.Amount).ThenBy(c =&gt; c.ClaimId)
+    .Take(3)
+    .Select(c =&gt; new { c.ClaimId, c.Amount })
+    .ToListAsync();
+// 1006 60000, 1001 45000, 1003 30000   (same as offset page 2)
+</code></pre>
+<pre><code class="language-sql">SELECT TOP(@p) c.ClaimId, c.Amount
+FROM Claims AS c
+WHERE c.Amount &lt; @lastAmount OR (c.Amount = @lastAmount AND c.ClaimId &gt; @lastClaimId)
+ORDER BY c.Amount DESC, c.ClaimId;
+</code></pre>
+<p>Support it with an index matching the order, e.g. <code>CREATE INDEX IX_Claims_Amount_ClaimId ON Claims (Amount DESC, ClaimId)</code> (in EF: <code>HasIndex(c =&gt; new { c.Amount, c.ClaimId }).IsDescending(true, false)</code>, EF Core 7+). APIs usually return the cursor as an opaque token (Base64 of <code>85000|1004</code>).</p>
+<h2>4. Offset vs Keyset: Performance Comparison</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Offset (<code>Skip</code>/<code>Take</code>)</th>
+<th>Keyset (<code>Where key &gt; last</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cost of page N</td>
+<td>Grows with N: the server reads and discards all skipped rows</td>
+<td>Constant: index seek to the cursor</td>
+</tr>
+<tr>
+<td>Page 1 of 1M rows</td>
+<td>Fast</td>
+<td>Fast</td>
+</tr>
+<tr>
+<td>Page 50,000 of 1M rows</td>
+<td>Slow (reads ~1M rows)</td>
+<td>Fast</td>
+</tr>
+<tr>
+<td>Jump to arbitrary page</td>
+<td>Yes</td>
+<td>No (next/previous only)</td>
+</tr>
+<tr>
+<td>Total count / page numbers</td>
+<td>Easy (extra <code>COUNT</code>)</td>
+<td>Possible but usually skipped</td>
+</tr>
+<tr>
+<td>Stable when rows are inserted/deleted</td>
+<td>No: rows shift between pages (duplicates or gaps)</td>
+<td>Yes: continues after the last seen key</td>
+</tr>
+<tr>
+<td>Sort requirements</td>
+<td>Any unique order</td>
+<td>Order must match the cursor columns and ideally an index</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Admin grids with page numbers, small/medium tables</td>
+<td>Infinite scroll, feeds, APIs, exports, large tables</td>
+</tr>
+</tbody></table>
+<p>The <code>COUNT(*)</code> for offset paging can itself be expensive on large filtered tables; options are caching it, showing &quot;more than 1,000&quot;, or dropping it (return <code>HasNext</code> by fetching <code>pageSize + 1</code> rows).</p>
+<h2>5. A PagedResult<T> Helper and ToPagedListAsync</h2>
+<pre><code class="language-csharp">public sealed record PagedResult&lt;T&gt;(IReadOnlyList&lt;T&gt; Items, int Page, int PageSize, int TotalCount)
+{
+    public int TotalPages   =&gt; (int)Math.Ceiling(TotalCount / (double)PageSize);
+    public bool HasPrevious =&gt; Page &gt; 1;
+    public bool HasNext     =&gt; Page &lt; TotalPages;
+}
+
+public static class QueryablePagingExtensions
+{
+    public const int MaxPageSize = 100;
+
+    public static async Task&lt;PagedResult&lt;T&gt;&gt; ToPagedListAsync&lt;T&gt;(
+        this IQueryable&lt;T&gt; query, int page, int pageSize, CancellationToken ct = default)
+    {
+        page     = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);   // never trust the client&#39;s page size
+
+        int total = await query.CountAsync(ct);
+        if (total == 0)
+            return new PagedResult&lt;T&gt;([], page, pageSize, 0);
+
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return new PagedResult&lt;T&gt;(items, page, pageSize, total);
+    }
+}
+</code></pre>
+<p><strong>Usage</strong> (order and project before paging; <code>Count</code> ignores the <code>OrderBy</code> and the projection)</p>
+<pre><code class="language-csharp">var result = await db.Claims
+    .OrderByDescending(c =&gt; c.Amount).ThenBy(c =&gt; c.ClaimId)
+    .Select(c =&gt; new ClaimRowDto(c.ClaimId, c.Hospital.Name, c.Amount, c.Status))
+    .ToPagedListAsync(page: 2, pageSize: 3, ct);
+</code></pre>
+<pre><code class="language-json">{
+  &quot;items&quot;: [
+    { &quot;claimId&quot;: 1006, &quot;hospital&quot;: &quot;Apollo Plus&quot;, &quot;amount&quot;: 60000, &quot;status&quot;: &quot;Settled&quot; },
+    { &quot;claimId&quot;: 1001, &quot;hospital&quot;: &quot;City Care&quot;,   &quot;amount&quot;: 45000, &quot;status&quot;: &quot;Settled&quot; },
+    { &quot;claimId&quot;: 1003, &quot;hospital&quot;: &quot;Lifeline&quot;,    &quot;amount&quot;: 30000, &quot;status&quot;: &quot;Approved&quot; }
+  ],
+  &quot;page&quot;: 2, &quot;pageSize&quot;: 3, &quot;totalCount&quot;: 7, &quot;totalPages&quot;: 3, &quot;hasPrevious&quot;: true, &quot;hasNext&quot;: true
+}
+</code></pre>
+<pre><code class="language-csharp">public record ClaimRowDto(int ClaimId, string Hospital, decimal Amount, ClaimStatus Status);
+</code></pre>
+<p>The two queries are not one snapshot: a claim inserted between <code>COUNT</code> and the page query can make the numbers off by one, which is acceptable for UI paging.</p>
+<h2>6. Building Filters Conditionally from a Query Object</h2>
+<p><code>IQueryable&lt;T&gt;</code> is composable: each <code>Where</code> adds an <code>AND</code> to the SQL, and nothing runs until you materialize. Add a filter only when its value is supplied.</p>
+<pre><code class="language-csharp">public sealed class ClaimQuery
+{
+    public ClaimStatus? Status { get; init; }
+    public int? HospitalId { get; init; }
+    public decimal? MinAmount { get; init; }
+    public decimal? MaxAmount { get; init; }
+    public DateOnly? FromDate { get; init; }
+    public DateOnly? ToDate { get; init; }
+    public string? Search { get; init; }
+    public string? SortBy { get; init; }        // &quot;amount&quot;, &quot;date&quot;, &quot;hospital&quot;, &quot;id&quot;
+    public bool Descending { get; init; }
+    public int Page { get; init; } = 1;
+    public int PageSize { get; init; } = 10;
+}
+
+public static IQueryable&lt;Claim&gt; ApplyFilters(this IQueryable&lt;Claim&gt; q, ClaimQuery f)
+{
+    if (f.Status is not null)     q = q.Where(c =&gt; c.Status == f.Status);
+    if (f.HospitalId is not null) q = q.Where(c =&gt; c.HospitalId == f.HospitalId);
+    if (f.MinAmount is not null)  q = q.Where(c =&gt; c.Amount &gt;= f.MinAmount);
+    if (f.MaxAmount is not null)  q = q.Where(c =&gt; c.Amount &lt;= f.MaxAmount);
+    if (f.FromDate is not null)   q = q.Where(c =&gt; c.ClaimDate &gt;= f.FromDate);
+    if (f.ToDate is not null)     q = q.Where(c =&gt; c.ClaimDate &lt;= f.ToDate);
+    if (!string.IsNullOrWhiteSpace(f.Search)) q = q.ApplySearch(f.Search);
+    return q;
+}
+</code></pre>
+<p><strong>Example</strong>: <code>GET /claims?minAmount=40000&amp;sortBy=date&amp;descending=true&amp;pageSize=3</code></p>
+<pre><code class="language-csharp">var filter = new ClaimQuery { MinAmount = 40000, SortBy = &quot;date&quot;, Descending = true, PageSize = 3 };
+
+var result = await db.Claims.AsNoTracking()
+    .ApplyFilters(filter)
+    .ApplySort(filter.SortBy, filter.Descending)
+    .Select(c =&gt; new { c.ClaimId, c.ClaimDate, c.Amount })
+    .ToPagedListAsync(filter.Page, filter.PageSize);
+</code></pre>
+<p>Generated SQL (SQL Server, simplified): only the supplied filter appears</p>
+<pre><code class="language-sql">SELECT COUNT(*) FROM Claims AS c WHERE c.Amount &gt;= @minAmount;            -- 5
+
+SELECT c.ClaimId, c.ClaimDate, c.Amount
+FROM Claims AS c
+WHERE c.Amount &gt;= @minAmount                                              -- 40000
+ORDER BY c.ClaimDate DESC, c.ClaimId
+OFFSET @p ROWS FETCH NEXT @p0 ROWS ONLY;
+</code></pre>
+<pre><code class="language-text">Matching (5): 1004 2025-12-01 | 1002 2025-09-02 | 1001 2025-05-10 | 1006 2024-08-11 | 1005 2024-03-20
+Page 1 of 2:  1004 85000 | 1002 120000 | 1001 45000
+</code></pre>
+<p>Avoid the &quot;one big query&quot; style <code>Where(c =&gt; f.Status == null || c.Status == f.Status)</code> for many optional filters: it works, but produces <code>@p IS NULL OR ...</code> predicates that can give poor cached plans. Conditional <code>Where</code> calls give a separate, tight query per filter combination.</p>
+<h2>7. Safe Dynamic Sorting</h2>
+<p><strong>Never</strong> build <code>ORDER BY</code> from raw input with string SQL. Two safe options.</p>
+<p><strong>Option A: whitelisted switch (simplest, fully typed)</strong></p>
+<pre><code class="language-csharp">public static IOrderedQueryable&lt;Claim&gt; ApplySort(this IQueryable&lt;Claim&gt; q, string? sortBy, bool desc)
+{
+    var ordered = (sortBy?.ToLowerInvariant()) switch
+    {
+        &quot;amount&quot;   =&gt; desc ? q.OrderByDescending(c =&gt; c.Amount)        : q.OrderBy(c =&gt; c.Amount),
+        &quot;date&quot;     =&gt; desc ? q.OrderByDescending(c =&gt; c.ClaimDate)     : q.OrderBy(c =&gt; c.ClaimDate),
+        &quot;hospital&quot; =&gt; desc ? q.OrderByDescending(c =&gt; c.Hospital.Name) : q.OrderBy(c =&gt; c.Hospital.Name),
+        _          =&gt; desc ? q.OrderByDescending(c =&gt; c.ClaimId)       : q.OrderBy(c =&gt; c.ClaimId)
+    };
+    return ordered.ThenBy(c =&gt; c.ClaimId);       // unique tie-breaker
+}
+</code></pre>
+<p>A dictionary of key selectors works too: <code>Dictionary&lt;string, Expression&lt;Func&lt;Claim, object&gt;&gt;&gt;</code>; EF removes the <code>object</code> conversion when translating.</p>
+<p><strong>Option B: expression-based OrderBy for any whitelisted property</strong></p>
+<pre><code class="language-csharp">public static class DynamicOrderExtensions
+{
+    private static readonly HashSet&lt;string&gt; Allowed =
+        new(StringComparer.OrdinalIgnoreCase) { &quot;ClaimId&quot;, &quot;Amount&quot;, &quot;ClaimDate&quot;, &quot;Status&quot; };
+
+    public static IOrderedQueryable&lt;T&gt; OrderByMember&lt;T&gt;(this IQueryable&lt;T&gt; source, string member, bool descending)
+    {
+        if (!Allowed.Contains(member))
+            throw new ArgumentException($&quot;Cannot sort by &#39;{member}&#39;.&quot;);
+
+        var param  = Expression.Parameter(typeof(T), &quot;x&quot;);
+        var body   = Expression.PropertyOrField(param, member);          // x =&gt; x.Amount
+        var lambda = Expression.Lambda(body, param);
+
+        var call = Expression.Call(
+            typeof(Queryable),
+            descending ? nameof(Queryable.OrderByDescending) : nameof(Queryable.OrderBy),
+            [typeof(T), body.Type],                                     // generic args: T, TKey
+            source.Expression,
+            Expression.Quote(lambda));
+
+        return (IOrderedQueryable&lt;T&gt;)source.Provider.CreateQuery&lt;T&gt;(call);
+    }
+}
+
+var byAmount = await db.Claims.OrderByMember(&quot;Amount&quot;, descending: true).ThenBy(c =&gt; c.ClaimId)
+                              .Select(c =&gt; c.ClaimId).Take(3).ToListAsync();
+// 1005, 1002, 1004
+</code></pre>
+<p>Map the client&#39;s text to the exact property name through the whitelist rather than relying on reflection&#39;s name lookup rules, so <code>&quot;amount&quot;</code> and <code>&quot;Amount&quot;</code> behave the same and nothing outside the list is reachable. Libraries such as <code>System.Linq.Dynamic.Core</code> offer string-based <code>OrderBy(&quot;Amount desc&quot;)</code>; still validate input against a whitelist.</p>
+<h2>8. PredicateBuilder-Style And/Or Composition</h2>
+<p>Chained <code>Where</code> calls only give <code>AND</code>. For <code>OR</code> across optional conditions, combine expressions. Both lambdas have their own parameter, so replace one with the other before combining.</p>
+<pre><code class="language-csharp">public static class PredicateBuilder
+{
+    public static Expression&lt;Func&lt;T, bool&gt;&gt; True&lt;T&gt;()  =&gt; _ =&gt; true;
+    public static Expression&lt;Func&lt;T, bool&gt;&gt; False&lt;T&gt;() =&gt; _ =&gt; false;
+
+    public static Expression&lt;Func&lt;T, bool&gt;&gt; And&lt;T&gt;(this Expression&lt;Func&lt;T, bool&gt;&gt; left, Expression&lt;Func&lt;T, bool&gt;&gt; right)
+        =&gt; Combine(left, right, Expression.AndAlso);
+
+    public static Expression&lt;Func&lt;T, bool&gt;&gt; Or&lt;T&gt;(this Expression&lt;Func&lt;T, bool&gt;&gt; left, Expression&lt;Func&lt;T, bool&gt;&gt; right)
+        =&gt; Combine(left, right, Expression.OrElse);
+
+    private static Expression&lt;Func&lt;T, bool&gt;&gt; Combine&lt;T&gt;(
+        Expression&lt;Func&lt;T, bool&gt;&gt; left, Expression&lt;Func&lt;T, bool&gt;&gt; right,
+        Func&lt;Expression, Expression, BinaryExpression&gt; merge)
+    {
+        var param = left.Parameters[0];
+        var rightBody = new ReplaceParameter(right.Parameters[0], param).Visit(right.Body)!;
+        return Expression.Lambda&lt;Func&lt;T, bool&gt;&gt;(merge(left.Body, rightBody), param);
+    }
+
+    private sealed class ReplaceParameter(ParameterExpression from, ParameterExpression to) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) =&gt; node == from ? to : node;
+    }
+}
+</code></pre>
+<p><strong>Usage: pending claims OR claims above 100,000</strong></p>
+<pre><code class="language-csharp">var predicate = PredicateBuilder.False&lt;Claim&gt;();
+if (includePending) predicate = predicate.Or(c =&gt; c.Status == ClaimStatus.Pending);
+if (minHigh is not null) predicate = predicate.Or(c =&gt; c.Amount &gt; minHigh);    // minHigh = 100000
+
+var ids = await db.Claims.Where(predicate).OrderBy(c =&gt; c.ClaimId).Select(c =&gt; c.ClaimId).ToListAsync();
+// 1002 (pending and high), 1005 (high), 1007 (pending)
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT c.ClaimId
+FROM Claims AS c
+WHERE c.Status = &#39;Pending&#39; OR c.Amount &gt; @minHigh
+ORDER BY c.ClaimId;
+</code></pre>
+<p>EF Core simplifies the leading <code>0 = 1 OR ...</code> from <code>False&lt;T&gt;()</code> away. Start <code>Or</code> chains from <code>False</code> and <code>And</code> chains from <code>True</code>. Don&#39;t use <code>Expression.Invoke</code> to combine: EF Core handles it in many cases, but the parameter-replacement approach always gives a clean single lambda (LINQKit&#39;s <code>PredicateBuilder</code> + <code>AsExpandable()</code> is the library equivalent).</p>
+<h2>9. Specification Pattern (Brief)</h2>
+<p>A specification packages a filter (and optionally includes, ordering and paging) as a named, reusable, testable object:</p>
+<pre><code class="language-csharp">public sealed class PendingClaimsAtHospitalSpec(int hospitalId) : Specification&lt;Claim&gt;
+{
+    public override Expression&lt;Func&lt;Claim, bool&gt;&gt; Criteria =&gt;
+        c =&gt; c.Status == ClaimStatus.Pending &amp;&amp; c.HospitalId == hospitalId;
+}
+
+var claims = await db.Claims.Where(new PendingClaimsAtHospitalSpec(1).Criteria).ToListAsync();   // 1007
+</code></pre>
+<p>Specifications combine with the <code>And</code>/<code>Or</code> helpers above and pair naturally with a generic repository. The full pattern (base class, evaluator, <code>Ardalis.Specification</code>) and whether you need it at all are covered on the Repository, Unit of Work &amp; Clean Architecture with EF Core page.</p>
+<h2>10. Search Across Columns</h2>
+<p>One search box, several columns, joined with <code>OR</code>. <code>string.Contains</code> translates to <code>LIKE</code> with wildcards escaped.</p>
+<pre><code class="language-csharp">public static IQueryable&lt;Claim&gt; ApplySearch(this IQueryable&lt;Claim&gt; q, string term)
+{
+    term = term.Trim();
+    return q.Where(c =&gt;
+        c.Policy.PolicyNo.Contains(term) ||
+        c.Policy.Patient.Name.Contains(term) ||
+        c.Hospital.Name.Contains(term));
+}
+
+var life = await db.Claims.ApplySearch(&quot;life&quot;).Select(c =&gt; c.ClaimId).ToListAsync();   // 1002, 1003 (Lifeline)
+var ravi = await db.Claims.ApplySearch(&quot;ravi&quot;).Select(c =&gt; c.ClaimId).ToListAsync();   // 1001, 1002 (Ravi Kumar)
+var pol  = await db.Claims.ApplySearch(&quot;1003&quot;).Select(c =&gt; c.ClaimId).ToListAsync();   // 1005, 1006 (POL-1003)
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">-- @term = &#39;%life%&#39; (wildcards in the user&#39;s text are escaped)
+SELECT c.ClaimId
+FROM Claims AS c
+INNER JOIN Policies  AS p  ON c.PolicyId   = p.PolicyId
+INNER JOIN Patients  AS p0 ON p.PatientId  = p0.PatientId
+INNER JOIN Hospitals AS h  ON c.HospitalId = h.HospitalId
+WHERE p.PolicyNo LIKE @term ESCAPE N&#39;\&#39; OR p0.Name LIKE @term ESCAPE N&#39;\&#39; OR h.Name LIKE @term ESCAPE N&#39;\&#39;;
+</code></pre>
+<p>Points:</p>
+<ul>
+<li>Case sensitivity follows the column collation (SQL Server&#39;s default <code>CI</code> collation makes &quot;life&quot; match &quot;Lifeline&quot;).</li>
+<li>A leading <code>%</code> can&#39;t use a B-tree index; on big tables use <code>StartsWith</code> (<code>LIKE &#39;x%&#39;</code>, sargable), full-text search (<code>EF.Functions.Contains</code>), or a dedicated search engine.</li>
+<li>Split multi-word input and <code>AND</code> the terms if each word must match somewhere.</li>
+</ul>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Offset paging = <code>OrderBy</code> + <code>Skip((page-1)*size)</code> + <code>Take(size)</code> -&gt; <code>OFFSET ... FETCH</code>; total via a separate <code>COUNT</code>.</li>
+<li>Always order by a unique key combination before paging; otherwise pages repeat or skip rows and EF warns.</li>
+<li>Keyset paging filters on the last seen key (<code>ClaimId &gt; last</code>), costs the same for every page and is stable under inserts, but can&#39;t jump to page N.</li>
+<li>Clamp page size on the server; never trust the client.</li>
+<li>Build dynamic queries by conditionally adding <code>Where</code> to an <code>IQueryable</code>; nothing executes until materialized.</li>
+<li>Dynamic sorting: whitelist via <code>switch</code> or validated expression trees, never string SQL.</li>
+<li>Combine predicates with <code>Or</code>/<code>And</code> by replacing lambda parameters, not with string building.</li>
+<li>Multi-column search is <code>OR</code> of <code>Contains</code> -&gt; <code>LIKE &#39;%term%&#39;</code>; leading wildcards can&#39;t use indexes.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">q.OrderByDescending(c =&gt; c.Amount).ThenBy(c =&gt; c.ClaimId).Skip((page - 1) * size).Take(size);   // offset
+q.Where(c =&gt; c.ClaimId &gt; lastId).OrderBy(c =&gt; c.ClaimId).Take(size);                            // keyset
+q.Where(c =&gt; c.Amount &lt; a || (c.Amount == a &amp;&amp; c.ClaimId &gt; id))
+ .OrderByDescending(c =&gt; c.Amount).ThenBy(c =&gt; c.ClaimId).Take(size);                           // composite keyset
+await q.ToPagedListAsync(page, pageSize, ct);                                                   // helper
+if (f.Status is not null) q = q.Where(c =&gt; c.Status == f.Status);                               // conditional filter
+q = sortBy switch { &quot;amount&quot; =&gt; q.OrderBy(c =&gt; c.Amount), _ =&gt; q.OrderBy(c =&gt; c.ClaimId) };     // safe sort
+var p = PredicateBuilder.False&lt;Claim&gt;().Or(c =&gt; c.Status == ClaimStatus.Pending).Or(c =&gt; c.Amount &gt; 100000);
+q.Where(c =&gt; c.Hospital.Name.Contains(term) || c.Policy.Patient.Name.Contains(term));          // search
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Write offset paging and read the <code>OFFSET ... FETCH</code> SQL</li>
+<li><input disabled="" type="checkbox"> Explain why a unique <code>OrderBy</code> is required and what EF emits without one</li>
+<li><input disabled="" type="checkbox"> Write keyset paging on <code>ClaimId</code> and on <code>(Amount DESC, ClaimId)</code></li>
+<li><input disabled="" type="checkbox"> Compare offset and keyset for deep pages and changing data</li>
+<li><input disabled="" type="checkbox"> Implement <code>PagedResult&lt;T&gt;</code> and <code>ToPagedListAsync</code> with page size clamping</li>
+<li><input disabled="" type="checkbox"> Build filters from a <code>ClaimQuery</code> object with conditional <code>Where</code></li>
+<li><input disabled="" type="checkbox"> Implement safe dynamic sorting two ways</li>
+<li><input disabled="" type="checkbox"> Combine predicates with <code>Or</code> using parameter replacement</li>
+<li><input disabled="" type="checkbox"> Write a multi-column search and explain its index limits</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How does EF Core translate <code>Skip</code>/<code>Take</code> on SQL Server?</strong> <code>ORDER BY ... OFFSET @p ROWS FETCH NEXT @p0 ROWS ONLY</code>.</li>
+<li><strong>Why must you order before paging?</strong> Without a deterministic order the database can return rows in any order, so pages overlap or miss rows.</li>
+<li><strong>What does EF do if you page without <code>OrderBy</code>?</strong> Logs a warning and emits <code>ORDER BY (SELECT 1)</code>.</li>
+<li><strong>What is keyset pagination?</strong> Fetching rows after the last seen key (<code>WHERE key &gt; @last</code>) instead of skipping a count of rows.</li>
+<li><strong>Why is keyset faster for deep pages?</strong> It seeks directly in an index; offset must read and discard all skipped rows.</li>
+<li><strong>Downside of keyset pagination?</strong> No jumping to an arbitrary page and the sort must match the cursor columns.</li>
+<li><strong>How do you get the total count?</strong> A separate <code>CountAsync()</code> on the filtered query before applying <code>Skip</code>/<code>Take</code>.</li>
+<li><strong>How do you build optional filters?</strong> Start with <code>IQueryable&lt;T&gt;</code> and add <code>Where</code> only for supplied values; each becomes an <code>AND</code>.</li>
+<li><strong>How do you sort by a client-supplied column safely?</strong> Map the name through a whitelist (<code>switch</code> or dictionary) or validated expression trees; never concatenate SQL.</li>
+<li><strong>How do you OR together optional conditions?</strong> Combine <code>Expression&lt;Func&lt;T,bool&gt;&gt;</code> lambdas with a parameter-replacing visitor (PredicateBuilder / LINQKit).</li>
+<li><strong>What is the specification pattern?</strong> An object that encapsulates query criteria (and includes/order) so it can be named, reused and tested.</li>
+<li><strong>What does <code>string.Contains</code> translate to?</strong> <code>LIKE &#39;%term%&#39;</code> with wildcard escaping; it can&#39;t use a normal index seek.</li>
+<li><strong>Why clamp page size?</strong> A client asking for 1,000,000 rows per page could overload the database and the API.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><small>← Previous</small>Raw SQL, Views, Stored Procedures &amp; Functions</a>
+          <a class="next" href="../../efcore/change-tracking-in-depth/"><small>Next →</small>Change Tracking in Depth</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Many-to-Many Relationships · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core maps many-to-many relationships between Employee and a new Skill entity: skip navigations with an implicit join table, naming and configuring that…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/many-to-many-relationships/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Many-to-Many Relationships · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core maps many-to-many relationships between Employee and a new Skill entity: skip navigations with an implicit join table, naming and configuring that…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/many-to-many-relationships/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Many-to-Many Relationships · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core maps many-to-many relationships between Employee and a new Skill entity: skip navigations with an implicit join table, naming and configuring that…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Many-to-Many Relationships","item":"https://execrecall.vercel.app/efcore/many-to-many-relationships/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Many-to-Many Relationships","description":"How EF Core maps many-to-many relationships between Employee and a new Skill entity: skip navigations with an implicit join table, naming and configuring that…","url":"https://execrecall.vercel.app/efcore/many-to-many-relationships/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/" class="active"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Many-to-Many Relationships</span></div>
+          <article class="md" id="md"><h1>Many-to-Many Relationships</h1>
+<p>How EF Core maps many-to-many relationships between <code>Employee</code> and a new <code>Skill</code> entity: skip navigations with an implicit join table, naming and configuring that table with <code>UsingEntity</code>, an explicit <code>EmployeeSkill</code> join entity with payload columns, querying and changing links, a self-referencing many-to-many, and the SQL and migrations EF generates.</p>
+<h2>1. The Model: Employee ↔ Skill</h2>
+<p>An employee has many skills, and a skill belongs to many employees. Relational databases cannot store that directly; they need a <strong>join table</strong> with two FKs. EF Core (5+) can hide the join table behind <strong>skip navigations</strong>: collections that &quot;skip over&quot; the join entity.</p>
+<pre><code class="language-csharp">public class Skill
+{
+    public int SkillId { get; set; }
+    public required string Name { get; set; }
+    public List&lt;Employee&gt; Employees { get; set; } = [];   // skip navigation
+}
+
+public class Employee
+{
+    public int EmpId { get; set; }
+    public required string Name { get; set; }
+    ...
+    public List&lt;Skill&gt; Skills { get; set; } = [];         // skip navigation
+}
+
+public class ClaimsDbContext : DbContext
+{
+    public DbSet&lt;Employee&gt; Employees =&gt; Set&lt;Employee&gt;();
+    public DbSet&lt;Skill&gt; Skills =&gt; Set&lt;Skill&gt;();
+    ...
+}
+</code></pre>
+<p><strong>Demo data used on this page</strong> (added to TechNotesDb for this page only)</p>
+<pre><code class="language-text">Skills:  1 C#   2 SQL   3 React   4 Azure
+
+EmpId  Employee  Skill   Level  AcquiredOn
+1      Anita     C#      5      2016-01-15
+1      Anita     Azure   5      2018-03-01
+2      Rohit     C#      4      2019-06-01
+2      Rohit     SQL     3      2020-02-10
+3      Amit      C#      3      2021-05-20
+3      Amit      React   2      2022-08-01
+5      Neha      SQL     4      2020-01-05
+9      Pooja     SQL     2      2022-04-11
+</code></pre>
+<p>Priya, Kabir, Meera and Sahil have no skills recorded. <code>Level</code> and <code>AcquiredOn</code> only exist once we add a payload (section 4).</p>
+<pre><code class="language-mermaid">erDiagram
+    Employees ||--o{ EmployeeSkills : has
+    Skills ||--o{ EmployeeSkills : &quot;held by&quot;
+    EmployeeSkills {
+        int EmpId PK, FK
+        int SkillId PK, FK
+        int Level
+        date AcquiredOn
+    }
+</code></pre>
+<h2>2. The Implicit Join Table (Convention)</h2>
+<p>With only the two collections and no further configuration, EF Core creates a <strong>shared-type entity</strong> (<code>Dictionary&lt;string, object&gt;</code>) for the join table. You never see a class for it.</p>
+<p><strong>Convention names</strong></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Convention</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Join table</td>
+<td>Both entity type names, alphabetical</td>
+<td><code>EmployeeSkill</code></td>
+</tr>
+<tr>
+<td>FK to Employee</td>
+<td><code>&lt;navigation on Skill&gt;&lt;Employee key&gt;</code></td>
+<td><code>EmployeesEmpId</code></td>
+</tr>
+<tr>
+<td>FK to Skill</td>
+<td><code>&lt;navigation on Employee&gt;&lt;Skill key&gt;</code></td>
+<td><code>SkillsSkillId</code></td>
+</tr>
+<tr>
+<td>Primary key</td>
+<td>Both FKs</td>
+<td><code>(EmployeesEmpId, SkillsSkillId)</code></td>
+</tr>
+<tr>
+<td>Delete behaviour</td>
+<td>Cascade on both FKs</td>
+<td>Deleting an employee or skill removes its links</td>
+</tr>
+</tbody></table>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">CREATE TABLE [EmployeeSkill] (
+    [EmployeesEmpId] int NOT NULL,
+    [SkillsSkillId]  int NOT NULL,
+    CONSTRAINT [PK_EmployeeSkill] PRIMARY KEY ([EmployeesEmpId], [SkillsSkillId]),
+    CONSTRAINT [FK_EmployeeSkill_Employees_EmployeesEmpId] FOREIGN KEY ([EmployeesEmpId])
+        REFERENCES [Employees] ([EmpId]) ON DELETE CASCADE,
+    CONSTRAINT [FK_EmployeeSkill_Skills_SkillsSkillId] FOREIGN KEY ([SkillsSkillId])
+        REFERENCES [Skills] ([SkillId]) ON DELETE CASCADE
+);
+CREATE INDEX [IX_EmployeeSkill_SkillsSkillId] ON [EmployeeSkill] ([SkillsSkillId]);
+</code></pre>
+<p>The names work but look odd (<code>EmployeesEmpId</code>). Most teams rename them.</p>
+<h2>3. Naming and Configuring the Join Table with <code>UsingEntity</code></h2>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Employee&gt;()
+    .HasMany(e =&gt; e.Skills)
+    .WithMany(s =&gt; s.Employees)
+    .UsingEntity(
+        &quot;EmployeeSkills&quot;,                                                    // join table name
+        r =&gt; r.HasOne(typeof(Skill)).WithMany().HasForeignKey(&quot;SkillId&quot;),    // right side: Skill
+        l =&gt; l.HasOne(typeof(Employee)).WithMany().HasForeignKey(&quot;EmpId&quot;),   // left side: Employee
+        j =&gt; j.HasKey(&quot;EmpId&quot;, &quot;SkillId&quot;));
+</code></pre>
+<p><strong>Left and right</strong>: in <code>Entity&lt;Employee&gt;().HasMany(e =&gt; e.Skills).WithMany(...)</code>, the <em>left</em> entity is <code>Employee</code> (where you started) and the <em>right</em> entity is <code>Skill</code> (the target of <code>HasMany</code>). In <code>UsingEntity</code>, the <strong>first</strong> lambda configures the relationship to the <strong>right</strong> entity and the <strong>second</strong> to the <strong>left</strong> entity. Mixing these up is the most common many-to-many configuration bug.</p>
+<p>Shorter forms:</p>
+<pre><code class="language-csharp">// Only rename the table, keep convention column names
+.UsingEntity(j =&gt; j.ToTable(&quot;EmployeeSkills&quot;));
+
+// Map to an existing table such as one in a scaffolded database
+.UsingEntity(
+    &quot;EmployeeSkills&quot;,
+    r =&gt; r.HasOne(typeof(Skill)).WithMany().HasForeignKey(&quot;SkillId&quot;).HasPrincipalKey(nameof(Skill.SkillId)),
+    l =&gt; l.HasOne(typeof(Employee)).WithMany().HasForeignKey(&quot;EmpId&quot;).HasPrincipalKey(nameof(Employee.EmpId)));
+</code></pre>
+<pre><code class="language-sql">CREATE TABLE [EmployeeSkills] (
+    [EmpId]   int NOT NULL,
+    [SkillId] int NOT NULL,
+    CONSTRAINT [PK_EmployeeSkills] PRIMARY KEY ([EmpId], [SkillId]),
+    CONSTRAINT [FK_EmployeeSkills_Employees_EmpId] FOREIGN KEY ([EmpId]) REFERENCES [Employees] ([EmpId]) ON DELETE CASCADE,
+    CONSTRAINT [FK_EmployeeSkills_Skills_SkillId]  FOREIGN KEY ([SkillId]) REFERENCES [Skills] ([SkillId]) ON DELETE CASCADE
+);
+CREATE INDEX [IX_EmployeeSkills_SkillId] ON [EmployeeSkills] ([SkillId]);
+</code></pre>
+<h2>4. Join Entity with Payload: <code>EmployeeSkill</code></h2>
+<p>As soon as the link itself has data (proficiency level, date acquired, who certified it) you need a real join entity class. You can keep the skip navigations <strong>and</strong> have the join entity.</p>
+<pre><code class="language-csharp">public class EmployeeSkill
+{
+    public int EmpId { get; set; }
+    public Employee Employee { get; set; } = null!;
+    public int SkillId { get; set; }
+    public Skill Skill { get; set; } = null!;
+
+    public int Level { get; set; }              // payload: 1..5
+    public DateOnly AcquiredOn { get; set; }    // payload
+}
+
+public class Employee
+{
+    ...
+    public List&lt;Skill&gt; Skills { get; set; } = [];                  // skip navigation
+    public List&lt;EmployeeSkill&gt; EmployeeSkills { get; set; } = [];  // navigation to join entity
+}
+
+public class Skill
+{
+    ...
+    public List&lt;Employee&gt; Employees { get; set; } = [];
+    public List&lt;EmployeeSkill&gt; EmployeeSkills { get; set; } = [];
+}
+</code></pre>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Skill&gt;(b =&gt;
+{
+    b.Property(s =&gt; s.SkillId).ValueGeneratedNever();
+    b.Property(s =&gt; s.Name).HasMaxLength(50).IsUnicode(false);
+    b.HasIndex(s =&gt; s.Name).IsUnique();
+});
+
+modelBuilder.Entity&lt;Employee&gt;()
+    .HasMany(e =&gt; e.Skills)
+    .WithMany(s =&gt; s.Employees)
+    .UsingEntity&lt;EmployeeSkill&gt;(
+        r =&gt; r.HasOne(es =&gt; es.Skill).WithMany(s =&gt; s.EmployeeSkills).HasForeignKey(es =&gt; es.SkillId),
+        l =&gt; l.HasOne(es =&gt; es.Employee).WithMany(e =&gt; e.EmployeeSkills).HasForeignKey(es =&gt; es.EmpId),
+        j =&gt;
+        {
+            j.ToTable(&quot;EmployeeSkills&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_EmployeeSkills_Level&quot;, &quot;Level BETWEEN 1 AND 5&quot;));
+            j.HasKey(es =&gt; new { es.EmpId, es.SkillId });
+            j.Property(es =&gt; es.Level).HasDefaultValue(1);
+            j.Property(es =&gt; es.AcquiredOn).HasDefaultValueSql(&quot;CAST(SYSUTCDATETIME() AS date)&quot;);
+        });
+</code></pre>
+<p>If the join entity&#39;s FK names follow the conventions, EF Core 7+ can work it out from just <code>.UsingEntity&lt;EmployeeSkill&gt;()</code>. <code>EmpId</code> does not follow the convention (EF would look for <code>EmployeeId</code>/<code>EmployeeEmpId</code>), so this page configures the FKs explicitly.</p>
+<pre><code class="language-sql">CREATE TABLE [EmployeeSkills] (
+    [EmpId]      int  NOT NULL,
+    [SkillId]    int  NOT NULL,
+    [Level]      int  NOT NULL DEFAULT 1,
+    [AcquiredOn] date NOT NULL DEFAULT (CAST(SYSUTCDATETIME() AS date)),
+    CONSTRAINT [PK_EmployeeSkills] PRIMARY KEY ([EmpId], [SkillId]),
+    CONSTRAINT [CK_EmployeeSkills_Level] CHECK (Level BETWEEN 1 AND 5),
+    CONSTRAINT [FK_EmployeeSkills_Employees_EmpId] FOREIGN KEY ([EmpId]) REFERENCES [Employees] ([EmpId]) ON DELETE CASCADE,
+    CONSTRAINT [FK_EmployeeSkills_Skills_SkillId]  FOREIGN KEY ([SkillId]) REFERENCES [Skills] ([SkillId]) ON DELETE CASCADE
+);
+</code></pre>
+<p><strong>Without skip navigations</strong>: you can also model it as two plain one-to-many relationships (<code>Employee → EmployeeSkills ← Skill</code>) and drop <code>Skills</code>/<code>Employees</code>. Then every query goes through the join entity (<code>e.EmployeeSkills.Select(es =&gt; es.Skill)</code>). Keeping both gives you the short path for simple queries and the join entity when you need the payload.</p>
+<h2>5. Querying Through Skip Navigations</h2>
+<p><strong>Load an employee with skills</strong></p>
+<pre><code class="language-csharp">var rohit = await db.Employees
+    .Include(e =&gt; e.Skills)
+    .SingleAsync(e =&gt; e.EmpId == 2);
+// rohit.Skills: C#, SQL
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">SELECT [e].[EmpId], [e].[Name], ..., [s0].[EmpId], [s0].[SkillId], [s0].[SkillId0], [s0].[Name]
+FROM [Employees] AS [e]
+LEFT JOIN (
+    SELECT [es].[EmpId], [es].[SkillId], [s].[SkillId] AS [SkillId0], [s].[Name]
+    FROM [EmployeeSkills] AS [es]
+    INNER JOIN [Skills] AS [s] ON [es].[SkillId] = [s].[SkillId]
+) AS [s0] ON [e].[EmpId] = [s0].[EmpId]
+WHERE [e].[EmpId] = 2
+ORDER BY [e].[EmpId], [s0].[EmpId], [s0].[SkillId];
+</code></pre>
+<p><strong>Filter: who knows SQL?</strong></p>
+<pre><code class="language-csharp">var sqlPeople = await db.Employees
+    .Where(e =&gt; e.Skills.Any(s =&gt; s.Name == &quot;SQL&quot;))
+    .OrderBy(e =&gt; e.Name)
+    .Select(e =&gt; e.Name)
+    .ToListAsync();
+// Neha, Pooja, Rohit
+</code></pre>
+<pre><code class="language-sql">SELECT [e].[Name]
+FROM [Employees] AS [e]
+WHERE EXISTS (
+    SELECT 1
+    FROM [EmployeeSkills] AS [es]
+    INNER JOIN [Skills] AS [s] ON [es].[SkillId] = [s].[SkillId]
+    WHERE [e].[EmpId] = [es].[EmpId] AND [s].[Name] = &#39;SQL&#39;)
+ORDER BY [e].[Name];
+</code></pre>
+<p><strong>Count per skill</strong></p>
+<pre><code class="language-csharp">var perSkill = await db.Skills
+    .Select(s =&gt; new { s.Name, People = s.Employees.Count })
+    .OrderByDescending(x =&gt; x.People).ThenBy(x =&gt; x.Name)
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-text">Name   People
+C#     3
+SQL    3
+Azure  1
+React  1
+</code></pre>
+<p><strong>Employees with no skills</strong></p>
+<pre><code class="language-csharp">var none = await db.Employees.Where(e =&gt; !e.Skills.Any()).Select(e =&gt; e.Name).ToListAsync();
+// Priya, Kabir, Meera, Sahil
+</code></pre>
+<p><strong>Using the payload</strong>: query the join entity (or its navigation) when you need <code>Level</code>/<code>AcquiredOn</code>.</p>
+<pre><code class="language-csharp">var experts = await db.Set&lt;EmployeeSkill&gt;()
+    .Where(es =&gt; es.Level &gt;= 4)
+    .OrderBy(es =&gt; es.Employee.Name).ThenBy(es =&gt; es.Skill.Name)
+    .Select(es =&gt; new { Employee = es.Employee.Name, Skill = es.Skill.Name, es.Level })
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-text">Employee  Skill  Level
+Anita     Azure  5
+Anita     C#     5
+Neha      SQL    4
+Rohit     C#     4
+</code></pre>
+<p><strong>Filtered include</strong> on the join entity (EF Core 5+):</p>
+<pre><code class="language-csharp">var withStrongSkills = await db.Employees
+    .Include(e =&gt; e.EmployeeSkills.Where(es =&gt; es.Level &gt;= 3))
+        .ThenInclude(es =&gt; es.Skill)
+    .Where(e =&gt; e.EmpId == 2)
+    .SingleAsync();
+// Rohit: C# (4), SQL (3)
+</code></pre>
+<h2>6. Adding and Removing Links</h2>
+<p><strong>Through skip navigations</strong> (simple, payload gets defaults)</p>
+<pre><code class="language-csharp">var amit  = await db.Employees.Include(e =&gt; e.Skills).SingleAsync(e =&gt; e.EmpId == 3);
+var azure = await db.Skills.SingleAsync(s =&gt; s.Name == &quot;Azure&quot;);
+
+amit.Skills.Add(azure);        // EF creates an EmployeeSkill row
+await db.SaveChangesAsync();
+</code></pre>
+<pre><code class="language-sql">INSERT INTO [EmployeeSkills] ([EmpId], [SkillId])
+OUTPUT INSERTED.[AcquiredOn], INSERTED.[Level]
+VALUES (@p0, @p1);             -- @p0 = 3, @p1 = 4; Level = 1 and AcquiredOn = today from the defaults
+</code></pre>
+<p><strong>Through the join entity</strong> (set the payload; no need to load either side)</p>
+<pre><code class="language-csharp">db.Add(new EmployeeSkill { EmpId = 4, SkillId = 2, Level = 2, AcquiredOn = new DateOnly(2025, 11, 1) });
+await db.SaveChangesAsync();   // Priya now knows SQL
+</code></pre>
+<p><strong>Removing a link</strong></p>
+<pre><code class="language-csharp">// Option 1: load and remove from the collection (needs the Include)
+var rohit = await db.Employees.Include(e =&gt; e.Skills).SingleAsync(e =&gt; e.EmpId == 2);
+rohit.Skills.Remove(rohit.Skills.Single(s =&gt; s.Name == &quot;SQL&quot;));
+await db.SaveChangesAsync();   // DELETE FROM [EmployeeSkills] WHERE [EmpId] = 2 AND [SkillId] = 2
+
+// Option 2: delete the join row directly, no loading (EF Core 7+)
+await db.Set&lt;EmployeeSkill&gt;()
+    .Where(es =&gt; es.EmpId == 2 &amp;&amp; es.SkillId == 2)
+    .ExecuteDeleteAsync();
+</code></pre>
+<p><code>Remove</code> on a skip navigation deletes the <strong>link</strong> only, never the <code>Skill</code> or <code>Employee</code>. Forgetting the <code>Include</code> means the collection is empty, so <code>Remove</code> does nothing.</p>
+<p><strong>Updating payload</strong>: load the <code>EmployeeSkill</code> and change <code>Level</code>, or <code>ExecuteUpdateAsync(s =&gt; s.SetProperty(es =&gt; es.Level, 5))</code>.</p>
+<p><strong>Duplicates</strong>: adding the same skill twice is rejected by the composite primary key (<code>Violation of PRIMARY KEY constraint &#39;PK_EmployeeSkills&#39;</code>), or earlier by the change tracker if both instances are tracked.</p>
+<h2>7. Self-Referencing Many-to-Many (Briefly)</h2>
+<p>Employees mentor other employees, and an employee can have several mentors.</p>
+<pre><code class="language-csharp">public class Employee
+{
+    ...
+    public List&lt;Employee&gt; Mentors { get; set; } = [];
+    public List&lt;Employee&gt; Mentees { get; set; } = [];
+}
+
+modelBuilder.Entity&lt;Employee&gt;()
+    .HasMany(e =&gt; e.Mentors)
+    .WithMany(e =&gt; e.Mentees)
+    .UsingEntity(
+        &quot;EmployeeMentors&quot;,
+        r =&gt; r.HasOne(typeof(Employee)).WithMany().HasForeignKey(&quot;MentorId&quot;)
+              .OnDelete(DeleteBehavior.Restrict),        // break the second cascade path
+        l =&gt; l.HasOne(typeof(Employee)).WithMany().HasForeignKey(&quot;MenteeId&quot;)
+              .OnDelete(DeleteBehavior.Cascade),
+        j =&gt; j.HasKey(&quot;MenteeId&quot;, &quot;MentorId&quot;));
+</code></pre>
+<p>Both FKs point at <code>Employees</code>. If both cascade, SQL Server rejects the table with <em>&quot;may cause cycles or multiple cascade paths&quot;</em>, so one side must be <code>Restrict</code>/<code>NoAction</code> (or <code>ClientCascade</code>). Deleting a mentor then requires removing their mentoring links first. See the Relationships: One-to-Many &amp; One-to-One page for the error in detail.</p>
+<h2>8. Skip Navigations Only, or an Explicit Join Entity?</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The link has no data of its own</td>
+<td>Skip navigations, implicit join (optionally renamed)</td>
+</tr>
+<tr>
+<td>The link has payload (<code>Level</code>, <code>AcquiredOn</code>, <code>CreatedBy</code>)</td>
+<td>Explicit join entity (keep skip navigations if handy)</td>
+</tr>
+<tr>
+<td>Other entities reference the link (e.g. <code>Certification → EmployeeSkill</code>)</td>
+<td>Explicit join entity, maybe with its own surrogate key</td>
+</tr>
+<tr>
+<td>You need to query or page the links themselves</td>
+<td>Explicit join entity with a <code>DbSet</code></td>
+</tr>
+<tr>
+<td>The same pair can appear more than once (history of assignments)</td>
+<td>Explicit entity with a surrogate key, not a composite PK</td>
+</tr>
+<tr>
+<td>Mapping an existing database join table</td>
+<td>Either; configure names with <code>UsingEntity</code></td>
+</tr>
+<tr>
+<td>Domain-driven design aggregate rules</td>
+<td>Usually explicit: the link is a concept in the domain</td>
+</tr>
+</tbody></table>
+<p>Adding a payload later to an implicit join is a model change and a migration; starting with an explicit join entity costs a little more code but avoids that refactor.</p>
+<h2>9. Migrations Output</h2>
+<pre><code class="language-bash">dotnet ef migrations add AddSkills --project ClaimsData --startup-project ClaimsData.Playground
+</code></pre>
+<pre><code class="language-csharp">public partial class AddSkills : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: &quot;Skills&quot;,
+            columns: table =&gt; new
+            {
+                SkillId = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false),
+                Name = table.Column&lt;string&gt;(type: &quot;varchar(50)&quot;, unicode: false, maxLength: 50, nullable: false)
+            },
+            constraints: table =&gt; table.PrimaryKey(&quot;PK_Skills&quot;, x =&gt; x.SkillId));
+
+        migrationBuilder.CreateTable(
+            name: &quot;EmployeeSkills&quot;,
+            columns: table =&gt; new
+            {
+                EmpId = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false),
+                SkillId = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false),
+                Level = table.Column&lt;int&gt;(type: &quot;int&quot;, nullable: false, defaultValue: 1),
+                AcquiredOn = table.Column&lt;DateOnly&gt;(type: &quot;date&quot;, nullable: false,
+                    defaultValueSql: &quot;CAST(SYSUTCDATETIME() AS date)&quot;)
+            },
+            constraints: table =&gt;
+            {
+                table.PrimaryKey(&quot;PK_EmployeeSkills&quot;, x =&gt; new { x.EmpId, x.SkillId });
+                table.CheckConstraint(&quot;CK_EmployeeSkills_Level&quot;, &quot;Level BETWEEN 1 AND 5&quot;);
+                table.ForeignKey(&quot;FK_EmployeeSkills_Employees_EmpId&quot;, x =&gt; x.EmpId,
+                    &quot;Employees&quot;, &quot;EmpId&quot;, onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(&quot;FK_EmployeeSkills_Skills_SkillId&quot;, x =&gt; x.SkillId,
+                    &quot;Skills&quot;, &quot;SkillId&quot;, onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateIndex(&quot;IX_EmployeeSkills_SkillId&quot;, &quot;EmployeeSkills&quot;, &quot;SkillId&quot;);
+        migrationBuilder.CreateIndex(&quot;IX_Skills_Name&quot;, &quot;Skills&quot;, &quot;Name&quot;, unique: true);
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(name: &quot;EmployeeSkills&quot;);
+        migrationBuilder.DropTable(name: &quot;Skills&quot;);
+    }
+}
+</code></pre>
+<p><strong>Seeding the demo data</strong> through the model (<code>HasData</code> on a join entity needs the explicit class or anonymous objects with the FK names):</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Skill&gt;().HasData(
+    new Skill { SkillId = 1, Name = &quot;C#&quot; }, new Skill { SkillId = 2, Name = &quot;SQL&quot; },
+    new Skill { SkillId = 3, Name = &quot;React&quot; }, new Skill { SkillId = 4, Name = &quot;Azure&quot; });
+
+modelBuilder.Entity&lt;EmployeeSkill&gt;().HasData(
+    new EmployeeSkill { EmpId = 2, SkillId = 1, Level = 4, AcquiredOn = new DateOnly(2019, 6, 1) },
+    new EmployeeSkill { EmpId = 2, SkillId = 2, Level = 3, AcquiredOn = new DateOnly(2020, 2, 10) }
+    /* ... remaining rows from section 1 ... */);
+</code></pre>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Many-to-many always needs a join table; EF Core 5+ can hide it behind skip navigations.</li>
+<li>The implicit join table is a shared-type entity (<code>Dictionary&lt;string, object&gt;</code>) named <code>EmployeeSkill</code> with columns <code>EmployeesEmpId</code>, <code>SkillsSkillId</code>.</li>
+<li>In <code>UsingEntity</code>, the first lambda configures the right entity (target of <code>HasMany</code>), the second the left.</li>
+<li>Payload columns require an explicit join entity; you can keep skip navigations alongside it.</li>
+<li>Both FKs cascade by default; deleting an employee deletes only their links, not the skills.</li>
+<li><code>Remove</code> on a skip navigation deletes the link row; the collection must be loaded first.</li>
+<li><code>Any()</code> over a skip navigation becomes <code>EXISTS</code> with an <code>INNER JOIN</code> through the join table.</li>
+<li>Self-referencing many-to-many on SQL Server needs one non-cascading FK.</li>
+<li><code>ExecuteDeleteAsync</code> on the join entity removes links without loading anything.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// implicit join
+modelBuilder.Entity&lt;Employee&gt;().HasMany(e =&gt; e.Skills).WithMany(s =&gt; s.Employees);
+// rename table only
+    .UsingEntity(j =&gt; j.ToTable(&quot;EmployeeSkills&quot;));
+// explicit names (right lambda first, then left)
+    .UsingEntity(&quot;EmployeeSkills&quot;,
+        r =&gt; r.HasOne(typeof(Skill)).WithMany().HasForeignKey(&quot;SkillId&quot;),
+        l =&gt; l.HasOne(typeof(Employee)).WithMany().HasForeignKey(&quot;EmpId&quot;));
+// join entity with payload
+    .UsingEntity&lt;EmployeeSkill&gt;(
+        r =&gt; r.HasOne(es =&gt; es.Skill).WithMany(s =&gt; s.EmployeeSkills).HasForeignKey(es =&gt; es.SkillId),
+        l =&gt; l.HasOne(es =&gt; es.Employee).WithMany(e =&gt; e.EmployeeSkills).HasForeignKey(es =&gt; es.EmpId),
+        j =&gt; j.HasKey(es =&gt; new { es.EmpId, es.SkillId }));
+db.Employees.Include(e =&gt; e.Skills);                       // load
+db.Employees.Where(e =&gt; e.Skills.Any(s =&gt; s.Name == &quot;SQL&quot;)); // filter
+emp.Skills.Add(skill); emp.Skills.Remove(skill);           // link / unlink
+db.Add(new EmployeeSkill { EmpId = 4, SkillId = 2, Level = 2 }); // link with payload
+db.Set&lt;EmployeeSkill&gt;().Where(...).ExecuteDeleteAsync();   // bulk unlink
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Map Employee ↔ Skill with skip navigations only</li>
+<li><input disabled="" type="checkbox"> Predict the convention join table and column names</li>
+<li><input disabled="" type="checkbox"> Rename the join table and columns with <code>UsingEntity</code></li>
+<li><input disabled="" type="checkbox"> Explain the left/right order of the <code>UsingEntity</code> lambdas</li>
+<li><input disabled="" type="checkbox"> Add an <code>EmployeeSkill</code> join entity with <code>Level</code> and <code>AcquiredOn</code></li>
+<li><input disabled="" type="checkbox"> Query &quot;who knows SQL&quot; and explain the <code>EXISTS</code> SQL</li>
+<li><input disabled="" type="checkbox"> Add and remove links via skip navigations and via the join entity</li>
+<li><input disabled="" type="checkbox"> Configure a self-referencing many-to-many without a cascade-path error</li>
+<li><input disabled="" type="checkbox"> Decide when to model the join entity explicitly</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a skip navigation?</strong> A collection navigation that goes straight to the other side of a many-to-many, skipping the join entity.</li>
+<li><strong>Does EF Core need a join entity class for many-to-many?</strong> No (EF Core 5+); it creates a shared-type <code>Dictionary&lt;string, object&gt;</code> entity for the join table.</li>
+<li><strong>Default join table name?</strong> Both entity type names in alphabetical order, e.g. <code>EmployeeSkill</code>.</li>
+<li><strong>How do you rename the join table?</strong> <code>UsingEntity(j =&gt; j.ToTable(&quot;EmployeeSkills&quot;))</code> or the <code>UsingEntity(&quot;Name&quot;, ...)</code> overload.</li>
+<li><strong>How do you add columns to the link?</strong> Create an explicit join entity and map it with <code>UsingEntity&lt;TJoin&gt;(...)</code>.</li>
+<li><strong>What is the primary key of a join table?</strong> By default the composite of both FKs.</li>
+<li><strong>What happens to links when an employee is deleted?</strong> The join rows cascade-delete; the skills remain.</li>
+<li><strong>How is <code>e.Skills.Any(...)</code> translated?</strong> To <code>EXISTS</code> with an <code>INNER JOIN</code> from the join table to <code>Skills</code>.</li>
+<li><strong>How do you remove a link without loading entities?</strong> <code>ExecuteDeleteAsync</code> on the join entity set (EF Core 7+), or attach the join entity and remove it.</li>
+<li><strong>Why does a self-referencing many-to-many fail on SQL Server by default?</strong> Both FKs cascade to the same table, creating multiple cascade paths; make one <code>NoAction</code>/<code>Restrict</code>.</li>
+<li><strong>When should the join entity have a surrogate key?</strong> When the same pair can appear multiple times or other entities need to reference the link.</li>
+<li><strong>Can you keep skip navigations when you have a join entity?</strong> Yes; configure both with <code>UsingEntity&lt;TJoin&gt;</code> and use whichever fits the query.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/relationships-one-to-many-and-one-to-one/"><small>← Previous</small>Relationships: One-to-Many &amp; One-to-One</a>
+          <a class="next" href="../../efcore/owned-types-complex-types-and-value-objects/"><small>Next →</small>Owned Types, Complex Types &amp; Value Objects</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

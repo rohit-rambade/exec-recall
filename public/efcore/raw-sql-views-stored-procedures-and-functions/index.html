@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raw SQL, Views, Stored Procedures &amp; Functions · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="When LINQ isn&#39;t enough: FromSql and FromSqlRaw (and SQL injection), composing LINQ over raw SQL, SqlQuery&lt;T&gt; for scalars and unmapped types, ExecuteSql for…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/raw-sql-views-stored-procedures-and-functions/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Raw SQL, Views, Stored Procedures &amp; Functions · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="When LINQ isn&#39;t enough: FromSql and FromSqlRaw (and SQL injection), composing LINQ over raw SQL, SqlQuery&lt;T&gt; for scalars and unmapped types, ExecuteSql for…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/raw-sql-views-stored-procedures-and-functions/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Raw SQL, Views, Stored Procedures &amp; Functions · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="When LINQ isn&#39;t enough: FromSql and FromSqlRaw (and SQL injection), composing LINQ over raw SQL, SqlQuery&lt;T&gt; for scalars and unmapped types, ExecuteSql for…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Raw SQL, Views, Stored Procedures & Functions","item":"https://execrecall.vercel.app/efcore/raw-sql-views-stored-procedures-and-functions/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Raw SQL, Views, Stored Procedures & Functions","description":"When LINQ isn't enough: FromSql and FromSqlRaw (and SQL injection), composing LINQ over raw SQL, SqlQuery\u003cT> for scalars and unmapped types, ExecuteSql for…","url":"https://execrecall.vercel.app/efcore/raw-sql-views-stored-procedures-and-functions/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/" class="active"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></div>
+          <article class="md" id="md"><h1>Raw SQL, Views, Stored Procedures &amp; Functions</h1>
+<p>When LINQ isn&#39;t enough: <code>FromSql</code> and <code>FromSqlRaw</code> (and SQL injection), composing LINQ over raw SQL, <code>SqlQuery&lt;T&gt;</code> for scalars and unmapped types, <code>ExecuteSql</code> for commands, keyless entities over views, calling stored procedures with output parameters, mapping scalar and table-valued functions, <code>EF.Functions</code>, and mapping inserts/updates/deletes to stored procedures.</p>
+<h2>1. When to Drop to SQL</h2>
+<p>LINQ covers most queries. Use SQL when:</p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Why LINQ struggles</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Recursive CTE (org chart), window functions, <code>PIVOT</code>, query hints</td>
+<td>No LINQ equivalent</td>
+<td><code>FromSql</code> / <code>SqlQuery&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>Existing stored procedures owned by a DBA team</td>
+<td>Logic lives in the database</td>
+<td><code>FromSql($&quot;EXEC ...&quot;)</code>, <code>ExecuteSql</code></td>
+</tr>
+<tr>
+<td>Reporting views</td>
+<td>Pre-built aggregation</td>
+<td>Keyless entity + <code>ToView</code></td>
+</tr>
+<tr>
+<td>Reusable database logic in queries</td>
+<td>Must run in SQL inside <code>WHERE</code>/<code>SELECT</code></td>
+<td><code>HasDbFunction</code></td>
+</tr>
+<tr>
+<td>Bulk set-based commands</td>
+<td>Avoid loading entities</td>
+<td><code>ExecuteUpdate</code>/<code>ExecuteDelete</code> first, then <code>ExecuteSql</code></td>
+</tr>
+<tr>
+<td>A generated query that is badly shaped</td>
+<td>Hand-tuned SQL is faster</td>
+<td><code>FromSql</code>, then compose</td>
+</tr>
+</tbody></table>
+<p>Raw SQL is tied to SQL Server syntax and column names: renaming a column in the model won&#39;t update the strings. Keep it in one place and cover it with integration tests (see the Testing with EF Core page).</p>
+<h2>2. FromSql with Interpolated Parameters (Safe)</h2>
+<p><code>FromSql</code> (EF Core 7+, previously <code>FromSqlInterpolated</code>) takes a <code>FormattableString</code>. Every <code>{value}</code> becomes a <strong>DbParameter</strong>, not text.</p>
+<pre><code class="language-csharp">string status = &quot;Pending&quot;;
+
+var pending = await db.Claims
+    .FromSql($&quot;SELECT * FROM Claims WHERE Status = {status}&quot;)
+    .AsNoTracking()
+    .ToListAsync();
+// 1002 (120000, Lifeline), 1007 (15000, City Care)
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">-- @p0 = N&#39;Pending&#39; (sent as a parameter)
+SELECT * FROM Claims WHERE Status = @p0
+</code></pre>
+<p><strong>Rules for <code>FromSql</code> on an entity set</strong></p>
+<ul>
+<li>The SQL must return <strong>all columns</strong> of the entity (or at least all mapped ones) with <strong>matching names</strong>; <code>SELECT *</code> from the mapped table is simplest.</li>
+<li>It can&#39;t return related data; compose <code>Include</code> after it instead (section 4).</li>
+<li>Results are tracked unless you use <code>AsNoTracking()</code>.</li>
+<li>Parameters can only replace <strong>values</strong>, never table or column names.</li>
+</ul>
+<h2>3. FromSqlRaw and SQL Injection</h2>
+<p><code>FromSqlRaw</code> takes a plain <code>string</code>. If you build that string by concatenation, user input becomes SQL.</p>
+<pre><code class="language-csharp">// DANGEROUS: concatenating user input
+string status = &quot;x&#39; OR &#39;1&#39;=&#39;1&quot;;     // attacker-controlled query string value
+
+var leaked = await db.Claims
+    .FromSqlRaw(&quot;SELECT * FROM Claims WHERE Status = &#39;&quot; + status + &quot;&#39;&quot;)
+    .ToListAsync();
+</code></pre>
+<p>SQL actually sent</p>
+<pre><code class="language-sql">SELECT * FROM Claims WHERE Status = &#39;x&#39; OR &#39;1&#39;=&#39;1&#39;
+</code></pre>
+<pre><code class="language-text">7 rows: every claim returned. With &quot;&#39;; DELETE FROM Claims; --&quot; it could do far worse.
+</code></pre>
+<p><strong>Safe ways to use the Raw variants</strong></p>
+<pre><code class="language-csharp">// Positional placeholders are parameterized (this is NOT string.Format)
+db.Claims.FromSqlRaw(&quot;SELECT * FROM Claims WHERE Status = {0}&quot;, status);
+
+// Explicit SqlParameter (Microsoft.Data.SqlClient)
+var p = new SqlParameter(&quot;@status&quot;, status);
+db.Claims.FromSqlRaw(&quot;SELECT * FROM Claims WHERE Status = @status&quot;, p);
+</code></pre>
+<p><strong>Dynamic identifiers</strong> (a column name from a sort option) can&#39;t be parameters. Whitelist them:</p>
+<pre><code class="language-csharp">string column = sortBy switch
+{
+    &quot;amount&quot; =&gt; &quot;Amount&quot;,
+    &quot;date&quot;   =&gt; &quot;ClaimDate&quot;,
+    _        =&gt; &quot;ClaimId&quot;                     // never the raw input
+};
+db.Claims.FromSqlRaw($&quot;SELECT * FROM Claims ORDER BY {column}&quot;);   // safe only because column is whitelisted
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>Input</th>
+<th>Parameterized?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FromSql($&quot;... {v}&quot;)</code></td>
+<td><code>FormattableString</code></td>
+<td>Yes, always</td>
+</tr>
+<tr>
+<td><code>FromSqlRaw(&quot;... {0}&quot;, v)</code></td>
+<td><code>string</code> + args</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>FromSqlRaw(&quot;... @p&quot;, sqlParam)</code></td>
+<td><code>string</code> + <code>DbParameter</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>FromSqlRaw(&quot;...&quot; + v)</code> or <code>FromSqlRaw($&quot;... {v}&quot;)</code></td>
+<td>Built string</td>
+<td><strong>No: injection</strong></td>
+</tr>
+</tbody></table>
+<p>The last row is the trap: <code>FromSqlRaw($&quot;...{v}&quot;)</code> compiles (an interpolated string converts to <code>string</code>) and inlines the value. EF Core includes an analyzer warning for this pattern; don&#39;t suppress it.</p>
+<h2>4. Composing LINQ on Top of FromSql</h2>
+<p>If the SQL is a composable <code>SELECT</code>, EF wraps it as a subquery and adds your LINQ.</p>
+<pre><code class="language-csharp">string status = &quot;Pending&quot;;
+
+var bigPending = await db.Claims
+    .FromSql($&quot;SELECT * FROM Claims WHERE Status = {status}&quot;)
+    .Where(c =&gt; c.Amount &gt; 50000)
+    .Include(c =&gt; c.Hospital)
+    .OrderByDescending(c =&gt; c.Amount)
+    .ToListAsync();
+// 1002 Lifeline 120000
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT s.*, h.*
+FROM (
+    SELECT * FROM Claims WHERE Status = @p0
+) AS s
+INNER JOIN Hospitals AS h ON s.HospitalId = h.HospitalId
+WHERE s.Amount &gt; 50000.0
+ORDER BY s.Amount DESC;
+</code></pre>
+<p><strong>Not composable:</strong> <code>EXEC</code> of a stored procedure, SQL ending with <code>;</code>, or SQL using <code>ORDER BY</code> without <code>TOP</code>/<code>OFFSET</code> inside the subquery. Composing on those throws. Materialize first, then use LINQ to Objects:</p>
+<pre><code class="language-csharp">var list = await db.Claims.FromSql($&quot;EXEC dbo.usp_GetClaimsByHospital @HospitalId = {1}&quot;).ToListAsync();
+var filtered = list.Where(c =&gt; c.Amount &gt; 40000);   // in memory
+</code></pre>
+<h2>5. SqlQuery<T> for Scalars and Unmapped Types</h2>
+<p><code>Database.SqlQuery&lt;T&gt;</code> returns non-entity results. Scalars arrived in EF Core 7; arbitrary unmapped classes in EF Core 8.</p>
+<p><strong>Scalars</strong></p>
+<pre><code class="language-csharp">int claimCount = await db.Database
+    .SqlQuery&lt;int&gt;($&quot;SELECT COUNT(*) AS Value FROM Claims&quot;)
+    .SingleAsync();                                             // 7
+
+List&lt;int&gt; bigIds = await db.Database
+    .SqlQuery&lt;int&gt;($&quot;SELECT ClaimId AS Value FROM Claims&quot;)
+    .Where(id =&gt; id &gt; 1004)                                     // composed
+    .OrderBy(id =&gt; id)
+    .ToListAsync();                                             // 1005, 1006, 1007
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT s.Value FROM (SELECT ClaimId AS Value FROM Claims) AS s
+WHERE s.Value &gt; 1004
+ORDER BY s.Value;
+</code></pre>
+<p>When EF composes over a scalar query it expects the column to be named <strong><code>Value</code></strong>; alias it to be safe.</p>
+<p><strong>Unmapped types (EF Core 8+)</strong>: a recursive CTE for the org chart</p>
+<pre><code class="language-csharp">public class OrgRow
+{
+    public int EmpId { get; set; }
+    public string Name { get; set; } = &quot;&quot;;
+    public int Level { get; set; }
+}
+
+var org = await db.Database.SqlQuery&lt;OrgRow&gt;($&quot;&quot;&quot;
+    WITH Org AS (
+        SELECT EmpId, Name, 0 AS Level FROM Employees WHERE ManagerId IS NULL
+        UNION ALL
+        SELECT e.EmpId, e.Name, o.Level + 1
+        FROM Employees e JOIN Org o ON e.ManagerId = o.EmpId
+    )
+    SELECT EmpId, Name, Level FROM Org
+    &quot;&quot;&quot;)
+    .ToListAsync();
+
+foreach (var r in org.OrderBy(r =&gt; r.Level).ThenBy(r =&gt; r.EmpId))
+    Console.WriteLine($&quot;{new string(&#39; &#39;, r.Level * 2)}{r.Name} (L{r.Level})&quot;);
+</code></pre>
+<pre><code class="language-text">Anita (L0)
+  Rohit (L1)
+  Priya (L1)
+  Neha (L1)
+  Kabir (L1)
+  Sahil (L1)
+    Amit (L2)
+    Meera (L2)
+    Pooja (L2)
+</code></pre>
+<p>A <code>WITH</code> query can&#39;t be wrapped in a subquery, so sort in memory (as above) or put the <code>ORDER BY</code> in the SQL. Property names must match column names; the type needs no registration in the model.</p>
+<h2>6. ExecuteSql / ExecuteSqlRaw for Commands</h2>
+<p>For <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>/DDL that return no rows. Returns the number of rows affected.</p>
+<pre><code class="language-csharp">int claimId = 1007;
+decimal approved = 15000m;
+
+int rows = await db.Database.ExecuteSqlAsync(
+    $&quot;UPDATE Claims SET Status = &#39;Approved&#39;, ApprovedAmount = {approved} WHERE ClaimId = {claimId}&quot;);
+// rows = 1
+</code></pre>
+<pre><code class="language-sql">-- @p0 = 15000.00, @p1 = 1007
+UPDATE Claims SET Status = &#39;Approved&#39;, ApprovedAmount = @p0 WHERE ClaimId = @p1
+</code></pre>
+<p>Points:</p>
+<ul>
+<li>It runs <strong>immediately</strong> and bypasses the change tracker: already-loaded <code>Claim</code> 1007 objects still show <code>Pending</code>. Reload them or use a fresh context.</li>
+<li>It joins the current transaction if you started one with <code>db.Database.BeginTransactionAsync()</code>.</li>
+<li>For simple set-based updates prefer type-safe <code>ExecuteUpdateAsync</code>/<code>ExecuteDeleteAsync</code> (EF Core 7+); use <code>ExecuteSql</code> for things they can&#39;t express (<code>MERGE</code>, DDL, <code>TRUNCATE</code>).</li>
+<li><code>ExecuteSqlRaw</code> has the same injection rules as <code>FromSqlRaw</code>.</li>
+</ul>
+<h2>7. Keyless Entities Mapped to a View</h2>
+<p>Create the view (in a migration with <code>migrationBuilder.Sql(...)</code>, since EF does not create objects mapped with <code>ToView</code>):</p>
+<pre><code class="language-sql">CREATE VIEW dbo.vw_HospitalClaimTotals AS
+SELECT h.HospitalId,
+       h.Name                          AS HospitalName,
+       COUNT(c.ClaimId)                AS ClaimCount,
+       ISNULL(SUM(c.Amount), 0)        AS TotalClaimed,
+       ISNULL(SUM(c.ApprovedAmount), 0) AS TotalApproved
+FROM Hospitals h
+LEFT JOIN Claims c ON c.HospitalId = h.HospitalId
+GROUP BY h.HospitalId, h.Name;
+</code></pre>
+<pre><code class="language-csharp">public class HospitalClaimTotal
+{
+    public int HospitalId { get; set; }
+    public string HospitalName { get; set; } = &quot;&quot;;
+    public int ClaimCount { get; set; }
+    public decimal TotalClaimed { get; set; }
+    public decimal TotalApproved { get; set; }
+}
+
+// ClaimsDbContext
+public DbSet&lt;HospitalClaimTotal&gt; HospitalClaimTotals =&gt; Set&lt;HospitalClaimTotal&gt;();
+
+modelBuilder.Entity&lt;HospitalClaimTotal&gt;(e =&gt;
+{
+    e.HasNoKey();                                   // keyless
+    e.ToView(&quot;vw_HospitalClaimTotals&quot;, &quot;dbo&quot;);      // migrations will not try to create a table
+    e.Property(x =&gt; x.TotalClaimed).HasPrecision(12, 2);
+    e.Property(x =&gt; x.TotalApproved).HasPrecision(12, 2);
+});
+</code></pre>
+<pre><code class="language-csharp">var totals = await db.HospitalClaimTotals
+    .OrderByDescending(t =&gt; t.TotalClaimed)
+    .ToListAsync();
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT v.ClaimCount, v.HospitalId, v.HospitalName, v.TotalApproved, v.TotalClaimed
+FROM dbo.vw_HospitalClaimTotals AS v
+ORDER BY v.TotalClaimed DESC;
+</code></pre>
+<pre><code class="language-text">HospitalId  HospitalName  ClaimCount  TotalClaimed  TotalApproved
+3           Apollo Plus   2           310000        290000
+2           Lifeline      2           150000         30000
+1           City Care     3           145000         40000
+4           Sunrise       0                0             0
+</code></pre>
+<p><strong>Keyless entity rules:</strong> never tracked, can&#39;t be inserted/updated/deleted via <code>SaveChanges</code>, can&#39;t be the principal of a relationship (they can have reference navigations to normal entities), and need an explicit mapping (<code>ToView</code>, <code>ToTable</code>, <code>ToSqlQuery</code>) or are used only with <code>FromSql</code>. Alternative without a database view: <code>e.ToSqlQuery(&quot;SELECT ...&quot;)</code> defines the query in the model.</p>
+<h2>8. Calling Stored Procedures</h2>
+<p><strong>Procedure that returns entity rows</strong></p>
+<pre><code class="language-sql">CREATE PROCEDURE dbo.usp_GetClaimsByHospital @HospitalId INT AS
+    SELECT * FROM Claims WHERE HospitalId = @HospitalId;
+</code></pre>
+<pre><code class="language-csharp">int hospitalId = 1;
+var claims = await db.Claims
+    .FromSql($&quot;EXEC dbo.usp_GetClaimsByHospital @HospitalId = {hospitalId}&quot;)
+    .AsNoTracking()
+    .ToListAsync();
+// 1001 (45000), 1004 (85000), 1007 (15000)
+</code></pre>
+<p>For a result set that isn&#39;t an entity, use <code>db.Database.SqlQuery&lt;MyRow&gt;($&quot;EXEC ...&quot;)</code> (EF Core 8+).</p>
+<p><strong>Output parameters with <code>SqlParameter</code></strong></p>
+<pre><code class="language-sql">CREATE PROCEDURE dbo.usp_GetHospitalTotal
+    @HospitalId INT,
+    @Total DECIMAL(12,2) OUTPUT
+AS
+    SELECT @Total = ISNULL(SUM(Amount), 0) FROM Claims WHERE HospitalId = @HospitalId;
+</code></pre>
+<pre><code class="language-csharp">using System.Data;
+using Microsoft.Data.SqlClient;
+
+var idParam = new SqlParameter(&quot;@HospitalId&quot;, 1);
+var totalParam = new SqlParameter(&quot;@Total&quot;, SqlDbType.Decimal)
+{
+    Direction = ParameterDirection.Output,
+    Precision = 12,
+    Scale = 2
+};
+
+await db.Database.ExecuteSqlRawAsync(
+    &quot;EXEC dbo.usp_GetHospitalTotal @HospitalId, @Total OUTPUT&quot;, idParam, totalParam);
+
+decimal total = (decimal)totalParam.Value;     // 145000.00 (City Care)
+
+// Same thing with the interpolated API: DbParameter objects are passed through as-is
+await db.Database.ExecuteSqlAsync($&quot;EXEC dbo.usp_GetHospitalTotal {idParam}, {totalParam} OUTPUT&quot;);
+</code></pre>
+<p>Output values are available only after the command finishes (and, for procedures that also return rows, after the reader is fully consumed). Check for <code>DBNull.Value</code> before casting.</p>
+<h2>9. Mapping Scalar and Table-Valued Functions (HasDbFunction)</h2>
+<p>Map a SQL function to a C# method so you can call it <strong>inside LINQ</strong> and have it run in SQL.</p>
+<p><strong>Scalar function</strong></p>
+<pre><code class="language-sql">CREATE FUNCTION dbo.fn_ClaimOutstanding(@Amount DECIMAL(12,2), @Approved DECIMAL(12,2))
+RETURNS DECIMAL(12,2) AS
+BEGIN
+    RETURN @Amount - ISNULL(@Approved, 0);
+END;
+</code></pre>
+<pre><code class="language-csharp">public class ClaimsDbContext : DbContext
+{
+    // Body never runs in a query: EF translates the call
+    public static decimal ClaimOutstanding(decimal amount, decimal? approved)
+        =&gt; throw new NotSupportedException(&quot;Only for use in LINQ to Entities.&quot;);
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDbFunction(typeof(ClaimsDbContext).GetMethod(
+                nameof(ClaimOutstanding), [typeof(decimal), typeof(decimal?)])!)
+            .HasName(&quot;fn_ClaimOutstanding&quot;)
+            .HasSchema(&quot;dbo&quot;);
+    }
+}
+
+var owed = await db.Claims
+    .Where(c =&gt; ClaimsDbContext.ClaimOutstanding(c.Amount, c.ApprovedAmount) &gt; 50000)
+    .Select(c =&gt; new { c.ClaimId, Outstanding = ClaimsDbContext.ClaimOutstanding(c.Amount, c.ApprovedAmount) })
+    .ToListAsync();
+// 1002 120000, 1004 85000
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT c.ClaimId, dbo.fn_ClaimOutstanding(c.Amount, c.ApprovedAmount) AS Outstanding
+FROM Claims AS c
+WHERE dbo.fn_ClaimOutstanding(c.Amount, c.ApprovedAmount) &gt; 50000.0;
+</code></pre>
+<p>Scalar UDFs in <code>WHERE</code> can&#39;t use indexes on the expression and historically ran row by row (SQL Server 2019+ can inline simple ones). For simple arithmetic, a plain LINQ expression is faster.</p>
+<p><strong>Table-valued function (composable)</strong></p>
+<pre><code class="language-sql">CREATE FUNCTION dbo.fn_ClaimsByCity(@City VARCHAR(50))
+RETURNS TABLE AS RETURN
+    SELECT c.* FROM Claims c JOIN Hospitals h ON h.HospitalId = c.HospitalId
+    WHERE h.City = @City;
+</code></pre>
+<pre><code class="language-csharp">// Instance method on the context, returning IQueryable&lt;Claim&gt;
+public IQueryable&lt;Claim&gt; ClaimsByCity(string city) =&gt; FromExpression(() =&gt; ClaimsByCity(city));
+
+// OnModelCreating
+modelBuilder.HasDbFunction(typeof(ClaimsDbContext).GetMethod(nameof(ClaimsByCity), [typeof(string)])!);
+
+var punePending = await db.ClaimsByCity(&quot;Pune&quot;)
+    .Where(c =&gt; c.Status == ClaimStatus.Pending)
+    .Select(c =&gt; new { c.ClaimId, Hospital = c.Hospital.Name })
+    .ToListAsync();
+// Pune claims: 1001, 1004, 1007 -&gt; pending: 1007 City Care
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT f.ClaimId, h.Name AS Hospital
+FROM dbo.fn_ClaimsByCity(@city) AS f
+INNER JOIN Hospitals AS h ON f.HospitalId = h.HospitalId
+WHERE f.Status = &#39;Pending&#39;;
+</code></pre>
+<p>Unlike a stored procedure, a TVF is fully composable: filters, joins, navigations and paging all go into the SQL.</p>
+<h2>10. EF.Functions</h2>
+<p>Provider-specific SQL functions you can call in LINQ. They only work inside queries (calling them in plain C# throws).</p>
+<pre><code class="language-csharp">// LIKE with wildcards (_ = one char, % = any)
+var names = await db.Patients.Where(p =&gt; EF.Functions.Like(p.Name, &quot;_a%&quot;)).Select(p =&gt; p.Name).ToListAsync();
+// Ravi Kumar, Kavya Nair
+
+var care = await db.Hospitals.Where(h =&gt; EF.Functions.Like(h.Name, &quot;%Care%&quot;)).ToListAsync();
+// City Care
+
+// DATEDIFF (DateOnly overloads in recent versions; DateTime/DateTimeOffset overloads have existed longer)
+var cutoff = new DateOnly(2025, 12, 31);
+var old = await db.Claims
+    .Where(c =&gt; EF.Functions.DateDiffDay(c.ClaimDate, cutoff) &gt; 365)
+    .Select(c =&gt; c.ClaimId)
+    .ToListAsync();
+// 1005, 1006
+
+// Full-text search: needs a full-text catalog and index on the column
+var ft = db.Hospitals.Where(h =&gt; EF.Functions.Contains(h.Name, &quot;Care&quot;));
+var ft2 = db.Hospitals.Where(h =&gt; EF.Functions.FreeText(h.Name, &quot;life line&quot;));
+
+// Collation for one comparison
+var cs = db.Patients.Where(p =&gt; EF.Functions.Collate(p.Name, &quot;SQL_Latin1_General_CP1_CS_AS&quot;) == &quot;ravi kumar&quot;);   // no match: case-sensitive
+</code></pre>
+<p>Generated SQL (SQL Server, simplified)</p>
+<pre><code class="language-sql">SELECT p.Name FROM Patients AS p WHERE p.Name LIKE &#39;_a%&#39;;
+SELECT c.ClaimId FROM Claims AS c WHERE DATEDIFF(day, c.ClaimDate, @cutoff) &gt; 365;
+SELECT h.* FROM Hospitals AS h WHERE CONTAINS(h.Name, &#39;Care&#39;);
+</code></pre>
+<p>Note: <code>string.Contains/StartsWith</code> also translate to <code>LIKE</code> (with escaping of wildcards); use <code>EF.Functions.Like</code> when you need <code>_</code>/<code>%</code> patterns. Wrapping a column in <code>DATEDIFF</code> is not sargable; for &quot;older than&quot; filters, <code>c.ClaimDate &lt; cutoff.AddDays(-365)</code> can use an index.</p>
+<h2>11. Mapping Insert/Update/Delete to Stored Procedures (EF Core 7+)</h2>
+<p>Some teams require all writes to go through procedures. EF Core 7+ can call them from <code>SaveChanges</code> instead of generating <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>.</p>
+<pre><code class="language-sql">CREATE PROCEDURE dbo.usp_Hospital_Insert @HospitalId INT, @Name VARCHAR(50), @City VARCHAR(50) AS
+    INSERT INTO Hospitals (HospitalId, Name, City) VALUES (@HospitalId, @Name, @City);
+
+CREATE PROCEDURE dbo.usp_Hospital_Update @HospitalId INT, @Name VARCHAR(50), @City VARCHAR(50) AS
+BEGIN
+    UPDATE Hospitals SET Name = @Name, City = @City WHERE HospitalId = @HospitalId;
+    SELECT @@ROWCOUNT;
+END;
+
+CREATE PROCEDURE dbo.usp_Hospital_Delete @HospitalId INT AS
+BEGIN
+    DELETE FROM Hospitals WHERE HospitalId = @HospitalId;
+    SELECT @@ROWCOUNT;
+END;
+</code></pre>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Hospital&gt;()
+    .InsertUsingStoredProcedure(&quot;usp_Hospital_Insert&quot;, sp =&gt; sp
+        .HasParameter(h =&gt; h.HospitalId)        // keys are ValueGeneratedNever in TechNotesDb
+        .HasParameter(h =&gt; h.Name)
+        .HasParameter(h =&gt; h.City))
+    .UpdateUsingStoredProcedure(&quot;usp_Hospital_Update&quot;, sp =&gt; sp
+        .HasOriginalValueParameter(h =&gt; h.HospitalId)
+        .HasParameter(h =&gt; h.Name)
+        .HasParameter(h =&gt; h.City)
+        .HasRowsAffectedResultColumn())         // EF checks it for concurrency (0 rows = exception)
+    .DeleteUsingStoredProcedure(&quot;usp_Hospital_Delete&quot;, sp =&gt; sp
+        .HasOriginalValueParameter(h =&gt; h.HospitalId)
+        .HasRowsAffectedResultColumn());
+</code></pre>
+<pre><code class="language-csharp">db.Hospitals.Add(new Hospital { HospitalId = 5, Name = &quot;Green Valley&quot;, City = &quot;Nashik&quot; });
+await db.SaveChangesAsync();
+</code></pre>
+<p>SQL sent by <code>SaveChanges</code> (simplified)</p>
+<pre><code class="language-sql">EXEC [dbo].[usp_Hospital_Insert] @p0, @p1, @p2;   -- 5, &#39;Green Valley&#39;, &#39;Nashik&#39;
+</code></pre>
+<p>Points:</p>
+<ul>
+<li>Parameters are passed <strong>positionally</strong>: the order of <code>HasParameter</code> calls must match the procedure&#39;s parameter order.</li>
+<li>For identity keys use an output parameter (<code>HasParameter(h =&gt; h.Id, p =&gt; p.IsOutput())</code>) or a result column (<code>HasResultColumn</code>) so EF can read the generated value back.</li>
+<li>Concurrency tokens use <code>HasOriginalValueParameter</code>; rows-affected (result column, output parameter or return value) lets EF detect conflicts.</li>
+<li>Queries still use generated <code>SELECT</code>s; this only changes writes.</li>
+</ul>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>FromSql</code>, <code>SqlQuery</code> and <code>ExecuteSql</code> take <code>FormattableString</code>: interpolated values become parameters.</li>
+<li><code>FromSqlRaw</code>/<code>ExecuteSqlRaw</code> with concatenation or <code>$&quot;...&quot;</code> inline values: SQL injection. Use placeholders or <code>SqlParameter</code>.</li>
+<li>Identifiers (column/table names) can&#39;t be parameters: whitelist them.</li>
+<li><code>FromSql</code> on an entity must return all its columns with matching names; compose LINQ only on composable <code>SELECT</code>s (not <code>EXEC</code>).</li>
+<li><code>SqlQuery&lt;T&gt;</code>: scalars (EF Core 7+), unmapped types (EF Core 8+); alias scalar columns <code>Value</code> when composing.</li>
+<li><code>ExecuteSql</code> runs immediately, returns rows affected and bypasses the change tracker.</li>
+<li>Keyless entities (<code>HasNoKey</code>) map views (<code>ToView</code>), are read-only and never tracked; migrations don&#39;t create views.</li>
+<li>Output parameters need <code>SqlParameter</code> with <code>Direction = Output</code> and a type/precision.</li>
+<li><code>HasDbFunction</code> maps scalar UDFs (callable in <code>Where</code>/<code>Select</code>) and TVFs (composable <code>IQueryable</code> via <code>FromExpression</code>).</li>
+<li><code>EF.Functions</code> exposes <code>Like</code>, <code>DateDiff*</code>, <code>Contains</code>/<code>FreeText</code>, <code>Collate</code> and more.</li>
+<li><code>InsertUsingStoredProcedure</code> etc. (EF Core 7+) route <code>SaveChanges</code> writes through procedures; parameter order matters.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">db.Claims.FromSql($&quot;SELECT * FROM Claims WHERE Status = {status}&quot;);                 // safe
+db.Claims.FromSqlRaw(&quot;SELECT * FROM Claims WHERE Status = {0}&quot;, status);            // safe
+db.Claims.FromSqlRaw(&quot;... WHERE Status = &#39;&quot; + status + &quot;&#39;&quot;);                        // INJECTION
+db.Claims.FromSql($&quot;SELECT * FROM Claims&quot;).Where(c =&gt; c.Amount &gt; 50000).Include(c =&gt; c.Hospital);
+db.Database.SqlQuery&lt;int&gt;($&quot;SELECT COUNT(*) AS Value FROM Claims&quot;);                 // EF Core 7+
+db.Database.SqlQuery&lt;OrgRow&gt;($&quot;WITH Org AS (...) SELECT ...&quot;);                     // EF Core 8+
+await db.Database.ExecuteSqlAsync($&quot;UPDATE Claims SET Status = &#39;Approved&#39; WHERE ClaimId = {id}&quot;);
+modelBuilder.Entity&lt;HospitalClaimTotal&gt;().HasNoKey().ToView(&quot;vw_HospitalClaimTotals&quot;);
+db.Claims.FromSql($&quot;EXEC dbo.usp_GetClaimsByHospital @HospitalId = {id}&quot;);
+new SqlParameter(&quot;@Total&quot;, SqlDbType.Decimal) { Direction = ParameterDirection.Output, Precision = 12, Scale = 2 };
+modelBuilder.HasDbFunction(typeof(ClaimsDbContext).GetMethod(nameof(ClaimOutstanding))!).HasName(&quot;fn_ClaimOutstanding&quot;);
+public IQueryable&lt;Claim&gt; ClaimsByCity(string city) =&gt; FromExpression(() =&gt; ClaimsByCity(city));
+EF.Functions.Like(p.Name, &quot;_a%&quot;); EF.Functions.DateDiffDay(a, b); EF.Functions.Contains(col, &quot;term&quot;);
+modelBuilder.Entity&lt;Hospital&gt;().InsertUsingStoredProcedure(&quot;usp_Hospital_Insert&quot;, sp =&gt; sp.HasParameter(h =&gt; h.HospitalId) /* ... */);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> List situations where raw SQL beats LINQ</li>
+<li><input disabled="" type="checkbox"> Demonstrate the injection with <code>FromSqlRaw</code> concatenation and fix it two ways</li>
+<li><input disabled="" type="checkbox"> Compose <code>Where</code>/<code>Include</code> over <code>FromSql</code> and read the subquery SQL</li>
+<li><input disabled="" type="checkbox"> Run a recursive CTE with <code>SqlQuery&lt;T&gt;</code> into an unmapped class</li>
+<li><input disabled="" type="checkbox"> Map <code>vw_HospitalClaimTotals</code> as a keyless entity and create it in a migration</li>
+<li><input disabled="" type="checkbox"> Call a stored procedure with an output parameter</li>
+<li><input disabled="" type="checkbox"> Map a scalar UDF and a TVF and use them in LINQ</li>
+<li><input disabled="" type="checkbox"> Use <code>EF.Functions.Like</code> and <code>DateDiffDay</code></li>
+<li><input disabled="" type="checkbox"> Map Hospital inserts/updates/deletes to stored procedures</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong><code>FromSql</code> vs <code>FromSqlRaw</code>?</strong> <code>FromSql</code> takes an interpolated <code>FormattableString</code> and always parameterizes; <code>FromSqlRaw</code> takes a string and is safe only with placeholders or <code>DbParameter</code>s.</li>
+<li><strong>How does SQL injection happen with EF Core?</strong> Concatenating or interpolating user input into a string passed to a <code>Raw</code> method.</li>
+<li><strong>Can you parameterize a column name?</strong> No; whitelist allowed names and map input to them.</li>
+<li><strong>Requirements for <code>FromSql</code> on an entity?</strong> Return all entity columns with matching names, no related data; tracked by default.</li>
+<li><strong>Can you compose LINQ on <code>FromSql</code>?</strong> Yes, if the SQL is a composable <code>SELECT</code>; EF wraps it as a subquery. Not on <code>EXEC</code>.</li>
+<li><strong>What is <code>SqlQuery&lt;T&gt;</code>?</strong> Raw SQL returning scalars (EF Core 7+) or unmapped types (EF Core 8+) without registering an entity.</li>
+<li><strong>What does <code>ExecuteSql</code> return?</strong> The number of rows affected; it runs immediately and ignores the change tracker.</li>
+<li><strong>What is a keyless entity?</strong> An entity with <code>HasNoKey()</code>, read-only and untracked, typically mapped to a view or raw SQL.</li>
+<li><strong>Does a migration create a view mapped with <code>ToView</code>?</strong> No; create it with <code>migrationBuilder.Sql</code>.</li>
+<li><strong>How do you read a stored procedure output parameter?</strong> Pass a <code>SqlParameter</code> with <code>Direction = Output</code> to <code>ExecuteSqlRaw</code>/<code>ExecuteSql</code> and read <code>.Value</code> afterwards.</li>
+<li><strong>Scalar function vs table-valued function mapping?</strong> Scalar: static method + <code>HasDbFunction</code>, used in expressions. TVF: method returning <code>IQueryable&lt;T&gt;</code> via <code>FromExpression</code>, composable like a table.</li>
+<li><strong>What is <code>EF.Functions</code>?</strong> A set of provider functions (<code>Like</code>, <code>DateDiffDay</code>, <code>Contains</code>, <code>Collate</code>) translated to SQL, usable only in queries.</li>
+<li><strong>Can <code>SaveChanges</code> use stored procedures?</strong> Yes, EF Core 7+ <code>InsertUsingStoredProcedure</code>/<code>UpdateUsingStoredProcedure</code>/<code>DeleteUsingStoredProcedure</code>.</li>
+<li><strong>Why prefer <code>ExecuteUpdateAsync</code> over <code>ExecuteSql</code> for bulk updates?</strong> It&#39;s type-safe and refactor-friendly; use raw SQL only for what it can&#39;t express.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/grouping-aggregates-and-joins/"><small>← Previous</small>Grouping, Aggregates &amp; Joins</a>
+          <a class="next" href="../../efcore/pagination-and-dynamic-queries/"><small>Next →</small>Pagination &amp; Dynamic Queries</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

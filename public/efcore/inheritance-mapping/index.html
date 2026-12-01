@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inheritance Mapping · Entity Framework Core · Exec Recall</title>
+  <meta name="description" content="How EF Core stores a C# class hierarchy in SQL Server, using a Payment hierarchy for claim settlements: table-per-hierarchy (TPH) with a discriminator…">
+  <link rel="canonical" href="https://execrecall.vercel.app/efcore/inheritance-mapping/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Inheritance Mapping · Entity Framework Core · Exec Recall">
+  <meta property="og:description" content="How EF Core stores a C# class hierarchy in SQL Server, using a Payment hierarchy for claim settlements: table-per-hierarchy (TPH) with a discriminator…">
+  <meta property="og:url" content="https://execrecall.vercel.app/efcore/inheritance-mapping/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Inheritance Mapping · Entity Framework Core · Exec Recall">
+  <meta name="twitter:description" content="How EF Core stores a C# class hierarchy in SQL Server, using a Payment hierarchy for claim settlements: table-per-hierarchy (TPH) with a discriminator…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-01">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Entity Framework Core","item":"https://execrecall.vercel.app/efcore/"},{"@type":"ListItem","position":3,"name":"Inheritance Mapping","item":"https://execrecall.vercel.app/efcore/inheritance-mapping/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Inheritance Mapping","description":"How EF Core stores a C# class hierarchy in SQL Server, using a Payment hierarchy for claim settlements: table-per-hierarchy (TPH) with a discriminator…","url":"https://execrecall.vercel.app/efcore/inheritance-mapping/","dateModified":"2026-12-01","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab active" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">EF</span><span><h3>Entity Framework Core</h3></span></div>
+      <ul class="side-list"><li><a href="../../efcore/introduction-to-ef-core/"><span>Introduction to EF Core</span></a></li><li><a href="../../efcore/setup-and-your-first-dbcontext/"><span>Setup &amp; Your First DbContext</span></a></li><li><a href="../../efcore/dbcontext-lifetime-and-configuration/"><span>DbContext Lifetime &amp; Configuration</span></a></li><li><a href="../../efcore/code-first-vs-database-first/"><span>Code-First vs Database-First</span></a></li><li><a href="../../efcore/conventions-data-annotations-and-fluent-api/"><span>Conventions, Data Annotations &amp; Fluent API</span></a></li><li><a href="../../efcore/keys-and-value-generation/"><span>Keys &amp; Value Generation</span></a></li><li><a href="../../efcore/properties-and-column-mapping/"><span>Properties &amp; Column Mapping</span></a></li><li><a href="../../efcore/relationships-one-to-many-and-one-to-one/"><span>Relationships: One-to-Many &amp; One-to-One</span></a></li><li><a href="../../efcore/many-to-many-relationships/"><span>Many-to-Many Relationships</span></a></li><li><a href="../../efcore/owned-types-complex-types-and-value-objects/"><span>Owned Types, Complex Types &amp; Value Objects</span></a></li><li><a href="../../efcore/inheritance-mapping/" class="active"><span>Inheritance Mapping</span></a></li><li><a href="../../efcore/value-converters-and-json-columns/"><span>Value Converters &amp; JSON Columns</span></a></li><li><a href="../../efcore/migrations-in-depth/"><span>Migrations in Depth</span></a></li><li><a href="../../efcore/migrations-in-teams-and-production/"><span>Migrations in Teams &amp; Production</span></a></li><li><a href="../../efcore/seeding-data/"><span>Seeding Data</span></a></li><li><a href="../../efcore/linq-queries-basics/"><span>LINQ Queries Basics</span></a></li><li><a href="../../efcore/loading-related-data/"><span>Loading Related Data</span></a></li><li><a href="../../efcore/projections-and-dtos/"><span>Projections &amp; DTOs</span></a></li><li><a href="../../efcore/grouping-aggregates-and-joins/"><span>Grouping, Aggregates &amp; Joins</span></a></li><li><a href="../../efcore/raw-sql-views-stored-procedures-and-functions/"><span>Raw SQL, Views, Stored Procedures &amp; Functions</span></a></li><li><a href="../../efcore/pagination-and-dynamic-queries/"><span>Pagination &amp; Dynamic Queries</span></a></li><li><a href="../../efcore/change-tracking-in-depth/"><span>Change Tracking in Depth</span></a></li><li><a href="../../efcore/saving-data-add-update-and-delete/"><span>Saving Data: Add, Update &amp; Delete</span></a></li><li><a href="../../efcore/transactions/"><span>Transactions</span></a></li><li><a href="../../efcore/concurrency-handling/"><span>Concurrency Handling</span></a></li><li><a href="../../efcore/global-query-filters-soft-delete-and-multi-tenancy/"><span>Global Query Filters, Soft Delete &amp; Multi-Tenancy</span></a></li><li><a href="../../efcore/interceptors-events-and-auditing/"><span>Interceptors, Events &amp; Auditing</span></a></li><li><a href="../../efcore/performance-tuning/"><span>Performance Tuning</span></a></li><li><a href="../../efcore/ef-core-vs-dapper-side-by-side/"><span>EF Core vs Dapper Side by Side</span></a></li><li><a href="../../efcore/testing-with-ef-core/"><span>Testing with EF Core</span></a></li><li><a href="../../efcore/repository-unit-of-work-and-clean-architecture-with-ef-core/"><span>Repository, Unit of Work &amp; Clean Architecture with EF Core</span></a></li><li><a href="../../efcore/capstone-claims-data-layer-with-ef-core/"><span>Capstone: Claims Data Layer with EF Core</span></a></li><li><a href="../../efcore/ef-core-interview-questions-and-practice/"><span>EF Core Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../efcore/">Entity Framework Core</a><span>/</span><span>Inheritance Mapping</span></div>
+          <article class="md" id="md"><h1>Inheritance Mapping</h1>
+<p>How EF Core stores a C# class hierarchy in SQL Server, using a <code>Payment</code> hierarchy for claim settlements: table-per-hierarchy (TPH) with a discriminator, table-per-type (TPT) and table-per-concrete-type (TPC), the tables and SQL each strategy produces for polymorphic and derived-type queries, the trade-offs, and why TPH is the sensible default.</p>
+<h2>1. The <code>Payment</code> Hierarchy</h2>
+<p>A settled claim is paid by bank transfer, cheque or UPI. All payments share an id, claim, amount and date; each method adds its own details.</p>
+<pre><code class="language-csharp">namespace ClaimsData.Entities;
+
+public abstract class Payment                      // abstract: there is no &quot;plain&quot; payment
+{
+    public int PaymentId { get; set; }
+    public int ClaimId { get; set; }
+    public Claim Claim { get; set; } = null!;
+    public decimal Amount { get; set; }
+    public DateOnly PaidOn { get; set; }
+}
+
+public class BankTransferPayment : Payment
+{
+    public required string IfscCode { get; set; }
+    public required string AccountLast4 { get; set; }
+    public required string UtrNumber { get; set; }
+}
+
+public class ChequePayment : Payment
+{
+    public required string ChequeNo { get; set; }
+    public required string BankName { get; set; }
+    public DateOnly? ClearedOn { get; set; }
+}
+
+public class UpiPayment : Payment
+{
+    public required string UpiId { get; set; }
+    public required string TransactionRef { get; set; }
+}
+
+// Claim gets a collection of the base type
+public class Claim { ... public List&lt;Payment&gt; Payments { get; set; } = []; }
+
+public class ClaimsDbContext : DbContext
+{
+    public DbSet&lt;Payment&gt; Payments =&gt; Set&lt;Payment&gt;();   // polymorphic set
+    // Derived types are included because they inherit from a mapped type and are
+    // configured below; DbSets for them are optional.
+}
+</code></pre>
+<p><strong>Demo data</strong> (one payment per settled claim; amounts equal the approved amounts)</p>
+<pre><code class="language-text">PaymentId  Type          ClaimId  Amount     PaidOn      Details
+1          BankTransfer  1001     40000.00   2025-05-20  IFSC HDFC0001234, A/c ..4321, UTR UTR250520001
+2          Cheque        1005     230000.00  2024-04-02  Cheque 000451, SBI, cleared 2024-04-05
+3          Upi           1006     60000.00   2024-08-20  arjun@okaxis, ref UPI2408200001
+</code></pre>
+<p>Total paid: 330,000.00, matching the approved amounts of the three settled claims (40,000 + 230,000 + 60,000).</p>
+<p><strong>Common configuration</strong> (used with every strategy)</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Payment&gt;(b =&gt;
+{
+    b.Property(p =&gt; p.PaymentId).ValueGeneratedNever();          // explicit ids, like TechNotesDb
+    b.Property(p =&gt; p.Amount).HasPrecision(12, 2);
+    b.HasOne(p =&gt; p.Claim).WithMany(c =&gt; c.Payments).HasForeignKey(p =&gt; p.ClaimId)
+     .OnDelete(DeleteBehavior.Restrict);
+});
+modelBuilder.Entity&lt;BankTransferPayment&gt;(b =&gt;
+{
+    b.Property(p =&gt; p.IfscCode).HasMaxLength(11).IsUnicode(false);
+    b.Property(p =&gt; p.AccountLast4).HasMaxLength(4).IsUnicode(false);
+    b.Property(p =&gt; p.UtrNumber).HasMaxLength(22).IsUnicode(false);
+});
+modelBuilder.Entity&lt;ChequePayment&gt;(b =&gt;
+{
+    b.Property(p =&gt; p.ChequeNo).HasMaxLength(6).IsUnicode(false);
+    b.Property(p =&gt; p.BankName).HasMaxLength(50).IsUnicode(false);
+});
+modelBuilder.Entity&lt;UpiPayment&gt;(b =&gt;
+{
+    b.Property(p =&gt; p.UpiId).HasMaxLength(50).IsUnicode(false);
+    b.Property(p =&gt; p.TransactionRef).HasMaxLength(30).IsUnicode(false);
+});
+</code></pre>
+<p><strong>The two queries compared for each strategy</strong></p>
+<pre><code class="language-csharp">// Polymorphic: all payments, each materialised as its real derived type
+var all = await db.Payments.OrderBy(p =&gt; p.PaymentId).ToListAsync();
+
+// Derived type only
+var upi = await db.Payments.OfType&lt;UpiPayment&gt;().ToListAsync();
+// or: db.Set&lt;UpiPayment&gt;().ToListAsync()
+</code></pre>
+<pre><code class="language-text">all -&gt; [BankTransferPayment #1, ChequePayment #2, UpiPayment #3]
+upi -&gt; [UpiPayment #3 arjun@okaxis 60000.00]
+</code></pre>
+<h2>2. TPH: Table per Hierarchy (Default)</h2>
+<p>All types share <strong>one table</strong>. A <strong>discriminator</strong> column says which CLR type each row is. Columns belonging to other derived types are NULL.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Payment&gt;(b =&gt;
+{
+    b.ToTable(&quot;Payments&quot;);
+    b.HasDiscriminator&lt;string&gt;(&quot;PaymentType&quot;)         // shadow property, column PaymentType
+     .HasValue&lt;BankTransferPayment&gt;(&quot;Bank&quot;)
+     .HasValue&lt;ChequePayment&gt;(&quot;Cheque&quot;)
+     .HasValue&lt;UpiPayment&gt;(&quot;Upi&quot;);
+    b.Property(&quot;PaymentType&quot;).HasMaxLength(10).IsUnicode(false);
+});
+// No configuration at all also gives TPH, with a &quot;Discriminator&quot; column holding the class names.
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">CREATE TABLE [Payments] (
+    [PaymentId]      int           NOT NULL,
+    [ClaimId]        int           NOT NULL,
+    [Amount]         decimal(12,2) NOT NULL,
+    [PaidOn]         date          NOT NULL,
+    [PaymentType]    varchar(10)   NOT NULL,
+    [IfscCode]       varchar(11)   NULL,      -- BankTransfer only
+    [AccountLast4]   varchar(4)    NULL,
+    [UtrNumber]      varchar(22)   NULL,
+    [ChequeNo]       varchar(6)    NULL,      -- Cheque only
+    [BankName]       varchar(50)   NULL,
+    [ClearedOn]      date          NULL,
+    [UpiId]          varchar(50)   NULL,      -- UPI only
+    [TransactionRef] varchar(30)   NULL,
+    CONSTRAINT [PK_Payments] PRIMARY KEY ([PaymentId]),
+    CONSTRAINT [FK_Payments_Claims_ClaimId] FOREIGN KEY ([ClaimId]) REFERENCES [Claims] ([ClaimId])
+);
+</code></pre>
+<p>Derived-type columns are nullable even though the C# properties are <code>required</code>, because other row types leave them empty. Enforce per-type rules with check constraints if needed:</p>
+<pre><code class="language-csharp">b.ToTable(&quot;Payments&quot;, t =&gt; t.HasCheckConstraint(&quot;CK_Payments_Upi&quot;,
+    &quot;PaymentType &lt;&gt; &#39;Upi&#39; OR (UpiId IS NOT NULL AND TransactionRef IS NOT NULL)&quot;));
+</code></pre>
+<p><strong>Table contents</strong></p>
+<pre><code class="language-text">PaymentId ClaimId Amount    PaymentType IfscCode    AccountLast4 ChequeNo BankName UpiId        ...
+1         1001    40000.00  Bank        HDFC0001234 4321         NULL     NULL     NULL
+2         1005    230000.00 Cheque      NULL        NULL         000451   SBI      NULL
+3         1006    60000.00  Upi         NULL        NULL         NULL     NULL     arjun@okaxis
+</code></pre>
+<p><strong>Polymorphic query</strong></p>
+<pre><code class="language-sql">SELECT [p].[PaymentId], [p].[Amount], [p].[ClaimId], [p].[PaidOn], [p].[PaymentType],
+       [p].[AccountLast4], [p].[IfscCode], [p].[UtrNumber],
+       [p].[BankName], [p].[ChequeNo], [p].[ClearedOn],
+       [p].[TransactionRef], [p].[UpiId]
+FROM [Payments] AS [p]
+ORDER BY [p].[PaymentId];
+</code></pre>
+<p>EF reads <code>PaymentType</code> on each row to decide which class to create. (If the discriminator mapping is marked incomplete with <code>.IsComplete(false)</code>, EF adds <code>WHERE [p].[PaymentType] IN (&#39;Bank&#39;, &#39;Cheque&#39;, &#39;Upi&#39;)</code> to ignore unknown values.)</p>
+<p><strong>Derived-type query (<code>OfType&lt;UpiPayment&gt;</code>)</strong></p>
+<pre><code class="language-sql">SELECT [p].[PaymentId], [p].[Amount], [p].[ClaimId], [p].[PaidOn], [p].[PaymentType],
+       [p].[TransactionRef], [p].[UpiId]
+FROM [Payments] AS [p]
+WHERE [p].[PaymentType] = &#39;Upi&#39;;
+</code></pre>
+<p><strong>TPH details</strong></p>
+<ul>
+<li>An index on the discriminator (often composite with a frequently filtered column) helps derived-type queries on large tables.</li>
+<li>Two derived types can <strong>share a column</strong> for a same-named property: <code>modelBuilder.Entity&lt;ChequePayment&gt;().Property(p =&gt; p.BankName).HasColumnName(&quot;BankName&quot;);</code> and the same on another type.</li>
+<li>Abstract base types get no discriminator value; only concrete types need one.</li>
+<li>An unknown discriminator value in the data causes an exception when materialising (unless the mapping is incomplete and filtered).</li>
+</ul>
+<h2>3. TPT: Table per Type</h2>
+<p>Each type gets its <strong>own table</strong>. The base table holds shared columns; each derived table holds only its own columns plus a PK that is also an FK to the base table.</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Payment&gt;().UseTptMappingStrategy();     // EF Core 7+ (EF Core 5/6: ToTable per type)
+modelBuilder.Entity&lt;Payment&gt;().ToTable(&quot;Payments&quot;);
+modelBuilder.Entity&lt;BankTransferPayment&gt;().ToTable(&quot;BankTransferPayments&quot;);
+modelBuilder.Entity&lt;ChequePayment&gt;().ToTable(&quot;ChequePayments&quot;);
+modelBuilder.Entity&lt;UpiPayment&gt;().ToTable(&quot;UpiPayments&quot;);
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">CREATE TABLE [Payments] (
+    [PaymentId] int           NOT NULL,
+    [ClaimId]   int           NOT NULL,
+    [Amount]    decimal(12,2) NOT NULL,
+    [PaidOn]    date          NOT NULL,
+    CONSTRAINT [PK_Payments] PRIMARY KEY ([PaymentId]),
+    CONSTRAINT [FK_Payments_Claims_ClaimId] FOREIGN KEY ([ClaimId]) REFERENCES [Claims] ([ClaimId])
+);
+
+CREATE TABLE [UpiPayments] (
+    [PaymentId]      int         NOT NULL,
+    [UpiId]          varchar(50) NOT NULL,     -- NOT NULL now: only UPI rows live here
+    [TransactionRef] varchar(30) NOT NULL,
+    CONSTRAINT [PK_UpiPayments] PRIMARY KEY ([PaymentId]),
+    CONSTRAINT [FK_UpiPayments_Payments_PaymentId] FOREIGN KEY ([PaymentId]) REFERENCES [Payments] ([PaymentId])
+);
+-- BankTransferPayments and ChequePayments follow the same pattern
+</code></pre>
+<p>Inserting one <code>UpiPayment</code> writes <strong>two rows</strong>: one in <code>Payments</code>, one in <code>UpiPayments</code>.</p>
+<p><strong>Polymorphic query</strong>: LEFT JOIN every derived table and compute the type.</p>
+<pre><code class="language-sql">SELECT [p].[PaymentId], [p].[Amount], [p].[ClaimId], [p].[PaidOn],
+       [b].[AccountLast4], [b].[IfscCode], [b].[UtrNumber],
+       [c].[BankName], [c].[ChequeNo], [c].[ClearedOn],
+       [u].[TransactionRef], [u].[UpiId],
+       CASE
+           WHEN [u].[PaymentId] IS NOT NULL THEN N&#39;UpiPayment&#39;
+           WHEN [c].[PaymentId] IS NOT NULL THEN N&#39;ChequePayment&#39;
+           WHEN [b].[PaymentId] IS NOT NULL THEN N&#39;BankTransferPayment&#39;
+       END AS [Discriminator]
+FROM [Payments] AS [p]
+LEFT JOIN [BankTransferPayments] AS [b] ON [p].[PaymentId] = [b].[PaymentId]
+LEFT JOIN [ChequePayments] AS [c] ON [p].[PaymentId] = [c].[PaymentId]
+LEFT JOIN [UpiPayments] AS [u] ON [p].[PaymentId] = [u].[PaymentId]
+ORDER BY [p].[PaymentId];
+</code></pre>
+<p><strong>Derived-type query (<code>OfType&lt;UpiPayment&gt;</code>)</strong></p>
+<pre><code class="language-sql">SELECT [p].[PaymentId], [p].[Amount], [p].[ClaimId], [p].[PaidOn], [u].[TransactionRef], [u].[UpiId]
+FROM [Payments] AS [p]
+INNER JOIN [UpiPayments] AS [u] ON [p].[PaymentId] = [u].[PaymentId];
+</code></pre>
+<p>TPT looks the most &quot;normalised&quot; and is easy for DBAs to read, but every polymorphic query joins all derived tables. With many derived types and deep hierarchies it is the slowest strategy.</p>
+<h2>4. TPC: Table per Concrete Type</h2>
+<p>Each <strong>concrete</strong> type gets a table containing <strong>all</strong> its columns, including inherited ones. The abstract base has no table. (EF Core 7+.)</p>
+<pre><code class="language-csharp">modelBuilder.Entity&lt;Payment&gt;().UseTpcMappingStrategy();
+modelBuilder.Entity&lt;BankTransferPayment&gt;().ToTable(&quot;BankTransferPayments&quot;);
+modelBuilder.Entity&lt;ChequePayment&gt;().ToTable(&quot;ChequePayments&quot;);
+modelBuilder.Entity&lt;UpiPayment&gt;().ToTable(&quot;UpiPayments&quot;);
+</code></pre>
+<p>Generated SQL (SQL Server, simplified):</p>
+<pre><code class="language-sql">CREATE TABLE [UpiPayments] (
+    [PaymentId]      int           NOT NULL,
+    [ClaimId]        int           NOT NULL,
+    [Amount]         decimal(12,2) NOT NULL,
+    [PaidOn]         date          NOT NULL,
+    [UpiId]          varchar(50)   NOT NULL,
+    [TransactionRef] varchar(30)   NOT NULL,
+    CONSTRAINT [PK_UpiPayments] PRIMARY KEY ([PaymentId]),
+    CONSTRAINT [FK_UpiPayments_Claims_ClaimId] FOREIGN KEY ([ClaimId]) REFERENCES [Claims] ([ClaimId])
+);
+-- BankTransferPayments and ChequePayments: same shared columns + their own
+</code></pre>
+<p><strong>Keys must be unique across all tables.</strong> <code>PaymentId = 3</code> must not exist in both <code>UpiPayments</code> and <code>ChequePayments</code>, otherwise EF would have two entities with the same key. Identity columns are per table, so they cannot guarantee this. Options:</p>
+<pre><code class="language-csharp">// 1. Explicit ids (this page): ValueGeneratedNever() and you assign them.
+
+// 2. A shared sequence (what EF Core uses by default for TPC integer keys on SQL Server)
+modelBuilder.HasSequence&lt;int&gt;(&quot;PaymentIds&quot;);
+modelBuilder.Entity&lt;Payment&gt;().Property(p =&gt; p.PaymentId)
+    .HasDefaultValueSql(&quot;NEXT VALUE FOR [PaymentIds]&quot;);
+
+// 3. GUID keys
+</code></pre>
+<pre><code class="language-sql">CREATE SEQUENCE [PaymentIds] START WITH 1 INCREMENT BY 1 NO CYCLE;
+-- each table: [PaymentId] int NOT NULL DEFAULT (NEXT VALUE FOR [PaymentIds])
+</code></pre>
+<p><strong>Polymorphic query</strong>: <code>UNION ALL</code> of every concrete table, with NULL placeholders and a literal discriminator.</p>
+<pre><code class="language-sql">SELECT [u].[PaymentId], [u].[Amount], [u].[ClaimId], [u].[PaidOn],
+       [u].[AccountLast4], [u].[IfscCode], [u].[UtrNumber],
+       [u].[BankName], [u].[ChequeNo], [u].[ClearedOn],
+       [u].[TransactionRef], [u].[UpiId], [u].[Discriminator]
+FROM (
+    SELECT [b].[PaymentId], [b].[Amount], [b].[ClaimId], [b].[PaidOn],
+           [b].[AccountLast4], [b].[IfscCode], [b].[UtrNumber],
+           NULL AS [BankName], NULL AS [ChequeNo], NULL AS [ClearedOn],
+           NULL AS [TransactionRef], NULL AS [UpiId], N&#39;BankTransferPayment&#39; AS [Discriminator]
+    FROM [BankTransferPayments] AS [b]
+    UNION ALL
+    SELECT [c].[PaymentId], [c].[Amount], [c].[ClaimId], [c].[PaidOn],
+           NULL, NULL, NULL,
+           [c].[BankName], [c].[ChequeNo], [c].[ClearedOn],
+           NULL, NULL, N&#39;ChequePayment&#39;
+    FROM [ChequePayments] AS [c]
+    UNION ALL
+    SELECT [u0].[PaymentId], [u0].[Amount], [u0].[ClaimId], [u0].[PaidOn],
+           NULL, NULL, NULL, NULL, NULL, NULL,
+           [u0].[TransactionRef], [u0].[UpiId], N&#39;UpiPayment&#39;
+    FROM [UpiPayments] AS [u0]
+) AS [u]
+ORDER BY [u].[PaymentId];
+</code></pre>
+<p><strong>Derived-type query (<code>OfType&lt;UpiPayment&gt;</code>)</strong>: one table, no joins, no filter.</p>
+<pre><code class="language-sql">SELECT [u].[PaymentId], [u].[Amount], [u].[ClaimId], [u].[PaidOn], [u].[TransactionRef], [u].[UpiId]
+FROM [UpiPayments] AS [u];
+</code></pre>
+<p><strong>TPC limitations</strong></p>
+<ul>
+<li>No table for the base type, so <strong>another entity cannot have a database FK to <code>Payment</code></strong> (e.g. a <code>Refund.PaymentId</code>); EF still supports the navigation, but the constraint cannot be enforced in SQL.</li>
+<li>Loading a single payment by id without knowing its type (<code>Find&lt;Payment&gt;(3)</code>) has to look in every table.</li>
+<li>Shared columns are duplicated across tables; adding a base property is a migration on every table.</li>
+</ul>
+<h2>5. Polymorphic Querying Patterns</h2>
+<pre><code class="language-csharp">// Filter on base properties: works across all types
+var large = await db.Payments.Where(p =&gt; p.Amount &gt; 50000).OrderBy(p =&gt; p.PaymentId).ToListAsync();
+// [ChequePayment #2 230000.00, UpiPayment #3 60000.00]
+
+// Type test in a filter
+var nonUpi = await db.Payments.Where(p =&gt; !(p is UpiPayment)).CountAsync();   // 2
+
+// Derived properties in a projection
+var report = await db.Payments
+    .OrderBy(p =&gt; p.PaymentId)
+    .Select(p =&gt; new
+    {
+        p.PaymentId,
+        p.Amount,
+        Method = p is BankTransferPayment ? &quot;Bank&quot; : p is ChequePayment ? &quot;Cheque&quot; : &quot;UPI&quot;,
+        Reference = p is UpiPayment ? ((UpiPayment)p).TransactionRef
+                  : p is ChequePayment ? ((ChequePayment)p).ChequeNo
+                  : ((BankTransferPayment)p).UtrNumber
+    })
+    .ToListAsync();
+</code></pre>
+<pre><code class="language-text">PaymentId  Amount     Method  Reference
+1          40000.00   Bank    UTR250520001
+2          230000.00  Cheque  000451
+3          60000.00   UPI     UPI2408200001
+</code></pre>
+<pre><code class="language-csharp">// Include on the base collection loads every derived type
+var claim = await db.Claims.Include(c =&gt; c.Payments).SingleAsync(c =&gt; c.ClaimId == 1005);
+// claim.Payments: [ChequePayment #2]
+
+// Filter derived properties: cast inside the lambda or OfType first
+var sbi = await db.Payments.OfType&lt;ChequePayment&gt;().Where(c =&gt; c.BankName == &quot;SBI&quot;).ToListAsync();
+</code></pre>
+<p>Casts like <code>((UpiPayment)p).TransactionRef</code> are translated to SQL; on rows of other types they simply give NULL (no <code>InvalidCastException</code> in the database).</p>
+<h2>6. Performance and Schema Trade-offs</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>TPH</th>
+<th>TPT</th>
+<th>TPC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tables</td>
+<td>1</td>
+<td>1 base + 1 per type</td>
+<td>1 per concrete type</td>
+</tr>
+<tr>
+<td>Polymorphic query</td>
+<td>Single table scan/seek</td>
+<td>LEFT JOIN all derived tables</td>
+<td>UNION ALL of all tables</td>
+</tr>
+<tr>
+<td>Derived-type query</td>
+<td><code>WHERE</code> on discriminator</td>
+<td>INNER JOIN base + derived</td>
+<td>One table, no filter</td>
+</tr>
+<tr>
+<td>Insert</td>
+<td>1 row</td>
+<td>1 row per level (2+ rows)</td>
+<td>1 row</td>
+</tr>
+<tr>
+<td>Derived columns NOT NULL</td>
+<td>No (nullable)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Discriminator column</td>
+<td>Yes</td>
+<td>No (computed in SQL)</td>
+<td>No (literal in SQL)</td>
+</tr>
+<tr>
+<td>Key generation</td>
+<td>Anything</td>
+<td>Anything</td>
+<td>Must be unique across tables (sequence/explicit/GUID)</td>
+</tr>
+<tr>
+<td>FK to base type from other tables</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Not enforceable</td>
+</tr>
+<tr>
+<td>Wide / sparse rows</td>
+<td>Yes, many NULLs</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Schema readability for DBAs</td>
+<td>Medium</td>
+<td>High (normalised)</td>
+<td>High per table</td>
+</tr>
+<tr>
+<td>Overall speed (EF docs guidance)</td>
+<td>Fastest in most cases</td>
+<td>Slowest</td>
+<td>Good, best for leaf-type queries</td>
+</tr>
+<tr>
+<td>Available since</td>
+<td>EF Core 1</td>
+<td>EF Core 5</td>
+<td>EF Core 7</td>
+</tr>
+</tbody></table>
+<h2>7. Choosing a Strategy and Abstract Base Classes</h2>
+<p><strong>Recommended default: TPH.</strong> One table, no joins, simple inserts, works with every key strategy and every FK. Most hierarchies have few derived types with a handful of extra columns, so the NULL cost is small.</p>
+<ul>
+<li>Choose <strong>TPC</strong> when you almost always query concrete types (<code>OfType&lt;UpiPayment&gt;</code>), derived types have many columns, and nothing needs a database FK to the base type.</li>
+<li>Choose <strong>TPT</strong> only when the schema must be normalised for other consumers (reporting, DBA rules) and you accept the joins.</li>
+<li>Consider <strong>no inheritance at all</strong>: a single <code>Payment</code> entity with a <code>Method</code> enum and an owned/JSON <code>Details</code> object is often simpler than a class hierarchy.</li>
+</ul>
+<p><strong>Abstract base classes</strong></p>
+<ul>
+<li>An <code>abstract</code> base cannot be instantiated, so EF never materialises a plain <code>Payment</code>; every row must map to a concrete type.</li>
+<li>TPH: abstract types need no discriminator value. TPC: abstract types get no table. TPT: the abstract base still has a table (the shared columns).</li>
+<li>A non-abstract base is allowed (TPH gives it its own discriminator value; TPC gives it its own table).</li>
+<li><code>DbSet&lt;Payment&gt;</code> works for an abstract base; you cannot <code>Add(new Payment())</code>, only derived instances.</li>
+<li>Mapping only part of a hierarchy: a base class that is not in the model (not configured, no <code>DbSet</code>) is just a C# base; its properties are mapped into each entity type with no inheritance in the database. This is the usual approach for shared audit fields (<code>BaseEntity</code> with <code>CreatedAt</code>).</li>
+</ul>
+<h2>8. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>TPH is the default: one table plus a discriminator; derived columns are nullable.</li>
+<li><code>HasDiscriminator&lt;string&gt;(&quot;PaymentType&quot;).HasValue&lt;T&gt;(&quot;...&quot;)</code> controls the discriminator column and values.</li>
+<li>TPT (<code>UseTptMappingStrategy</code>, EF Core 7+) uses a table per type and joins for polymorphic queries.</li>
+<li>TPC (<code>UseTpcMappingStrategy</code>, EF Core 7+) uses a table per concrete type and <code>UNION ALL</code> for polymorphic queries.</li>
+<li>TPC keys must be unique across tables: use a sequence (EF&#39;s default for integer keys), explicit ids or GUIDs, not identity.</li>
+<li><code>OfType&lt;T&gt;()</code> filters on the discriminator (TPH), inner-joins (TPT) or reads one table (TPC).</li>
+<li>TPC cannot enforce database FKs pointing at the base type.</li>
+<li>Abstract bases are never instantiated; EF needs a concrete type for every row.</li>
+<li>A C# base class that is not mapped as an entity is just shared properties, not inheritance in the database.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// TPH (default)
+b.HasDiscriminator&lt;string&gt;(&quot;PaymentType&quot;)
+ .HasValue&lt;BankTransferPayment&gt;(&quot;Bank&quot;).HasValue&lt;ChequePayment&gt;(&quot;Cheque&quot;).HasValue&lt;UpiPayment&gt;(&quot;Upi&quot;);
+b.Property(&quot;PaymentType&quot;).HasMaxLength(10);
+// TPT (EF Core 7+)
+modelBuilder.Entity&lt;Payment&gt;().UseTptMappingStrategy();
+modelBuilder.Entity&lt;UpiPayment&gt;().ToTable(&quot;UpiPayments&quot;);
+// TPC (EF Core 7+)
+modelBuilder.Entity&lt;Payment&gt;().UseTpcMappingStrategy();
+modelBuilder.HasSequence&lt;int&gt;(&quot;PaymentIds&quot;);
+modelBuilder.Entity&lt;Payment&gt;().Property(p =&gt; p.PaymentId).HasDefaultValueSql(&quot;NEXT VALUE FOR [PaymentIds]&quot;);
+// Queries
+db.Payments.ToListAsync();                               // polymorphic
+db.Payments.OfType&lt;UpiPayment&gt;().ToListAsync();          // derived only
+db.Payments.Where(p =&gt; p is ChequePayment);              // type test
+((UpiPayment)p).UpiId                                    // derived property in a projection
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Define an abstract <code>Payment</code> base with three derived types</li>
+<li><input disabled="" type="checkbox"> Map it with TPH and a custom <code>PaymentType</code> discriminator</li>
+<li><input disabled="" type="checkbox"> Explain why derived columns are nullable in TPH</li>
+<li><input disabled="" type="checkbox"> Switch to TPT and describe the tables and the LEFT JOIN query</li>
+<li><input disabled="" type="checkbox"> Switch to TPC and explain why identity keys don&#39;t work</li>
+<li><input disabled="" type="checkbox"> Write a polymorphic query and an <code>OfType&lt;T&gt;</code> query and predict the SQL for each strategy</li>
+<li><input disabled="" type="checkbox"> Compare the three strategies in a table</li>
+<li><input disabled="" type="checkbox"> Justify TPH as the default and name cases for TPC</li>
+<li><input disabled="" type="checkbox"> Explain how abstract and unmapped base classes behave</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What inheritance strategies does EF Core support?</strong> TPH (default), TPT (EF Core 5+) and TPC (EF Core 7+).</li>
+<li><strong>What is a discriminator?</strong> A column in TPH that stores which CLR type a row represents.</li>
+<li><strong>How do you customise the discriminator?</strong> <code>HasDiscriminator&lt;string&gt;(&quot;PaymentType&quot;).HasValue&lt;UpiPayment&gt;(&quot;Upi&quot;)</code>.</li>
+<li><strong>Why are derived columns nullable in TPH?</strong> Rows of other types share the table and leave those columns empty.</li>
+<li><strong>How does TPT query a polymorphic set?</strong> It LEFT JOINs the base table to every derived table and computes the type with a <code>CASE</code>.</li>
+<li><strong>How does TPC query a polymorphic set?</strong> <code>UNION ALL</code> across all concrete tables with NULL placeholders.</li>
+<li><strong>Why can&#39;t TPC use identity columns for keys?</strong> Each table&#39;s identity is independent, so keys would collide across types; use a shared sequence, explicit ids or GUIDs.</li>
+<li><strong>Which strategy is fastest generally?</strong> TPH for most workloads; TPC is good when querying concrete types; TPT is usually slowest.</li>
+<li><strong>What does <code>OfType&lt;T&gt;()</code> do in TPH?</strong> Adds a <code>WHERE</code> on the discriminator for <code>T</code> and its subtypes.</li>
+<li><strong>Can another table have an FK to the base type in TPC?</strong> Not enforced in the database, because there is no base table.</li>
+<li><strong>Can the base class be abstract?</strong> Yes; EF never instantiates it and, in TPH/TPC, it gets no discriminator value/table.</li>
+<li><strong>How do you share audit columns without database inheritance?</strong> Use a C# base class that is not mapped as an entity type; its properties are mapped into each entity&#39;s own table.</li>
+<li><strong>When would you avoid inheritance altogether?</strong> When the differences are small: a single entity with a type enum and an owned or JSON details object is simpler.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../efcore/owned-types-complex-types-and-value-objects/"><small>← Previous</small>Owned Types, Complex Types &amp; Value Objects</a>
+          <a class="next" href="../../efcore/value-converters-and-json-columns/"><small>Next →</small>Value Converters &amp; JSON Columns</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
