@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scalability: Vertical vs Horizontal · System Design · Exec Recall</title>
+  <meta name="description" content="Scalability is a system&#39;s ability to handle more load by adding resources, ideally without redesign. This page covers scaling up vs scaling out, stateless vs…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/scalability-vertical-vs-horizontal/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Scalability: Vertical vs Horizontal · System Design · Exec Recall">
+  <meta property="og:description" content="Scalability is a system&#39;s ability to handle more load by adding resources, ideally without redesign. This page covers scaling up vs scaling out, stateless vs…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/scalability-vertical-vs-horizontal/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Scalability: Vertical vs Horizontal · System Design · Exec Recall">
+  <meta name="twitter:description" content="Scalability is a system&#39;s ability to handle more load by adding resources, ideally without redesign. This page covers scaling up vs scaling out, stateless vs…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Scalability: Vertical vs Horizontal","item":"https://execrecall.vercel.app/system-design/scalability-vertical-vs-horizontal/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Scalability: Vertical vs Horizontal","description":"Scalability is a system's ability to handle more load by adding resources, ideally without redesign. This page covers scaling up vs scaling out, stateless vs…","url":"https://execrecall.vercel.app/system-design/scalability-vertical-vs-horizontal/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/" class="active"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Scalability: Vertical vs Horizontal</span></div>
+          <article class="md" id="md"><h1>Scalability: Vertical vs Horizontal</h1>
+<p>Scalability is a system&#39;s ability to handle more load by adding resources, ideally without redesign. This page covers scaling up vs scaling out, stateless vs stateful services and how to move session state out, scaling the web tier behind a load balancer, auto-scaling policies on Azure and Kubernetes, scaling the data tier, Amdahl&#39;s law, common anti-patterns, and a walkthrough taking an ASP.NET Core app from 100 to 1 million users.</p>
+<h2>1. What Scalability Means</h2>
+<p>A system is scalable if, when load grows (users, requests, data, tenants), you can keep performance within targets by adding resources in roughly proportional amounts.</p>
+<pre><code class="language-text">Load grows 10x  -&gt;  add ~10x resources  -&gt;  latency stays within SLO     (scalable)
+Load grows 10x  -&gt;  add 10x resources   -&gt;  latency still degrades       (bottleneck elsewhere)
+</code></pre>
+<p><strong>Dimensions of load</strong></p>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Example</th>
+<th>Typical pressure point</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Request rate</td>
+<td>50 → 5,000 req/s</td>
+<td>App CPU, DB connections</td>
+</tr>
+<tr>
+<td>Data volume</td>
+<td>100 GB → 50 TB</td>
+<td>DB storage, index size, backups</td>
+</tr>
+<tr>
+<td>Concurrent connections</td>
+<td>1K → 1M WebSockets</td>
+<td>Memory per connection, file descriptors</td>
+</tr>
+<tr>
+<td>Fan-out</td>
+<td>1 post → 10M followers</td>
+<td>Write amplification, queues</td>
+</tr>
+<tr>
+<td>Tenants</td>
+<td>10 → 10,000 hospitals</td>
+<td>Isolation, noisy neighbours</td>
+</tr>
+</tbody></table>
+<p>Scalability is not the same as performance. A fast system on one machine may not scale; a scalable system may be slower per request (extra network hops) but keep going as load grows.</p>
+<h2>2. Vertical vs Horizontal Scaling</h2>
+<pre><code class="language-mermaid">graph TD
+    subgraph V[&quot;Vertical: scale up&quot;]
+        S1[&quot;4 vCPU, 16 GB&quot;] --&gt; S2[&quot;16 vCPU, 64 GB&quot;] --&gt; S3[&quot;64 vCPU, 512 GB&quot;]
+    end
+    subgraph H[&quot;Horizontal: scale out&quot;]
+        LB[&quot;Load balancer&quot;] --&gt; N1[&quot;Node 1&quot;]
+        LB --&gt; N2[&quot;Node 2&quot;]
+        LB --&gt; N3[&quot;Node 3&quot;]
+        LB --&gt; N4[&quot;Node N&quot;]
+    end
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Vertical (scale up)</th>
+<th>Horizontal (scale out)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>How</td>
+<td>Bigger machine: more CPU, RAM, faster disk</td>
+<td>More machines sharing the load</td>
+</tr>
+<tr>
+<td>Code changes</td>
+<td>Usually none</td>
+<td>App must be stateless or state must be partitioned</td>
+</tr>
+<tr>
+<td>Limit</td>
+<td>Largest available machine; price rises steeply near the top</td>
+<td>Practically very high; limited by shared bottlenecks</td>
+</tr>
+<tr>
+<td>Failure</td>
+<td>Single point of failure unless paired with a standby</td>
+<td>Losing one node loses 1/N capacity</td>
+</tr>
+<tr>
+<td>Downtime to scale</td>
+<td>Often a restart (some managed DBs scale online with a brief failover)</td>
+<td>Add or remove nodes live</td>
+</tr>
+<tr>
+<td>Cost curve</td>
+<td>Non-linear at the high end</td>
+<td>Roughly linear; commodity instances</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Low</td>
+<td>Higher: load balancing, distributed state, consistency</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Databases (especially early), legacy apps, quick relief</td>
+<td>Stateless web/API tiers, workers, distributed databases</td>
+</tr>
+<tr>
+<td>Azure examples</td>
+<td>Change App Service plan tier, Azure SQL vCores, VM size</td>
+<td>App Service instance count, AKS replicas, Cosmos DB partitions</td>
+</tr>
+</tbody></table>
+<p><strong>Practical guidance</strong></p>
+<ul>
+<li>Scale <strong>vertically first for the database</strong>; it is simple and buys a lot of time. Modern machines are huge.</li>
+<li>Scale <strong>horizontally for stateless tiers</strong> from the start; it also gives redundancy.</li>
+<li>Most real systems mix both: a few large database nodes, many small app nodes.</li>
+</ul>
+<h2>3. Stateless vs Stateful Services</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Stateless</th>
+<th>Stateful</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Holds client data between requests</td>
+<td>No</td>
+<td>Yes (in memory or local disk)</td>
+</tr>
+<tr>
+<td>Any instance can serve any request</td>
+<td>Yes</td>
+<td>No: requests must reach the instance holding the state</td>
+</tr>
+<tr>
+<td>Scaling out</td>
+<td>Add instances behind a LB</td>
+<td>Requires partitioning, replication, rebalancing</td>
+</tr>
+<tr>
+<td>Failure of an instance</td>
+<td>Retry on another instance</td>
+<td>State on that instance is lost or must fail over</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td>REST APIs, web front ends, functions</td>
+<td>Databases, caches, WebSocket servers, stream processors</td>
+</tr>
+</tbody></table>
+<p><strong>The rule:</strong> push state down into dedicated stateful systems (database, cache, object storage, queue) so the compute tier is stateless and disposable.</p>
+<h3>3.1 Where state hides in a web app</h3>
+<table>
+<thead>
+<tr>
+<th>Hidden state</th>
+<th>Problem when scaled out</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>In-process session (<code>ISession</code> with in-memory store)</td>
+<td>User bounces between servers and loses session</td>
+<td>Distributed session (Redis) or stateless tokens</td>
+</tr>
+<tr>
+<td>In-memory cache (<code>IMemoryCache</code>)</td>
+<td>Each instance has a different copy; invalidation misses others</td>
+<td>Distributed cache, HybridCache with short L1 TTL, or accept per-instance staleness</td>
+</tr>
+<tr>
+<td>Uploaded files on local disk</td>
+<td>Other instances can&#39;t see them; lost on restart</td>
+<td>Blob Storage / S3</td>
+</tr>
+<tr>
+<td>ASP.NET Core Data Protection keys on local disk</td>
+<td>Cookies/antiforgery tokens issued by one instance can&#39;t be decrypted by another</td>
+<td>Persist keys to Blob Storage/Redis and protect with Key Vault</td>
+</tr>
+<tr>
+<td>Background jobs in <code>IHostedService</code> timers</td>
+<td>Each instance runs the job: duplicates</td>
+<td>Distributed lock, leader election, or a single scheduled worker/queue</td>
+</tr>
+<tr>
+<td>SignalR connections</td>
+<td>Messages sent on one instance don&#39;t reach clients on another</td>
+<td>Azure SignalR Service or a Redis backplane</td>
+</tr>
+<tr>
+<td>Static counters / singletons</td>
+<td>Different values per instance</td>
+<td>Store in Redis/DB</td>
+</tr>
+</tbody></table>
+<h3>3.2 Moving session state out: Redis or tokens</h3>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Browser&quot;] --&gt; LB[&quot;Load balancer&quot;]
+    LB --&gt; A1[&quot;API 1&quot;]
+    LB --&gt; A2[&quot;API 2&quot;]
+    A1 --&gt; R[(&quot;Redis: sessions, cache&quot;)]
+    A2 --&gt; R
+    A1 --&gt; DB[(&quot;Database&quot;)]
+    A2 --&gt; DB
+</code></pre>
+<p><strong>Option A: server-side session in Redis</strong></p>
+<pre><code class="language-csharp">builder.Services.AddStackExchangeRedisCache(o =&gt;
+{
+    o.Configuration = builder.Configuration.GetConnectionString(&quot;Redis&quot;);
+    o.InstanceName = &quot;claims:&quot;;
+});
+builder.Services.AddSession(o =&gt;
+{
+    o.IdleTimeout = TimeSpan.FromMinutes(20);
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
+
+// Share Data Protection keys so every instance can read cookies issued by any other
+builder.Services.AddDataProtection()
+    .SetApplicationName(&quot;ClaimsPortal&quot;)
+    .PersistKeysToAzureBlobStorage(new Uri(builder.Configuration[&quot;DataProtection:BlobUri&quot;]!),
+                                   new DefaultAzureCredential())
+    .ProtectKeysWithAzureKeyVault(new Uri(builder.Configuration[&quot;DataProtection:KeyUri&quot;]!),
+                                  new DefaultAzureCredential());
+</code></pre>
+<p><strong>Option B: stateless JWT access tokens</strong></p>
+<p>The client sends a signed token on every request; any instance validates the signature with the issuer&#39;s public key (Entra ID, an identity server) without a lookup.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Redis session</th>
+<th>JWT</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lookup per request</td>
+<td>Yes (sub-millisecond, same region)</td>
+<td>No (signature check only)</td>
+</tr>
+<tr>
+<td>Revocation</td>
+<td>Delete the key: immediate</td>
+<td>Hard: wait for expiry, or keep a deny-list (which is state again)</td>
+</tr>
+<tr>
+<td>Size on the wire</td>
+<td>Small cookie (session ID)</td>
+<td>Larger token (claims inside)</td>
+</tr>
+<tr>
+<td>Data stored</td>
+<td>Anything server-side</td>
+<td>Only claims; avoid sensitive data (it is readable, just signed)</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Server-rendered web apps, shopping carts</td>
+<td>APIs, SPAs, mobile, service-to-service</td>
+</tr>
+</tbody></table>
+<p>Common pattern: short-lived JWT access tokens (5–60 minutes) plus refresh tokens, and a small server-side store only for things that truly need it.</p>
+<p><strong>Sticky sessions</strong> (LB pins a user to an instance) are a workaround, not a fix: uneven load, sessions lost when an instance dies, harder scale-in. Use only for legacy apps or connection-oriented protocols where the state is inherently local.</p>
+<h2>4. Scaling the Web/App Tier Behind a Load Balancer</h2>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Users&quot;] --&gt; FD[&quot;Front Door / CDN&quot;]
+    FD --&gt; LB[&quot;Application Gateway / ALB&quot;]
+    LB --&gt; A1[&quot;API pod 1&quot;]
+    LB --&gt; A2[&quot;API pod 2&quot;]
+    LB --&gt; A3[&quot;API pod 3&quot;]
+    HC[&quot;Health probes&quot;] -.-&gt; A1
+    HC -.-&gt; A2
+    HC -.-&gt; A3
+</code></pre>
+<p><strong>Requirements for an app tier that scales out cleanly</strong></p>
+<ul>
+<li><strong>Stateless</strong> (section 3).</li>
+<li><strong>Health endpoints</strong>: liveness (process alive) and readiness (can serve: DB reachable, warm-up done). ASP.NET Core: <code>MapHealthChecks(&quot;/health/ready&quot;)</code>.</li>
+<li><strong>Graceful shutdown</strong>: stop accepting, drain in-flight requests (the host&#39;s shutdown timeout), then exit. Load balancers need connection draining configured.</li>
+<li><strong>Fast startup</strong>: slow startup makes auto-scaling lag. ReadyToRun or Native AOT, lazy warm-up, small images help.</li>
+<li><strong>Externalised config and secrets</strong>: App Configuration, Key Vault, environment variables.</li>
+<li><strong>Bounded downstream connections</strong>: N instances x pool size must not exceed database connection limits. 50 pods x 100 connections = 5,000 connections, which can exceed what a database allows.</li>
+<li><strong>Idempotent operations</strong> so the LB or client can retry safely on another instance.</li>
+</ul>
+<p>Load balancing algorithms, L4 vs L7 and health checks are covered in &quot;Load Balancers&quot;.</p>
+<h2>5. Auto-Scaling</h2>
+<p>Auto-scaling adds or removes instances based on signals, so you pay for what you use and survive spikes.</p>
+<h3>5.1 Scaling signals</h3>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Good for</th>
+<th>Watch out for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CPU utilisation (e.g. target 60–70%)</td>
+<td>CPU-bound APIs</td>
+<td>IO-bound apps sit at low CPU while saturated</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>Memory-heavy workloads</td>
+<td>Memory often doesn&#39;t drop after load (GC, caches), so scale-in fails</td>
+</tr>
+<tr>
+<td>Requests per second per instance</td>
+<td>Web APIs with predictable cost per request</td>
+<td>Needs per-instance capacity measured by load tests</td>
+</tr>
+<tr>
+<td>Response latency</td>
+<td>User-facing SLO protection</td>
+<td>Latency can rise because of a slow DB; adding app instances won&#39;t help and may make it worse</td>
+</tr>
+<tr>
+<td>Queue length / message age</td>
+<td>Background workers</td>
+<td>Scale on backlog per instance, not raw length</td>
+</tr>
+<tr>
+<td>Schedule</td>
+<td>Known patterns (business hours, month-end)</td>
+<td>Combine with reactive rules for surprises</td>
+</tr>
+<tr>
+<td>Custom metrics</td>
+<td>Active WebSocket connections, in-flight jobs</td>
+<td>Requires metric pipeline</td>
+</tr>
+</tbody></table>
+<h3>5.2 Policy design</h3>
+<pre><code class="language-text">Target tracking : keep average CPU ~60%  (most common, simplest)
+Step scaling    : CPU &gt; 70% for 5 min -&gt; +2 ; CPU &lt; 30% for 15 min -&gt; -1
+Scheduled       : 08:00-20:00 Mon-Fri min = 4 ; nights min = 2 ; month-end min = 8
+Queue-based     : desired workers = ceil(backlog / target messages per worker)
+Bounds          : min &gt;= 2 (or 3 across zones) for availability ; max to cap cost and protect the DB
+Cooldown        : scale out fast, scale in slowly to avoid flapping
+</code></pre>
+<h3>5.3 Azure and Kubernetes options</h3>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Mechanism</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Azure App Service</td>
+<td>Autoscale rules (metric/schedule) or automatic scaling based on HTTP traffic</td>
+<td>Scale up = change plan tier; scale out = instance count</td>
+</tr>
+<tr>
+<td>Azure Functions</td>
+<td>Consumption / Flex Consumption / Premium plans scale per event source</td>
+<td>Watch cold starts and downstream limits</td>
+</tr>
+<tr>
+<td>Azure Container Apps</td>
+<td>Built-in KEDA scale rules (HTTP, queue, custom); can scale to zero</td>
+<td>Simple for microservices and workers</td>
+</tr>
+<tr>
+<td>AKS: Horizontal Pod Autoscaler (HPA)</td>
+<td>Scales pod replicas on CPU/memory/custom metrics</td>
+<td>Needs resource requests set on pods</td>
+</tr>
+<tr>
+<td>AKS: KEDA</td>
+<td>Event-driven scaling (Service Bus queue length, Event Hubs lag, Kafka, cron, Prometheus); scales to zero</td>
+<td>Feeds metrics to HPA</td>
+</tr>
+<tr>
+<td>AKS: Cluster Autoscaler / node auto-provisioning</td>
+<td>Adds nodes when pods can&#39;t be scheduled</td>
+<td>Node startup takes minutes; keep headroom</td>
+</tr>
+<tr>
+<td>VM Scale Sets</td>
+<td>Metric or schedule rules for VMs</td>
+<td>Lower-level; image management</td>
+</tr>
+<tr>
+<td>AWS equivalents</td>
+<td>EC2 Auto Scaling, ECS Service Auto Scaling, Lambda, EKS + HPA/KEDA/Karpenter</td>
+<td></td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">KEDA example (conceptual): claims-document-worker
+  trigger      : Azure Service Bus queue &quot;documents-to-process&quot;
+  messageCount : 50          -&gt; one replica per 50 waiting messages
+  minReplicas  : 0           -&gt; scale to zero when idle
+  maxReplicas  : 30          -&gt; protect the OCR service and DB
+</code></pre>
+<p><strong>Auto-scaling lag:</strong> detection (1–5 min of metric window) + provisioning (seconds for pods on existing nodes, minutes for new nodes/VMs) + warm-up. For sudden spikes, keep headroom or pre-scale on a schedule, and use queues to absorb the burst.</p>
+<h2>6. Scaling the Data Tier</h2>
+<p>The app tier is easy to scale; the database is usually the real bottleneck. Apply these in order of cost and complexity.</p>
+<pre><code class="language-mermaid">graph LR
+    A[&quot;Tune: indexes, queries, pooling&quot;] --&gt; B[&quot;Scale up the DB&quot;]
+    B --&gt; C[&quot;Cache hot reads&quot;]
+    C --&gt; D[&quot;Read replicas&quot;]
+    D --&gt; E[&quot;Async writes via queue&quot;]
+    E --&gt; F[&quot;Functional partitioning: DB per service&quot;]
+    F --&gt; G[&quot;Sharding&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Scales</th>
+<th>Cost / complexity</th>
+<th>Covered in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Query and index tuning</td>
+<td>Reads and writes</td>
+<td>Low; often the biggest win</td>
+<td>&quot;Indexing &amp; Storage Engines&quot;; &quot;Indexes&quot; in the SQL section</td>
+</tr>
+<tr>
+<td>Connection pooling</td>
+<td>Connection count</td>
+<td>Low</td>
+<td></td>
+</tr>
+<tr>
+<td>Vertical scaling</td>
+<td>Everything, up to a limit</td>
+<td>Low; cost rises steeply</td>
+<td></td>
+</tr>
+<tr>
+<td>Caching (Redis, CDN)</td>
+<td>Reads</td>
+<td>Medium: invalidation, staleness</td>
+<td>&quot;Caching&quot;</td>
+</tr>
+<tr>
+<td>Read replicas</td>
+<td>Reads</td>
+<td>Medium: replication lag</td>
+<td>&quot;Database Replication&quot;</td>
+</tr>
+<tr>
+<td>Queue-based write levelling</td>
+<td>Write bursts</td>
+<td>Medium: async, eventual</td>
+<td>&quot;Message Queues &amp; Event Streaming&quot;</td>
+</tr>
+<tr>
+<td>Functional partitioning</td>
+<td>Writes and size, by domain</td>
+<td>Medium-high: cross-domain queries</td>
+<td>&quot;Microservices vs Monolith&quot;</td>
+</tr>
+<tr>
+<td>CQRS read models</td>
+<td>Read shape and scale</td>
+<td>High</td>
+<td>&quot;Event-Driven Architecture, CQRS &amp; Event Sourcing&quot;</td>
+</tr>
+<tr>
+<td>Sharding</td>
+<td>Writes and size</td>
+<td>High: routing, rebalancing, cross-shard queries</td>
+<td>&quot;Database Sharding &amp; Partitioning&quot;, &quot;Consistent Hashing&quot;</td>
+</tr>
+<tr>
+<td>Distributed SQL / NoSQL</td>
+<td>Writes and size (built-in partitioning)</td>
+<td>Medium: data modelling around partition keys</td>
+<td>&quot;Databases: SQL vs NoSQL&quot;</td>
+</tr>
+</tbody></table>
+<p><strong>Sharding preview:</strong> split rows across databases by a shard key. A good key has high cardinality, spreads load evenly and keeps related data together (e.g. <code>policy_id</code> for claims, so one policy&#39;s claims live on one shard). A bad key (e.g. <code>created_date</code>) sends all new writes to one shard.</p>
+<h2>7. Amdahl&#39;s Law: Why Adding Machines Has Limits</h2>
+<p>If a fraction <code>p</code> of the work can be parallelised and <code>1 - p</code> is serial, the maximum speed-up with <code>n</code> workers is:</p>
+<pre><code class="language-text">Speedup(n) = 1 / ((1 - p) + p / n)
+
+p = 0.90, n = 10    -&gt; 1 / (0.10 + 0.09)   = 1 / 0.19   ~ 5.3x
+p = 0.90, n = 100   -&gt; 1 / (0.10 + 0.009)  = 1 / 0.109  ~ 9.2x
+p = 0.90, n -&gt; inf  -&gt; 1 / 0.10            = 10x   (hard ceiling)
+p = 0.99, n = 100   -&gt; 1 / (0.01 + 0.0099) = 1 / 0.0199 ~ 50x
+</code></pre>
+<p><strong>Intuition for system design:</strong> the serial part is any shared resource every request must pass through: a single database primary, a global lock, a single-partition queue, a sequence generator, a central coordinator. Adding app servers does nothing once that shared part is saturated. Worse, coordination overhead (locks, cross-node chatter) can make throughput fall as you add nodes (the Universal Scalability Law models this as contention plus coherency cost).</p>
+<p><strong>Design response:</strong> remove or partition the serial part: shard the database, use per-partition sequences or Snowflake-style IDs, avoid global locks, partition queues by key.</p>
+<h2>8. Scalability Anti-Patterns</h2>
+<table>
+<thead>
+<tr>
+<th>Anti-pattern</th>
+<th>Why it hurts</th>
+<th>Better</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>State in app memory (sessions, files, job schedules)</td>
+<td>Can&#39;t scale out or survive restarts</td>
+<td>Externalise state</td>
+</tr>
+<tr>
+<td>Sticky sessions as the scaling strategy</td>
+<td>Uneven load; lost sessions on failure</td>
+<td>Stateless design</td>
+</tr>
+<tr>
+<td>Shared database as the integration point for many services</td>
+<td>One DB becomes everyone&#39;s bottleneck and coupling point</td>
+<td>Service-owned data, APIs/events</td>
+</tr>
+<tr>
+<td>Chatty calls (N+1 queries, many small remote calls)</td>
+<td>Latency and DB load multiply with traffic</td>
+<td>Batch, join, cache, aggregate</td>
+</tr>
+<tr>
+<td>Synchronous calls for slow work</td>
+<td>Threads held; cascading timeouts</td>
+<td>Queue + 202 Accepted</td>
+</tr>
+<tr>
+<td>Unbounded queries (<code>SELECT *</code> without paging)</td>
+<td>Memory and DB blowups as data grows</td>
+<td>Pagination, limits, projections</td>
+</tr>
+<tr>
+<td>Global locks / single sequence</td>
+<td>Serial bottleneck (Amdahl)</td>
+<td>Partitioned locks, distributed IDs</td>
+</tr>
+<tr>
+<td>Hot partition key</td>
+<td>One shard overloaded while others idle</td>
+<td>High-cardinality key, salting, splitting hot keys</td>
+</tr>
+<tr>
+<td>Auto-scaling without downstream limits</td>
+<td>More app instances overwhelm the database</td>
+<td>Max replicas, connection limits, rate limiting, queues</td>
+</tr>
+<tr>
+<td>Scaling before measuring</td>
+<td>Expensive guesses</td>
+<td>Load test, profile, then scale the actual bottleneck</td>
+</tr>
+<tr>
+<td>Premature microservices</td>
+<td>Distributed complexity without the scale need</td>
+<td>Modular monolith first</td>
+</tr>
+</tbody></table>
+<h2>9. Walkthrough: Scale an ASP.NET Core App from 100 to 1M Users</h2>
+<p>The app: a claims portal (ASP.NET Core API + SPA), SQL database, document uploads.</p>
+<h3>Stage 0: 100 users (internal pilot)</h3>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Users&quot;] --&gt; APP[&quot;App Service: 1 instance, API + SPA&quot;]
+    APP --&gt; DB[(&quot;Azure SQL: small tier&quot;)]
+    APP --&gt; FS[&quot;Local disk: uploads&quot;]
+</code></pre>
+<ul>
+<li>One App Service instance, Azure SQL (or PostgreSQL), uploads on local disk.</li>
+<li>Fine for a pilot. Problems: single instance is a SPOF; local files are lost on redeploy or scale.</li>
+</ul>
+<h3>Stage 1: ~1,000 users</h3>
+<ul>
+<li>Move uploads to <strong>Blob Storage</strong>; serve via SAS URLs.</li>
+<li>Run <strong>2+ instances</strong> across availability zones; App Service load balances them.</li>
+<li>Make the app stateless: Data Protection keys in Blob + Key Vault, JWT/cookie auth with Entra ID.</li>
+<li>Add health checks, Application Insights, automated deployments with slots.</li>
+</ul>
+<h3>Stage 2: ~10,000 users</h3>
+<ul>
+<li>Profile: add missing <strong>indexes</strong>, fix N+1 queries, use <code>AsNoTracking</code> for reads, paginate lists.</li>
+<li>Add <strong>Azure Cache for Redis</strong> for policy lookups and reference data (HybridCache in .NET 9+).</li>
+<li>Serve the SPA&#39;s static files from a <strong>CDN</strong> (Azure Front Door or Static Web Apps).</li>
+<li>Configure <strong>autoscale</strong>: CPU target ~60%, min 2, max 6, plus a business-hours schedule.</li>
+<li>Scale the database <strong>up</strong> one or two tiers.</li>
+</ul>
+<h3>Stage 3: ~100,000 users</h3>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Users&quot;] --&gt; FD[&quot;Azure Front Door: CDN + WAF&quot;]
+    FD --&gt; API[&quot;API: 4-10 instances&quot;]
+    API --&gt; R[(&quot;Redis&quot;)]
+    API --&gt;|writes| SQL[(&quot;Azure SQL primary&quot;)]
+    API --&gt;|reads| RO[(&quot;Read replica&quot;)]
+    API --&gt; SB[&quot;Service Bus&quot;]
+    SB --&gt; W[&quot;Workers: OCR, notifications&quot;]
+    W --&gt; BLOB[(&quot;Blob Storage&quot;)]
+    API --&gt; BLOB
+</code></pre>
+<ul>
+<li>Move slow work off the request path: document OCR, notifications, partner calls go through <strong>Service Bus</strong> to workers; the API returns <code>202 Accepted</code> and a status URL.</li>
+<li><strong>Read replicas</strong> for status queries and reports (accept seconds of lag; read-your-writes for the submitting user by reading from the primary right after a write).</li>
+<li>Direct-to-blob uploads with short-lived SAS so large files never pass through API instances.</li>
+<li>Consider moving the API to <strong>Container Apps or AKS</strong> for finer-grained scaling; KEDA scales workers on queue length.</li>
+<li>Rate limiting per hospital/user (ASP.NET Core rate limiting middleware or at the gateway).</li>
+</ul>
+<h3>Stage 4: ~1,000,000 users</h3>
+<ul>
+<li><strong>Functional split</strong> where team and scale justify it: claims, policy, documents, notifications as separate services with their own data (see &quot;Microservices vs Monolith&quot;). Keep the transactional core together if possible.</li>
+<li><strong>Partition data</strong>: shard claims by <code>policy_id</code> (Azure SQL elastic pools with a shard map, Hyperscale for large single databases, or Cosmos DB with <code>policyId</code> as partition key for high-volume status/event data).</li>
+<li><strong>CQRS read models</strong> for dashboards and search (AI Search / Elasticsearch fed by events).</li>
+<li><strong>Multi-region</strong> for disaster recovery: active-passive with failover groups for SQL, geo-redundant storage, Front Door routing. Active-active only if latency or availability targets demand it.</li>
+<li><strong>Observability and SLOs</strong>: distributed tracing (OpenTelemetry), SLO-based alerts, load tests before month-end.</li>
+<li><strong>Cost</strong>: reserved capacity for the baseline, autoscale for peaks, blob lifecycle tiering.</li>
+</ul>
+<pre><code class="language-text">Rough capacity check at 1M users (claims portal, business-hours traffic):
+  DAU 30% of 1M users = 300,000; 20 requests per active user per day = 6M requests/day
+  Business hours (10 h = 36,000 s): 6,000,000 x 0.8 / 36,000 ~ 133 req/s
+  Month-end peak x3                                         ~ 400 req/s
+  At ~500 req/s per API instance and 60% target -&gt; 400 / 300 ~ 1.3 -&gt; 2 instances minimum,
+  run 3+ across zones. The API tier is not the challenge; data, documents, workflows and
+  integrations are.
+</code></pre>
+<p><strong>The lesson:</strong> at each stage, measure, find the bottleneck, apply the cheapest fix that removes it. Most apps never need stage 4; many reach it far later than their architects expected.</p>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Vertical scaling is simple but bounded and leaves a SPOF; horizontal scaling needs statelessness or partitioned state.</li>
+<li>Make the app tier stateless: sessions, caches, files, keys, schedules move to shared services.</li>
+<li>Auto-scale on the right signal: CPU for CPU-bound APIs, queue backlog for workers, schedules for known peaks.</li>
+<li>Cap auto-scaling to protect the database and downstream services.</li>
+<li>The data tier is usually the bottleneck: tune, scale up, cache, replicate, queue, partition, shard, in that order.</li>
+<li>Amdahl&#39;s law: the serial part (shared lock, single primary) caps total speed-up.</li>
+<li>Measure before scaling; scale the actual bottleneck.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Scale up   = bigger box ; simple ; ceiling ; SPOF
+Scale out  = more boxes ; needs stateless ; linear-ish ; redundancy
+Stateless checklist: sessions -&gt; Redis/JWT ; files -&gt; Blob ; DataProtection keys -&gt; Blob+KeyVault
+                     IMemoryCache -&gt; Redis/HybridCache ; jobs -&gt; queue/lock ; SignalR -&gt; backplane
+Autoscale: target CPU ~60% ; min 2-3 across zones ; max protects DB ; out fast, in slow
+Workers:   KEDA / queue length -&gt; replicas = backlog / per-worker target
+Data tier: tune -&gt; scale up -&gt; cache -&gt; replicas -&gt; queue writes -&gt; split by domain -&gt; shard
+Amdahl:    speedup = 1 / ((1-p) + p/n) ; p=0.9 caps at 10x
+Connections: instances x pool size &lt;= DB connection limit
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Compare vertical and horizontal scaling in a table from memory</li>
+<li><input disabled="" type="checkbox"> List every place state can hide in an ASP.NET Core app and how to move it out</li>
+<li><input disabled="" type="checkbox"> Explain Redis sessions vs JWT and when each fits</li>
+<li><input disabled="" type="checkbox"> Configure an auto-scale policy with min, max, signal and cooldowns</li>
+<li><input disabled="" type="checkbox"> Explain HPA vs KEDA vs Cluster Autoscaler</li>
+<li><input disabled="" type="checkbox"> Order data-tier scaling techniques by cost and complexity</li>
+<li><input disabled="" type="checkbox"> Compute an Amdahl speed-up and explain the serial bottleneck</li>
+<li><input disabled="" type="checkbox"> Name five scalability anti-patterns and their fixes</li>
+<li><input disabled="" type="checkbox"> Walk through the 100 to 1M users evolution aloud</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Vertical vs horizontal scaling?</strong> Vertical adds resources to one machine; horizontal adds machines. Vertical is simpler but bounded and a SPOF; horizontal needs stateless or partitioned design.</li>
+<li><strong>Why must the web tier be stateless?</strong> So any instance can serve any request, instances can be added or removed freely, and failures lose nothing.</li>
+<li><strong>How do you handle sessions with multiple servers?</strong> Store them in a distributed store like Redis, or use signed tokens (JWT) so no server-side session is needed.</li>
+<li><strong>Downside of JWT?</strong> Revocation is hard before expiry; tokens are larger and readable; keep them short-lived.</li>
+<li><strong>Why are sticky sessions discouraged?</strong> Uneven load, sessions lost when an instance fails, harder scale-in.</li>
+<li><strong>What signal should you auto-scale a queue worker on?</strong> Queue backlog per worker or message age, not CPU.</li>
+<li><strong>What is KEDA?</strong> Kubernetes Event-Driven Autoscaling: scales workloads based on event sources such as queue length, including to zero.</li>
+<li><strong>Why put a max on auto-scaling?</strong> To cap cost and avoid overwhelming the database or downstream services with connections and load.</li>
+<li><strong>What usually becomes the bottleneck first?</strong> The database, typically on reads, then on writes and size.</li>
+<li><strong>How do you scale reads?</strong> Indexes, caching, CDN, read replicas, CQRS read models.</li>
+<li><strong>How do you scale writes?</strong> Scale up, batch and queue writes, partition by domain, shard by a good key, or use a database with built-in partitioning.</li>
+<li><strong>What does Amdahl&#39;s law tell you?</strong> The serial fraction limits maximum speed-up; with 10% serial work you can never exceed 10x.</li>
+<li><strong>What is a hot partition?</strong> A shard receiving disproportionate traffic due to a poor key; fix with a better key, salting or splitting hot keys.</li>
+<li><strong>Why might adding app instances make things worse?</strong> More instances mean more DB connections and contention; if the DB is the bottleneck, latency rises.</li>
+<li><strong>What is the first thing to do before scaling?</strong> Measure: load test and profile to find the actual bottleneck.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/functional-vs-non-functional-requirements/"><small>← Previous</small>Functional vs Non-Functional Requirements</a>
+          <a class="next" href="../../system-design/networking-basics-for-system-design/"><small>Next →</small>Networking Basics for System Design</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

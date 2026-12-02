@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design a Health Insurance Claims Platform · System Design · Exec Recall</title>
+  <meta name="description" content="A platform that hospitals, patients, third-party administrators (TPAs) and insurers use to raise, review, approve and settle health insurance claims, both…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/design-a-health-insurance-claims-platform/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Design a Health Insurance Claims Platform · System Design · Exec Recall">
+  <meta property="og:description" content="A platform that hospitals, patients, third-party administrators (TPAs) and insurers use to raise, review, approve and settle health insurance claims, both…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/design-a-health-insurance-claims-platform/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Design a Health Insurance Claims Platform · System Design · Exec Recall">
+  <meta name="twitter:description" content="A platform that hospitals, patients, third-party administrators (TPAs) and insurers use to raise, review, approve and settle health insurance claims, both…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Design a Health Insurance Claims Platform","item":"https://execrecall.vercel.app/system-design/design-a-health-insurance-claims-platform/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Design a Health Insurance Claims Platform","description":"A platform that hospitals, patients, third-party administrators (TPAs) and insurers use to raise, review, approve and settle health insurance claims, both…","url":"https://execrecall.vercel.app/system-design/design-a-health-insurance-claims-platform/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/" class="active"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Design a Health Insurance Claims Platform</span></div>
+          <article class="md" id="md"><h1>Design a Health Insurance Claims Platform</h1>
+<p>A platform that hospitals, patients, third-party administrators (TPAs) and insurers use to raise, review, approve and settle health insurance claims, both cashless and reimbursement. This is the domain used across this site (patients, policies, hospitals and claims), designed here at national scale.</p>
+<h2>1. Requirements</h2>
+<p><strong>Actors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Actor</th>
+<th>What they do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Patient / policyholder</td>
+<td>Files reimbursement claims, uploads bills, tracks status, receives payment</td>
+</tr>
+<tr>
+<td>Hospital (network provider)</td>
+<td>Requests cashless pre-authorisation at admission, submits final bill at discharge, receives settlement</td>
+</tr>
+<tr>
+<td>TPA claims officer</td>
+<td>Reviews claims, raises queries, approves within their authority limit</td>
+</tr>
+<tr>
+<td>Medical reviewer / doctor panel</td>
+<td>Reviews clinical necessity for high-value or unusual claims</td>
+</tr>
+<tr>
+<td>Insurer</td>
+<td>Owns policies and money; sets rules and limits; may run its own review; receives reports</td>
+</tr>
+<tr>
+<td>Finance / settlement team</td>
+<td>Releases payments, handles bank failures and reconciliation</td>
+</tr>
+<tr>
+<td>Auditor / regulator</td>
+<td>Reads the audit trail and regulatory reports</td>
+</tr>
+</tbody></table>
+<p><strong>Functional requirements</strong></p>
+<ul>
+<li><strong>Cashless flow:</strong> hospital requests pre-authorisation at admission, gets an approved amount (possibly enhanced later), submits the final bill at discharge, gets settled directly.</li>
+<li><strong>Reimbursement flow:</strong> patient pays the hospital, then submits a claim with bills and reports, and is reimbursed to their bank account.</li>
+<li>Policy and eligibility check: active policy, waiting periods, sub-limits, room-rent caps, co-pay, remaining sum insured.</li>
+<li>Document upload (bills, discharge summary, prescriptions, lab reports, ID), with virus scanning and OCR.</li>
+<li>Status tracking for patients and hospitals; queries (&quot;please upload the ICU chart&quot;) and responses.</li>
+<li>Approvals with <strong>authority limits</strong> (an officer can approve up to a set amount; above that it escalates).</li>
+<li>Settlement payments to hospitals and patients; deductions explained line by line.</li>
+<li>Hospital network integration via APIs and EDI / standard formats (and national health claims exchanges where they exist).</li>
+<li>Notifications (SMS, email, WhatsApp, app push) at each step.</li>
+<li>Complete audit trail; reports for insurers and regulators.</li>
+</ul>
+<p><strong>Non-functional requirements</strong></p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Availability</td>
+<td>Pre-authorisation must work 24x7: admissions happen at 3 a.m. Target 99.95%+ for hospital-facing APIs</td>
+</tr>
+<tr>
+<td>Turnaround</td>
+<td>Pre-auth decisions within hours and discharge approvals faster; regulators set maximum times (check your regulator&#39;s current circulars)</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Protected health information (PHI): encryption in transit and at rest, least privilege, field-level protection for diagnoses</td>
+</tr>
+<tr>
+<td>Compliance</td>
+<td>Data protection law (e.g. India&#39;s DPDP Act, HIPAA in the US, GDPR in the EU), insurance regulator rules, data residency</td>
+</tr>
+<tr>
+<td>Auditability</td>
+<td>Every view and change of a claim is attributable to a person or system, immutable, queryable</td>
+</tr>
+<tr>
+<td>Retention</td>
+<td>Claims and documents kept for many years (often 7 to 10+, per regulation and contract); then deleted provably</td>
+</tr>
+<tr>
+<td>Correctness</td>
+<td>No claim paid twice, no payment above the approved amount, consistent sum-insured balance</td>
+</tr>
+<tr>
+<td>Multi-tenancy</td>
+<td>One platform serves several insurers with strict data isolation</td>
+</tr>
+</tbody></table>
+<p><strong>Clarifying questions</strong></p>
+<ul>
+<li>Are we an insurer&#39;s in-house system or a TPA platform serving multiple insurers? Assume a <strong>TPA platform with multiple insurer tenants</strong>.</li>
+<li>Are payments made by us or by the insurer&#39;s bank? Assume we initiate payouts via a bank/payment API from the insurer&#39;s funded account.</li>
+<li>Do hospitals have modern APIs? Mixed: large chains have APIs, small hospitals use a web portal, some send files.</li>
+<li>Group (corporate) and retail policies both? Yes.</li>
+</ul>
+<h2>2. Capacity Estimation</h2>
+<pre><code class="language-text">Volume
+  Active policies                     5 M  (covering more lives with family floaters)
+  Claims per day                      20 K
+  Average rate                        20 K / 86,400 s ~ 0.23 claims/s
+  Business-hours skew                 assume 80% arrive in 10 hours
+                                      16 K / 36,000 s ~ 0.44 claims/s
+  Peak (3x business-hours rate)       ~1.3 claims/s
+
+API traffic around claims
+  ~50 calls per claim lifetime (status polls, queries, uploads, reviews)
+  20 K x 50 = 1 M calls/day -&gt; ~11.6/s average -&gt; ~35/s at peak (3x)
+  Plus policy lookups, portal logins, reports: still well under ~500 req/s
+
+Documents
+  Per claim                           5 documents x 1.5 MB = 7.5 MB
+  Per day                             20 K x 7.5 MB = 150,000 MB = 150 GB/day
+  Documents per day                   20 K x 5 = 100 K
+  Per year (one copy)                 150 GB x 365 = 54,750 GB ~ 54.75 TB/year
+  With 3 local copies (e.g. LRS)      54.75 TB x 3 = 164.25 TB/year raw
+  With geo-redundancy (6 copies)      54.75 TB x 6 = 328.5 TB/year raw
+  10-year retention, one copy         54.75 TB x 10 = 547.5 TB logical
+
+  Upload bandwidth at peak            80% of 150 GB in 10 h = 120 GB / 36,000 s ~ 3.3 MB/s
+                                      x 3 peak ~ 10 MB/s (~80 Mbps)
+
+Database
+  Claims rows                         20 K x 365 = 7.3 M/year x ~2 KB ~ 14.6 GB/year
+  Claim events (~15 per claim)        300 K/day -&gt; 109.5 M/year x ~500 B ~ 55 GB/year
+  Line items (~20 per claim)          400 K/day -&gt; 146 M/year x ~200 B ~ 29 GB/year
+  OCR text into search (~20 KB/doc)   100 K x 20 KB = 2 GB/day ~ 730 GB/year
+</code></pre>
+<p><strong>What this tells you:</strong> the transaction rate is <strong>tiny</strong> by internet standards (a single well-indexed relational database handles it comfortably for years). The real challenges are <strong>document storage and processing</strong>, <strong>workflow correctness</strong>, <strong>24x7 availability for hospitals</strong>, <strong>security and audit</strong>, and <strong>integration</strong> with hundreds of hospital systems. Do not over-shard; say so explicitly in the interview.</p>
+<h2>3. API Design</h2>
+<p><strong>Hospital-facing (cashless)</strong></p>
+<pre><code class="language-http">POST /api/v1/preauths
+Authorization: Bearer &lt;hospital client-credentials token&gt;
+Idempotency-Key: HOSP-0042-ADM-889123
+
+{
+  &quot;policyNo&quot;: &quot;POL-1001&quot;,
+  &quot;memberId&quot;: &quot;M-1001-02&quot;,
+  &quot;hospitalId&quot;: &quot;HSP-0042&quot;,
+  &quot;admissionDate&quot;: &quot;2026-12-02&quot;,
+  &quot;diagnosis&quot;: { &quot;icd10&quot;: &quot;K35.80&quot;, &quot;text&quot;: &quot;Acute appendicitis&quot; },
+  &quot;plannedProcedure&quot;: &quot;Laparoscopic appendectomy&quot;,
+  &quot;estimatedAmount&quot;: 145000.00,
+  &quot;roomCategory&quot;: &quot;single-private&quot;
+}
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 202 Accepted
+Location: /api/v1/preauths/PA-2026-0091723
+{ &quot;preauthId&quot;: &quot;PA-2026-0091723&quot;, &quot;status&quot;: &quot;submitted&quot;, &quot;slaDueAt&quot;: &quot;2026-12-02T05:30:00Z&quot; }
+</code></pre>
+<pre><code class="language-http">GET  /api/v1/preauths/PA-2026-0091723
+200 OK
+{ &quot;status&quot;: &quot;approved&quot;, &quot;approvedAmount&quot;: 120000.00,
+  &quot;deductions&quot;: [ { &quot;reason&quot;: &quot;Room rent above eligible limit&quot;, &quot;amount&quot;: 15000.00 },
+                  { &quot;reason&quot;: &quot;Non-medical consumables&quot;, &quot;amount&quot;: 10000.00 } ] }
+
+POST /api/v1/preauths/PA-2026-0091723/enhancements     -&gt; request a higher amount mid-stay
+POST /api/v1/preauths/PA-2026-0091723/final-bill       -&gt; discharge, converts to a claim
+</code></pre>
+<p><strong>Patient-facing (reimbursement)</strong></p>
+<pre><code class="language-http">POST /api/v1/claims
+Idempotency-Key: 0c6f...
+{ &quot;policyNo&quot;: &quot;POL-1001&quot;, &quot;memberId&quot;: &quot;M-1001-02&quot;, &quot;type&quot;: &quot;reimbursement&quot;,
+  &quot;hospitalName&quot;: &quot;City Care Hospital&quot;, &quot;admissionDate&quot;: &quot;2026-11-20&quot;,
+  &quot;dischargeDate&quot;: &quot;2026-11-23&quot;, &quot;claimedAmount&quot;: 86500.00,
+  &quot;bankAccountRef&quot;: &quot;ba_tok_88&quot; }
+
+201 Created  { &quot;claimId&quot;: &quot;CLM-2026-0410077&quot;, &quot;status&quot;: &quot;documents_pending&quot; }
+</code></pre>
+<pre><code class="language-http">POST /api/v1/claims/CLM-2026-0410077/documents
+{ &quot;type&quot;: &quot;final_bill&quot;, &quot;fileName&quot;: &quot;bill.pdf&quot;, &quot;contentType&quot;: &quot;application/pdf&quot;, &quot;size&quot;: 1572864 }
+
+201 Created
+{ &quot;documentId&quot;: &quot;DOC-77812&quot;, &quot;uploadUrl&quot;: &quot;https://docs.example.com/...?sig=...&amp;exp=...&quot;,
+  &quot;status&quot;: &quot;awaiting_upload&quot; }
+</code></pre>
+<p><strong>Internal / reviewer</strong></p>
+<pre><code class="language-http">GET  /api/v1/review-queue?team=general&amp;limit=20               -&gt; claims assigned to me
+POST /api/v1/claims/CLM-2026-0410077/decisions
+If-Match: &quot;v7&quot;
+{ &quot;decision&quot;: &quot;approve&quot;, &quot;approvedAmount&quot;: 79200.00,
+  &quot;lineDecisions&quot;: [ ... ], &quot;remarks&quot;: &quot;Room rent proportionate deduction applied&quot; }
+POST /api/v1/claims/CLM-2026-0410077/queries   { &quot;message&quot;: &quot;Please upload ICU chart&quot; }
+GET  /api/v1/claims/CLM-2026-0410077/history                  -&gt; event timeline (audit)
+</code></pre>
+<p><code>If-Match</code> with the claim&#39;s version prevents two reviewers deciding on the same claim at once (412 Precondition Failed for the loser). Webhooks notify hospital systems of status changes (<code>claim.approved</code>, <code>claim.query_raised</code>, <code>settlement.paid</code>), signed and retried.</p>
+<h2>4. Data Model</h2>
+<p>The core is <strong>relational</strong>: claims, policies and payments have strong relationships, need transactions and constraints, and auditors ask SQL-shaped questions. This is the same shape as the Sample Database in the SQL section, extended for scale and multiple insurers.</p>
+<pre><code class="language-sql">CREATE TABLE policies (
+    tenant_id        INT NOT NULL,                -- insurer
+    policy_id        BIGINT NOT NULL,
+    policy_no        VARCHAR(30) NOT NULL,
+    product_code     VARCHAR(20) NOT NULL,
+    sum_insured      DECIMAL(12,2) NOT NULL,
+    start_date       DATE NOT NULL,
+    end_date         DATE NOT NULL,
+    status           VARCHAR(12) NOT NULL,
+    PRIMARY KEY (tenant_id, policy_id),
+    UNIQUE (tenant_id, policy_no)
+);
+
+CREATE TABLE members (                            -- people covered by a policy
+    tenant_id        INT NOT NULL,
+    member_id        BIGINT NOT NULL,
+    policy_id        BIGINT NOT NULL,
+    relation         VARCHAR(10) NOT NULL,
+    dob              DATE NOT NULL,
+    sum_insured_used DECIMAL(12,2) NOT NULL DEFAULT 0,
+    version          INT NOT NULL,
+    PRIMARY KEY (tenant_id, member_id)
+);
+
+CREATE TABLE claims (
+    tenant_id        INT NOT NULL,
+    claim_id         BIGINT NOT NULL,
+    claim_no         VARCHAR(30) NOT NULL,
+    type             VARCHAR(15) NOT NULL,        -- cashless / reimbursement
+    member_id        BIGINT NOT NULL,
+    hospital_id      BIGINT NULL,
+    status           VARCHAR(25) NOT NULL,
+    claimed_amount   DECIMAL(12,2) NOT NULL,
+    approved_amount  DECIMAL(12,2) NULL,
+    assigned_to      BIGINT NULL,
+    sla_due_at       DATETIME2 NULL,
+    fraud_score      DECIMAL(5,2) NULL,
+    version          INT NOT NULL,
+    created_at       DATETIME2 NOT NULL,
+    PRIMARY KEY (tenant_id, claim_id),
+    UNIQUE (tenant_id, claim_no)
+);
+
+CREATE TABLE claim_events (                       -- append-only history, never updated
+    tenant_id        INT NOT NULL,
+    claim_id         BIGINT NOT NULL,
+    seq              INT NOT NULL,
+    event_type       VARCHAR(40) NOT NULL,        -- Submitted, QueryRaised, Approved...
+    from_status      VARCHAR(25) NULL,
+    to_status        VARCHAR(25) NULL,
+    actor_type       VARCHAR(15) NOT NULL,        -- user / hospital / system / rule
+    actor_id         VARCHAR(50) NOT NULL,
+    payload_json     NVARCHAR(MAX) NULL,
+    created_at       DATETIME2 NOT NULL,
+    PRIMARY KEY (tenant_id, claim_id, seq)
+);
+
+CREATE TABLE claim_line_items (
+    tenant_id        INT NOT NULL,
+    claim_id         BIGINT NOT NULL,
+    line_no          INT NOT NULL,
+    category         VARCHAR(30) NOT NULL,        -- room, pharmacy, OT, consultation...
+    billed_amount    DECIMAL(12,2) NOT NULL,
+    payable_amount   DECIMAL(12,2) NULL,
+    deduction_reason NVARCHAR(200) NULL,
+    PRIMARY KEY (tenant_id, claim_id, line_no)
+);
+
+CREATE TABLE documents (
+    tenant_id        INT NOT NULL,
+    document_id      BIGINT NOT NULL,
+    claim_id         BIGINT NOT NULL,
+    doc_type         VARCHAR(30) NOT NULL,
+    blob_key         VARCHAR(300) NOT NULL,
+    sha256           BINARY(32) NULL,
+    status           VARCHAR(20) NOT NULL,        -- awaiting_upload / scanning / clean / infected / ocr_done
+    uploaded_at      DATETIME2 NULL,
+    PRIMARY KEY (tenant_id, document_id)
+);
+
+CREATE TABLE payments (
+    tenant_id        INT NOT NULL,
+    payment_id       BIGINT NOT NULL,
+    claim_id         BIGINT NOT NULL,
+    payee_type       VARCHAR(10) NOT NULL,        -- hospital / member
+    amount           DECIMAL(12,2) NOT NULL,
+    status           VARCHAR(15) NOT NULL,        -- pending / sent / paid / failed / returned
+    bank_ref         VARCHAR(50) NULL,
+    idempotency_key  VARCHAR(64) NOT NULL,
+    PRIMARY KEY (tenant_id, payment_id),
+    UNIQUE (tenant_id, idempotency_key),
+    UNIQUE (tenant_id, claim_id, payee_type)      -- one settlement per payee per claim
+);
+
+CREATE INDEX ix_claims_queue ON claims (tenant_id, status, sla_due_at) INCLUDE (assigned_to);
+</code></pre>
+<p>Other stores: <strong>blob storage</strong> for documents, a <strong>search index</strong> (Azure AI Search / Elasticsearch / OpenSearch) for claim search and OCR text, a <strong>message broker</strong> (Azure Service Bus / RabbitMQ / Kafka) for events, a <strong>cache</strong> (Azure Cache for Redis) for policy and hospital reference data, and a <strong>warehouse</strong> for analytics.</p>
+<h2>5. High-Level Design</h2>
+<pre><code class="language-mermaid">graph LR
+    H[&quot;Hospital HIS / portal&quot;] --&gt; GW[&quot;API gateway + WAF&quot;]
+    P[&quot;Patient app&quot;] --&gt; GW
+    R[&quot;Reviewer portal&quot;] --&gt; GW
+    GW --&gt; CS[&quot;Claims service&quot;]
+    GW --&gt; PS[&quot;Policy service&quot;]
+    GW --&gt; DS[&quot;Document service&quot;]
+    CS --&gt; WF[&quot;Workflow orchestrator&quot;]
+    WF --&gt; RE[&quot;Rules + fraud engine&quot;]
+    WF --&gt; SET[&quot;Settlement service&quot;]
+    SET --&gt; BANK[&quot;Bank / payout API&quot;]
+    DS --&gt; BLOB[(&quot;Blob storage&quot;)]
+    DS --&gt; SCAN[&quot;Virus scan + OCR&quot;]
+    CS --&gt; DB[(&quot;Claims DB - SQL&quot;)]
+    PS --&gt; DB
+    CS --&gt; BUS[&quot;Service Bus / Kafka&quot;]
+    BUS --&gt; NS[&quot;Notification service&quot;]
+    BUS --&gt; SRCH[&quot;Search indexer&quot;]
+    DB -- &quot;CDC&quot; --&gt; DW[(&quot;Warehouse / lake&quot;)]
+    EDI[&quot;EDI / exchange adapter&quot;] --&gt; GW
+</code></pre>
+<p><strong>Component responsibilities</strong></p>
+<ul>
+<li><strong>API gateway + WAF:</strong> authentication (OAuth2 client credentials for hospitals, OIDC for patients and staff), tenant resolution, rate limiting per hospital, request size limits. Azure API Management + Front Door / Application Gateway, or Kong / NGINX / AWS API Gateway.</li>
+<li><strong>Policy service:</strong> eligibility, coverage rules, sub-limits, remaining sum insured. Reference data cached.</li>
+<li><strong>Claims service:</strong> owns the claim aggregate and its state machine; writes <code>claims</code> + <code>claim_events</code> + outbox in one transaction.</li>
+<li><strong>Document service:</strong> presigned uploads, virus scanning, OCR and classification, links documents to claims.</li>
+<li><strong>Rules + fraud engine:</strong> auto-adjudication rules, deductions, fraud scores.</li>
+<li><strong>Workflow orchestrator:</strong> long-running process from submission to settlement: waits for documents, reviews, timers, escalations (Temporal, Azure Durable Functions, MassTransit/NServiceBus sagas, Camunda).</li>
+<li><strong>Settlement service:</strong> payment instructions to the bank, idempotent, reconciled.</li>
+<li><strong>Notification service:</strong> SMS, email, WhatsApp, push, hospital webhooks (see Design a Notification System).</li>
+<li><strong>Search indexer:</strong> projects claims and OCR text into a search index for reviewers and call-centre agents.</li>
+<li><strong>Reporting:</strong> change data capture (Debezium, SQL Server CDC, Azure Data Factory / Fabric mirroring) into a warehouse; dashboards and regulator reports never query the transactional database.</li>
+</ul>
+<p><strong>Cashless walkthrough</strong></p>
+<ol>
+<li>At admission the hospital&#39;s system calls <code>POST /preauths</code> with an idempotency key built from its own admission number.</li>
+<li>The claims service validates the member and policy (policy service), creates the pre-auth in <code>Submitted</code>, starts a workflow, and publishes an event.</li>
+<li>The rules engine checks coverage, waiting periods and room-rent limits and computes an eligible amount. Simple, low-value cases are auto-approved; others go to a review queue with an SLA timer.</li>
+<li>A claims officer (or a medical reviewer above a limit) decides. The decision is written with <code>If-Match</code>, recorded as an event, and the hospital is notified by webhook and SMS.</li>
+<li>At discharge the hospital submits the final bill and documents; the same review cycle runs on the final amount.</li>
+<li>On approval the workflow reserves the amount against the member&#39;s sum insured and instructs settlement. The bank confirms payment; the claim moves to <code>Settled</code>.</li>
+</ol>
+<h2>6. Deep Dives</h2>
+<h3>6.1 Claim state machine and event history</h3>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; Submitted
+    Submitted --&gt; DocumentsPending : documents missing
+    DocumentsPending --&gt; Submitted : documents uploaded
+    Submitted --&gt; AutoAdjudication
+    AutoAdjudication --&gt; Approved : rules pass, low risk
+    AutoAdjudication --&gt; ManualReview : rule hit or high risk
+    ManualReview --&gt; QueryRaised : need more info
+    QueryRaised --&gt; ManualReview : hospital or patient responds
+    QueryRaised --&gt; Closed : no response by deadline
+    ManualReview --&gt; Escalated : above authority limit
+    Escalated --&gt; Approved
+    Escalated --&gt; Rejected
+    ManualReview --&gt; Approved
+    ManualReview --&gt; PartiallyApproved
+    ManualReview --&gt; Rejected
+    PartiallyApproved --&gt; SettlementPending
+    Approved --&gt; SettlementPending
+    SettlementPending --&gt; Settled : bank confirms
+    SettlementPending --&gt; PaymentFailed : bank returns
+    PaymentFailed --&gt; SettlementPending : details corrected
+    Rejected --&gt; Appealed : grievance raised
+    Appealed --&gt; ManualReview
+    Settled --&gt; [*]
+    Closed --&gt; [*]
+</code></pre>
+<p><strong>Implementation rules</strong></p>
+<ul>
+<li>The allowed transitions live in one place (a table or a state machine class). Any other transition is rejected with <code>409</code>.</li>
+<li>Each transition is a conditional update <code>WHERE claim_id = @id AND status = @from AND version = @v</code>, plus an insert into <code>claim_events</code>, plus an outbox row, <strong>in one transaction</strong>.</li>
+<li><code>claim_events</code> is the <strong>audit trail and timeline</strong>: who did what, when, from which IP/system, with what reason. It is append-only (deny <code>UPDATE</code>/<code>DELETE</code> permissions; consider ledger tables or immutable storage for tamper evidence).</li>
+<li>This is not full event sourcing: the <code>claims</code> row is the current state for fast queries, and the events are the history. That hybrid is usually the pragmatic choice (see Event-Driven Architecture, CQRS &amp; Event Sourcing).</li>
+</ul>
+<pre><code class="language-csharp">public async Task ApproveAsync(long claimId, int expectedVersion, decimal amount, Reviewer reviewer, CancellationToken ct)
+{
+    if (amount &gt; reviewer.AuthorityLimit)
+        throw new AuthorityLimitExceededException(reviewer.Id, amount);   // escalate instead
+
+    await using var tx = await _db.Database.BeginTransactionAsync(ct);
+    var claim = await _db.Claims.SingleAsync(c =&gt; c.ClaimId == claimId, ct);
+    claim.Approve(amount, reviewer.Id, expectedVersion);   // checks allowed transition + version
+    _db.ClaimEvents.Add(ClaimEvent.Approved(claim, reviewer.Id, amount));
+    _db.Outbox.Add(OutboxMessage.From(new ClaimApproved(claim.TenantId, claim.ClaimId, amount)));
+    await _db.SaveChangesAsync(ct);   // concurrency token on Version -&gt; DbUpdateConcurrencyException
+    await tx.CommitAsync(ct);
+}
+</code></pre>
+<p><strong>Approvals with limits (authority matrix):</strong> each role has a maximum it may approve, per tenant and product; for example an officer up to 1,00,000, a senior officer up to 5,00,000, a medical panel above that. The rule is enforced in the service, not just hidden in the UI, and the matrix is configuration with its own audit history.</p>
+<h3>6.2 Auto-adjudication rules vs manual review queues</h3>
+<p>Most claims are routine. Auto-adjudication handles them in seconds and saves reviewers for the hard ones.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hard validation (reject or query)</td>
+<td>Policy inactive on admission date, member not covered, waiting period not completed, duplicate bill number</td>
+</tr>
+<tr>
+<td>Coverage computation</td>
+<td>Sub-limits (cataract, maternity), room-rent cap with proportionate deduction, co-pay, non-payable items list, remaining sum insured</td>
+</tr>
+<tr>
+<td>Straight-through approval criteria</td>
+<td>Claimed under a threshold, network hospital with package rate, standard procedure code, all documents present and OCR-consistent, low fraud score</td>
+</tr>
+<tr>
+<td>Route to manual</td>
+<td>Anything else: high value, unusual diagnosis/procedure combination, fraud signals, OCR mismatch</td>
+</tr>
+</tbody></table>
+<p><strong>Manual review queues</strong></p>
+<ul>
+<li>Queues by tenant, skill (cardiac, maternity, orthopaedic), language and amount band; priority by SLA due time (cashless discharge first, then pre-auth, then reimbursement).</li>
+<li>Assignment by pull (&quot;next claim&quot;) with a lease, so two reviewers never work the same claim; the lease expires if the reviewer goes idle.</li>
+<li>SLA timers in the workflow escalate overdue claims and alert supervisors.</li>
+</ul>
+<p><strong>Rules engine design:</strong> rules versioned and effective-dated per product (a claim is evaluated with the rules valid on its admission date), authored by business users in a decision table (DMN, or a simple JSON rules table), unit-tested with golden claims, and every evaluation result stored with the claim for explainability.</p>
+<h3>6.3 Fraud detection signals</h3>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Policy timing</td>
+<td>Claim soon after policy start or after a sum-insured increase</td>
+</tr>
+<tr>
+<td>Frequency</td>
+<td>Same member or family claiming repeatedly; many claims at one hospital for one diagnosis</td>
+</tr>
+<tr>
+<td>Provider patterns</td>
+<td>Hospital whose average bill for a procedure is far above peers; spikes at month end</td>
+</tr>
+<tr>
+<td>Document anomalies</td>
+<td>Edited PDFs (metadata, fonts), duplicate bill numbers across claims, same image hash reused</td>
+</tr>
+<tr>
+<td>Clinical inconsistency</td>
+<td>Diagnosis does not match procedure, length of stay unusually long</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>Same bank account or phone across unrelated members; admission while the member was elsewhere</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>Graph links between patients, doctors, agents and hospitals (shared addresses, accounts)</td>
+</tr>
+</tbody></table>
+<p>Combine rules (explainable, quick to add) with a model score (gradient-boosted trees on historical outcomes) and a graph analysis batch job. The score routes claims (investigate, manual review, fast track) but <strong>never auto-rejects</strong> on its own: a human decides, and the reason is recorded. Feedback from investigation outcomes retrains the model.</p>
+<h3>6.4 Idempotent hospital integrations</h3>
+<p>Hospital systems retry aggressively over unreliable links, and EDI files get re-sent. Every integration must be idempotent.</p>
+<ul>
+<li><strong>Natural idempotency keys:</strong> <code>hospital_id + admission_no</code> for pre-auth, <code>hospital_id + bill_no</code> for final bills. Enforce with unique constraints so even a missing header cannot create duplicates.</li>
+<li><strong>Store request + response</strong> for each key; replay the original response on repeat (same <code>preauthId</code>).</li>
+<li><strong>Different body with the same key</strong> returns <code>422</code> and alerts the integration team.</li>
+<li><strong>Outbound webhooks</strong> to hospitals are signed (HMAC), carry an event id, are retried with exponential backoff, and are also available via a polling endpoint (<code>GET /events?since=</code>) for hospitals that cannot receive webhooks.</li>
+<li><strong>EDI / file adapters:</strong> an adapter service translates batch files and standard messages (for example FHIR-based claim bundles used by national health claims exchanges, or X12 837/835 in the US; check what your market mandates) into the same internal API calls, with per-file and per-record dedupe.</li>
+<li><strong>Per-hospital rate limits and quotas</strong> at the gateway so one misbehaving system cannot starve others.</li>
+</ul>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant H as Hospital HIS
+    participant G as Gateway
+    participant C as Claims service
+    participant DB as Claims DB
+    H-&gt;&gt;G: POST /preauths (key HOSP-0042-ADM-889123)
+    G-&gt;&gt;C: forward
+    C-&gt;&gt;DB: insert idempotency record + preauth (unique key)
+    DB--&gt;&gt;C: ok
+    C--&gt;&gt;H: 202 PA-2026-0091723
+    Note over H,G: response lost, hospital retries
+    H-&gt;&gt;G: POST /preauths (same key)
+    G-&gt;&gt;C: forward
+    C-&gt;&gt;DB: key exists, same body hash
+    C--&gt;&gt;H: 202 PA-2026-0091723 (stored response)
+</code></pre>
+<h3>6.5 Consistency of payments (outbox and settlement)</h3>
+<p>The settlement step moves real money, so it gets the strictest treatment (see Distributed Transactions: Saga &amp; Outbox and Design an E-commerce Checkout &amp; Payment System).</p>
+<ol>
+<li>In one database transaction: claim <code>Approved -&gt; SettlementPending</code>, <code>members.sum_insured_used += amount</code> (conditional on version so two claims cannot overspend the balance), insert a <code>payments</code> row with a unique idempotency key (<code>claim_no + payee</code>), and insert an outbox message.</li>
+<li>The outbox relay publishes <code>SettlementRequested</code> to Service Bus / Kafka.</li>
+<li>The settlement service calls the bank/payout API with the payment&#39;s idempotency key. A timeout is <strong>not</strong> a failure: query the bank for the status before any retry.</li>
+<li>Bank callbacks or status files move payments to <code>paid</code> or <code>failed/returned</code>; the claim follows.</li>
+<li>Daily reconciliation matches bank statements to <code>payments</code>; mismatches go to finance&#39;s exceptions queue.</li>
+</ol>
+<p>Safeguards against paying twice: unique <code>(tenant_id, claim_id, payee_type)</code>, forward-only payment states, idempotency key at the bank, and maker-checker approval for manual payments above a threshold.</p>
+<h3>6.6 Document pipeline</h3>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Upload via presigned URL&quot;] --&gt; Q[&quot;Quarantine container&quot;]
+    Q --&gt; AV[&quot;Virus / malware scan&quot;]
+    AV -- &quot;infected&quot; --&gt; X[&quot;Reject + notify&quot;]
+    AV -- &quot;clean&quot; --&gt; CL[&quot;Clean container&quot;]
+    CL --&gt; OCR[&quot;OCR + classify&quot;]
+    OCR --&gt; EX[&quot;Extract fields: bill no, amounts, dates&quot;]
+    EX --&gt; IDX[&quot;Search index&quot;]
+    EX --&gt; CHK[&quot;Cross-check with claim data&quot;]
+    CL --&gt; LC[&quot;Lifecycle: hot to cool to archive&quot;]
+</code></pre>
+<ul>
+<li>Uploads go straight to blob storage (Azure Blob SAS / S3 presigned URL) into a <strong>quarantine</strong> container; the API never streams files.</li>
+<li>Blob-created events trigger scanning (Microsoft Defender for Storage malware scanning, ClamAV workers, or similar). Only clean files move to the clean container; infected files are deleted and the uploader is told.</li>
+<li>Validate type by content (magic bytes), not file extension; limit size; convert images to PDF for a consistent viewer.</li>
+<li><strong>OCR and extraction</strong> (Azure AI Document Intelligence, AWS Textract, Tesseract) pulls bill numbers, line items, totals and dates. Extracted values are compared with the claim form; mismatches lower the straight-through score.</li>
+<li>Store a SHA-256 per document: detects duplicates and reused images across claims (a fraud signal).</li>
+<li><strong>Security:</strong> documents encrypted at rest (customer-managed keys per insurer if required), viewed via short-lived read URLs after an authorisation check, every view logged. Watermark downloads with the viewer&#39;s id.</li>
+<li><strong>Retention:</strong> lifecycle rules move documents to cool after ~90 days and archive after ~1 to 2 years; immutable (WORM) storage policies for the regulatory retention period; legal holds for disputed claims; deletion jobs after retention ends.</li>
+</ul>
+<h3>6.7 Multi-tenancy for multiple insurers</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Isolation</th>
+<th>Cost</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Shared database, <code>tenant_id</code> on every row</td>
+<td>Logical (row-level security + query filters)</td>
+<td>Lowest</td>
+<td>Many small insurers</td>
+</tr>
+<tr>
+<td>Database per tenant (shared app)</td>
+<td>Strong; per-tenant backup, keys, residency</td>
+<td>Medium</td>
+<td>Large insurers, contractual isolation</td>
+</tr>
+<tr>
+<td>Full stack per tenant</td>
+<td>Strongest</td>
+<td>Highest</td>
+<td>Regulatory or very large customers</td>
+</tr>
+</tbody></table>
+<p>A common hybrid: shared app tier, database per large insurer, pooled database for small ones. Enforce isolation in depth:</p>
+<ul>
+<li>Tenant resolved at the gateway from the token, never from a request field the client controls.</li>
+<li>EF Core global query filters on <code>TenantId</code> (see Global Query Filters, Soft Delete &amp; Multi-Tenancy in the EF Core section) <strong>plus</strong> database row-level security as a backstop.</li>
+<li>Tenant id in every cache key, blob path (<code>/tenant-7/claims/...</code>), search index filter and message.</li>
+<li>Per-tenant encryption keys in Key Vault / KMS; per-tenant rate limits and configuration (rules, authority matrix, templates).</li>
+<li>Tests that try to read across tenants and must fail.</li>
+</ul>
+<h2>7. Scaling &amp; Bottlenecks</h2>
+<ul>
+<li><strong>Database:</strong> a single primary (Azure SQL / SQL Server / PostgreSQL) with read replicas easily handles this load; partition <code>claim_events</code> and documents metadata by month for maintenance; database-per-tenant gives natural horizontal scale. Sharding is unnecessary at 20 K claims/day; say so.</li>
+<li><strong>Reads:</strong> cache policy and hospital reference data; reviewer search goes to the search index, not <code>LIKE</code> queries; reports go to the warehouse.</li>
+<li><strong>Month-end and seasonal peaks</strong> (monsoon, epidemics): queues absorb document processing spikes; autoscale OCR and scan workers on queue depth (KEDA on AKS / Container Apps).</li>
+<li><strong>Human bottleneck:</strong> reviewers, not servers, are the real capacity limit. Raise straight-through processing rates and prioritise queues by SLA.</li>
+<li><strong>Integration bottleneck:</strong> slow hospital endpoints for webhooks; use per-hospital outbound queues so one slow hospital does not delay others.</li>
+</ul>
+<p><strong>Disaster recovery</strong></p>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Targets</td>
+<td>e.g. RPO under 5 minutes, RTO under 1 hour for hospital-facing APIs (agree with the business)</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Zone-redundant primary; geo-replica / failover group in a paired region (Azure SQL auto-failover groups, PostgreSQL cross-region replicas)</td>
+</tr>
+<tr>
+<td>Documents</td>
+<td>Geo-redundant storage (GRS/RA-GRS or cross-region replication); immutability policies apply in both regions</td>
+</tr>
+<tr>
+<td>Messaging</td>
+<td>Geo-disaster recovery for the broker namespace; the outbox can republish after failover</td>
+</tr>
+<tr>
+<td>App tier</td>
+<td>Stateless containers deployed to both regions; Front Door / Traffic Manager routes traffic</td>
+</tr>
+<tr>
+<td>Practice</td>
+<td>Regular failover drills; backups restored and verified; runbooks</td>
+</tr>
+</tbody></table>
+<p>Degraded mode for hospitals: if the rules engine is down, pre-auths are accepted and queued for manual review with an extended SLA rather than rejected.</p>
+<h2>8. Trade-offs &amp; Alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Option A</th>
+<th>Option B</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Core store</td>
+<td>Relational (SQL)</td>
+<td>Document NoSQL</td>
+<td>Relational: transactions, constraints, audit queries; documents for flexible form payloads only</td>
+</tr>
+<tr>
+<td>History</td>
+<td>State + event history table</td>
+<td>Full event sourcing</td>
+<td>Hybrid; full event sourcing adds replay complexity for little gain here</td>
+</tr>
+<tr>
+<td>Workflow</td>
+<td>Hand-written status checks + cron</td>
+<td>Workflow engine (Temporal / Durable Functions)</td>
+<td>Engine: durable timers, SLAs, retries, visibility</td>
+</tr>
+<tr>
+<td>Decisioning</td>
+<td>Rules in code</td>
+<td>Rules engine / decision tables</td>
+<td>Decision tables for business-owned rules; code for core invariants</td>
+</tr>
+<tr>
+<td>Fraud</td>
+<td>Rules only</td>
+<td>Rules + ML + graph</td>
+<td>Start with rules; add ML once outcomes are labelled</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td>Modular monolith</td>
+<td>Microservices</td>
+<td>Modular monolith first at this load; split documents and notifications out early (different scaling)</td>
+</tr>
+<tr>
+<td>Tenancy</td>
+<td>Shared DB</td>
+<td>DB per tenant</td>
+<td>Hybrid by insurer size</td>
+</tr>
+<tr>
+<td>Hospital integration</td>
+<td>API only</td>
+<td>API + portal + EDI adapters</td>
+<td>All three: the long tail of hospitals needs a portal and files</td>
+</tr>
+<tr>
+<td>Status updates</td>
+<td>Polling</td>
+<td>Webhooks + polling fallback</td>
+<td>Both</td>
+</tr>
+<tr>
+<td>Reporting</td>
+<td>Query the OLTP DB</td>
+<td>CDC to warehouse</td>
+<td>CDC: never let analytics load hurt 24x7 APIs</td>
+</tr>
+</tbody></table>
+<p><strong>How this ties to the rest of the site</strong></p>
+<ul>
+<li>The <strong>Sample Database</strong> page in the SQL section models a tiny version of this domain (<code>Patients</code>, <code>Policies</code>, <code>Hospitals</code>, <code>Claims</code>); the SQL section&#39;s indexing and transactions pages apply directly to the claims tables here.</li>
+<li><strong>Capstone: Building the Complete Claims API</strong> in the Web API section builds the claims endpoints, validation, JWT security, caching and observability for one service of this design.</li>
+<li><strong>Capstone: Claims Data Layer with EF Core</strong> shows the EF Core mapping, concurrency tokens, auditing interceptors and tenant query filters used by the claims service.</li>
+<li><strong>Microservices with .NET Aspire</strong> (Web API section) and the <strong>Claims Processing Microservices</strong> project show how to split claims, documents and notifications into services with a broker, which is the starting point for the architecture above.</li>
+</ul>
+<h2>9. How to Present This in an Interview</h2>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0 to 6 min</td>
+<td>Actors and both flows (cashless, reimbursement); non-functionals: 24x7 hospitals, PHI, audit, retention, multi-tenant</td>
+</tr>
+<tr>
+<td>6 to 10 min</td>
+<td>Estimation: ~1.3 claims/s peak, 150 GB/day documents, ~55 TB/year. Conclusion: small OLTP, big documents, correctness and security dominate</td>
+</tr>
+<tr>
+<td>10 to 15 min</td>
+<td>APIs: pre-auth with idempotency key, documents via presigned URL, decisions with If-Match</td>
+</tr>
+<tr>
+<td>15 to 20 min</td>
+<td>Data model: policies, members, claims, claim_events, documents, payments</td>
+</tr>
+<tr>
+<td>20 to 27 min</td>
+<td>Architecture diagram and the cashless walkthrough</td>
+</tr>
+<tr>
+<td>27 to 40 min</td>
+<td>Deep dives: state machine + history, auto-adjudication vs queues, payments with outbox, document pipeline (pick 2 to 3 the interviewer cares about)</td>
+</tr>
+<tr>
+<td>40 to 43 min</td>
+<td>Multi-tenancy, DR, scaling reviewers not servers</td>
+</tr>
+<tr>
+<td>43 to 45 min</td>
+<td>Trade-offs and next steps: ML fraud, national exchange integration, analytics</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>The load is small; the hard parts are workflow correctness, security, audit, integration and documents.</li>
+<li>Model the claim as an explicit state machine with conditional transitions and an append-only event history.</li>
+<li>Auto-adjudicate routine claims with versioned, explainable rules; send the rest to SLA-ordered review queues.</li>
+<li>Enforce approval authority limits in the service and record who approved what.</li>
+<li>Make every hospital integration idempotent with natural keys and unique constraints.</li>
+<li>Settle payments through outbox + idempotent bank calls + reconciliation; never pay a claim twice.</li>
+<li>Documents: presigned upload, quarantine, scan, OCR, cross-check, tier, retain immutably.</li>
+<li>Isolate tenants at every layer: token, query filters, row-level security, keys, caches, blobs.</li>
+<li>Feed reporting through CDC to a warehouse, not from the OLTP database.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Scale       : 20 K claims/day ~ 0.23/s avg, ~1.3/s peak -&gt; one SQL primary + replicas is enough
+Documents   : 20 K x 5 x 1.5 MB = 150 GB/day; ~54.75 TB/year one copy; x3 or x6 with redundancy
+State       : Submitted -&gt; AutoAdjudication -&gt; (Approved | ManualReview -&gt; Query/Escalate) -&gt; SettlementPending -&gt; Settled
+Transition  : UPDATE ... WHERE status=@from AND version=@v  + claim_events + outbox  (one txn)
+Authority   : role limit per tenant/product; above limit -&gt; escalate
+Hospital API: idempotency = hospital_id + admission_no / bill_no; unique constraint; replay response
+Payments    : unique (claim, payee); idem key at bank; timeout -&gt; query status; daily reconciliation
+Docs        : SAS upload -&gt; quarantine -&gt; AV scan -&gt; clean -&gt; OCR -&gt; extract -&gt; index; WORM retention
+Fraud       : rules + model + graph -&gt; route, never auto-reject
+Tenancy     : tenant from token; EF Core query filters + RLS; per-tenant keys; tenant in every key/path
+Reporting   : CDC -&gt; warehouse; search via index; never report on OLTP
+DR          : failover groups, GRS storage, broker geo-DR, drills
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> I can list the actors and explain cashless vs reimbursement flows.</li>
+<li><input disabled="" type="checkbox"> I can estimate claims per second and document storage per day and per year with redundancy.</li>
+<li><input disabled="" type="checkbox"> I can draw the architecture with gateway, claims, policy, documents, rules, workflow, settlement, notifications, search and CDC.</li>
+<li><input disabled="" type="checkbox"> I can draw the claim state machine and explain how transitions are made safe.</li>
+<li><input disabled="" type="checkbox"> I can explain auto-adjudication, review queues and authority limits.</li>
+<li><input disabled="" type="checkbox"> I can make hospital integrations idempotent.</li>
+<li><input disabled="" type="checkbox"> I can explain how settlement avoids double payment.</li>
+<li><input disabled="" type="checkbox"> I can describe the document pipeline including scanning, OCR and retention.</li>
+<li><input disabled="" type="checkbox"> I can compare multi-tenancy models and list isolation controls.</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not microservices and sharding from day one?</strong> The load is around 1 claim/s; a modular monolith on one SQL primary is simpler and more reliable. Split out services with different scaling needs (documents, notifications) first.</li>
+<li><strong>How do you guarantee a full audit trail?</strong> Every transition writes an append-only <code>claim_events</code> row in the same transaction; document views and data access are logged separately; permissions deny updates to history.</li>
+<li><strong>Two reviewers open the same claim. What happens?</strong> Queue leases avoid it, and <code>If-Match</code> / version checks make the second decision fail with 412.</li>
+<li><strong>A hospital sends the same pre-auth three times. What happens?</strong> The natural key (hospital + admission number) maps to one pre-auth; repeats get the stored response.</li>
+<li><strong>How do you stop a member&#39;s sum insured being overspent by two concurrent claims?</strong> Conditional update on the member&#39;s balance with a version check inside the approval transaction.</li>
+<li><strong>The bank call times out. Do you retry?</strong> First query the bank by idempotency key; retry only if the bank has no record. Reconciliation catches the rest.</li>
+<li><strong>How do you keep the system available for hospitals at night?</strong> Multi-zone and multi-region deployment, degraded mode that queues pre-auths for manual review, on-call with SLA alerts.</li>
+<li><strong>How do you handle a virus in an uploaded file?</strong> Uploads land in quarantine; only scanned-clean files move on; infected files are deleted and the uploader is told.</li>
+<li><strong>How do you protect PHI?</strong> Encryption at rest and in transit, least-privilege roles, field-level masking of diagnoses for non-clinical staff, short-lived document URLs, access logging, data residency.</li>
+<li><strong>How do rules change without breaking old claims?</strong> Rules are versioned and effective-dated; a claim is evaluated with the rules in force on its admission date; results are stored with the claim.</li>
+<li><strong>How would you detect fraud?</strong> Rules for known patterns, an ML score trained on investigated outcomes, and graph analysis of shared identities; all only route claims for human review.</li>
+<li><strong>How do you isolate insurers?</strong> Tenant from the token, query filters plus row-level security, per-tenant keys and storage paths, database per tenant for large insurers, cross-tenant tests.</li>
+<li><strong>How do reports avoid hurting the transactional database?</strong> CDC streams changes into a warehouse; dashboards and regulator reports run there.</li>
+<li><strong>How long do you keep documents and how?</strong> For the regulatory period (often many years), on lifecycle tiers with immutable retention policies and legal holds, then provably deleted.</li>
+<li><strong>How do you integrate hospitals that have no API?</strong> A web portal for manual entry and an EDI/file adapter that converts batch files into the same internal API calls.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><small>← Previous</small>Design an E-commerce Checkout &amp; Payment System</a>
+          <a class="next" href="../../system-design/system-design-interview-questions-and-practice/"><small>Next →</small>System Design Interview Questions &amp; Practice</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

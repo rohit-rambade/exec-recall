@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design a Video Streaming Platform · System Design · Exec Recall</title>
+  <meta name="description" content="A YouTube or Netflix style platform: creators upload videos, the system transcodes them into many resolutions, and viewers stream them smoothly on any network…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/design-a-video-streaming-platform/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Design a Video Streaming Platform · System Design · Exec Recall">
+  <meta property="og:description" content="A YouTube or Netflix style platform: creators upload videos, the system transcodes them into many resolutions, and viewers stream them smoothly on any network…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/design-a-video-streaming-platform/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Design a Video Streaming Platform · System Design · Exec Recall">
+  <meta name="twitter:description" content="A YouTube or Netflix style platform: creators upload videos, the system transcodes them into many resolutions, and viewers stream them smoothly on any network…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Design a Video Streaming Platform","item":"https://execrecall.vercel.app/system-design/design-a-video-streaming-platform/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Design a Video Streaming Platform","description":"A YouTube or Netflix style platform: creators upload videos, the system transcodes them into many resolutions, and viewers stream them smoothly on any network…","url":"https://execrecall.vercel.app/system-design/design-a-video-streaming-platform/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/" class="active"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Design a Video Streaming Platform</span></div>
+          <article class="md" id="md"><h1>Design a Video Streaming Platform</h1>
+<p>A YouTube or Netflix style platform: creators upload videos, the system transcodes them into many resolutions, and viewers stream them smoothly on any network through a CDN. The hard parts are the upload and transcoding pipeline, adaptive bitrate streaming, CDN economics, and counting views at scale.</p>
+<h2>1. Requirements</h2>
+<p><strong>Functional requirements</strong></p>
+<ul>
+<li>Upload a video (up to several GB), with title, description, tags, thumbnail.</li>
+<li>Process it into multiple resolutions and codecs; publish when ready.</li>
+<li>Stream on web, mobile and TV with <strong>adaptive bitrate</strong> (quality adjusts to bandwidth), seek, resume.</li>
+<li>Video page: metadata, view count, likes, comments.</li>
+<li>Search and a home feed of recommendations (high level only).</li>
+<li>Optional: live streaming, DRM-protected premium content.</li>
+</ul>
+<p><strong>Non-functional requirements</strong></p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Playback start time</td>
+<td>Under ~2 s; rebuffering ratio as close to 0 as possible</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>Very high for playback (99.99%); upload processing can be slower</td>
+</tr>
+<tr>
+<td>Durability</td>
+<td>Uploaded originals must never be lost</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>Hundreds of millions of daily viewers, tens of Tbps egress</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Eventual is fine for view counts, likes, recommendations</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Storage and egress dominate: design to minimise both</td>
+</tr>
+</tbody></table>
+<p><strong>Clarifying questions</strong></p>
+<ul>
+<li>User-generated (YouTube, huge long tail) or curated catalogue (Netflix, small catalogue, very popular titles)? This changes caching strategy. Assume YouTube-style.</li>
+<li>Maximum upload size and length? Assume 10 GB / 12 hours.</li>
+<li>Is live streaming in scope? Mention briefly.</li>
+<li>Which devices? Web, iOS, Android, smart TVs, so we need HLS and DASH.</li>
+</ul>
+<h2>2. Capacity Estimation</h2>
+<pre><code class="language-text">Viewing
+  Daily active users            500 M
+  Videos watched per DAU        5
+  Views per day                 500 M x 5 = 2.5 B
+  Views per second (avg)        2.5 B / 86,400 ~ 28,935  (~29 K/s)
+  Peak (3x)                     ~87 K views/s
+
+Egress (bandwidth out)
+  Average watch time per view   5 min = 300 s
+  Average bitrate delivered     3 Mbps
+  Bits per view                 300 s x 3 Mb = 900 Mb = 112.5 MB
+  Bytes per day                 2.5 B x 112.5 MB = 281.25 PB/day
+  Average bandwidth             281.25 x 10^15 B x 8 / 86,400 s
+                                = 2.25 x 10^18 bits / 86,400 ~ 2.6 x 10^13 bps = 26 Tbps
+  Cross-check (concurrency)     2.5 B views x 300 s / 86,400 s ~ 8.68 M concurrent viewers
+                                8.68 M x 3 Mbps ~ 26 Tbps  (matches)
+  Peak (2x)                     ~52 Tbps
+  With 95% CDN hit ratio        origin serves 5% -&gt; 26 Tbps x 0.05 = 1.3 Tbps average
+
+Uploads
+  Videos uploaded per day       500 K
+  Uploads per second            500 K / 86,400 ~ 5.8/s
+  Average length                10 min
+  Raw original average          500 MB  -&gt; 500 K x 500 MB = 250 TB/day of originals
+
+Transcoded storage (H.264 ladder)
+  240p 0.4 + 360p 0.8 + 480p 1.5 + 720p 3 + 1080p 6 (Mbps) = 11.7 Mbps ~ 12 Mbps total
+  Per video                     600 s x 12 Mb = 7,200 Mb = 900 MB
+  Per day                       500 K x 900 MB = 450 TB/day
+  Per year                      450 TB x 365 = 164,250 TB ~ 164 PB/year (+ originals 91 PB/year)
+  Adding a second codec (AV1, ~half the bitrate) adds ~50%: ~675 TB/day
+
+Transcoding compute
+  Video minutes per day         500 K x 10 = 5 M minutes
+  Assume 4 CPU-core-minutes per video-minute for the full ladder
+  Core-minutes per day          5 M x 4 = 20 M  -&gt; 20 M / 1,440 min ~ 13,900 cores busy on average
+</code></pre>
+<p>Conclusions: <strong>egress is the biggest cost and must come from CDN edges</strong>, storage grows by hundreds of PB a year so <strong>tiering and dropping unpopular renditions matter</strong>, and transcoding needs a <strong>large elastic worker fleet</strong> fed by a queue.</p>
+<h2>3. API Design</h2>
+<pre><code class="language-http">POST /api/v1/uploads
+Authorization: Bearer &lt;token&gt;
+{ &quot;fileName&quot;: &quot;trip.mp4&quot;, &quot;size&quot;: 524288000, &quot;contentType&quot;: &quot;video/mp4&quot; }
+
+201 Created
+{ &quot;uploadId&quot;: &quot;up_771&quot;, &quot;videoId&quot;: &quot;v_9Qx2&quot;, &quot;chunkSize&quot;: 8388608,
+  &quot;uploadUrl&quot;: &quot;https://upload.example.com/up_771&quot; }
+</code></pre>
+<pre><code class="language-http">PUT https://upload.example.com/up_771?chunk=12
+Content-Range: bytes 100663296-109051903/524288000
+
+&lt;8 MB&gt;
+</code></pre>
+<pre><code class="language-http">POST /api/v1/uploads/up_771/complete
+{ &quot;title&quot;: &quot;Goa trip&quot;, &quot;description&quot;: &quot;...&quot;, &quot;visibility&quot;: &quot;public&quot;, &quot;tags&quot;: [&quot;travel&quot;] }
+
+202 Accepted
+{ &quot;videoId&quot;: &quot;v_9Qx2&quot;, &quot;status&quot;: &quot;processing&quot; }
+</code></pre>
+<pre><code class="language-http">GET /api/v1/videos/v_9Qx2
+200 OK
+{ &quot;id&quot;: &quot;v_9Qx2&quot;, &quot;title&quot;: &quot;Goa trip&quot;, &quot;status&quot;: &quot;ready&quot;, &quot;durationSec&quot;: 612,
+  &quot;views&quot;: 10432, &quot;likes&quot;: 812,
+  &quot;playback&quot;: {
+    &quot;hls&quot;:  &quot;https://cdn.example.com/v/v_9Qx2/master.m3u8&quot;,
+    &quot;dash&quot;: &quot;https://cdn.example.com/v/v_9Qx2/manifest.mpd&quot;
+  } }
+
+POST /api/v1/videos/v_9Qx2/views     { &quot;sessionId&quot;: &quot;s_1&quot;, &quot;watchedSec&quot;: 35 }   -&gt; 202
+GET  /api/v1/feed/home?cursor=...
+GET  /api/v1/search?q=goa+trip
+</code></pre>
+<p>Status values: <code>uploading -&gt; processing -&gt; ready</code> (or <code>failed</code>, <code>blocked</code>). Uploads can also use the <strong>tus</strong> resumable upload protocol or presigned multipart URLs to object storage directly.</p>
+<h2>4. Data Model</h2>
+<pre><code class="language-sql">CREATE TABLE videos (
+    video_id        VARCHAR(16) PRIMARY KEY,   -- short public id
+    channel_id      BIGINT NOT NULL,
+    title           NVARCHAR(200) NOT NULL,
+    description     NVARCHAR(MAX),
+    status          VARCHAR(12) NOT NULL,      -- uploading / processing / ready / failed / blocked
+    duration_sec    INT,
+    visibility      VARCHAR(10) NOT NULL,
+    original_key    VARCHAR(300) NOT NULL,     -- blob key of the raw upload
+    created_at      DATETIME2 NOT NULL,
+    published_at    DATETIME2
+);
+
+CREATE TABLE renditions (
+    video_id        VARCHAR(16) NOT NULL,
+    codec           VARCHAR(10) NOT NULL,      -- h264 / vp9 / av1
+    height          INT NOT NULL,              -- 240 / 360 / 480 / 720 / 1080 / 2160
+    bitrate_kbps    INT NOT NULL,
+    segment_prefix  VARCHAR(300) NOT NULL,     -- e.g. v/v_9Qx2/h264/720p/
+    PRIMARY KEY (video_id, codec, height)
+);
+
+CREATE TABLE transcode_jobs (
+    job_id          BIGINT PRIMARY KEY,
+    video_id        VARCHAR(16) NOT NULL,
+    task            VARCHAR(30) NOT NULL,      -- e.g. h264-720p-seg-0007
+    status          VARCHAR(10) NOT NULL,
+    attempts        INT NOT NULL DEFAULT 0,
+    updated_at      DATETIME2 NOT NULL
+);
+</code></pre>
+<p><strong>Where each kind of data lives</strong></p>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Store</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Video metadata, channels</td>
+<td>Sharded relational (MySQL/Vitess, Azure SQL, PostgreSQL) or Cosmos DB</td>
+<td>Read-heavy, cached aggressively</td>
+</tr>
+<tr>
+<td>Originals and segments</td>
+<td>Object storage (S3, Azure Blob Storage)</td>
+<td>Huge, immutable</td>
+</tr>
+<tr>
+<td>View/like counters</td>
+<td>Redis + periodic flush to a wide-column store (Cassandra, Bigtable)</td>
+<td>Very high write rate</td>
+</tr>
+<tr>
+<td>Comments</td>
+<td>Wide-column / document store partitioned by <code>video_id</code></td>
+<td>Append-heavy</td>
+</tr>
+<tr>
+<td>Watch history, events</td>
+<td>Kafka / Event Hubs into a data lake</td>
+<td>Analytics and recommendations</td>
+</tr>
+<tr>
+<td>Search</td>
+<td>Elasticsearch / Azure AI Search</td>
+<td>Full-text and filters</td>
+</tr>
+</tbody></table>
+<h2>5. High-Level Design</h2>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Creator app&quot;] --&gt; UP[&quot;Upload service&quot;]
+    UP --&gt; RAW[(&quot;Object storage - originals&quot;)]
+    UP --&gt; Q[&quot;Transcode queue&quot;]
+    Q --&gt; TW[&quot;Transcoding workers&quot;]
+    TW --&gt; SEG[(&quot;Object storage - segments and manifests&quot;)]
+    TW --&gt; META[&quot;Video metadata service&quot;]
+    META --&gt; DB[(&quot;Metadata DB&quot;)]
+    SEG --&gt; CDN[&quot;CDN edges&quot;]
+    V[&quot;Viewer player&quot;] --&gt; CDN
+    V --&gt; API[&quot;API gateway&quot;]
+    API --&gt; META
+    API --&gt; VC[&quot;View counter service&quot;]
+    VC --&gt; K[&quot;Event stream&quot;]
+    K --&gt; AN[&quot;Analytics and recommendations&quot;]
+</code></pre>
+<p><strong>Upload path:</strong> the creator app uploads in chunks to the upload service (or straight to object storage with presigned URLs). On completion the original is stored durably, the video row is marked <code>processing</code>, and a message is published to the transcode queue.</p>
+<p><strong>Processing path:</strong> a workflow (DAG) runs: validate and probe the file, split into segments, transcode each segment into each rendition in parallel, generate thumbnails, run content moderation and copyright matching, package into HLS/DASH, write manifests, then mark the video <code>ready</code>.</p>
+<p><strong>Playback path:</strong> the player fetches the video page from the API (metadata cached in Redis and at the edge), then requests the master manifest from the CDN, picks a rendition, and downloads segments from the nearest edge. Views are sent asynchronously to the counter service.</p>
+<h2>6. Deep Dives</h2>
+<h3>6.1 Upload and transcoding pipeline</h3>
+<pre><code class="language-mermaid">graph TD
+    A[&quot;Chunked upload complete&quot;] --&gt; B[&quot;Probe and validate&quot;]
+    B --&gt; C[&quot;Split into GOP-aligned chunks&quot;]
+    C --&gt; D1[&quot;Transcode 240p..1080p H.264&quot;]
+    C --&gt; D2[&quot;Transcode VP9 / AV1&quot;]
+    C --&gt; E[&quot;Thumbnails&quot;]
+    B --&gt; F[&quot;Moderation and copyright check&quot;]
+    D1 --&gt; G[&quot;Package HLS / DASH segments&quot;]
+    D2 --&gt; G
+    G --&gt; H[&quot;Write manifests&quot;]
+    E --&gt; I[&quot;Mark ready&quot;]
+    F --&gt; I
+    H --&gt; I
+</code></pre>
+<p><strong>Key ideas</strong></p>
+<ul>
+<li><strong>Split then parallelise:</strong> a 2-hour video is cut into chunks at keyframe (GOP) boundaries; hundreds of workers transcode chunks in parallel, then results are stitched. Time to publish drops from hours to minutes.</li>
+<li><strong>Queue + idempotent tasks:</strong> each task (<code>video, codec, height, chunk</code>) is a message. Workers are stateless containers (Kubernetes/AKS, AWS Batch, Spot/low-priority VMs for cost). A task writes to a deterministic output key, so a retried task just overwrites the same object.</li>
+<li><strong>Orchestration:</strong> a workflow engine (Temporal, AWS Step Functions, Azure Durable Functions) tracks the DAG, retries failed steps, and moves a poison video to <code>failed</code> after N attempts.</li>
+<li><strong>Prioritise:</strong> popular creators or short videos first; transcode rare renditions (4K, AV1) lazily, only once a video gets views.</li>
+<li><strong>Encoding ladder:</strong> per-title or per-scene encoding picks bitrates based on content complexity (a cartoon needs fewer bits than a football match). Netflix popularised this.</li>
+</ul>
+<h3>6.2 Adaptive bitrate streaming (HLS and DASH)</h3>
+<p>Instead of one big MP4, each rendition is cut into <strong>segments</strong> of 2 to 6 seconds. A <strong>manifest</strong> lists the renditions and their segments. The player measures throughput and buffer level and switches rendition at segment boundaries.</p>
+<pre><code class="language-text">master.m3u8 (HLS master playlist)
+  #EXTM3U
+  #EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+  360p/index.m3u8
+  #EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720
+  720p/index.m3u8
+  #EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080
+  1080p/index.m3u8
+
+720p/index.m3u8 (media playlist)
+  #EXTM3U
+  #EXT-X-TARGETDURATION:4
+  #EXTINF:4.0,
+  seg_00000.m4s
+  #EXTINF:4.0,
+  seg_00001.m4s
+  ...
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>HLS</th>
+<th>MPEG-DASH</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Origin</td>
+<td>Apple</td>
+<td>MPEG standard</td>
+</tr>
+<tr>
+<td>Manifest</td>
+<td><code>.m3u8</code> text playlists</td>
+<td><code>.mpd</code> XML</td>
+</tr>
+<tr>
+<td>Support</td>
+<td>Native on Apple devices, widely supported</td>
+<td>Android, browsers via MSE (e.g. dash.js, Shaka)</td>
+</tr>
+<tr>
+<td>Segments</td>
+<td>MPEG-TS or fragmented MP4 (CMAF)</td>
+<td>Fragmented MP4 (CMAF)</td>
+</tr>
+</tbody></table>
+<p><strong>CMAF</strong> lets both manifests point at the same fMP4 segments, so you store segments once.</p>
+<p><strong>Player logic (simplified):</strong> start at a low or medium rendition for a fast start, then step up while the buffer is healthy and measured throughput supports the next bitrate; step down quickly when the buffer drains. Algorithms are throughput-based, buffer-based (BOLA), or hybrids.</p>
+<h3>6.3 CDN distribution and cache hit ratio</h3>
+<p>Segments are immutable, so they cache perfectly: long <code>Cache-Control</code> lifetimes and the URL includes the video id and rendition.</p>
+<ul>
+<li><strong>Tiered caching:</strong> edge PoP, then a regional mid-tier (origin shield), then origin object storage. The shield collapses many edge misses into one origin request.</li>
+<li><strong>Popularity is extremely skewed:</strong> a small fraction of videos gets most views. Push or pre-warm popular content; let the long tail be fetched on demand.</li>
+<li><strong>Hit ratio drives cost:</strong> at 26 Tbps average, every percentage point of miss ratio is ~260 Gbps of extra origin egress.</li>
+<li><strong>Own CDN appliances inside ISPs:</strong> Netflix Open Connect and Google Global Cache place servers inside ISP networks, filled overnight with predicted-popular titles. That is how the largest players cut transit cost.</li>
+<li>Commercial options: Akamai, Cloudflare, Amazon CloudFront, Azure Front Door; many platforms use more than one CDN and steer traffic by price and performance.</li>
+</ul>
+<p>See Content Delivery Networks (CDN) for the general mechanics.</p>
+<h3>6.4 View counts at scale</h3>
+<p>At <del>29 K views/s average (</del>87 K/s peak), and with viral videos taking a large share, a naive <code>UPDATE videos SET views = views + 1</code> on one row creates a hot row and lock contention.</p>
+<p><strong>Approach</strong></p>
+<ol>
+<li>Players send view events to a counter service; it publishes them to Kafka / Event Hubs, partitioned by <code>video_id</code>.</li>
+<li>Stream processors (Flink, Spark, Azure Stream Analytics) validate views (minimum watch time, bot filtering, dedupe by session) and aggregate per video per minute.</li>
+<li>Aggregates are added to a counter store (Redis <code>INCRBY</code>, Cassandra counters) and periodically written to the metadata DB.</li>
+<li>The displayed count is <strong>approximate and slightly delayed</strong>, which is acceptable.</li>
+</ol>
+<pre><code class="language-csharp">// Sharded counter for a hot key: spread increments over N Redis keys, sum on read
+public async Task IncrementAsync(string videoId, long by = 1)
+{
+    int shard = Random.Shared.Next(0, 16);
+    await _redis.StringIncrementAsync($&quot;views:{videoId}:{shard}&quot;, by);
+}
+
+public async Task&lt;long&gt; GetAsync(string videoId)
+{
+    var keys = Enumerable.Range(0, 16).Select(i =&gt; (RedisKey)$&quot;views:{videoId}:{i}&quot;).ToArray();
+    var values = await _redis.StringGetAsync(keys);
+    return values.Sum(v =&gt; v.HasValue ? (long)v : 0);
+}
+</code></pre>
+<p><strong>Unique viewers</strong> use probabilistic structures: HyperLogLog (<code>PFADD</code> / <code>PFCOUNT</code> in Redis) counts distinct users with ~1% error in about 12 KB per key.</p>
+<h3>6.5 Recommendations, live streaming and DRM (brief)</h3>
+<p><strong>Recommendations (high level):</strong> two stages. <strong>Candidate generation</strong> pulls a few hundred videos from many sources (subscriptions, co-watch graphs, embeddings similar to recent watches, trending). <strong>Ranking</strong> scores candidates with a model trained on watch-time and engagement signals, then business rules (diversity, freshness, safety). Features are computed offline in a data lake and served from a feature store; results can be precomputed per user and cached.</p>
+<p><strong>Live streaming:</strong> the broadcaster pushes RTMP or SRT (or WebRTC/WHIP) to an ingest server, which transcodes in real time into an ABR ladder and produces short segments (1 to 2 s, or CMAF chunks for <strong>Low-Latency HLS/DASH</strong>). Latency is typically a few seconds to tens of seconds; WebRTC gives sub-second for small interactive audiences. Live chat is a separate fan-out system (see Design a Chat System).</p>
+<p><strong>DRM:</strong> premium content is encrypted (Common Encryption, CENC / CBCS) at packaging time. The player gets a licence from a licence server (Widevine for Chrome/Android, FairPlay for Apple, PlayReady for Windows/Xbox) after the backend checks entitlement. Keys never travel in the manifest. Watermarking traces leaks.</p>
+<h2>7. Scaling &amp; Bottlenecks</h2>
+<p><strong>Cost drivers</strong></p>
+<table>
+<thead>
+<tr>
+<th>Cost</th>
+<th>Driver</th>
+<th>Levers</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Egress / CDN</td>
+<td>Bytes delivered</td>
+<td>High hit ratio, ISP-embedded caches, better codecs (AV1/HEVC save ~30 to 50% vs H.264), sensible default quality on mobile</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Renditions x catalogue size</td>
+<td>Do not store every rendition for long-tail videos, tier old content to cool/archive, delete originals after a period or keep in archive</td>
+</tr>
+<tr>
+<td>Transcoding compute</td>
+<td>Minutes uploaded x ladder size</td>
+<td>Lazy renditions, Spot/low-priority instances, hardware encoders (GPU/ASIC)</td>
+</tr>
+<tr>
+<td>Metadata and APIs</td>
+<td>Requests</td>
+<td>Caching; tiny compared with the above</td>
+</tr>
+</tbody></table>
+<p><strong>Bottlenecks and answers</strong></p>
+<ul>
+<li><strong>Upload bursts:</strong> queue absorbs spikes; autoscale workers on queue depth (KEDA on Kubernetes).</li>
+<li><strong>Viral video:</strong> CDN handles reads; counters use sharded keys; the metadata row is cached at the edge with a short TTL.</li>
+<li><strong>Metadata DB:</strong> read replicas and Redis cache; shard by <code>video_id</code> (or <code>channel_id</code> for creator studio queries).</li>
+<li><strong>Comments on a hot video:</strong> partition by <code>video_id</code> + time bucket; paginate; cache the first page.</li>
+<li><strong>Origin protection:</strong> origin shield, request collapsing at the CDN, signed URLs to stop hot-linking.</li>
+<li><strong>Region failure:</strong> objects geo-replicated; CDN fails over to another origin; the metadata DB has cross-region replicas.</li>
+</ul>
+<h2>8. Trade-offs &amp; Alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Option A</th>
+<th>Option B</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Streaming protocol</td>
+<td>HLS</td>
+<td>DASH</td>
+<td>Use CMAF segments and serve both manifests</td>
+</tr>
+<tr>
+<td>Segment length</td>
+<td>Short (2 s): faster switching and start</td>
+<td>Long (6 to 10 s): fewer requests, better compression</td>
+<td>4 to 6 s for VOD, 1 to 2 s for live</td>
+</tr>
+<tr>
+<td>Transcode all renditions upfront</td>
+<td>Simple, instant availability</td>
+<td>Lazy: transcode high/expensive ones on demand</td>
+<td>Lazy for long tail, upfront for popular creators</td>
+</tr>
+<tr>
+<td>Codec</td>
+<td>H.264 everywhere</td>
+<td>AV1/VP9/HEVC: smaller files</td>
+<td>Store H.264 for compatibility plus a modern codec for popular content</td>
+</tr>
+<tr>
+<td>CDN</td>
+<td>Commercial multi-CDN</td>
+<td>Own edge appliances</td>
+<td>Own CDN only at Netflix/YouTube scale</td>
+</tr>
+<tr>
+<td>View counts</td>
+<td>Exact, transactional</td>
+<td>Approximate, streamed and aggregated</td>
+<td>Approximate; reconcile for monetisation separately</td>
+</tr>
+<tr>
+<td>Metadata store</td>
+<td>Sharded SQL</td>
+<td>Wide-column NoSQL</td>
+<td>SQL for videos and channels; NoSQL for counters, comments, history</td>
+</tr>
+</tbody></table>
+<h2>9. How to Present This in an Interview</h2>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0 to 5 min</td>
+<td>Requirements; agree YouTube-style, VOD first, live and DRM briefly</td>
+</tr>
+<tr>
+<td>5 to 10 min</td>
+<td>Estimation: 29 K views/s, ~26 Tbps egress, ~450 TB/day transcoded. Conclusion: CDN and storage dominate</td>
+</tr>
+<tr>
+<td>10 to 14 min</td>
+<td>APIs: chunked upload, complete, get video with manifest URLs, view event</td>
+</tr>
+<tr>
+<td>14 to 22 min</td>
+<td>High-level diagram: upload, queue, workers, object storage, CDN, metadata, counters</td>
+</tr>
+<tr>
+<td>22 to 37 min</td>
+<td>Deep dives: transcoding DAG, ABR with HLS/DASH, CDN hit ratio, view counting</td>
+</tr>
+<tr>
+<td>37 to 42 min</td>
+<td>Scaling and cost: tiers, lazy renditions, codecs, ISP caches</td>
+</tr>
+<tr>
+<td>42 to 45 min</td>
+<td>Trade-offs and extensions: live, DRM, recommendations</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Separate the <strong>write path</strong> (upload, transcode, package) from the <strong>read path</strong> (CDN-served segments).</li>
+<li>Transcoding is an asynchronous, queue-driven, parallel DAG of idempotent tasks.</li>
+<li>ABR: renditions cut into short segments plus manifests; the player picks quality per segment.</li>
+<li>Segments are immutable, so they cache perfectly; the CDN hit ratio controls cost.</li>
+<li>Egress and storage are the main costs; codecs, tiering and lazy renditions are the levers.</li>
+<li>View counts are approximate, streamed and aggregated; never a single hot row.</li>
+<li>Recommendations: candidate generation then ranking; precompute and cache.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Upload     : chunked/resumable -&gt; object store -&gt; queue -&gt; DAG of transcode tasks -&gt; package -&gt; ready
+ABR        : ladder 240p..1080p(+4K); 2-6 s segments; HLS (.m3u8) / DASH (.mpd); CMAF shares segments
+Playback   : API for metadata -&gt; CDN for manifest + segments -&gt; player switches bitrate by buffer/throughput
+Egress     : views x watch seconds x bitrate (2.5 B x 300 s x 3 Mbps ~ 26 Tbps avg)
+Storage    : seconds x sum of ladder bitrates (10 min x 12 Mbps ~ 900 MB per video)
+CDN        : edge -&gt; shield -&gt; origin; 1% miss at 26 Tbps ~ 260 Gbps
+Counters   : events -&gt; stream -&gt; aggregate -&gt; Redis/Cassandra; HyperLogLog for uniques
+Live       : RTMP/SRT ingest -&gt; real-time transcode -&gt; LL-HLS/DASH; WebRTC for sub-second
+DRM        : CENC encrypt at packaging; Widevine / FairPlay / PlayReady licences
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> I can compute views/s, egress bandwidth and daily storage with correct units (bits vs bytes).</li>
+<li><input disabled="" type="checkbox"> I can draw the upload to transcode to CDN pipeline.</li>
+<li><input disabled="" type="checkbox"> I can explain HLS/DASH manifests, segments and how the player switches quality.</li>
+<li><input disabled="" type="checkbox"> I can explain why segments cache so well and what an origin shield does.</li>
+<li><input disabled="" type="checkbox"> I can design view counting without a hot row.</li>
+<li><input disabled="" type="checkbox"> I can name the cost drivers and three levers for each.</li>
+<li><input disabled="" type="checkbox"> I can describe live streaming and DRM in two sentences each.</li>
+<li><input disabled="" type="checkbox"> I can sketch candidate generation plus ranking for recommendations.</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not serve one MP4 file per video?</strong> No quality adaptation, slow start on poor networks, and wasted bandwidth when users stop early.</li>
+<li><strong>Why split a video before transcoding?</strong> Parallelism: hundreds of workers process chunks at once, and a failed chunk is retried alone.</li>
+<li><strong>How do you make transcoding retries safe?</strong> Deterministic output keys and idempotent tasks; the workflow records completed steps.</li>
+<li><strong>What decides segment length?</strong> Shorter means faster start and switching but more requests and overhead; 4 to 6 s for VOD is common.</li>
+<li><strong>How does the player choose a bitrate?</strong> It estimates throughput and watches buffer level, stepping up cautiously and down quickly.</li>
+<li><strong>What is the biggest cost and how do you reduce it?</strong> Egress; raise CDN hit ratio, use efficient codecs, embed caches in ISPs, pick sensible default qualities.</li>
+<li><strong>How do you count views for a viral video?</strong> Stream events, aggregate per window, increment sharded counters; display an approximate value.</li>
+<li><strong>How do you count unique viewers cheaply?</strong> HyperLogLog: about 12 KB per key with ~1% error.</li>
+<li><strong>What happens if the transcoding fleet falls behind?</strong> The queue grows; autoscale on depth, prioritise popular or short videos, defer expensive renditions.</li>
+<li><strong>How do you stop hot-linking or unauthorised downloads?</strong> Signed URLs or tokens checked at the CDN, short expiry, DRM for premium content.</li>
+<li><strong>How is live different from VOD?</strong> Real-time transcoding, short segments, manifests that update continuously, and a latency target of seconds.</li>
+<li><strong>How would you design recommendations?</strong> Offline features plus candidate generation and a ranking model; precompute per user and cache the home feed.</li>
+<li><strong>Where do you store comments?</strong> A partitioned NoSQL store keyed by video id and time; cache the first page for hot videos.</li>
+<li><strong>How do you handle a region outage?</strong> CDN fails over to another origin region; objects are geo-replicated; metadata reads from replicas.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/design-a-file-storage-service/"><small>← Previous</small>Design a File Storage Service</a>
+          <a class="next" href="../../system-design/design-a-ride-sharing-service/"><small>Next →</small>Design a Ride-Sharing Service</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

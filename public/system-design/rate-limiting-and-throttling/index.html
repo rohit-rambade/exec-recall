@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rate Limiting &amp; Throttling · System Design · Exec Recall</title>
+  <meta name="description" content="Rate limiting caps how many requests a caller may make in a period; throttling is what you do when they exceed it (reject, delay or degrade). This page covers…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/rate-limiting-and-throttling/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Rate Limiting &amp; Throttling · System Design · Exec Recall">
+  <meta property="og:description" content="Rate limiting caps how many requests a caller may make in a period; throttling is what you do when they exceed it (reject, delay or degrade). This page covers…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/rate-limiting-and-throttling/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Rate Limiting &amp; Throttling · System Design · Exec Recall">
+  <meta name="twitter:description" content="Rate limiting caps how many requests a caller may make in a period; throttling is what you do when they exceed it (reject, delay or degrade). This page covers…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Rate Limiting & Throttling","item":"https://execrecall.vercel.app/system-design/rate-limiting-and-throttling/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Rate Limiting & Throttling","description":"Rate limiting caps how many requests a caller may make in a period; throttling is what you do when they exceed it (reject, delay or degrade). This page covers…","url":"https://execrecall.vercel.app/system-design/rate-limiting-and-throttling/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/" class="active"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Rate Limiting &amp; Throttling</span></div>
+          <article class="md" id="md"><h1>Rate Limiting &amp; Throttling</h1>
+<p>Rate limiting caps how many requests a caller may make in a period; throttling is what you do when they exceed it (reject, delay or degrade). This page covers why and where to limit, the five classic algorithms with diagrams and C# sketches, distributed limiting with Redis and Lua, rate limit headers, choosing the limit key, and how throttling differs from load shedding. The full design exercise is in &quot;Design a Rate Limiter&quot;.</p>
+<h2>1. Why Limit?</h2>
+<table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Abuse and security</strong></td>
+<td>Credential stuffing on <code>/login</code>, scraping, enumeration of claim IDs, application-layer DDoS</td>
+</tr>
+<tr>
+<td><strong>Fairness</strong></td>
+<td>One tenant&#39;s nightly batch job must not starve every other tenant (the &quot;noisy neighbour&quot;)</td>
+</tr>
+<tr>
+<td><strong>Cost control</strong></td>
+<td>Each call triggers a paid downstream (SMS, OCR, an LLM, a third-party KYC API)</td>
+</tr>
+<tr>
+<td><strong>Protecting capacity</strong></td>
+<td>The database handles 5,000 queries/s; the API must not let 20,000 through</td>
+</tr>
+<tr>
+<td><strong>Commercial tiers</strong></td>
+<td>Free plan 60 requests/min, paid plan 1,000 requests/min</td>
+</tr>
+<tr>
+<td><strong>Protecting downstreams</strong></td>
+<td>A partner hospital API allows you 10 calls/s; you must throttle yourself</td>
+</tr>
+</tbody></table>
+<p>A rate limit is a <strong>contract</strong>: document it, return clear errors, and tell clients when to retry.</p>
+<h2>2. Where to Limit</h2>
+<pre><code class="language-mermaid">graph LR
+    Client[&quot;Client SDK&quot;] --&gt; CDN[&quot;CDN / WAF&quot;]
+    CDN --&gt; GW[&quot;API gateway&quot;]
+    GW --&gt; Svc[&quot;Service&quot;]
+    Svc --&gt; DB[(&quot;Database&quot;)]
+    Svc --&gt; Ext[&quot;Paid third-party API&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What it limits</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Client (SDK)</td>
+<td>Its own outgoing calls</td>
+<td>Cheapest; avoids wasted requests</td>
+<td>Cannot be trusted; only for well-behaved clients</td>
+</tr>
+<tr>
+<td>CDN / WAF edge</td>
+<td>Per IP, coarse rules</td>
+<td>Stops floods before they reach you (Azure Front Door WAF, Cloudflare, AWS WAF)</td>
+<td>Coarse; no knowledge of users or tenants</td>
+</tr>
+<tr>
+<td>API gateway</td>
+<td>Per API key, user, tenant, route</td>
+<td>One place, consistent, before services spend CPU (Azure API Management, Kong, Envoy)</td>
+<td>Needs shared state across gateway instances</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>Per business operation (claims submitted/day)</td>
+<td>Knows business context and cost</td>
+<td>Each service implements it; work already partly done</td>
+</tr>
+<tr>
+<td>Outbound</td>
+<td>Calls you make to a downstream</td>
+<td>Protects partners, avoids their 429s</td>
+<td>Requires queuing or waiting</td>
+</tr>
+</tbody></table>
+<p>Defence in depth is normal: coarse IP limits at the edge, per-key quotas at the gateway, and business limits in the service.</p>
+<h2>3. Algorithms</h2>
+<h3>3.1 Token bucket</h3>
+<p>A bucket holds up to <code>capacity</code> tokens and refills at <code>rate</code> tokens per second. Each request takes one token; if the bucket is empty, reject. <strong>Allows bursts</strong> up to the capacity, then a steady rate.</p>
+<pre><code class="language-mermaid">graph LR
+    Refill[&quot;Refill: r tokens per second&quot;] --&gt; Bucket[&quot;Bucket: up to capacity tokens&quot;]
+    Req[&quot;Incoming request&quot;] --&gt; Check{&quot;Token available?&quot;}
+    Bucket --&gt; Check
+    Check --&gt;|Yes, take 1| Allow[&quot;Allow&quot;]
+    Check --&gt;|No| Reject[&quot;429 Too Many Requests&quot;]
+</code></pre>
+<pre><code class="language-text">capacity = 10, rate = 2 tokens/s
+t=0s   bucket 10 -&gt; burst of 10 requests allowed -&gt; bucket 0
+t=0.5s refilled 0.5 x 2 = 1 token -&gt; 1 request allowed
+t=5s   (idle since 0.5s) refilled 4.5 x 2 = 9 tokens -&gt; 9 available
+Long-run average cannot exceed 2 requests/s; short bursts up to 10.
+</code></pre>
+<pre><code class="language-csharp">public sealed class TokenBucket(double capacity, double refillPerSecond)
+{
+    private readonly object _gate = new();
+    private double _tokens = capacity;
+    private long _lastTimestamp = Stopwatch.GetTimestamp();   // monotonic clock
+
+    public bool TryAcquire(int permits = 1)
+    {
+        lock (_gate)
+        {
+            var now = Stopwatch.GetTimestamp();
+            var elapsedSeconds = (now - _lastTimestamp) / (double)Stopwatch.Frequency;
+            _lastTimestamp = now;
+
+            // Lazy refill: no timer needed, compute tokens from elapsed time.
+            _tokens = Math.Min(capacity, _tokens + elapsedSeconds * refillPerSecond);
+
+            if (_tokens &lt; permits) return false;
+            _tokens -= permits;
+            return true;
+        }
+    }
+}
+</code></pre>
+<p>Used by AWS API Gateway and many cloud APIs. Two parameters (burst size and sustained rate) map well to how humans describe limits.</p>
+<h3>3.2 Leaky bucket</h3>
+<p>Requests enter a FIFO queue of fixed size and <strong>leave at a constant rate</strong>, like water leaking from a hole. If the queue is full, reject. Output is perfectly smooth; bursts are queued (adding latency) rather than passed through.</p>
+<pre><code class="language-mermaid">graph LR
+    In[&quot;Bursty requests&quot;] --&gt; Q[&quot;Queue, max size N&quot;]
+    Q --&gt;|&quot;constant rate r&quot;| Proc[&quot;Processor&quot;]
+    In --&gt;|queue full| Drop[&quot;Reject&quot;]
+</code></pre>
+<pre><code class="language-csharp">public sealed class LeakyBucket
+{
+    private readonly Channel&lt;Func&lt;Task&gt;&gt; _queue;
+
+    public LeakyBucket(int queueSize, int perSecond, CancellationToken ct)
+    {
+        _queue = Channel.CreateBounded&lt;Func&lt;Task&gt;&gt;(new BoundedChannelOptions(queueSize)
+        { FullMode = BoundedChannelFullMode.DropWrite });
+        _ = DrainAsync(TimeSpan.FromSeconds(1.0 / perSecond), ct);
+    }
+
+    public bool TryEnqueue(Func&lt;Task&gt; work) =&gt; _queue.Writer.TryWrite(work);   // false = full, reject
+
+    private async Task DrainAsync(TimeSpan interval, CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(interval);
+        while (await timer.WaitForNextTickAsync(ct))
+            if (_queue.Reader.TryRead(out var work))
+                _ = work();                                 // one item leaves per tick
+    }
+}
+</code></pre>
+<p>Good for <strong>outbound</strong> throttling to a partner that allows exactly N calls per second, and for smoothing writes to a fragile system. A variant (&quot;leaky bucket as a meter&quot;) is just a counter that drains over time and is equivalent to a token bucket.</p>
+<h3>3.3 Fixed window counter</h3>
+<p>Count requests in fixed windows (for example each calendar minute). Reset the counter when the window changes.</p>
+<pre><code class="language-text">limit = 100 per minute, key = user:42:2026-12-02T10:15
+10:15:00-10:15:59  count 0..100 allowed, 101st rejected
+10:16:00           new key, count starts at 0
+</code></pre>
+<pre><code class="language-csharp">public sealed class FixedWindowLimiter(int limit, TimeSpan window)
+{
+    private readonly ConcurrentDictionary&lt;(string Key, long Window), int&gt; _counts = new();
+
+    public bool TryAcquire(string key)
+    {
+        var windowId = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / (long)window.TotalMilliseconds;
+        var count = _counts.AddOrUpdate((key, windowId), 1, (_, c) =&gt; c + 1);
+        return count &lt;= limit;          // (old windows must be cleaned up periodically)
+    }
+}
+</code></pre>
+<p><strong>Boundary burst problem:</strong> a client sends 100 requests at 10:15:59 and 100 more at 10:16:00. Both windows allow them, so 200 requests pass in about 2 seconds against a limit of 100 per minute. Simple and memory-cheap, but only approximately enforces the rate.</p>
+<h3>3.4 Sliding window log</h3>
+<p>Store the timestamp of every request. On each request, remove timestamps older than <code>now - window</code>, then allow if the remaining count is below the limit.</p>
+<pre><code class="language-text">limit = 3 per 60 s
+log: [10:00:05, 10:00:20, 10:00:50]
+request at 10:01:10 -&gt; drop entries before 10:00:10 -&gt; [10:00:20, 10:00:50] -&gt; 2 &lt; 3 -&gt; allow, append
+</code></pre>
+<pre><code class="language-csharp">public sealed class SlidingWindowLog(int limit, TimeSpan window)
+{
+    private readonly Queue&lt;long&gt; _timestamps = new();
+    private readonly object _gate = new();
+
+    public bool TryAcquire()
+    {
+        var now = Environment.TickCount64;                    // monotonic milliseconds
+        lock (_gate)
+        {
+            while (_timestamps.Count &gt; 0 &amp;&amp; _timestamps.Peek() &lt;= now - (long)window.TotalMilliseconds)
+                _timestamps.Dequeue();
+
+            if (_timestamps.Count &gt;= limit) return false;
+            _timestamps.Enqueue(now);
+            return true;
+        }
+    }
+}
+</code></pre>
+<p>Exact, with no boundary problem, but memory grows with the limit: one entry per request in the window. In Redis it is a sorted set (<code>ZADD</code>, <code>ZREMRANGEBYSCORE</code>, <code>ZCARD</code>).</p>
+<h3>3.5 Sliding window counter</h3>
+<p>A cheap approximation of the sliding log. Keep counters for the current and previous fixed windows, and weight the previous one by how much of it still overlaps the sliding window.</p>
+<pre><code class="language-text">estimate = previousCount x (1 - elapsedFractionOfCurrentWindow) + currentCount
+
+limit = 100/min
+previous window (10:14) count = 80
+current window  (10:15) count = 30, now = 10:15:15 (15 s in, fraction = 0.25)
+estimate = 80 x (1 - 0.25) + 30 = 60 + 30 = 90  -&gt; 90 &lt; 100 -&gt; allow
+</code></pre>
+<pre><code class="language-csharp">public sealed class SlidingWindowCounter(int limit, TimeSpan window)
+{
+    private readonly object _gate = new();
+    private long _currentWindow;
+    private int _currentCount, _previousCount;
+
+    public bool TryAcquire()
+    {
+        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var windowMs = (long)window.TotalMilliseconds;
+        var windowId = nowMs / windowMs;
+
+        lock (_gate)
+        {
+            if (windowId != _currentWindow)
+            {
+                // If we skipped more than one window, the previous count is 0.
+                _previousCount = windowId == _currentWindow + 1 ? _currentCount : 0;
+                _currentCount = 0;
+                _currentWindow = windowId;
+            }
+
+            var fraction = (nowMs % windowMs) / (double)windowMs;
+            var estimate = _previousCount * (1 - fraction) + _currentCount;
+            if (estimate &gt;= limit) return false;
+
+            _currentCount++;
+            return true;
+        }
+    }
+}
+</code></pre>
+<p>It assumes requests in the previous window were evenly spread, so it can be slightly off, but it smooths the boundary burst with only two counters per key. Cloudflare has described using this approach at scale.</p>
+<h2>4. Algorithm Comparison</h2>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Bursts</th>
+<th>Memory per key</th>
+<th>Accuracy</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Token bucket</td>
+<td>Allows bursts up to capacity</td>
+<td>2 numbers (tokens, last refill)</td>
+<td>Exact for its model</td>
+<td>Public APIs, gateways, cloud quotas</td>
+</tr>
+<tr>
+<td>Leaky bucket (queue)</td>
+<td>Absorbs bursts, outputs a smooth rate</td>
+<td>Queue of up to N items</td>
+<td>Exact output rate</td>
+<td>Outbound calls to partners, smoothing writes</td>
+</tr>
+<tr>
+<td>Fixed window</td>
+<td>Up to 2x the limit at a boundary</td>
+<td>1 counter</td>
+<td>Approximate</td>
+<td>Simple quotas (daily limits), low-stakes limits</td>
+</tr>
+<tr>
+<td>Sliding window log</td>
+<td>No boundary burst</td>
+<td>1 timestamp per request (up to limit)</td>
+<td>Exact</td>
+<td>Low limits where precision matters (login attempts)</td>
+</tr>
+<tr>
+<td>Sliding window counter</td>
+<td>Smoothed boundary</td>
+<td>2 counters</td>
+<td>Close approximation</td>
+<td>High-volume APIs needing low memory</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Memory example: 1,000,000 active users, limit 100 requests/min
+Sliding log (Redis sorted set, roughly 64 bytes per entry, illustrative):
+  100 entries x 64 B = 6,400 B per user
+  6,400 B x 1,000,000 = 6.4 GB
+Sliding counter (2 counters, roughly 100 B per user with key overhead, illustrative):
+  100 B x 1,000,000 = 100 MB
+</code></pre>
+<h2>5. Distributed Rate Limiting with Redis</h2>
+<p>With 10 API instances behind a load balancer, an in-memory limiter of 100/min per instance actually allows up to 1,000/min per user. Shared state is needed. Redis (Azure Cache for Redis, ElastiCache, self-hosted) is the usual choice: in-memory, single-threaded command execution, atomic increments and TTLs.</p>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Client&quot;] --&gt; LB[&quot;Load balancer&quot;]
+    LB --&gt; A1[&quot;API instance 1&quot;]
+    LB --&gt; A2[&quot;API instance 2&quot;]
+    LB --&gt; A3[&quot;API instance 3&quot;]
+    A1 --&gt; R[(&quot;Redis: shared counters&quot;)]
+    A2 --&gt; R
+    A3 --&gt; R
+</code></pre>
+<h3>Fixed window with INCR + EXPIRE</h3>
+<pre><code class="language-text">key = rl:{apiKey}:{windowId}
+count = INCR key
+if count == 1: EXPIRE key 60
+if count &gt; limit: reject
+</code></pre>
+<p><strong>Race condition:</strong> if the process crashes between <code>INCR</code> and <code>EXPIRE</code>, the key never expires and the client is blocked forever. Fix it by making both steps atomic with a Lua script (or a <code>MULTI</code>/<code>EXEC</code> transaction that always sets the expiry):</p>
+<pre><code class="language-lua">-- KEYS[1] = counter key, ARGV[1] = window seconds
+local count = redis.call(&#39;INCR&#39;, KEYS[1])
+if count == 1 then
+  redis.call(&#39;EXPIRE&#39;, KEYS[1], tonumber(ARGV[1]))
+end
+return count
+</code></pre>
+<h3>Atomic token bucket in Lua</h3>
+<p>A read-modify-write done as separate <code>GET</code> and <code>SET</code> calls from the app is a classic race: two instances read 1 token, both allow, both write 0. Running the logic as a Lua script makes it atomic because Redis executes a script without interleaving other commands.</p>
+<pre><code class="language-lua">-- KEYS[1] = bucket key
+-- ARGV[1] = capacity, ARGV[2] = refill tokens per second, ARGV[3] = tokens requested
+local capacity  = tonumber(ARGV[1])
+local rate      = tonumber(ARGV[2])
+local requested = tonumber(ARGV[3])
+
+-- Use the Redis server clock so app servers with skewed clocks agree.
+local t   = redis.call(&#39;TIME&#39;)                       -- {seconds, microseconds}
+local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+
+local data   = redis.call(&#39;HMGET&#39;, KEYS[1], &#39;tokens&#39;, &#39;ts&#39;)
+local tokens = tonumber(data[1]) or capacity
+local ts     = tonumber(data[2]) or now
+
+local elapsed = math.max(0, now - ts) / 1000
+tokens = math.min(capacity, tokens + elapsed * rate)
+
+local allowed = 0
+if tokens &gt;= requested then
+  tokens = tokens - requested
+  allowed = 1
+end
+
+redis.call(&#39;HSET&#39;, KEYS[1], &#39;tokens&#39;, tokens, &#39;ts&#39;, now)
+-- Expire idle buckets: after capacity/rate seconds the bucket is full anyway.
+redis.call(&#39;PEXPIRE&#39;, KEYS[1], math.ceil(capacity / rate * 1000) + 1000)
+
+return { allowed, tostring(tokens) }                  -- Lua numbers become integers, so stringify
+</code></pre>
+<pre><code class="language-csharp">public sealed class RedisTokenBucket(IConnectionMultiplexer redis, string luaScript)
+{
+    public async Task&lt;(bool Allowed, double Remaining)&gt; TryAcquireAsync(
+        string key, int capacity, double perSecond, int permits = 1)
+    {
+        var result = (RedisResult[])(await redis.GetDatabase().ScriptEvaluateAsync(
+            luaScript, [(RedisKey)$&quot;rl:tb:{key}&quot;], [capacity, perSecond, permits]))!;
+
+        return ((int)result[0] == 1, double.Parse((string)result[1]!, CultureInfo.InvariantCulture));
+    }
+}
+</code></pre>
+<p>(StackExchange.Redis caches the script SHA and uses <code>EVALSHA</code> after the first call.)</p>
+<h3>Distributed concerns</h3>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Latency (an extra Redis round trip per request)</td>
+<td>Keep Redis close (same region/zone); pipeline; or use a local token cache that pre-fetches a slice of the quota</td>
+</tr>
+<tr>
+<td>Redis down</td>
+<td>Decide <strong>fail open</strong> (allow, protect availability) or <strong>fail closed</strong> (reject, protect the backend). Most public APIs fail open with a local in-memory fallback limit</td>
+</tr>
+<tr>
+<td>Hot keys</td>
+<td>One huge tenant hammers one key/shard; shard the counter (<code>key:{0..7}</code>) and sum, or keep a local pre-allocated budget</td>
+</tr>
+<tr>
+<td>Redis Cluster</td>
+<td>Keep all keys a script touches in one hash slot (hash tags like <code>rl:{tenant42}:...</code>)</td>
+</tr>
+<tr>
+<td>Clock skew</td>
+<td>Use Redis <code>TIME</code> inside the script or windows derived from one clock</td>
+</tr>
+<tr>
+<td>Multi-region</td>
+<td>Per-region limits (limit / regions) or asynchronous sync; global exact limits are expensive</td>
+</tr>
+</tbody></table>
+<h2>6. Rate Limit Headers and 429</h2>
+<p>When rejecting, return <code>429 Too Many Requests</code> and tell the client when to come back.</p>
+<pre><code class="language-http">HTTP/1.1 429 Too Many Requests
+Content-Type: application/problem+json
+Retry-After: 12
+RateLimit-Limit: 100
+RateLimit-Remaining: 0
+RateLimit-Reset: 12
+
+{ &quot;type&quot;: &quot;https://api.example.com/errors/rate-limited&quot;, &quot;title&quot;: &quot;Too many requests&quot;, &quot;status&quot;: 429 }
+</code></pre>
+<ul>
+<li><code>Retry-After</code> (seconds or an HTTP date) is standard and widely honoured by clients and SDKs.</li>
+<li><code>RateLimit-*</code> headers come from an IETF draft. Earlier drafts used separate <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code>, <code>RateLimit-Reset</code>; later drafts moved to combined <code>RateLimit</code> and <code>RateLimit-Policy</code> fields. Many APIs still send the older <code>X-RateLimit-*</code> names. Check the current draft and pick one consistently.</li>
+<li>Send the remaining/limit headers on <strong>successful</strong> responses too, so well-behaved clients can slow down before hitting the wall.</li>
+<li>Use <code>503 Service Unavailable</code> (also with <code>Retry-After</code>) when <strong>you</strong> are overloaded, and <code>429</code> when <strong>the caller</strong> exceeded their allowance. The distinction matters for client retry logic and for alerting.</li>
+</ul>
+<h2>7. Choosing the Limit Key</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Good for</th>
+<th>Weakness</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IP address</td>
+<td>Anonymous endpoints, login, sign-up</td>
+<td>NAT/corporate proxies share one IP; attackers rotate IPs; IPv6 gives each attacker many addresses (limit by /64 prefix)</td>
+</tr>
+<tr>
+<td>User ID</td>
+<td>Authenticated per-user fairness</td>
+<td>Needs authentication first; attackers create many accounts</td>
+</tr>
+<tr>
+<td>API key / client ID</td>
+<td>Partner and developer APIs, billing tiers</td>
+<td>Leaked keys; one key used by many end users</td>
+</tr>
+<tr>
+<td>Tenant / organisation</td>
+<td>Multi-tenant SaaS fairness and plans</td>
+<td>One tenant&#39;s heavy user consumes the shared budget</td>
+</tr>
+<tr>
+<td>Route / operation</td>
+<td>Expensive endpoints (<code>POST /claims/bulk</code>, search, report export)</td>
+<td>Must combine with a caller key</td>
+</tr>
+<tr>
+<td>Global</td>
+<td>Protecting a fixed-capacity dependency</td>
+<td>Not fair between callers; that is load shedding territory</td>
+</tr>
+</tbody></table>
+<p>Real systems combine them: for example <code>login: 5/min per IP and 10/hour per username</code>, <code>API: 1,000/min per API key, 50,000/day per tenant</code>, <code>bulk: 10/hour per tenant</code>. Limits can also be <strong>cost-based</strong> (a search costs 5 units, a GET costs 1) rather than request-based.</p>
+<h2>8. Throttling vs Load Shedding</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Rate limiting / throttling</th>
+<th>Load shedding</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trigger</td>
+<td>A <strong>caller</strong> exceeds <strong>their</strong> allowance</td>
+<td>The <strong>system</strong> is overloaded, regardless of who is calling</td>
+</tr>
+<tr>
+<td>Question asked</td>
+<td>&quot;Has this client used its quota?&quot;</td>
+<td>&quot;Can I handle this request right now?&quot;</td>
+</tr>
+<tr>
+<td>Signal</td>
+<td>Counters per key</td>
+<td>CPU, queue length, concurrency, latency</td>
+</tr>
+<tr>
+<td>Response</td>
+<td><code>429</code> + <code>Retry-After</code></td>
+<td><code>503</code> + <code>Retry-After</code>, or a cheaper degraded response</td>
+</tr>
+<tr>
+<td>Prioritisation</td>
+<td>By plan/tier</td>
+<td>By request importance (checkout before recommendations; health checks always)</td>
+</tr>
+</tbody></table>
+<p>Throttling can also mean <strong>slowing down</strong> rather than rejecting: queueing (leaky bucket), adding delay, or reducing quality (smaller page sizes, lower image resolution). Both are covered further in &quot;Resilience Patterns&quot;.</p>
+<p><strong>Client side:</strong> well-behaved clients respect <code>Retry-After</code>, retry with exponential backoff and jitter, and use their own token bucket for outbound calls so they never hit a partner&#39;s limit in the first place.</p>
+<h2>9. Rate Limiting in ASP.NET Core</h2>
+<p>ASP.NET Core (.NET 7+) ships rate limiting middleware in <code>Microsoft.AspNetCore.RateLimiting</code> with built-in <code>FixedWindowLimiter</code>, <code>SlidingWindowLimiter</code> (segment-based, similar to the sliding window counter), <code>TokenBucketLimiter</code> and <code>ConcurrencyLimiter</code>, plus <code>PartitionedRateLimiter</code> to limit per user, API key or IP.</p>
+<pre><code class="language-csharp">builder.Services.AddRateLimiter(o =&gt;
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(&quot;per-api-key&quot;, ctx =&gt;
+        RateLimitPartition.GetTokenBucketLimiter(
+            ctx.Request.Headers[&quot;X-Api-Key&quot;].ToString(),
+            _ =&gt; new TokenBucketRateLimiterOptions
+            {
+                TokenLimit = 100, TokensPerPeriod = 50,
+                ReplenishmentPeriod = TimeSpan.FromSeconds(10), QueueLimit = 0
+            }));
+});
+app.UseRateLimiter();
+app.MapPost(&quot;/claims&quot;, CreateClaim).RequireRateLimiting(&quot;per-api-key&quot;);
+</code></pre>
+<p>These limiters keep state <strong>in process memory</strong>, so with N instances the effective limit is N times higher. For a hard global limit, use the gateway (Azure API Management policies such as <code>rate-limit-by-key</code>) or a Redis-backed limiter like the Lua script above. The &quot;Rate Limiting&quot; page in the Web API section has the full middleware walkthrough, and &quot;Design a Rate Limiter&quot; covers the end-to-end system.</p>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Rate limits protect against abuse, provide fairness between tenants, and control cost and capacity.</li>
+<li>Limit in layers: coarse IP limits at the edge, per-key quotas at the gateway, business limits in services.</li>
+<li>Token bucket allows controlled bursts; leaky bucket smooths output; fixed window is cheap but bursts at boundaries; sliding log is exact but memory-heavy; sliding counter is a cheap, close approximation.</li>
+<li>In-memory limiters multiply by instance count; use Redis or the gateway for shared limits.</li>
+<li>Read-modify-write in Redis must be atomic: use Lua scripts, not separate GET and SET.</li>
+<li>Return <code>429</code> with <code>Retry-After</code> for caller limits and <code>503</code> for overload.</li>
+<li>Decide fail-open vs fail-closed for when the limiter store is unavailable.</li>
+<li>Throttling is about the caller&#39;s allowance; load shedding is about the system&#39;s capacity.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Token bucket   : capacity = burst, rate = sustained; lazy refill from elapsed time
+Leaky bucket   : bounded queue drained at fixed rate; smooth output, adds latency
+Fixed window   : INCR key:{window}; cheap; up to 2x limit at boundary
+Sliding log    : sorted set of timestamps; exact; memory = limit per key
+Sliding counter: prev x (1 - elapsed fraction) + current; 2 counters; approximate
+Redis          : Lua for atomicity; TIME for clock; hash tags in Cluster; set TTLs
+Response       : 429 + Retry-After (+ RateLimit headers); 503 when overloaded
+Keys           : IP (anon), user, API key, tenant, route; combine them
+Failure mode   : fail open + local fallback (availability) or fail closed (protection)
+ASP.NET Core   : AddRateLimiter + PartitionedRateLimiter; per instance only
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain three reasons to rate limit with examples</li>
+<li><input disabled="" type="checkbox"> Draw and explain token bucket and leaky bucket</li>
+<li><input disabled="" type="checkbox"> Show the fixed window boundary burst with numbers</li>
+<li><input disabled="" type="checkbox"> Compute a sliding window counter estimate</li>
+<li><input disabled="" type="checkbox"> Write the INCR + EXPIRE race and its fix</li>
+<li><input disabled="" type="checkbox"> Explain why a Redis token bucket needs a Lua script</li>
+<li><input disabled="" type="checkbox"> Choose limit keys for a login endpoint and a multi-tenant API</li>
+<li><input disabled="" type="checkbox"> Return correct 429 headers and explain 429 vs 503</li>
+<li><input disabled="" type="checkbox"> Explain fail-open vs fail-closed</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Token bucket vs leaky bucket?</strong> Token bucket allows bursts up to capacity then a sustained rate; leaky bucket queues requests and releases them at a constant rate, smoothing output.</li>
+<li><strong>What is the fixed window boundary problem?</strong> Requests at the end of one window and the start of the next both pass, allowing up to twice the limit in a short span.</li>
+<li><strong>How does the sliding window counter work?</strong> It weights the previous window&#39;s count by the fraction still overlapping the sliding window and adds the current count.</li>
+<li><strong>Why not just use the sliding window log?</strong> It stores one timestamp per request, so memory grows with the limit and number of users.</li>
+<li><strong>How do you rate limit across many API instances?</strong> Use shared state (Redis) with atomic operations, or enforce at a gateway in front of the instances.</li>
+<li><strong>Why use Lua scripts in Redis for rate limiting?</strong> Redis runs a script atomically, preventing races where two instances read and write the same counter concurrently.</li>
+<li><strong>What happens if Redis goes down?</strong> Choose fail-open with a local in-memory fallback for availability, or fail-closed when protecting a fragile resource is more important.</li>
+<li><strong>What should a 429 response contain?</strong> <code>Retry-After</code>, ideally rate limit headers (limit, remaining, reset), and a Problem Details body.</li>
+<li><strong>What key would you limit login attempts by?</strong> Both IP (or IPv6 prefix) and username, with low limits and possibly progressive delays or CAPTCHA.</li>
+<li><strong>How do you handle a noisy tenant?</strong> Per-tenant quotas, separate limits per expensive route, and possibly bulkheads (separate pools or queues) for large tenants.</li>
+<li><strong>Throttling vs load shedding?</strong> Throttling enforces a caller&#39;s allowance; load shedding drops work when the whole system is overloaded, prioritising important requests.</li>
+<li><strong>Does ASP.NET Core&#39;s built-in rate limiter work across instances?</strong> No; its state is per process, so use a gateway or a distributed store for global limits.</li>
+<li><strong>How do you rate limit calls to a partner API?</strong> An outbound token or leaky bucket shared across your instances, with queuing and retries that respect their <code>Retry-After</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/api-design-for-scale/"><small>← Previous</small>API Design for Scale</a>
+          <a class="next" href="../../system-design/resilience-patterns/"><small>Next →</small>Resilience Patterns</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

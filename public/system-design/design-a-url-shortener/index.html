@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design a URL Shortener · System Design · Exec Recall</title>
+  <meta name="description" content="A URL shortener (like bit.ly or TinyURL) turns a long URL into a short code and redirects anyone who opens the short link. It is the classic warm-up case…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/design-a-url-shortener/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Design a URL Shortener · System Design · Exec Recall">
+  <meta property="og:description" content="A URL shortener (like bit.ly or TinyURL) turns a long URL into a short code and redirects anyone who opens the short link. It is the classic warm-up case…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/design-a-url-shortener/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Design a URL Shortener · System Design · Exec Recall">
+  <meta name="twitter:description" content="A URL shortener (like bit.ly or TinyURL) turns a long URL into a short code and redirects anyone who opens the short link. It is the classic warm-up case…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Design a URL Shortener","item":"https://execrecall.vercel.app/system-design/design-a-url-shortener/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Design a URL Shortener","description":"A URL shortener (like bit.ly or TinyURL) turns a long URL into a short code and redirects anyone who opens the short link. It is the classic warm-up case…","url":"https://execrecall.vercel.app/system-design/design-a-url-shortener/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/" class="active"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Design a URL Shortener</span></div>
+          <article class="md" id="md"><h1>Design a URL Shortener</h1>
+<p>A URL shortener (like bit.ly or TinyURL) turns a long URL into a short code and redirects anyone who opens the short link. It is the classic warm-up case study: simple API, very read-heavy traffic, and interesting choices around ID generation, caching, redirects and analytics.</p>
+<h2>1. Requirements</h2>
+<p><strong>Functional</strong></p>
+<ul>
+<li>Create a short URL for a long URL: <code>https://sho.rt/aZ3kP9q</code>.</li>
+<li>Redirect a short URL to the original URL.</li>
+<li>Optional <strong>custom alias</strong> (<code>sho.rt/claims-2025</code>).</li>
+<li>Optional <strong>expiry</strong> (date or never).</li>
+<li><strong>Click analytics</strong> per link (count, time series, referrer, country, device).</li>
+<li>Users can list and delete their links (authenticated); anonymous creation may be allowed with tighter limits.</li>
+</ul>
+<p><strong>Non-functional</strong></p>
+<ul>
+<li>100M new URLs per month, read:write = 100:1.</li>
+<li>Redirect latency low (p99 under ~50 ms server-side); highly available (redirects are the product).</li>
+<li>Short codes must be unique and should not be easily guessable in sequence (enumeration risk).</li>
+<li>Durable: a created link must keep working for years.</li>
+<li>Analytics can be eventually consistent (seconds to minutes).</li>
+</ul>
+<p><strong>Clarifying questions to ask</strong></p>
+<ul>
+<li>How long are links kept? (assume 5 years)</li>
+<li>Is a link editable after creation? (assume no; destination is immutable, which makes caching easy)</li>
+<li>Do we need the same long URL to return the same short code? (usually no; per-user dedup at most)</li>
+<li>Do we need real-time analytics or is a few minutes of delay fine?</li>
+<li>Any abuse concerns (phishing, malware)? (yes, always)</li>
+</ul>
+<h2>2. Capacity Estimation</h2>
+<pre><code class="language-text">Writes
+  100M new URLs / month
+  seconds per month = 30 x 86,400 = 2,592,000
+  write QPS = 100,000,000 / 2,592,000 ~ 38.6 /s   -&gt; ~40 /s average
+  peak (x3)                                        -&gt; ~120 /s
+
+Reads (100:1)
+  10B redirects / month
+  read QPS = 10,000,000,000 / 2,592,000 ~ 3,858 /s -&gt; ~4,000 /s average
+  peak (x3)                                        -&gt; ~12,000 /s
+
+Storage (5 years)
+  URLs = 100M x 12 x 5 = 6B records
+  record ~ 500 bytes (long URL ~200 B avg, code, owner, timestamps, metadata, index overhead)
+  6B x 500 B = 3,000,000,000,000 B = 3 TB  (x3 replication -&gt; 9 TB raw)
+
+Short code length (Base62: a-z, A-Z, 0-9)
+  62^6 = 56,800,235,584  (~56.8B)  &gt; 6B needed  -&gt; 6 chars is enough
+  62^7 = 3,521,614,606,208 (~3.5T)               -&gt; 7 chars gives lots of headroom
+  choose 7 chars (room for growth, sparse space makes guessing harder)
+
+Cache
+  redirects per day = 10B / 30 ~ 333M
+  cache the hottest 20% of daily requested links: 0.2 x 333M ~ 67M entries
+  67M x 500 B ~ 33 GB   -&gt; fits in a small Redis cluster (a few nodes)
+
+Bandwidth
+  reads: 4,000 /s x ~500 B ~ 2 MB/s (tiny); redirect responses have no body to speak of
+  analytics events: 4,000 /s x ~200 B ~ 0.8 MB/s -&gt; ~69 GB/day raw click events
+</code></pre>
+<p>Takeaway: the data is small (a few TB), writes are trivial; the design is about <strong>fast, highly available reads</strong> and <strong>unique IDs</strong>.</p>
+<h2>3. API Design</h2>
+<pre><code class="language-http">POST /api/v1/urls
+Authorization: Bearer &lt;token&gt;
+Content-Type: application/json
+
+{
+  &quot;longUrl&quot;: &quot;https://claims.example.com/status?claimId=1007&amp;src=sms&quot;,
+  &quot;customAlias&quot;: &quot;claim-1007&quot;,
+  &quot;expiresAt&quot;: &quot;2027-01-01T00:00:00Z&quot;
+}
+
+201 Created
+Location: /api/v1/urls/claim-1007
+{
+  &quot;code&quot;: &quot;claim-1007&quot;,
+  &quot;shortUrl&quot;: &quot;https://sho.rt/claim-1007&quot;,
+  &quot;longUrl&quot;: &quot;https://claims.example.com/status?claimId=1007&amp;src=sms&quot;,
+  &quot;expiresAt&quot;: &quot;2027-01-01T00:00:00Z&quot;
+}
+</code></pre>
+<pre><code class="language-http">GET /aZ3kP9q
+
+302 Found
+Location: https://claims.example.com/status?claimId=1007&amp;src=sms
+Cache-Control: private, max-age=0
+</code></pre>
+<pre><code class="language-http">GET /api/v1/urls/aZ3kP9q/stats?from=2026-11-01&amp;to=2026-11-30&amp;granularity=day
+DELETE /api/v1/urls/aZ3kP9q
+</code></pre>
+<p>Errors: <code>409 Conflict</code> when a custom alias is taken, <code>400</code> for invalid or blocked URLs, <code>404</code> unknown code, <code>410 Gone</code> for expired or deleted links, <code>429</code> when rate limited.</p>
+<h2>4. Data Model</h2>
+<p>The core access pattern is a <strong>point lookup by short code</strong>. Nothing else is on the hot path.</p>
+<pre><code class="language-sql">CREATE TABLE urls (
+    code         VARCHAR(16)   NOT NULL PRIMARY KEY,  -- 7-char Base62 or custom alias
+    long_url     VARCHAR(2048) NOT NULL,
+    owner_id     BIGINT        NULL,
+    created_at   TIMESTAMP     NOT NULL,
+    expires_at   TIMESTAMP     NULL,
+    is_custom    BOOLEAN       NOT NULL DEFAULT FALSE,
+    status       SMALLINT      NOT NULL DEFAULT 0     -- 0 active, 1 deleted, 2 blocked
+);
+
+CREATE INDEX ix_urls_owner ON urls (owner_id, created_at DESC);  -- &quot;my links&quot; page
+</code></pre>
+<p>Analytics is a separate store (append-only events, aggregated):</p>
+<pre><code class="language-sql">-- aggregated counts, written by the analytics pipeline
+CREATE TABLE url_clicks_daily (
+    code     VARCHAR(16) NOT NULL,
+    day      DATE        NOT NULL,
+    country  CHAR(2)     NOT NULL,
+    clicks   BIGINT      NOT NULL,
+    PRIMARY KEY (code, day, country)
+);
+</code></pre>
+<p><strong>Key-value vs SQL</strong></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Fit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Key-value / wide-column (DynamoDB, Cosmos DB, Cassandra)</td>
+<td>Perfect for <code>get(code)</code>; partitions naturally by code; scales horizontally with little effort</td>
+</tr>
+<tr>
+<td>SQL (Azure SQL, PostgreSQL)</td>
+<td>Works fine at 3 TB with sharding or a large instance; gives unique constraints, the owner index and familiar tooling</td>
+</tr>
+</tbody></table>
+<p>Either is defensible. A common answer: <strong>key-value store for the <code>code -&gt; url</code> mapping</strong> (partition key = code), plus SQL or the same store for user-facing listings. For Azure, Cosmos DB with <code>/code</code> as partition key gives single-digit ms point reads.</p>
+<h2>5. High-Level Design</h2>
+<pre><code class="language-mermaid">graph LR
+    C[&quot;Clients&quot;] --&gt; CDN[&quot;CDN / Front Door&quot;]
+    CDN --&gt; LB[&quot;Load balancer&quot;]
+    LB --&gt; RS[&quot;Redirect service&quot;]
+    LB --&gt; WS[&quot;Write API service&quot;]
+    RS --&gt; Cache[(&quot;Redis cache&quot;)]
+    RS --&gt; DB[(&quot;URL store (KV)&quot;)]
+    WS --&gt; IDG[&quot;ID generator&quot;]
+    WS --&gt; DB
+    WS --&gt; Safe[&quot;URL safety check&quot;]
+    RS --&gt; Q[&quot;Click event queue&quot;]
+    Q --&gt; AP[&quot;Analytics consumers&quot;]
+    AP --&gt; ADB[(&quot;Analytics store&quot;)]
+</code></pre>
+<p><strong>Write path:</strong> client calls <code>POST /urls</code> → auth and rate limit at the gateway → validate the URL and run safety checks → get a unique ID (or reserve the custom alias) → store <code>code -&gt; longUrl</code> → return the short URL.</p>
+<p><strong>Read path:</strong> client opens <code>sho.rt/aZ3kP9q</code> → edge (CDN may serve a cached redirect for 301s) → redirect service checks Redis → on miss reads the KV store and populates the cache → returns 301/302 → asynchronously publishes a click event to a queue.</p>
+<p>Read and write services are separate deployments because they scale very differently (100:1).</p>
+<h2>6. Deep Dives</h2>
+<h3>6.1 Generating short codes</h3>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Hash + truncate</strong></td>
+<td><code>base62(md5(longUrl))[0..7]</code></td>
+<td>Same URL gives same code; stateless</td>
+<td>Collisions; must check DB and retry with salt; leaks nothing about volume</td>
+</tr>
+<tr>
+<td><strong>Random Base62</strong></td>
+<td>7 random chars</td>
+<td>Simple; unguessable</td>
+<td>Collision check on insert (conditional write); rare retries</td>
+</tr>
+<tr>
+<td><strong>Counter + Base62</strong></td>
+<td>Global sequence number → Base62</td>
+<td>No collisions, short codes</td>
+<td>Single counter is a bottleneck; sequential codes are guessable</td>
+</tr>
+<tr>
+<td><strong>Ticket server / range allocation</strong></td>
+<td>Each app server leases a block (e.g. 1,000,000 ids) from a central counter</td>
+<td>No per-write coordination; no collisions</td>
+<td>Gaps when servers die (fine); still sequential within block unless shuffled</td>
+</tr>
+<tr>
+<td><strong>Snowflake-style IDs</strong></td>
+<td>64-bit time + machine + sequence → Base62 (~11 chars)</td>
+<td>Decentralised, ordered, no collisions</td>
+<td>Longer codes; needs unique worker ids and sane clocks</td>
+</tr>
+</tbody></table>
+<p><strong>Collision handling for hash/random:</strong> insert with a conditional write (<code>INSERT ... </code> failing on duplicate primary key, or <code>IfNotExists</code> / <code>attribute_not_exists</code> in KV stores). On conflict, regenerate (random) or append a salt and rehash (hash). With 7 chars (3.5T space) and 6B records, the space is under 0.2% full, so retries are rare.</p>
+<p><strong>Making counters non-guessable:</strong> apply a reversible permutation (for example, multiply by a large odd number modulo 62^7, or a small block cipher such as a Feistel network over the id) before Base62 encoding.</p>
+<pre><code class="language-csharp">public static class Base62
+{
+    private const string Alphabet = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ&quot;;
+
+    public static string Encode(long value, int minLength = 7)
+    {
+        var chars = new Stack&lt;char&gt;();
+        while (value &gt; 0) { chars.Push(Alphabet[(int)(value % 62)]); value /= 62; }
+        while (chars.Count &lt; minLength) chars.Push(&#39;0&#39;);
+        return new string(chars.ToArray());
+    }
+}
+
+// Range allocation: each instance leases a block from a central counter (SQL sequence, Redis INCRBY)
+public sealed class RangeIdAllocator(ICounterStore store, int blockSize = 1_000_000)
+{
+    private long _next, _end;
+    private readonly object _lock = new();
+
+    public long NextId()
+    {
+        lock (_lock)
+        {
+            if (_next &gt;= _end)
+            {
+                _end = store.IncrementBy(&quot;url-id&quot;, blockSize);   // atomic, returns new upper bound
+                _next = _end - blockSize;
+            }
+            return _next++;
+        }
+    }
+}
+</code></pre>
+<p>A Snowflake id is <code>41 bits timestamp ms | 10 bits worker id | 12 bits sequence</code>, giving 4,096 ids per ms per worker. Base62 of a 63-bit number is up to 11 chars, so it is longer than needed here; range allocation gives 7-char codes.</p>
+<p><strong>Recommended answer:</strong> range-allocated counter (ticket server backed by a DB sequence or Redis <code>INCRBY</code>, replicated) + permutation + Base62 for 7-char codes, and a conditional insert as a safety net.</p>
+<h3>6.2 Custom aliases and expiry</h3>
+<ul>
+<li>Custom aliases share the <code>code</code> keyspace. Reserve with a conditional insert; <code>409</code> on conflict.</li>
+<li>Validate: allowed characters, length 4–30, block reserved words (<code>api</code>, <code>admin</code>, <code>login</code>) and offensive terms.</li>
+<li>Generated codes can never clash with aliases if aliases must contain a character the generator never emits (for example a hyphen) or have a different length; otherwise rely on the conditional insert.</li>
+<li><strong>Expiry</strong>: store <code>expires_at</code>; the redirect service checks it and returns <code>410</code>. A background job (or the store&#39;s TTL feature, like Cosmos DB TTL or DynamoDB TTL) removes expired rows. Set cache TTL to <code>min(default TTL, expires_at - now)</code>.</li>
+<li>Do not recycle expired codes quickly; old links in emails would point somewhere new.</li>
+</ul>
+<h3>6.3 301 vs 302 and analytics</h3>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>301 Moved Permanently</strong></td>
+<td>Browsers and CDNs may cache it indefinitely</td>
+<td>Fewer hits on our servers; we lose analytics for repeat clicks; cannot change or disable the link for users who cached it</td>
+</tr>
+<tr>
+<td><strong>302 Found / 307 Temporary Redirect</strong></td>
+<td>Not cached by default</td>
+<td>Every click reaches us: accurate analytics, can disable abusive links instantly</td>
+</tr>
+</tbody></table>
+<p>Products that sell analytics use <strong>302</strong> (with <code>Cache-Control: private, max-age=0</code>, or short max-age). If analytics are not needed and load is the concern, 301 with CDN caching is cheapest. A middle ground: 302 with a short CDN cache (seconds to minutes) for very hot links, accepting approximate counts from CDN logs.</p>
+<h3>6.4 Caching hot URLs</h3>
+<ul>
+<li>Traffic is highly skewed: a few links get most clicks (a viral post, an SMS blast).</li>
+<li><strong>Cache-aside in Redis</strong> (Azure Cache for Redis): key <code>u:{code}</code> → long URL; TTL hours to days; LRU eviction. Mappings are immutable, so invalidation is only needed on delete/block (delete the key, and purge the CDN if used).</li>
+<li><strong>Negative caching</strong>: cache &quot;not found&quot; for a short time so scanners guessing codes do not hammer the DB.</li>
+<li><strong>In-process L1 cache</strong> in each redirect instance for the hottest few thousand codes (seconds of TTL) absorbs spikes without a network hop.</li>
+<li>Expected hit ratio is high (80%+), so the DB sees a few hundred to a few thousand reads per second at peak.</li>
+</ul>
+<h3>6.5 Analytics pipeline</h3>
+<pre><code class="language-mermaid">graph LR
+    RS[&quot;Redirect service&quot;] --&gt;|&quot;click event&quot;| EH[&quot;Event Hubs / Kafka&quot;]
+    EH --&gt; SP[&quot;Stream processor&quot;]
+    SP --&gt; AGG[(&quot;Aggregates: clicks per code per day&quot;)]
+    EH --&gt; Lake[(&quot;Data lake: raw events&quot;)]
+    AGG --&gt; StatsAPI[&quot;Stats API&quot;]
+</code></pre>
+<ul>
+<li>The redirect must not wait for analytics. Publish the event asynchronously (fire-and-forget with a local buffer, or batch sends). Losing a tiny fraction of click events is usually acceptable; the redirect is not.</li>
+<li>Event: <code>code, timestamp, ip (hashed or truncated), user agent, referrer, country (from IP lookup)</code>.</li>
+<li>Stream processor (Azure Stream Analytics, Flink, Spark, or a simple consumer) aggregates per minute/day and writes counters to a store optimised for time-series queries (Cosmos DB, Cassandra, ClickHouse, Azure Data Explorer).</li>
+<li>Raw events land in a data lake for ad-hoc analysis. Treat IPs as personal data (truncate or hash, retention limits).</li>
+</ul>
+<h3>6.6 Abuse prevention</h3>
+<ul>
+<li>Shorteners are attractive to phishing and malware campaigns. Check destination URLs against threat feeds (Google Safe Browsing, Microsoft Defender threat intelligence, internal block lists) at creation and periodically afterwards.</li>
+<li>Rate limit creation per user, API key and IP; stricter for anonymous users; CAPTCHA on the anonymous web form.</li>
+<li>Allow reporting; a <code>blocked</code> status makes the redirect show a warning page instead.</li>
+<li>Avoid open-redirect issues on your own domains; never redirect to <code>javascript:</code> or <code>data:</code> URLs; allow only <code>http</code>/<code>https</code>.</li>
+<li>Non-sequential codes prevent easy enumeration of everyone&#39;s links.</li>
+</ul>
+<h2>7. Scaling &amp; Bottlenecks</h2>
+<ul>
+<li><strong>Redirect service</strong> is stateless; scale horizontally behind the load balancer (AKS, Container Apps, App Service). Deploy in multiple regions with Azure Front Door or Route 53 latency routing; reads are served locally.</li>
+<li><strong>Data store sharding by short code</strong>: hash of the code as partition key spreads load evenly; a lookup always hits one partition. Range sharding by code is a bad idea if codes are sequential (hot last shard).</li>
+<li><strong>Multi-region</strong>: the mapping is immutable, so asynchronous replication to read regions is safe; a link created in one region may take a second to appear elsewhere. Mitigate by routing the creator&#39;s first redirect to the home region, or writing through to the local cache.</li>
+<li><strong>ID generation</strong>: range allocation removes the counter from the hot path; one counter call per million ids. Give each region its own id range prefix to avoid cross-region coordination.</li>
+<li><strong>Hot keys</strong>: L1 in-process cache + Redis replicas for viral links; CDN caching if using short-lived cached redirects.</li>
+<li><strong>Analytics</strong>: partition the event stream by code; scale consumers with partitions.</li>
+</ul>
+<h2>8. Trade-offs &amp; Alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Option A</th>
+<th>Option B</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Code generation</td>
+<td>Hash (dedup, collisions)</td>
+<td>Counter ranges (no collisions, needs permutation)</td>
+<td>Counter ranges + permutation; hash if dedup matters</td>
+</tr>
+<tr>
+<td>Redirect code</td>
+<td>301 (cheap, cached)</td>
+<td>302 (analytics, control)</td>
+<td>302 if analytics or abuse blocking matter</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Key-value (scale, simple)</td>
+<td>SQL (constraints, tooling)</td>
+<td>KV for mapping; either is fine at 3 TB</td>
+</tr>
+<tr>
+<td>Analytics write</td>
+<td>Synchronous DB increment</td>
+<td>Async queue + aggregation</td>
+<td>Async; never slow the redirect</td>
+</tr>
+<tr>
+<td>Duplicate long URLs</td>
+<td>Same code for same URL</td>
+<td>New code each time</td>
+<td>New code per request (per-user dedup optional)</td>
+</tr>
+<tr>
+<td>Code length</td>
+<td>6 chars (56.8B)</td>
+<td>7 chars (3.5T)</td>
+<td>7 for headroom and sparsity</td>
+</tr>
+</tbody></table>
+<h2>9. How to Present This in an Interview</h2>
+<pre><code class="language-text">0-5 min    Requirements: create, redirect, alias, expiry, analytics; 100M/month, 100:1; latency, availability
+5-10 min   Estimation: ~40 writes/s, ~4K reads/s (12K peak), 6B URLs, 3 TB, 7-char Base62
+10-15 min  API: POST /urls, GET /{code} -&gt; 302, stats endpoint; data model keyed by code
+15-25 min  High-level diagram: edge, redirect service, write service, Redis, KV store, ID generator, queue
+25-38 min  Deep dives: ID generation and collisions, 301 vs 302, caching hot keys, analytics pipeline
+38-43 min  Scaling: sharding by code, multi-region reads, abuse prevention
+43-45 min  Trade-offs summary and what you would build first
+</code></pre>
+<p>Lead with the numbers: once you show the system is tiny in storage but heavy in reads, the caching and ID choices follow naturally.</p>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>The hot path is one key lookup; cache it and keep the redirect service stateless.</li>
+<li>7 Base62 characters give about 3.5 trillion codes, far more than 6B needed over 5 years.</li>
+<li>Counter ranges avoid collisions and coordination; permute ids so codes are not guessable.</li>
+<li>302 keeps analytics and control; 301 offloads traffic but loses both.</li>
+<li>Analytics are asynchronous through a queue and aggregated; redirects never block on them.</li>
+<li>Shard by short code hash; replicate immutable mappings to read regions.</li>
+<li>Abuse checks (safe browsing, rate limits, blocking) are part of the design, not an afterthought.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">QPS        writes ~40/s (peak ~120), reads ~4K/s (peak ~12K)
+Storage    6B x 500 B = 3 TB (5 years), cache ~33 GB for hot 20%
+Code       Base62, 7 chars, 62^7 ~ 3.5T
+IDs        range allocation (INCRBY 1M) + permutation + Base62; conditional insert as guard
+Redirect   302 + Cache-Control private for analytics; 301 for pure offload
+Cache      Redis cache-aside, L1 in-process, negative cache, TTL &lt;= expiry
+Store      KV (Cosmos DB / DynamoDB / Cassandra) partitioned by code
+Analytics  redirect -&gt; Event Hubs/Kafka -&gt; stream agg -&gt; stats store + lake
+Errors     409 alias taken, 410 expired, 404 unknown, 429 rate limited
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Derive QPS, storage and code length from 100M/month and 100:1</li>
+<li><input disabled="" type="checkbox"> Compare hashing, random, counter, ticket server and Snowflake for code generation</li>
+<li><input disabled="" type="checkbox"> Explain how collisions are detected and resolved</li>
+<li><input disabled="" type="checkbox"> Justify 301 vs 302</li>
+<li><input disabled="" type="checkbox"> Design the cache, including negative caching and hot keys</li>
+<li><input disabled="" type="checkbox"> Choose a database and partition key</li>
+<li><input disabled="" type="checkbox"> Draw the analytics pipeline</li>
+<li><input disabled="" type="checkbox"> List abuse-prevention measures</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not use an auto-increment id directly?</strong> It is a single write bottleneck across shards and exposes volume and sequential codes; use range allocation and permute the id.</li>
+<li><strong>What if two users shorten the same URL?</strong> Usually give each a new code (different owners, analytics, expiry); optionally dedup per user with a <code>(owner, hash(longUrl))</code> index.</li>
+<li><strong>How do you detect hash collisions?</strong> Conditional insert on the code primary key; on conflict add a salt and rehash.</li>
+<li><strong>How would you support 10x traffic?</strong> More redirect instances, larger Redis cluster with replicas, more DB partitions, CDN caching of short-lived redirects for hot links.</li>
+<li><strong>How do you handle a viral link?</strong> L1 in-process cache, Redis replicas, optional short CDN caching; the DB is barely touched.</li>
+<li><strong>How do you delete or block a link instantly?</strong> Mark it in the store, delete the cache key, purge the CDN; this only works fully with 302 redirects.</li>
+<li><strong>How do you make analytics accurate under high load?</strong> Durable event stream with batching, idempotent aggregation keyed by event id, and accepting small loss if the redirect must stay fast.</li>
+<li><strong>Why a separate read and write service?</strong> Different scaling (100:1), different dependencies (ID generator, safety checks), and isolation so a write-side problem does not break redirects.</li>
+<li><strong>How does multi-region work?</strong> Mappings are immutable, so replicate asynchronously and serve reads locally; give each region its own id range.</li>
+<li><strong>How do you prevent enumeration of private links?</strong> Non-sequential codes, large sparse code space, rate limiting and negative caching on 404s, and optional password-protected links.</li>
+<li><strong>How do you implement expiry?</strong> Store <code>expires_at</code>, check on redirect and return 410, set cache TTL no longer than remaining life, and purge with DB TTL or a cleanup job.</li>
+<li><strong>SQL or NoSQL?</strong> The access pattern is a point lookup so a KV store fits perfectly, but SQL with sharding is fine at this size; justify with the access pattern, not fashion.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/security-in-system-design/"><small>← Previous</small>Security in System Design</a>
+          <a class="next" href="../../system-design/design-a-rate-limiter/"><small>Next →</small>Design a Rate Limiter</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

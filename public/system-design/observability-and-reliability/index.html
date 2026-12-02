@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Observability &amp; Reliability · System Design · Exec Recall</title>
+  <meta name="description" content="Observability is the ability to understand what a system is doing from the outside, using the telemetry it emits; reliability is the practice of setting…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/observability-and-reliability/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Observability &amp; Reliability · System Design · Exec Recall">
+  <meta property="og:description" content="Observability is the ability to understand what a system is doing from the outside, using the telemetry it emits; reliability is the practice of setting…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/observability-and-reliability/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Observability &amp; Reliability · System Design · Exec Recall">
+  <meta name="twitter:description" content="Observability is the ability to understand what a system is doing from the outside, using the telemetry it emits; reliability is the practice of setting…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Observability & Reliability","item":"https://execrecall.vercel.app/system-design/observability-and-reliability/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Observability & Reliability","description":"Observability is the ability to understand what a system is doing from the outside, using the telemetry it emits; reliability is the practice of setting…","url":"https://execrecall.vercel.app/system-design/observability-and-reliability/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/" class="active"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Observability &amp; Reliability</span></div>
+          <article class="md" id="md"><h1>Observability &amp; Reliability</h1>
+<p>Observability is the ability to understand what a system is doing from the outside, using the telemetry it emits; reliability is the practice of setting targets for that behaviour and engineering to meet them. This page covers logs, metrics and traces, structured logging, the RED and USE methods, distributed tracing with OpenTelemetry, dashboards and alerting, SLOs and error budgets with burn-rate alerts, incident response and postmortems, chaos engineering, disaster recovery and multi-region architecture.</p>
+<h2>1. Logs vs Metrics vs Traces</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Logs</th>
+<th>Metrics</th>
+<th>Traces</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What</td>
+<td>Timestamped records of discrete events</td>
+<td>Numeric measurements aggregated over time</td>
+<td>The path of one request across services, as a tree of timed spans</td>
+</tr>
+<tr>
+<td>Example</td>
+<td><code>Claim 1007 approved by adjuster-31</code></td>
+<td><code>http_requests_total{route=&quot;/claims&quot;,status=&quot;500&quot;}</code>, p99 latency</td>
+<td><code>POST /claims</code> took 840 ms: 600 ms in Fraud service, 180 ms in Policy DB</td>
+</tr>
+<tr>
+<td>Answers</td>
+<td>&quot;What exactly happened to this request?&quot;</td>
+<td>&quot;Is the system healthy? Is it getting worse?&quot;</td>
+<td>&quot;Where is the time going? Which service failed?&quot;</td>
+</tr>
+<tr>
+<td>Cardinality</td>
+<td>Unlimited (any field)</td>
+<td>Must be low (each label combination is a time series)</td>
+<td>High, but usually sampled</td>
+</tr>
+<tr>
+<td>Cost driver</td>
+<td>Volume (GB ingested)</td>
+<td>Number of time series</td>
+<td>Number of spans stored</td>
+</tr>
+<tr>
+<td>Retention</td>
+<td>Days to weeks (longer for audit)</td>
+<td>Months to years (downsampled)</td>
+<td>Days</td>
+</tr>
+<tr>
+<td>Typical tools</td>
+<td>Elasticsearch/OpenSearch, Loki, Azure Monitor Logs (Log Analytics), Splunk</td>
+<td>Prometheus, Azure Monitor Metrics, Datadog</td>
+<td>Jaeger, Tempo, Zipkin, Application Insights</td>
+</tr>
+</tbody></table>
+<p>Use them together: a <strong>metric</strong> alert fires (error rate up), a <strong>trace</strong> shows which service and operation is failing, and <strong>logs</strong> for that trace ID show the exact exception. The glue is a shared <strong>trace ID</strong> in all three.</p>
+<p><strong>Monitoring vs observability:</strong> monitoring checks known failure modes (&quot;is CPU over 90%?&quot;); observability lets you ask new questions about unknown failures (&quot;why are claims from hospital HSP-12 slow only on mobile?&quot;) because the telemetry is rich enough.</p>
+<h2>2. Structured Logging</h2>
+<p>Log <strong>events with named properties</strong>, not formatted strings, so you can query by field.</p>
+<pre><code class="language-csharp">// Bad: a string that must be parsed with regexes later
+logger.LogInformation($&quot;Claim {claimId} approved for {amount} by {user}&quot;);
+
+// Good: message template with named properties (also avoids string allocation when the level is disabled)
+logger.LogInformation(&quot;Claim {ClaimId} approved for {Amount} by {AdjusterId}&quot;, claimId, amount, adjusterId);
+</code></pre>
+<p>Output (JSON, via the console JSON formatter, Serilog or OpenTelemetry):</p>
+<pre><code class="language-json">{
+  &quot;timestamp&quot;: &quot;2026-12-02T10:00:00.123Z&quot;,
+  &quot;level&quot;: &quot;Information&quot;,
+  &quot;message&quot;: &quot;Claim clm_1007 approved for 1250 by adjuster-31&quot;,
+  &quot;ClaimId&quot;: &quot;clm_1007&quot;,
+  &quot;Amount&quot;: 1250,
+  &quot;AdjusterId&quot;: &quot;adjuster-31&quot;,
+  &quot;TraceId&quot;: &quot;4bf92f3577b34da6a3ce929d0e0e4736&quot;,
+  &quot;SpanId&quot;: &quot;00f067aa0ba902b7&quot;,
+  &quot;service&quot;: &quot;claims-api&quot;,
+  &quot;env&quot;: &quot;prod&quot;,
+  &quot;version&quot;: &quot;2026.12.1&quot;
+}
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Include <strong>trace ID and span ID</strong> in every log line (automatic with OpenTelemetry and ASP.NET Core).</li>
+<li>Add context once with <strong>scopes</strong> (tenant, user, claim ID) rather than repeating it.</li>
+<li>Use levels consistently: <code>Error</code> = needs attention, <code>Warning</code> = unexpected but handled, <code>Information</code> = significant business events, <code>Debug</code> = off in production.</li>
+<li><strong>Never log secrets or sensitive PII</strong> (passwords, tokens, full card numbers, medical details). Mask or hash identifiers where required by regulation.</li>
+<li>Control <strong>volume and cost:</strong> sample noisy success logs, avoid logging inside tight loops, set retention per log category.</li>
+</ul>
+<p>The &quot;Logging&quot; page in the Web API section covers <code>ILogger</code>, Serilog and scopes in ASP.NET Core.</p>
+<h2>3. What to Measure: RED and USE</h2>
+<p><strong>RED method</strong> for request-driven <strong>services</strong> (APIs, microservices):</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Meaning</th>
+<th>Example metric</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>R</strong>ate</td>
+<td>Requests per second</td>
+<td><code>http.server.request.duration</code> count per second, by route</td>
+</tr>
+<tr>
+<td><strong>E</strong>rrors</td>
+<td>Failed requests per second (or ratio)</td>
+<td>5xx responses / total</td>
+</tr>
+<tr>
+<td><strong>D</strong>uration</td>
+<td>Latency distribution</td>
+<td>p50, p95, p99 of request duration (use histograms, not averages)</td>
+</tr>
+</tbody></table>
+<p><strong>USE method</strong> for <strong>resources</strong> (CPU, memory, disks, connection pools, queues):</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>U</strong>tilisation</td>
+<td>Percentage of time/capacity busy</td>
+<td>CPU 75%, connection pool 90/100 in use</td>
+</tr>
+<tr>
+<td><strong>S</strong>aturation</td>
+<td>Extra work waiting</td>
+<td>Run queue length, thread pool queue, message queue depth, consumer lag</td>
+</tr>
+<tr>
+<td><strong>E</strong>rrors</td>
+<td>Error events</td>
+<td>Disk errors, connection failures, OOM kills</td>
+</tr>
+</tbody></table>
+<p>Google&#39;s <strong>four golden signals</strong> (latency, traffic, errors, saturation) combine both views.</p>
+<p><strong>Why percentiles, not averages:</strong> if 99 requests take 50 ms and 1 takes 5,000 ms, the average is (99 x 50 + 5,000) / 100 = (4,950 + 5,000) / 100 = 99.5 ms, which hides that 1 percent of users waited 5 seconds. Track p95/p99 (see &quot;Latency, Throughput &amp; Performance&quot;). Percentiles cannot be averaged across instances; aggregate histograms instead.</p>
+<p><strong>Business metrics</strong> matter too: claims submitted per minute, approval rate, settlement time. A drop in claims submitted can reveal an outage that technical metrics miss.</p>
+<p><strong>Cardinality warning:</strong> never put unbounded values (user ID, claim ID, full URL with IDs) in metric labels. Each unique combination creates a new time series and can explode cost and memory. Put those in logs and traces instead.</p>
+<h2>4. Distributed Tracing with OpenTelemetry</h2>
+<p>A <strong>trace</strong> represents one request end to end; it is a tree of <strong>spans</strong>. Each span is one unit of work (an incoming HTTP request, a DB query, an outgoing call, a message publish) with a start time, duration, status and attributes. Context (trace ID + parent span ID) is propagated between services in the W3C <code>traceparent</code> header.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant GW as Gateway
+    participant Cl as Claims API
+    participant Po as Policy API
+    participant DB as Claims DB
+    participant Bus as Service Bus
+    GW-&gt;&gt;Cl: POST /claims (traceparent: trace T, span A)
+    Cl-&gt;&gt;Po: GET /policies/POL-1001 (trace T, parent B)
+    Po--&gt;&gt;Cl: 200 (span C: 120 ms)
+    Cl-&gt;&gt;DB: INSERT claim (span D: 35 ms)
+    Cl-&gt;&gt;Bus: publish ClaimSubmitted (span E, context in message headers)
+    Cl--&gt;&gt;GW: 201 (span B: 240 ms total)
+</code></pre>
+<pre><code class="language-text">Trace T (240 ms)
+└─ B  POST /claims                       claims-api      240 ms
+   ├─ C  GET /policies/POL-1001          policy-api      120 ms
+   │   └─ C1 SELECT Policies             policy-db        90 ms   &lt;- most of the time
+   ├─ D  INSERT Claims                   claims-db        35 ms
+   └─ E  publish ClaimSubmitted          service-bus      12 ms
+       └─ F  process ClaimSubmitted      payments-worker  (linked, runs later)
+</code></pre>
+<p><strong>OpenTelemetry (OTel)</strong> is the vendor-neutral standard for traces, metrics and logs: SDKs, automatic instrumentation for ASP.NET Core, <code>HttpClient</code>, EF Core, SQL client, Redis and messaging, and the OTLP protocol to export to any backend.</p>
+<pre><code class="language-csharp">builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r =&gt; r.AddService(&quot;claims-api&quot;, serviceVersion: &quot;2026.12.1&quot;))
+    .WithTracing(t =&gt; t
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddSource(&quot;ClaimsApi&quot;)                  // custom ActivitySource below
+        .AddOtlpExporter())
+    .WithMetrics(m =&gt; m
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddRuntimeInstrumentation()
+        .AddMeter(&quot;ClaimsApi&quot;)
+        .AddOtlpExporter());
+
+// Custom span and business metric
+private static readonly ActivitySource Source = new(&quot;ClaimsApi&quot;);
+private static readonly Counter&lt;long&gt; ClaimsApproved = new Meter(&quot;ClaimsApi&quot;).CreateCounter&lt;long&gt;(&quot;claims.approved&quot;);
+
+using (var activity = Source.StartActivity(&quot;ApproveClaim&quot;))
+{
+    activity?.SetTag(&quot;claim.id&quot;, claimId);       // high-cardinality is fine on spans
+    // ... business logic ...
+    ClaimsApproved.Add(1, new KeyValuePair&lt;string, object?&gt;(&quot;tenant.tier&quot;, tier));   // low-cardinality label
+}
+</code></pre>
+<p><strong>Sampling:</strong> tracing every request at high volume is expensive. <strong>Head sampling</strong> decides at the start (keep 10 percent); <strong>tail sampling</strong> decides after the trace completes (keep all errors and slow traces, sample the rest), which needs a collector such as the OpenTelemetry Collector. For <strong>asynchronous messaging</strong>, propagate trace context in message headers so the consumer&#39;s span links back to the producer.</p>
+<h2>5. Dashboards and Alerting</h2>
+<p><strong>Dashboards</strong></p>
+<ul>
+<li>One <strong>service overview</strong> per service: RED metrics, saturation of key resources, dependency health, deployment markers.</li>
+<li>One <strong>business/user journey</strong> dashboard: claim submission funnel, settlement times.</li>
+<li>Put SLO status (Section 6) at the top. Dashboards are for investigation; they shouldn&#39;t need to be watched to detect problems.</li>
+</ul>
+<p><strong>Alerting principles</strong></p>
+<ul>
+<li><strong>Alert on symptoms, not causes.</strong> Page when users are affected (error rate, latency, failed checkouts), not when CPU is 85 percent. High CPU with happy users is not an emergency; a cause-based alert can be a ticket or dashboard item.</li>
+<li><strong>Every page must be actionable and urgent.</strong> If the on-call engineer can&#39;t do anything, or it can wait until morning, it is not a page.</li>
+<li><strong>Alert fatigue</strong> is a reliability risk: too many noisy alerts train people to ignore them, and the real one is missed. Regularly delete or tune alerts that fire without action.</li>
+<li><strong>Severity levels:</strong> page (wake someone up) vs ticket (fix in working hours) vs log/dashboard only.</li>
+<li>Link each alert to a <strong>runbook</strong>: what it means, how to check, how to mitigate.</li>
+<li>Use <strong>synthetic monitoring</strong> (scripted probes from outside: Application Insights availability tests, Pingdom) to detect total outages where no traffic means no errors.</li>
+</ul>
+<h2>6. SLIs, SLOs, SLAs and Error Budgets</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>SLI</strong> (indicator)</td>
+<td>A measured ratio of good events to total events</td>
+<td>Proportion of <code>POST /claims</code> returning non-5xx within 500 ms</td>
+</tr>
+<tr>
+<td><strong>SLO</strong> (objective)</td>
+<td>Target for an SLI over a window</td>
+<td>99.9% of claim submissions good over 30 days</td>
+</tr>
+<tr>
+<td><strong>SLA</strong> (agreement)</td>
+<td>Contract with consequences (credits)</td>
+<td>99.5% monthly availability or service credits</td>
+</tr>
+<tr>
+<td><strong>Error budget</strong></td>
+<td>100% minus the SLO: how much unreliability is allowed</td>
+<td>0.1% of requests, or ~43 minutes per 30 days</td>
+</tr>
+</tbody></table>
+<p>SLAs should be looser than SLOs so you have margin before contractual penalties.</p>
+<pre><code class="language-text">SLO 99.9% over 30 days
+  Time-based: 30 days x 24 h x 60 min = 43,200 min; 0.1% x 43,200 = 43.2 min of &quot;bad&quot; time
+  Request-based: 10,000,000 requests/month x 0.1% = 10,000 failed requests allowed
+
+Availability cheat table (per 30 days):
+  99%     -&gt; 432 min (7.2 h)
+  99.9%   -&gt; 43.2 min
+  99.95%  -&gt; 21.6 min
+  99.99%  -&gt; 4.32 min
+</code></pre>
+<p><strong>Error budget policy:</strong> if the budget is healthy, ship features faster and take risks; if it is exhausted, freeze risky releases and spend effort on reliability. This turns &quot;reliability vs velocity&quot; arguments into a data-driven decision.</p>
+<h3>Burn-rate alerts</h3>
+<p><strong>Burn rate</strong> = how fast you are consuming the error budget relative to plan. A burn rate of 1 uses exactly the whole budget over the SLO window; a burn rate of 10 uses it in a tenth of the time.</p>
+<pre><code class="language-text">SLO 99.9% -&gt; allowed error rate 0.1%
+Observed error rate 1.44% -&gt; burn rate = 1.44 / 0.1 = 14.4
+Budget consumed in 1 hour at 14.4x: 14.4 x 1 h / 720 h (30 days) = 0.02 = 2% of the monthly budget
+At that rate the whole budget is gone in 720 / 14.4 = 50 hours
+
+Common multi-window policy (from the Google SRE Workbook):
+  Page   : burn rate 14.4 over 1 h  (and over 5 min to confirm it&#39;s still happening) -&gt; 2% budget
+  Page   : burn rate 6    over 6 h  (and over 30 min)                              -&gt; 6 x 6 / 720 = 5% budget
+  Ticket : burn rate 1    over 3 days (and over 6 h)                               -&gt; 72 / 720 = 10% budget
+</code></pre>
+<p>Burn-rate alerts beat static thresholds (&quot;error rate over 1% for 5 minutes&quot;) because they scale with the SLO, catch both fast outages and slow leaks, and reset quickly when the problem stops (the short window).</p>
+<h2>7. Incident Response and Blameless Postmortems</h2>
+<p><strong>During an incident</strong></p>
+<ol>
+<li><strong>Detect:</strong> alert fires or users report.</li>
+<li><strong>Declare and assign roles:</strong> incident commander (coordinates, decides), operations lead (hands on keyboard), communications lead (status page, stakeholders), scribe (timeline).</li>
+<li><strong>Mitigate first, debug later:</strong> roll back the last deployment, fail over, disable a feature flag, scale out, shed load. Restore service before finding the root cause.</li>
+<li><strong>Communicate</strong> regularly on a status page and internal channel, even if the update is &quot;still investigating&quot;.</li>
+<li><strong>Resolve and monitor</strong>, then schedule the postmortem.</li>
+</ol>
+<p>Track <strong>MTTD</strong> (mean time to detect), <strong>MTTR</strong> (mean time to recover/restore) and incident frequency. Fast rollback and feature flags usually reduce MTTR more than anything else.</p>
+<p><strong>Blameless postmortem</strong> (written for every significant incident):</p>
+<ul>
+<li>Summary and <strong>impact</strong> (users affected, duration, SLO budget consumed).</li>
+<li><strong>Timeline</strong> with timestamps.</li>
+<li><strong>Root cause and contributing factors:</strong> focus on systems and processes (&quot;the deploy pipeline allowed a config change without validation&quot;), not individuals (&quot;Alex pushed bad config&quot;). People act reasonably given the information and tools they had; blame makes people hide information.</li>
+<li>What went well, what went badly, where we got lucky.</li>
+<li><strong>Action items</strong> with owners and due dates (add validation, add an alert, improve a runbook), tracked to completion.</li>
+</ul>
+<h2>8. Chaos Engineering</h2>
+<p>Chaos engineering is <strong>disciplined experimentation</strong> to build confidence that the system withstands turbulent conditions (introduced in &quot;Resilience Patterns&quot;).</p>
+<ol>
+<li>Define <strong>steady state</strong> with metrics (claims submitted per minute, p99 latency, SLO).</li>
+<li><strong>Hypothesise</strong> it holds under a fault: &quot;losing one availability zone does not breach the SLO&quot;.</li>
+<li><strong>Inject</strong> realistic faults: kill instances, add latency to a dependency, fail DNS, exhaust disk, block a zone, revoke a secret.</li>
+<li><strong>Minimise blast radius:</strong> start in staging, then a small slice of production, with an automatic abort if metrics degrade.</li>
+<li><strong>Learn and fix</strong>, then automate the experiment so it runs continuously.</li>
+</ol>
+<p><strong>Game days</strong> are scheduled exercises where teams practise incident response against injected failures, including disaster recovery failovers. Tools: Azure Chaos Studio, AWS Fault Injection Service, Chaos Mesh, LitmusChaos, Gremlin, and Netflix&#39;s Chaos Monkey (the original).</p>
+<h2>9. Disaster Recovery</h2>
+<p><strong>RTO</strong> (Recovery Time Objective): how long the service can be down after a disaster. <strong>RPO</strong> (Recovery Point Objective): how much data (measured in time) you can afford to lose.</p>
+<pre><code class="language-text">Nightly backups at 02:00, region lost at 17:00:
+  data since 02:00 is lost -&gt; effective RPO = 15 hours
+  restore takes 4 hours    -&gt; RTO &gt;= 4 hours (plus detection and decision time)
+Continuous async replication with ~5 s lag:
+  RPO ~ seconds; RTO = time to fail over (minutes if automated)
+</code></pre>
+<p><strong>Backup strategies</strong></p>
+<ul>
+<li><strong>Full + incremental/differential</strong> backups, and <strong>point-in-time restore</strong> (transaction log backups; Azure SQL and most managed databases provide PITR within a retention window; check current limits).</li>
+<li><strong>Geo-redundant</strong> backup storage (another region) and <strong>immutable/air-gapped</strong> copies to survive ransomware or accidental deletion.</li>
+<li><strong>Test restores regularly.</strong> An untested backup is a hope, not a backup.</li>
+<li>Protect against <strong>logical corruption</strong> (bad deploy deletes rows): replication copies the corruption instantly, so you also need point-in-time backups.</li>
+</ul>
+<p><strong>DR strategies</strong> (cost increases and RTO/RPO decrease down the table):</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Secondary region</th>
+<th>RTO</th>
+<th>RPO</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Backup and restore</strong></td>
+<td>Nothing running; backups stored there</td>
+<td>Hours to days</td>
+<td>Hours (since last backup)</td>
+<td>Lowest</td>
+</tr>
+<tr>
+<td><strong>Pilot light</strong></td>
+<td>Core data replicated (DB replica), app infrastructure off or minimal; scale up on disaster</td>
+<td>Tens of minutes to hours</td>
+<td>Seconds to minutes</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><strong>Warm standby</strong></td>
+<td>Scaled-down but fully working copy; scale up on disaster</td>
+<td>Minutes</td>
+<td>Seconds to minutes</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td><strong>Active-passive (hot standby)</strong></td>
+<td>Full copy running, not serving traffic; fail over</td>
+<td>Minutes or less</td>
+<td>Seconds (async)</td>
+<td>High</td>
+</tr>
+<tr>
+<td><strong>Active-active</strong></td>
+<td>Both regions serve traffic</td>
+<td>Near zero (traffic shifts)</td>
+<td>Near zero to seconds; conflicts must be handled</td>
+<td>Highest, most complex</td>
+</tr>
+</tbody></table>
+<p>Choose per workload: claim submission might need warm standby; the analytics warehouse can use backup and restore.</p>
+<h2>10. Multi-Region Architecture</h2>
+<pre><code class="language-mermaid">graph TD
+    Users[&quot;Users&quot;] --&gt; GLB[&quot;Global entry: Azure Front Door / Route 53 / Cloudflare&quot;]
+    subgraph Region1[&quot;Region 1: primary for writes&quot;]
+        App1[&quot;App tier: AKS / Container Apps, 3 zones&quot;]
+        Cache1[(&quot;Redis&quot;)]
+        DB1[(&quot;Azure SQL primary&quot;)]
+        Blob1[(&quot;Blob Storage GRS&quot;)]
+    end
+    subgraph Region2[&quot;Region 2: secondary&quot;]
+        App2[&quot;App tier, 3 zones&quot;]
+        Cache2[(&quot;Redis&quot;)]
+        DB2[(&quot;Azure SQL geo-secondary, read-only&quot;)]
+        Blob2[(&quot;Blob secondary&quot;)]
+    end
+    GLB --&gt; App1
+    GLB --&gt; App2
+    App1 --&gt; Cache1
+    App1 --&gt; DB1
+    App1 --&gt; Blob1
+    App2 --&gt; Cache2
+    App2 --&gt; DB2
+    App2 --&gt; Blob2
+    DB1 -.-&gt;|&quot;async geo-replication&quot;| DB2
+    Blob1 -.-&gt;|&quot;geo-replication&quot;| Blob2
+</code></pre>
+<p><strong>Key design points</strong></p>
+<ul>
+<li><strong>Zones first, regions second.</strong> Deploy across availability zones within a region; this handles the most common failures cheaply. Multi-region is for region-wide outages, latency to distant users and data residency.</li>
+<li><strong>Global routing</strong> with health probes: Azure Front Door, Azure Traffic Manager (DNS-based), AWS Route 53, Cloudflare. DNS-based failover is limited by TTLs and client caching.</li>
+<li><strong>Data is the hard part.</strong> Stateless app tiers are easy to duplicate; databases are not:<ul>
+<li>Single-writer with async geo-replicas (Azure SQL failover groups, PostgreSQL replicas): simple, RPO of seconds, writes go to one region.</li>
+<li>Multi-region writes (Cosmos DB multi-region writes, Cassandra, DynamoDB global tables): low latency everywhere but <strong>conflict resolution</strong> (last-writer-wins, custom merge) and weaker consistency (see &quot;Database Replication&quot; and &quot;Consistency Models&quot;).</li>
+</ul>
+</li>
+<li><strong>Failover runbooks and drills:</strong> who decides, how traffic shifts, how to fail back, how to avoid split-brain (both regions accepting writes for the same data).</li>
+<li><strong>Regional independence:</strong> no hidden cross-region dependency (a shared identity provider, a single-region secret store, a config service) that takes both regions down.</li>
+<li><strong>Cell-based architecture</strong> limits blast radius further by splitting customers into independent cells within and across regions.</li>
+</ul>
+<h2>11. Tools: Azure Monitor, Application Insights, Prometheus and Grafana</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Azure</th>
+<th>Open source / other</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Metrics</td>
+<td>Azure Monitor Metrics, Azure Monitor managed service for Prometheus</td>
+<td>Prometheus (pull-based scraping, PromQL), VictoriaMetrics, Thanos/Mimir for long-term storage</td>
+</tr>
+<tr>
+<td>Logs</td>
+<td>Azure Monitor Logs / Log Analytics (KQL queries)</td>
+<td>Elasticsearch/OpenSearch + Kibana, Loki</td>
+</tr>
+<tr>
+<td>Traces / APM</td>
+<td>Application Insights (distributed tracing, application map, live metrics; integrates with OpenTelemetry via the Azure Monitor OpenTelemetry distro)</td>
+<td>Jaeger, Grafana Tempo, Zipkin; commercial Datadog, New Relic, Dynatrace, Honeycomb</td>
+</tr>
+<tr>
+<td>Dashboards</td>
+<td>Azure dashboards, Azure Monitor workbooks, Azure Managed Grafana</td>
+<td>Grafana</td>
+</tr>
+<tr>
+<td>Alerting</td>
+<td>Azure Monitor alerts and action groups</td>
+<td>Prometheus Alertmanager, Grafana alerting, PagerDuty/Opsgenie for on-call</td>
+</tr>
+<tr>
+<td>Synthetic tests</td>
+<td>Application Insights availability tests</td>
+<td>Grafana k6, Checkly, Pingdom</td>
+</tr>
+<tr>
+<td>Chaos</td>
+<td>Azure Chaos Studio</td>
+<td>Chaos Mesh, LitmusChaos, Gremlin</td>
+</tr>
+</tbody></table>
+<p>Product names, features and pricing (especially log ingestion pricing) change often; check current docs. A strong default for .NET: <strong>instrument with OpenTelemetry</strong>, export via OTLP to whichever backend you use, so you can switch backends without changing code. .NET Aspire&#39;s dashboard shows OTel traces, metrics and logs locally (see &quot;Microservices with .NET Aspire&quot;), and the &quot;Health Checks &amp; Observability&quot; page in the Web API section covers ASP.NET Core health checks and telemetry setup.</p>
+<pre><code class="language-text">Example KQL (Application Insights) - p95 latency and failure rate per route, last hour:
+requests
+| where timestamp &gt; ago(1h)
+| summarize p95 = percentile(duration, 95), failures = countif(success == false), total = count() by name
+| extend failureRate = 100.0 * failures / total
+| order by p95 desc
+</code></pre>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Logs explain individual events, metrics show trends and health, traces show where time and errors occur across services; link them with trace IDs.</li>
+<li>Use structured logs with named properties; never log secrets or sensitive PII.</li>
+<li>RED for services (rate, errors, duration), USE for resources (utilisation, saturation, errors); use percentiles, not averages.</li>
+<li>Keep metric label cardinality low; put IDs in logs and spans.</li>
+<li>OpenTelemetry is the vendor-neutral standard; propagate context over HTTP and messages; sample wisely.</li>
+<li>Alert on user-facing symptoms; every page must be actionable; fight alert fatigue.</li>
+<li>SLOs define targets, error budgets balance velocity and reliability, burn-rate alerts catch fast and slow budget loss.</li>
+<li>Mitigate first in incidents; write blameless postmortems with tracked action items.</li>
+<li>Define RTO and RPO per workload; test restores; choose backup/restore, pilot light, warm standby, active-passive or active-active accordingly.</li>
+<li>In multi-region designs, data replication and failover procedures are the hard parts.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Signals   : logs (what happened) | metrics (how much/how fast) | traces (where)
+RED       : rate, errors, duration (p50/p95/p99) per service/route
+USE       : utilisation, saturation, errors per resource
+Logging   : structured, traceId in every line, levels, no secrets/PII, sample noise
+OTel      : AddOpenTelemetry().WithTracing().WithMetrics() + OTLP; W3C traceparent
+Alerts    : symptoms &gt; causes; actionable; runbook link; page vs ticket
+SLO math  : 99.9%/30d = 43.2 min; 99.99% = 4.32 min; budget = 1 - SLO
+Burn rate : observed error rate / allowed; page 14.4x/1h, 6x/6h; ticket 1x/3d
+Incident  : detect -&gt; declare roles -&gt; mitigate (rollback/flag/failover) -&gt; communicate -&gt; postmortem
+DR        : RPO = data loss, RTO = downtime; backup &lt; pilot light &lt; warm &lt; hot &lt; active-active
+Regions   : zones first; global LB with health probes; single-writer + async replica or multi-write + conflicts
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Compare logs, metrics and traces and say what each answers</li>
+<li><input disabled="" type="checkbox"> Write a structured log statement and explain why it beats string interpolation</li>
+<li><input disabled="" type="checkbox"> Apply RED to a service and USE to a database</li>
+<li><input disabled="" type="checkbox"> Explain why p99 matters more than the average, with numbers</li>
+<li><input disabled="" type="checkbox"> Draw a trace with spans across three services</li>
+<li><input disabled="" type="checkbox"> Configure OpenTelemetry in ASP.NET Core</li>
+<li><input disabled="" type="checkbox"> Compute error budgets for 99.9% and 99.99%</li>
+<li><input disabled="" type="checkbox"> Explain a multi-window burn-rate alert</li>
+<li><input disabled="" type="checkbox"> Define RTO and RPO and match a DR strategy to them</li>
+<li><input disabled="" type="checkbox"> Draw a multi-region architecture and explain database failover</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Logs vs metrics vs traces?</strong> Logs record discrete events, metrics aggregate numbers over time, traces follow a single request across services as spans.</li>
+<li><strong>What is structured logging?</strong> Logging events with named, queryable properties (usually JSON) rather than free-text strings.</li>
+<li><strong>What is the RED method?</strong> Rate, Errors and Duration: the key signals for request-driven services.</li>
+<li><strong>What is the USE method?</strong> Utilisation, Saturation and Errors: the key signals for resources such as CPU, disks, pools and queues.</li>
+<li><strong>Why avoid high-cardinality metric labels?</strong> Each unique label combination is a separate time series, which explodes storage, memory and cost.</li>
+<li><strong>How does distributed tracing work across services?</strong> Each service creates spans and propagates trace context (W3C <code>traceparent</code>) in HTTP or message headers so spans join into one trace.</li>
+<li><strong>Head vs tail sampling?</strong> Head sampling decides at the start of a trace; tail sampling decides after it completes, so it can keep all errors and slow traces.</li>
+<li><strong>What does &quot;alert on symptoms, not causes&quot; mean?</strong> Page on user-visible problems (errors, latency), not internal indicators like CPU, which may be harmless.</li>
+<li><strong>SLI vs SLO vs SLA?</strong> SLI is the measurement, SLO is the internal target, SLA is the external contract with penalties.</li>
+<li><strong>How much downtime does 99.9% allow per 30 days?</strong> 43.2 minutes.</li>
+<li><strong>What is an error budget?</strong> The allowed unreliability (1 minus the SLO); spend it on releases and experiments, and slow down when it runs out.</li>
+<li><strong>What is a burn-rate alert?</strong> An alert on how fast the error budget is being consumed relative to the SLO window, typically with a long and a short window.</li>
+<li><strong>What makes a postmortem blameless?</strong> It focuses on system and process causes and improvements rather than individual fault, encouraging honest reporting.</li>
+<li><strong>RTO vs RPO?</strong> RTO is how long recovery may take; RPO is how much data loss (in time) is acceptable.</li>
+<li><strong>Active-active vs active-passive?</strong> Active-active serves traffic from all regions (near-zero RTO, needs conflict handling); active-passive keeps a standby that takes over on failover.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/distributed-coordination/"><small>← Previous</small>Distributed Coordination</a>
+          <a class="next" href="../../system-design/security-in-system-design/"><small>Next →</small>Security in System Design</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

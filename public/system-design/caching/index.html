@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caching · System Design · Exec Recall</title>
+  <meta name="description" content="A cache keeps a copy of data in a faster or closer place so repeated reads skip slow work. This page covers where caches live, the main caching patterns with…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/caching/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Caching · System Design · Exec Recall">
+  <meta property="og:description" content="A cache keeps a copy of data in a faster or closer place so repeated reads skip slow work. This page covers where caches live, the main caching patterns with…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/caching/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Caching · System Design · Exec Recall">
+  <meta name="twitter:description" content="A cache keeps a copy of data in a faster or closer place so repeated reads skip slow work. This page covers where caches live, the main caching patterns with…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Caching","item":"https://execrecall.vercel.app/system-design/caching/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Caching","description":"A cache keeps a copy of data in a faster or closer place so repeated reads skip slow work. This page covers where caches live, the main caching patterns with…","url":"https://execrecall.vercel.app/system-design/caching/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/" class="active"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Caching</span></div>
+          <article class="md" id="md"><h1>Caching</h1>
+<p>A cache keeps a copy of data in a faster or closer place so repeated reads skip slow work. This page covers where caches live, the main caching patterns with sequence diagrams, eviction policies, invalidation, the classic failure modes (stampede, penetration, avalanche, hot keys) and their fixes, cache vs database consistency, Redis data structures, and sizing. For ASP.NET Core specifics (<code>IMemoryCache</code>, <code>HybridCache</code>, output caching, ETags) see the &quot;Caching&quot; page in the Web API section.</p>
+<h2>1. Why Cache</h2>
+<pre><code class="language-text">Read a claim from SQL (indexed query + network)      ~2-5 ms
+Read the same claim from Redis                       ~0.5-1 ms
+Read it from in-process memory                       ~0.0001 ms (100 ns)
+
+10,000 reads/s with a 90% hit ratio:
+  DB load drops from 10,000 to 1,000 queries/s (10x less)
+  Average latency (Redis 1 ms, DB 5 ms): 0.9 x 1 + 0.1 x (1 + 5) = 0.9 + 0.6 = 1.5 ms
+</code></pre>
+<p>Caching helps when data is <strong>read much more often than it changes</strong>, is <strong>expensive</strong> to compute or fetch, and can tolerate some <strong>staleness</strong>. It also protects downstream systems (databases, third-party APIs) from load spikes.</p>
+<p>Every cache raises the same four questions: <em>How stale can it be? Who may see it? How is it invalidated? What happens when the cache is down?</em></p>
+<h2>2. Where Caches Live</h2>
+<pre><code class="language-mermaid">graph LR
+    B[&quot;Browser cache&quot;] --&gt; CDN[&quot;CDN edge&quot;]
+    CDN --&gt; RP[&quot;Reverse proxy / gateway cache&quot;]
+    RP --&gt; APP[&quot;App: in-memory cache&quot;]
+    APP --&gt; DC[&quot;Distributed cache: Redis&quot;]
+    DC --&gt; DB[&quot;Database: buffer pool&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Examples</th>
+<th>Latency</th>
+<th>Shared?</th>
+<th>Best for</th>
+<th>Watch out</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Client</strong></td>
+<td>Browser HTTP cache, mobile app storage, service worker</td>
+<td>0 network</td>
+<td>Per user</td>
+<td>Static assets, user&#39;s own data</td>
+<td>Hard to invalidate; respect <code>Cache-Control</code></td>
+</tr>
+<tr>
+<td><strong>CDN</strong></td>
+<td>Azure Front Door, CloudFront, Cloudflare</td>
+<td>Nearby edge, ~10-30 ms</td>
+<td>All users per PoP</td>
+<td>Images, JS/CSS, public API responses (see Content Delivery Networks (CDN))</td>
+<td>Never cache per-user data publicly</td>
+</tr>
+<tr>
+<td><strong>Reverse proxy / gateway</strong></td>
+<td>NGINX, Varnish, ASP.NET Core output cache, API Management</td>
+<td>In data centre</td>
+<td>All users</td>
+<td>Whole HTTP responses</td>
+<td>Cache keys must include auth-relevant varies</td>
+</tr>
+<tr>
+<td><strong>Application in-memory</strong></td>
+<td><code>IMemoryCache</code>, <code>HybridCache</code> L1, Caffeine (Java)</td>
+<td>~100 ns</td>
+<td>Per instance</td>
+<td>Reference data, config, very hot keys</td>
+<td>Each instance has its own copy; invalidation across instances</td>
+</tr>
+<tr>
+<td><strong>Distributed</strong></td>
+<td>Redis / Azure Cache for Redis / Azure Managed Redis, Memcached, Valkey</td>
+<td>~0.5-1 ms</td>
+<td>All instances</td>
+<td>Shared app data, sessions, counters, rate limits</td>
+<td>Network hop, serialisation, cache is a dependency</td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td>SQL Server buffer pool, plan cache, materialised views</td>
+<td>Inside DB</td>
+<td>All queries</td>
+<td>Hot pages</td>
+<td>Not under your direct control</td>
+</tr>
+</tbody></table>
+<p>A common combination is a <strong>two-level cache</strong>: small in-memory L1 per instance (seconds) in front of Redis L2 (minutes), which is what <code>HybridCache</code> in .NET 9+ gives you.</p>
+<h2>3. Caching Patterns</h2>
+<h3>Cache-aside (lazy loading)</h3>
+<p>The application owns the logic: check the cache, on miss read the DB and populate the cache. The most common pattern.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant App
+    participant Cache
+    participant DB
+    App-&gt;&gt;Cache: GET claim:1007
+    Cache--&gt;&gt;App: miss
+    App-&gt;&gt;DB: SELECT claim 1007
+    DB--&gt;&gt;App: row
+    App-&gt;&gt;Cache: SET claim:1007 (TTL 5 min)
+    App--&gt;&gt;App: return claim
+</code></pre>
+<p>On write: update the DB, then <strong>delete</strong> the cache key (next read reloads it).</p>
+<p>Pros: only requested data is cached; cache failure degrades to DB reads. Cons: first request is a miss; stale data possible between DB write and cache delete; stampedes on popular misses.</p>
+<pre><code class="language-csharp">public class ClaimReader(ClaimsDbContext db, IDistributedCache cache, ILogger&lt;ClaimReader&gt; log)
+{
+    private static readonly DistributedCacheEntryOptions Ttl = new()
+    {
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+    };
+
+    public async Task&lt;ClaimDto?&gt; GetAsync(int claimId, CancellationToken ct)
+    {
+        string key = $&quot;claim:{claimId}&quot;;
+
+        try
+        {
+            byte[]? cached = await cache.GetAsync(key, ct);
+            if (cached is not null)
+                return JsonSerializer.Deserialize&lt;ClaimDto&gt;(cached);
+        }
+        catch (Exception ex)            // cache down: fall back to DB, don&#39;t fail the request
+        {
+            log.LogWarning(ex, &quot;Cache read failed for {Key}&quot;, key);
+        }
+
+        var claim = await db.Claims.AsNoTracking()
+            .Where(c =&gt; c.ClaimId == claimId)
+            .Select(c =&gt; new ClaimDto(c.ClaimId, c.Status, c.Amount, c.UpdatedAt))
+            .FirstOrDefaultAsync(ct);
+
+        if (claim is not null)
+        {
+            try { await cache.SetAsync(key, JsonSerializer.SerializeToUtf8Bytes(claim), Ttl, ct); }
+            catch (Exception ex) { log.LogWarning(ex, &quot;Cache write failed for {Key}&quot;, key); }
+        }
+        return claim;
+    }
+
+    public async Task UpdateStatusAsync(int claimId, string status, CancellationToken ct)
+    {
+        await db.Claims.Where(c =&gt; c.ClaimId == claimId)
+            .ExecuteUpdateAsync(s =&gt; s.SetProperty(c =&gt; c.Status, status), ct);
+        await cache.RemoveAsync($&quot;claim:{claimId}&quot;, ct);     // invalidate after the DB commit
+    }
+}
+</code></pre>
+<h3>Read-through</h3>
+<p>The cache itself loads from the DB on a miss (via a loader configured in the cache library or provider). The application only talks to the cache.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant App
+    participant Cache
+    participant DB
+    App-&gt;&gt;Cache: get(claim:1007)
+    Cache-&gt;&gt;DB: load on miss
+    DB--&gt;&gt;Cache: row
+    Cache--&gt;&gt;App: claim (now cached)
+</code></pre>
+<p>Same behaviour as cache-aside, but the loading logic is centralised. <code>HybridCache.GetOrCreateAsync</code> is effectively read-through from the caller&#39;s point of view.</p>
+<h3>Write-through</h3>
+<p>Writes go to the cache, which synchronously writes to the DB before acknowledging.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant App
+    participant Cache
+    participant DB
+    App-&gt;&gt;Cache: set claim:1007 status=Approved
+    Cache-&gt;&gt;DB: UPDATE (synchronous)
+    DB--&gt;&gt;Cache: ok
+    Cache--&gt;&gt;App: ok
+</code></pre>
+<p>Pros: cache is always fresh for written data. Cons: higher write latency; caches data that may never be read (combine with TTL).</p>
+<h3>Write-behind (write-back)</h3>
+<p>Writes go to the cache and are acknowledged immediately; the cache flushes to the DB asynchronously, often in batches.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant App
+    participant Cache
+    participant DB
+    App-&gt;&gt;Cache: INCR views:post:42
+    Cache--&gt;&gt;App: ok (fast)
+    Note over Cache,DB: every few seconds
+    Cache-&gt;&gt;DB: batch UPDATE view counts
+</code></pre>
+<p>Pros: very fast writes, absorbs write bursts, batching reduces DB load. Cons: <strong>data loss</strong> if the cache dies before flushing; DB is behind. Good for counters, analytics, likes; bad for money.</p>
+<h3>Refresh-ahead</h3>
+<p>Popular entries are refreshed <strong>before</strong> they expire (e.g. when 80% of the TTL has passed and the key is read), so users rarely see a miss.</p>
+<p>Pros: low latency for hot keys, no expiry spikes. Cons: wasted refreshes for keys that are not read again; more complex.</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Read path</th>
+<th>Write path</th>
+<th>Consistency</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cache-aside</td>
+<td>App checks cache, loads DB on miss</td>
+<td>App writes DB, deletes key</td>
+<td>Eventual (TTL + delete)</td>
+<td>General purpose default</td>
+</tr>
+<tr>
+<td>Read-through</td>
+<td>Cache loads DB on miss</td>
+<td>Usually with write-through or invalidation</td>
+<td>Same as cache-aside</td>
+<td>Centralised loading logic</td>
+</tr>
+<tr>
+<td>Write-through</td>
+<td>Cache hit</td>
+<td>Cache writes DB synchronously</td>
+<td>Fresh for written keys</td>
+<td>Read-after-write heavy data</td>
+</tr>
+<tr>
+<td>Write-behind</td>
+<td>Cache hit</td>
+<td>Cache acks, writes DB later</td>
+<td>DB lags; risk of loss</td>
+<td>Counters, metrics, high write bursts</td>
+</tr>
+<tr>
+<td>Refresh-ahead</td>
+<td>Cache hit, background refresh</td>
+<td>Any</td>
+<td>Bounded staleness</td>
+<td>Hot keys with predictable access</td>
+</tr>
+</tbody></table>
+<h2>4. Eviction Policies</h2>
+<p>When the cache is full, something must go.</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>Evicts</th>
+<th>Good for</th>
+<th>Weakness</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>LRU</strong> (least recently used)</td>
+<td>Entry not accessed for the longest time</td>
+<td>General workloads with recency</td>
+<td>A one-off scan can flush hot items</td>
+</tr>
+<tr>
+<td><strong>LFU</strong> (least frequently used)</td>
+<td>Entry with fewest accesses</td>
+<td>Stable popularity (top products)</td>
+<td>Old popular items linger; needs decay</td>
+</tr>
+<tr>
+<td><strong>FIFO</strong></td>
+<td>Oldest inserted</td>
+<td>Simple, streaming</td>
+<td>Ignores popularity</td>
+</tr>
+<tr>
+<td><strong>TTL-based</strong></td>
+<td>Entries past their expiry</td>
+<td>Freshness control</td>
+<td>Not a size policy by itself</td>
+</tr>
+<tr>
+<td><strong>Random</strong></td>
+<td>Random entry</td>
+<td>Very cheap</td>
+<td>Unpredictable</td>
+</tr>
+</tbody></table>
+<p>Redis <code>maxmemory-policy</code> options include <code>allkeys-lru</code>, <code>allkeys-lfu</code>, <code>volatile-lru</code> (only keys with TTL), <code>volatile-ttl</code>, <code>allkeys-random</code> and <code>noeviction</code> (writes fail when full). For a pure cache, <code>allkeys-lru</code> or <code>allkeys-lfu</code> is typical; check what your managed Redis tier defaults to.</p>
+<h2>5. Invalidation Strategies</h2>
+<blockquote>
+<p>&quot;There are only two hard things in computer science: cache invalidation and naming things.&quot; (Phil Karlton)</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How</th>
+<th>Staleness</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>TTL expiry</strong></td>
+<td>Every entry expires after N seconds</td>
+<td>Up to TTL</td>
+<td>Simplest; always set one as a safety net</td>
+</tr>
+<tr>
+<td><strong>Delete on write</strong></td>
+<td>After DB commit, delete the key</td>
+<td>Small window</td>
+<td>Prefer delete over update to avoid races with concurrent writers</td>
+</tr>
+<tr>
+<td><strong>Update on write</strong></td>
+<td>After DB commit, write the new value</td>
+<td>Small window</td>
+<td>Two concurrent writers can leave the older value in cache</td>
+</tr>
+<tr>
+<td><strong>Event-driven</strong></td>
+<td>DB change publishes an event (outbox, CDC like Debezium, SQL change tracking); a consumer invalidates keys</td>
+<td>Seconds</td>
+<td>Decoupled; works across services (see Distributed Transactions: Saga &amp; Outbox)</td>
+</tr>
+<tr>
+<td><strong>Versioned keys</strong></td>
+<td>Key includes a version: <code>catalog:v42:product:7</code>; bump version to invalidate a whole group</td>
+<td>None for new readers</td>
+<td>Old keys age out via TTL; great for &quot;invalidate everything for tenant X&quot;</td>
+</tr>
+<tr>
+<td><strong>Tag-based</strong></td>
+<td>Entries tagged (<code>tenant:5</code>), invalidate by tag</td>
+<td>Small window</td>
+<td><code>HybridCache</code> and output cache support tags</td>
+</tr>
+<tr>
+<td><strong>Pub/sub broadcast</strong></td>
+<td>Publish &quot;invalidate key&quot; to all instances to clear L1 caches</td>
+<td>Small window</td>
+<td>Needed for in-memory caches across many instances</td>
+</tr>
+</tbody></table>
+<p><strong>Delete-after-commit race (why short TTLs still matter):</strong></p>
+<pre><code class="language-text">t1  Reader: cache miss, reads DB -&gt; old value v1
+t2  Writer: updates DB to v2, deletes cache key
+t3  Reader: writes v1 into cache   &lt;- stale until TTL expires
+Fixes: short TTL; delayed second delete (&quot;double delete&quot; ~1 s later);
+       version check on SET (only set if version newer); or event-driven invalidation
+</code></pre>
+<h2>6. Cache Problems and Fixes</h2>
+<h3>Cache stampede (thundering herd / dog-piling)</h3>
+<p>A hot key expires; thousands of concurrent requests miss at once and all hit the DB.</p>
+<p>Fixes:</p>
+<ul>
+<li><strong>Request coalescing / single flight</strong>: only one request per key loads from the DB; others wait for its result. <code>HybridCache</code> does this within an instance.</li>
+<li><strong>Distributed lock</strong>: <code>SET lock:key token NX PX 5000</code> in Redis; the winner loads, others wait briefly or serve stale.</li>
+<li><strong>Serve stale while revalidating</strong>: keep a soft expiry; past it, one request refreshes while others get the old value.</li>
+<li><strong>Refresh-ahead</strong> and <strong>probabilistic early expiration</strong> (refresh slightly before TTL with increasing probability).</li>
+</ul>
+<pre><code class="language-csharp">// .NET 9+ HybridCache: L1 memory + L2 (Redis) with built-in stampede protection per key
+builder.Services.AddStackExchangeRedisCache(o =&gt; o.Configuration = redisConn);
+builder.Services.AddHybridCache(o =&gt; o.DefaultEntryOptions = new HybridCacheEntryOptions
+{
+    Expiration = TimeSpan.FromMinutes(5),
+    LocalCacheExpiration = TimeSpan.FromSeconds(30)
+});
+
+public async Task&lt;PolicyDto?&gt; GetPolicyAsync(int id, CancellationToken ct) =&gt;
+    await hybridCache.GetOrCreateAsync(
+        $&quot;policy:{id}&quot;,
+        async token =&gt; await LoadPolicyFromDbAsync(id, token),   // runs once per key per instance
+        tags: [&quot;policies&quot;],
+        cancellationToken: ct);
+</code></pre>
+<h3>Cache penetration</h3>
+<p>Requests for keys that <strong>do not exist</strong> (e.g. <code>GET /claims/99999999</code> from a bot) always miss the cache and hit the DB.</p>
+<p>Fixes:</p>
+<ul>
+<li><strong>Cache negative results</strong>: store a &quot;not found&quot; marker with a short TTL (30-60 s).</li>
+<li><strong>Bloom filter</strong> in front of the DB: a compact probabilistic set of existing IDs; &quot;definitely not present&quot; skips the DB. False positives are possible, false negatives are not.</li>
+<li><strong>Validate input</strong> (ID format, ranges) and <strong>rate limit</strong> abusive clients (see Rate Limiting &amp; Throttling).</li>
+</ul>
+<h3>Cache avalanche</h3>
+<p>Many keys expire at the <strong>same moment</strong> (all loaded at startup with the same TTL), or the cache cluster restarts empty, and the DB is flooded.</p>
+<p>Fixes:</p>
+<ul>
+<li><strong>Jittered TTLs</strong>: TTL = base + random(0, 20% of base).</li>
+<li><strong>Warm the cache</strong> before shifting traffic; ramp traffic gradually.</li>
+<li><strong>High availability for the cache</strong> (replicas, clustering) and <strong>circuit breakers / load shedding</strong> in front of the DB (see Resilience Patterns).</li>
+</ul>
+<pre><code class="language-csharp">var ttl = TimeSpan.FromMinutes(10) + TimeSpan.FromSeconds(Random.Shared.Next(0, 120));   // 10-12 min
+</code></pre>
+<h3>Hot keys</h3>
+<p>One key gets a huge share of traffic (a viral post, a flash-sale product) and overloads the single Redis shard that owns it.</p>
+<p>Fixes:</p>
+<ul>
+<li><strong>Local L1 cache</strong> for that key on each app instance (even 1-5 seconds removes most Redis traffic).</li>
+<li><strong>Replicate the key</strong>: store copies <code>product:7#0</code> … <code>product:7#9</code> and read a random copy; write to all.</li>
+<li><strong>Read replicas</strong> in the Redis cluster for read-heavy keys.</li>
+<li>For hot <strong>counters</strong>, shard the counter (<code>likes:42:0..15</code>) and sum periodically.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Stampede</td>
+<td>Hot key expires, many concurrent misses</td>
+<td>Single flight / locking, HybridCache, stale-while-revalidate, refresh-ahead</td>
+</tr>
+<tr>
+<td>Penetration</td>
+<td>Lookups for non-existent keys</td>
+<td>Cache nulls briefly, Bloom filter, input validation, rate limits</td>
+</tr>
+<tr>
+<td>Avalanche</td>
+<td>Many keys expire together or cache restarts</td>
+<td>Jittered TTLs, warming, HA cache, circuit breaker</td>
+</tr>
+<tr>
+<td>Hot key</td>
+<td>One key gets most traffic</td>
+<td>Local cache, key replication, read replicas, sharded counters</td>
+</tr>
+<tr>
+<td>Big key</td>
+<td>One value is huge (MBs)</td>
+<td>Split, compress, store in Blob and cache a reference</td>
+</tr>
+</tbody></table>
+<h2>7. Consistency Between Cache and Database</h2>
+<p>The cache is a replica of the database, so it is <strong>eventually consistent</strong> by nature (see Consistency Models).</p>
+<ul>
+<li><strong>Database is the source of truth.</strong> Write to the DB first, then invalidate. Never write only to the cache for important data (unless you deliberately use write-behind with acceptable loss).</li>
+<li><strong>Prefer delete over update</strong> on write; concurrent writers updating the cache can leave it with the older value.</li>
+<li><strong>Always set a TTL</strong>, even with explicit invalidation, so bugs self-heal.</li>
+<li><strong>Read-your-writes</strong>: after a user changes data, read from the DB (or update the cache in the same request) so they see their change.</li>
+<li><strong>Do not cache data where staleness is dangerous</strong> on the decision path: approve a claim using a DB read with concurrency checks, not a cached status.</li>
+<li><strong>Cache failure must not be fatal</strong>: wrap cache calls, fall back to DB, protect the DB with timeouts and circuit breakers.</li>
+</ul>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant API
+    participant DB
+    participant Outbox as Outbox / CDC
+    participant Cache
+    API-&gt;&gt;DB: UPDATE claim + INSERT outbox event (one transaction)
+    DB--&gt;&gt;API: commit
+    API-&gt;&gt;Cache: DEL claim:1007 (fast path)
+    Outbox-&gt;&gt;Cache: DEL claim:1007 (reliable path, retried)
+</code></pre>
+<h2>8. Redis Data Structures and Use Cases</h2>
+<table>
+<thead>
+<tr>
+<th>Structure</th>
+<th>Commands</th>
+<th>Use cases</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>String</strong></td>
+<td><code>GET</code>, <code>SET key val EX 300 NX</code>, <code>INCR</code>, <code>INCRBY</code></td>
+<td>Cached JSON objects, counters, distributed locks (<code>SET NX PX</code>), idempotency keys</td>
+</tr>
+<tr>
+<td><strong>Hash</strong></td>
+<td><code>HSET</code>, <code>HGET</code>, <code>HINCRBY</code></td>
+<td>Object fields (session data, user profile) updated individually</td>
+</tr>
+<tr>
+<td><strong>List</strong></td>
+<td><code>LPUSH</code>, <code>LRANGE</code>, <code>LTRIM</code></td>
+<td>Recent items (last 100 activities), simple queues</td>
+</tr>
+<tr>
+<td><strong>Set</strong></td>
+<td><code>SADD</code>, <code>SISMEMBER</code>, <code>SINTER</code></td>
+<td>Unique visitors, tags, &quot;who liked this&quot;</td>
+</tr>
+<tr>
+<td><strong>Sorted set</strong></td>
+<td><code>ZADD</code>, <code>ZINCRBY</code>, <code>ZREVRANGE</code>, <code>ZRANGEBYSCORE</code></td>
+<td>Leaderboards, top-N, time-ordered feeds, sliding-window rate limiting, delayed jobs</td>
+</tr>
+<tr>
+<td><strong>Bitmap / HyperLogLog</strong></td>
+<td><code>SETBIT</code>, <code>PFADD</code>, <code>PFCOUNT</code></td>
+<td>Daily active flags; approximate unique counts with ~12 KB per counter</td>
+</tr>
+<tr>
+<td><strong>Stream</strong></td>
+<td><code>XADD</code>, <code>XREADGROUP</code></td>
+<td>Lightweight event log with consumer groups</td>
+</tr>
+<tr>
+<td><strong>Pub/Sub</strong></td>
+<td><code>PUBLISH</code>, <code>SUBSCRIBE</code></td>
+<td>Cache invalidation broadcast, SignalR backplane</td>
+</tr>
+<tr>
+<td><strong>Geo</strong></td>
+<td><code>GEOADD</code>, <code>GEOSEARCH</code></td>
+<td>Nearby drivers or hospitals</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Counter:        INCR claims:submitted:2026-12-02
+Leaderboard:    ZINCRBY leaderboard 10 &quot;user:17&quot;
+                ZREVRANGE leaderboard 0 9 WITHSCORES          -&gt; top 10
+Session:        HSET session:abc123 userId 17 role adjuster
+                EXPIRE session:abc123 1800
+Rate limiting (fixed window, 100 req/min):
+                INCR rl:user:17:202612021405   -&gt; if result == 1: EXPIRE ... 60
+                if result &gt; 100 -&gt; reject with 429
+Lock:           SET lock:claim:1007 &lt;token&gt; NX PX 10000      (release only if token matches)
+</code></pre>
+<p>Rate limiting algorithms in detail are in Rate Limiting &amp; Throttling; locks and their pitfalls (lease expiry, fencing tokens) in Distributed Coordination.</p>
+<p>Managed options: Azure Cache for Redis / Azure Managed Redis, Amazon ElastiCache / MemoryDB, Redis Cloud; Valkey is an open-source fork. Check current tiers for clustering, persistence and geo-replication features.</p>
+<h2>9. Sizing a Cache (80/20 Rule)</h2>
+<p>Access patterns are usually skewed: roughly <strong>20% of items receive 80% of reads</strong>. Cache the hot fraction, not everything.</p>
+<pre><code class="language-text">Claims platform
+  Claims in the system:          10,000,000
+  Average cached object size:    2 KB (JSON DTO)
+  Total data:                    10,000,000 x 2 KB = 20,000,000 KB = 20 GB
+
+Cache the hottest 20%:          20 GB x 0.2 = 4 GB
+Redis overhead (keys, pointers, fragmentation) ~1.5x:  4 x 1.5 = 6 GB
+Headroom for growth and replicas -&gt; choose a ~10-13 GB tier (primary + replica)
+
+Expected effect
+  Reads:                         50,000,000 per day
+  Peak read rate:                50,000,000 / 86,400 = ~580 rps average, x3 peak = ~1,750 rps
+  Hit ratio ~80%:                DB serves 0.2 x 1,750 = ~350 rps at peak instead of 1,750
+</code></pre>
+<p>Monitor <strong>hit ratio</strong>, <strong>evictions</strong>, <strong>memory used</strong>, <strong>latency</strong> and <strong>connected clients</strong>. A falling hit ratio with high evictions means the cache is too small or TTLs are wrong; a high hit ratio with low memory use means you can shrink it.</p>
+<h2>10. What Not to Cache (and Security)</h2>
+<ul>
+<li>Rapidly changing data where staleness causes wrong decisions (balances, inventory at checkout).</li>
+<li>Per-user or permission-dependent data in <strong>shared</strong> caches unless the user/tenant is in the key and access is checked.</li>
+<li>Sensitive data (PII, health data) without encryption in transit and at rest, access control and short TTLs; never in a public CDN.</li>
+<li>Large blobs: cache a reference or URL and serve the file from Blob Storage / CDN (see Blob &amp; Object Storage).</li>
+</ul>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Caching trades freshness for speed and reduced load; the database stays the source of truth.</li>
+<li>Caches live at the client, CDN, reverse proxy, in-process and in a distributed store; two-level L1 + L2 is common.</li>
+<li>Cache-aside is the default; write-through keeps the cache fresh; write-behind is fast but risks loss; refresh-ahead avoids expiry misses.</li>
+<li>LRU is the general-purpose eviction policy; LFU suits stable popularity; always set TTLs.</li>
+<li>Invalidate by deleting after commit, with TTL as a safety net; use events, versioned keys or tags for groups.</li>
+<li>Stampede: single flight or locks (HybridCache). Penetration: cache nulls, Bloom filter. Avalanche: jittered TTLs. Hot keys: local cache, key replicas.</li>
+<li>A cache outage must degrade performance, not correctness or availability.</li>
+<li>Redis offers far more than strings: hashes, sorted sets, HyperLogLog, streams, pub/sub, geo.</li>
+<li>Size the cache from the hot working set (80/20) plus overhead, then tune from hit ratio and evictions.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Layers: browser -&gt; CDN -&gt; reverse proxy -&gt; in-memory (L1) -&gt; Redis (L2) -&gt; DB
+Default pattern: cache-aside; on write: update DB then DEL key; always TTL
+Write-through: sync to DB, fresh cache | Write-behind: async, fast, may lose data
+Refresh-ahead: refresh hot keys before expiry
+Eviction: LRU default, LFU for stable hot sets; Redis allkeys-lru / allkeys-lfu
+Stampede   -&gt; single flight, lock (SET NX PX), stale-while-revalidate, HybridCache
+Penetration-&gt; cache null 30-60 s, Bloom filter, validate, rate limit
+Avalanche  -&gt; TTL jitter (+0-20%), warm-up, HA cache, circuit breaker
+Hot key    -&gt; L1 local cache, key#0..N replicas, sharded counters
+Redis: string(counter, lock) hash(session) zset(leaderboard, rate limit) HLL(unique counts)
+Sizing: hot 20% x object size x ~1.5 overhead; watch hit ratio + evictions
+Hit-ratio math: avg = h x cache + (1 - h) x (cache + db)
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Name the cache layers from browser to database and what each is good for</li>
+<li><input disabled="" type="checkbox"> Implement cache-aside with <code>IDistributedCache</code> and safe fallback when Redis fails</li>
+<li><input disabled="" type="checkbox"> Compare cache-aside, read-through, write-through, write-behind and refresh-ahead</li>
+<li><input disabled="" type="checkbox"> Explain LRU vs LFU and pick a Redis eviction policy</li>
+<li><input disabled="" type="checkbox"> Describe the delete-after-commit race and how TTLs and events mitigate it</li>
+<li><input disabled="" type="checkbox"> Fix a stampede, penetration, avalanche and hot key</li>
+<li><input disabled="" type="checkbox"> Use Redis sorted sets for a leaderboard and strings for a rate limit counter</li>
+<li><input disabled="" type="checkbox"> Size a cache with the 80/20 rule and overhead</li>
+<li><input disabled="" type="checkbox"> List data that must not be cached in a shared cache</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is cache-aside?</strong> The app checks the cache, loads from the DB on a miss and stores the result; on writes it updates the DB and deletes the key.</li>
+<li><strong>Write-through vs write-behind?</strong> Write-through writes the DB synchronously with the cache; write-behind acknowledges after the cache write and flushes to the DB later, risking loss.</li>
+<li><strong>Why delete the cache key instead of updating it on write?</strong> Concurrent writers can update the cache out of order and leave an older value; delete lets the next read load the current value.</li>
+<li><strong>What is a cache stampede and how do you stop it?</strong> Many concurrent misses on an expired hot key overload the DB; use single flight, locks, stale-while-revalidate or refresh-ahead.</li>
+<li><strong>What is cache penetration?</strong> Repeated lookups for non-existent keys that always reach the DB; cache negative results or use a Bloom filter.</li>
+<li><strong>What is a cache avalanche?</strong> Many keys expiring at once or a cold cache flooding the DB; add TTL jitter, warm the cache and make it highly available.</li>
+<li><strong>How do you handle a hot key?</strong> Add a short-lived local cache, replicate the key across shards, or use read replicas.</li>
+<li><strong>LRU vs LFU?</strong> LRU evicts the least recently used entry; LFU evicts the least frequently used and suits stable popularity.</li>
+<li><strong>What should happen when Redis is down?</strong> Requests fall back to the DB with timeouts and circuit breakers; performance degrades but correctness does not.</li>
+<li><strong>How do you keep caches on many app instances in sync?</strong> Short L1 TTLs plus pub/sub invalidation messages, or rely on a shared distributed cache.</li>
+<li><strong>What does HybridCache add over IDistributedCache?</strong> A two-level L1/L2 cache with stampede protection, built-in serialisation and tag-based invalidation (.NET 9+).</li>
+<li><strong>How would you build a leaderboard?</strong> A Redis sorted set: <code>ZINCRBY</code> to update scores and <code>ZREVRANGE</code> to read the top N.</li>
+<li><strong>How do you size a cache?</strong> Estimate the hot working set (often 20% of items), multiply by object size and overhead, then tune using hit ratio and evictions.</li>
+<li><strong>Is it safe to cache per-user data?</strong> Only with the user or tenant in the key, proper access checks, and never in a shared public cache like a CDN.</li>
+<li><strong>Why always set a TTL even with explicit invalidation?</strong> Invalidation can fail or race; a TTL bounds how long stale data can survive.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/load-balancers/"><small>← Previous</small>Load Balancers</a>
+          <a class="next" href="../../system-design/content-delivery-networks-cdn/"><small>Next →</small>Content Delivery Networks (CDN)</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

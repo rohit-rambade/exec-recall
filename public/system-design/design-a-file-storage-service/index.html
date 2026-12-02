@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design a File Storage Service · System Design · Exec Recall</title>
+  <meta name="description" content="A Dropbox or Google Drive style service: upload and download files, keep them in sync across a user&#39;s devices, share them, and keep old versions. The…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/design-a-file-storage-service/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Design a File Storage Service · System Design · Exec Recall">
+  <meta property="og:description" content="A Dropbox or Google Drive style service: upload and download files, keep them in sync across a user&#39;s devices, share them, and keep old versions. The…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/design-a-file-storage-service/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Design a File Storage Service · System Design · Exec Recall">
+  <meta name="twitter:description" content="A Dropbox or Google Drive style service: upload and download files, keep them in sync across a user&#39;s devices, share them, and keep old versions. The…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Design a File Storage Service","item":"https://execrecall.vercel.app/system-design/design-a-file-storage-service/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Design a File Storage Service","description":"A Dropbox or Google Drive style service: upload and download files, keep them in sync across a user's devices, share them, and keep old versions. The…","url":"https://execrecall.vercel.app/system-design/design-a-file-storage-service/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/" class="active"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Design a File Storage Service</span></div>
+          <article class="md" id="md"><h1>Design a File Storage Service</h1>
+<p>A Dropbox or Google Drive style service: upload and download files, keep them in sync across a user&#39;s devices, share them, and keep old versions. The interesting parts are chunking and deduplication, separating metadata from block storage, the sync protocol, and conflict handling.</p>
+<h2>1. Requirements</h2>
+<p><strong>Functional requirements</strong></p>
+<ul>
+<li>Upload and download files of any size (from a few KB to tens of GB).</li>
+<li>Folders, rename, move, delete (with a trash that can be restored).</li>
+<li><strong>Sync:</strong> a change on one device appears on the user&#39;s other devices within seconds.</li>
+<li><strong>Sharing:</strong> share a file or folder with other users (viewer / editor), or with a link.</li>
+<li><strong>Versioning:</strong> keep previous versions of a file and restore one.</li>
+<li><strong>Offline edits:</strong> the desktop and mobile clients work offline and reconcile later.</li>
+<li>Resumable uploads over flaky networks.</li>
+</ul>
+<p><strong>Non-functional requirements</strong></p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Durability</td>
+<td>Extremely high (the &quot;eleven nines&quot; class offered by object stores). Losing a file is the worst failure</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>High for reads and uploads (99.9%+); sync may lag briefly</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Strong for metadata of a single file (no lost updates); eventual across devices (seconds)</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>Metadata calls under ~200 ms; transfer speed limited by the user&#39;s network, not by us</td>
+</tr>
+<tr>
+<td>Efficiency</td>
+<td>Upload only changed blocks; never store the same block twice</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Encryption in transit and at rest, per-file access control, audit for shared access</td>
+</tr>
+</tbody></table>
+<p><strong>Clarifying questions to ask</strong></p>
+<ul>
+<li>Do we need real-time collaborative editing (Google Docs style)? Usually <strong>no</strong>: that is a different problem (operational transforms / CRDTs). We sync whole files.</li>
+<li>Maximum file size? Assume 50 GB.</li>
+<li>How many versions, for how long? Assume 30 days of history (or the last 100 versions).</li>
+<li>Mobile clients too? Yes, but they usually download on demand instead of syncing everything.</li>
+<li>End-to-end encryption? Assume server-side encryption; E2E breaks dedup across users (see the trade-offs table).</li>
+</ul>
+<h2>2. Capacity Estimation</h2>
+<pre><code class="language-text">Users and storage
+  Registered users            50 M
+  Average stored per user     10 GB
+  Logical data                50 M x 10 GB = 500 M GB = 500 PB
+
+  Dedup + compression saving  assume 30%  -&gt; 500 PB x 0.7 = 350 PB unique bytes
+  Erasure coding overhead     ~1.5x       -&gt; 350 PB x 1.5 = 525 PB raw disk
+  (3x full replication instead would be 350 PB x 3 = 1,050 PB)
+
+Blocks (4 MB chunks)
+  350 PB / 4 MB = 350 x 10^15 / 4 x 10^6 = 87.5 x 10^9  ~ 87.5 billion unique blocks
+  Block index row ~100 bytes  -&gt; 87.5 B x 100 B = 8.75 TB of block metadata
+
+Traffic
+  Daily active users          20% of 50 M = 10 M
+  Uploads per DAU per day     2 files, average 2 MB
+  Uploads per day             10 M x 2 = 20 M      -&gt; 20 M / 86,400 ~ 231 per second
+  Peak (3x)                   ~700 uploads per second
+  Upload bytes per day        20 M x 2 MB = 40 TB/day
+  New data per year           40 TB x 365 = 14,600 TB ~ 14.6 PB/year (before dedup)
+  Downloads                   assume 2x uploads -&gt; ~80 TB/day out
+
+File metadata
+  Files per user              2,000 average
+  Total file rows             50 M x 2,000 = 100 B rows
+  Row size                    ~500 bytes -&gt; 100 B x 500 B = 50 TB (must be sharded)
+
+Sync connections
+  Online devices at peak      10 M DAU x 2 devices = 20 M long-poll / WebSocket connections
+  At 50 K connections per notification server -&gt; 20 M / 50 K = 400 servers
+</code></pre>
+<p>What this tells you: <strong>block storage is the bulk</strong> (hundreds of petabytes, so object storage plus cold tiers), <strong>metadata is large but small per row</strong> (tens of terabytes, so a sharded database), and <strong>notifications are a connection-count problem</strong>, not a bandwidth problem.</p>
+<h2>3. API Design</h2>
+<p>Clients talk to a <strong>metadata API</strong> and send bytes straight to <strong>block storage</strong> using presigned URLs, so file bytes never pass through the API servers.</p>
+<p><strong>1. Start an upload: send the block hashes first</strong></p>
+<pre><code class="language-http">POST /api/v1/files/upload-sessions
+Authorization: Bearer &lt;token&gt;
+Idempotency-Key: 7f1c2a9e-...
+
+{
+  &quot;path&quot;: &quot;/Reports/claims-2026.xlsx&quot;,
+  &quot;size&quot;: 10485760,
+  &quot;blockSize&quot;: 4194304,
+  &quot;blocks&quot;: [&quot;sha256:9a1f...&quot;, &quot;sha256:c42b...&quot;, &quot;sha256:77de...&quot;],
+  &quot;baseRevision&quot;: 41
+}
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 201 Created
+
+{
+  &quot;sessionId&quot;: &quot;us_8812&quot;,
+  &quot;missingBlocks&quot;: [
+    { &quot;hash&quot;: &quot;sha256:c42b...&quot;, &quot;uploadUrl&quot;: &quot;https://blobs.example.com/b/c42b...?sig=...&amp;exp=...&quot; }
+  ],
+  &quot;expiresAt&quot;: &quot;2026-12-02T12:00:00Z&quot;
+}
+</code></pre>
+<p>The server answers with <strong>only the blocks it does not already have</strong> (dedup), each with a short-lived presigned PUT URL.</p>
+<p><strong>2. Upload missing blocks directly to object storage</strong></p>
+<pre><code class="language-http">PUT https://blobs.example.com/b/c42b...?sig=...&amp;exp=...
+Content-Length: 4194304
+
+&lt;4 MB of bytes&gt;
+</code></pre>
+<p><strong>3. Commit the new file version</strong></p>
+<pre><code class="language-http">POST /api/v1/files/upload-sessions/us_8812/commit
+
+{ &quot;baseRevision&quot;: 41 }
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 200 OK
+{ &quot;fileId&quot;: &quot;f_5521&quot;, &quot;revision&quot;: 42, &quot;path&quot;: &quot;/Reports/claims-2026.xlsx&quot; }
+
+HTTP/1.1 409 Conflict
+{ &quot;error&quot;: &quot;revision_conflict&quot;, &quot;currentRevision&quot;: 43 }
+</code></pre>
+<p><strong>Other endpoints</strong></p>
+<pre><code class="language-http">GET  /api/v1/files/f_5521                       -&gt; metadata + block list (+ presigned GET URLs)
+GET  /api/v1/files/f_5521/versions              -&gt; version history
+POST /api/v1/files/f_5521/versions/40/restore   -&gt; restore an old version
+GET  /api/v1/changes?cursor=c_99812             -&gt; changes since cursor (the sync feed)
+GET  /api/v1/changes/longpoll?cursor=c_99812    -&gt; blocks until something changes or ~60 s pass
+POST /api/v1/shares   { &quot;fileId&quot;: &quot;f_5521&quot;, &quot;grantee&quot;: &quot;user_77&quot;, &quot;role&quot;: &quot;viewer&quot; }
+POST /api/v1/links    { &quot;fileId&quot;: &quot;f_5521&quot;, &quot;expiresAt&quot;: &quot;...&quot;, &quot;password&quot;: false }
+</code></pre>
+<h2>4. Data Model</h2>
+<p>Split into <strong>metadata</strong> (relational or a sharded NewSQL / key-value store) and <strong>blocks</strong> (object storage, addressed by hash).</p>
+<pre><code class="language-sql">CREATE TABLE namespaces (            -- a user&#39;s root, or a shared folder root
+    namespace_id   BIGINT PRIMARY KEY,
+    owner_id       BIGINT NOT NULL,
+    journal_seq    BIGINT NOT NULL    -- latest change sequence number in this namespace
+);
+
+CREATE TABLE files (
+    file_id        BIGINT PRIMARY KEY,
+    namespace_id   BIGINT NOT NULL,
+    parent_id      BIGINT NULL,        -- folder
+    name           NVARCHAR(255) NOT NULL,
+    is_folder      BIT NOT NULL,
+    current_rev    INT NOT NULL,
+    is_deleted     BIT NOT NULL DEFAULT 0,
+    updated_at     DATETIME2 NOT NULL,
+    UNIQUE (namespace_id, parent_id, name)
+);
+
+CREATE TABLE file_versions (
+    file_id        BIGINT NOT NULL,
+    revision       INT NOT NULL,
+    size_bytes     BIGINT NOT NULL,
+    block_list     VARBINARY(MAX) NOT NULL,   -- ordered list of block hashes
+    created_by     BIGINT NOT NULL,
+    device_id      VARCHAR(64) NOT NULL,
+    created_at     DATETIME2 NOT NULL,
+    PRIMARY KEY (file_id, revision)
+);
+
+CREATE TABLE blocks (                 -- content-addressed, global
+    block_hash     BINARY(32) PRIMARY KEY,    -- SHA-256 of the plain bytes
+    size_bytes     INT NOT NULL,
+    storage_key    VARCHAR(200) NOT NULL,
+    ref_count      BIGINT NOT NULL,           -- or computed by a GC sweep
+    tier           VARCHAR(10) NOT NULL        -- hot / cool / archive
+);
+
+CREATE TABLE journal (                -- the change log that drives sync
+    namespace_id   BIGINT NOT NULL,
+    seq            BIGINT NOT NULL,
+    file_id        BIGINT NOT NULL,
+    revision       INT NOT NULL,
+    op             VARCHAR(10) NOT NULL,       -- create / modify / move / delete
+    PRIMARY KEY (namespace_id, seq)
+);
+
+CREATE TABLE shares (
+    namespace_id   BIGINT NOT NULL,
+    user_id        BIGINT NOT NULL,
+    role           VARCHAR(10) NOT NULL,       -- owner / editor / viewer
+    PRIMARY KEY (namespace_id, user_id)
+);
+</code></pre>
+<p><strong>Shard key:</strong> <code>namespace_id</code>. Everything a sync client needs (files, versions, journal) for one namespace lives on one shard, so a commit is a single-shard transaction. The <code>blocks</code> table is global and sharded by <code>block_hash</code> (uniform by construction).</p>
+<h2>5. High-Level Design</h2>
+<pre><code class="language-mermaid">graph LR
+    C[&quot;Desktop / mobile client&quot;] --&gt; GW[&quot;API gateway&quot;]
+    GW --&gt; MS[&quot;Metadata service&quot;]
+    GW --&gt; NS[&quot;Notification service&quot;]
+    MS --&gt; MDB[(&quot;Metadata DB - sharded&quot;)]
+    MS --&gt; BI[(&quot;Block index&quot;)]
+    MS --&gt; Q[&quot;Change events queue&quot;]
+    Q --&gt; NS
+    Q --&gt; IDX[&quot;Search indexer&quot;]
+    Q --&gt; TH[&quot;Thumbnail / preview workers&quot;]
+    C -- &quot;presigned PUT/GET&quot; --&gt; OBJ[(&quot;Object storage - blocks&quot;)]
+    OBJ --&gt; TIER[&quot;Lifecycle: hot to cool to archive&quot;]
+    CDN[&quot;CDN for shared links&quot;] --&gt; OBJ
+</code></pre>
+<p><strong>Walkthrough of an upload</strong></p>
+<ol>
+<li>The client watches the local folder. When a file changes, it splits it into 4 MB blocks and computes SHA-256 per block.</li>
+<li>It sends the block hashes to the <strong>metadata service</strong>, which checks the <strong>block index</strong> and returns presigned URLs only for missing blocks.</li>
+<li>The client PUTs missing blocks directly to <strong>object storage</strong> (S3, Azure Blob Storage, GCS). Blocks can go in parallel, and a failed block is retried alone.</li>
+<li>The client calls <strong>commit</strong>. The metadata service, in one transaction on the namespace shard, verifies all blocks exist, checks <code>baseRevision</code> matches <code>current_rev</code>, inserts the new <code>file_versions</code> row, bumps <code>current_rev</code>, and appends a <code>journal</code> row.</li>
+<li>A change event goes on the queue (via an outbox, see Distributed Transactions: Saga &amp; Outbox). The <strong>notification service</strong> wakes every device subscribed to that namespace.</li>
+<li>Other devices call <code>GET /changes?cursor=...</code>, receive the new revision and its block list, and download only the blocks they do not already have locally.</li>
+</ol>
+<h2>6. Deep Dives</h2>
+<h3>6.1 Chunking, content hashing and deduplication</h3>
+<p><strong>Why chunk?</strong> A 2 GB video edited at the end should not be re-uploaded. Blocks also allow parallel transfer, resume after failure, and dedup.</p>
+<p><strong>Fixed-size vs content-defined chunking</strong></p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fixed size (e.g. 4 MB)</td>
+<td>Cut every 4 MB</td>
+<td>Simple, fast</td>
+<td>Inserting one byte near the start shifts every block, so every hash changes</td>
+</tr>
+<tr>
+<td>Content-defined (rolling hash, e.g. Rabin / FastCDC)</td>
+<td>Cut where a rolling hash of the last N bytes matches a pattern</td>
+<td>Insertions only change nearby blocks</td>
+<td>More CPU, variable block sizes</td>
+</tr>
+</tbody></table>
+<p>Dropbox-style systems are often described as using fixed 4 MB blocks; backup tools usually use content-defined chunking. Either is acceptable in an interview if you explain the trade-off.</p>
+<p><strong>Deduplication levels</strong></p>
+<ul>
+<li><strong>Within a file / across versions:</strong> version 42 shares most blocks with version 41. Each version is just a list of hashes.</li>
+<li><strong>Across a user&#39;s files:</strong> copies of the same file cost nothing.</li>
+<li><strong>Across users:</strong> the same popular PDF uploaded by 1 million users is stored once. Big saving, but it leaks information (&quot;does anyone already have this file?&quot;) if the client can observe that the upload was skipped. Mitigations: dedup only within a user or tenant, or always require the client to prove possession.</li>
+</ul>
+<pre><code class="language-csharp">// Client-side: split a file into 4 MB blocks and hash each one
+public static async Task&lt;List&lt;string&gt;&gt; HashBlocksAsync(string path, CancellationToken ct)
+{
+    const int BlockSize = 4 * 1024 * 1024;
+    var hashes = new List&lt;string&gt;();
+    var buffer = new byte[BlockSize];
+    await using var fs = File.OpenRead(path);
+    int read;
+    while ((read = await fs.ReadAtLeastAsync(buffer, BlockSize, throwOnEndOfStream: false, ct)) &gt; 0)
+    {
+        var hash = SHA256.HashData(buffer.AsSpan(0, read));
+        hashes.Add(&quot;sha256:&quot; + Convert.ToHexString(hash).ToLowerInvariant());
+    }
+    return hashes;
+}
+</code></pre>
+<p><strong>Garbage collection:</strong> blocks are shared, so deleting a file cannot delete its blocks directly. Either keep a <code>ref_count</code> (updated transactionally with versions, risky at scale) or run a periodic <strong>mark and sweep</strong>: mark all hashes referenced by live versions, delete unmarked blocks older than a grace period (so in-flight uploads are not collected).</p>
+<h3>6.2 Metadata service vs block storage</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Metadata service</th>
+<th>Block storage</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Data</td>
+<td>Names, folders, revisions, block lists, permissions, journal</td>
+<td>Opaque immutable 4 MB blobs</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>Tens of TB</td>
+<td>Hundreds of PB</td>
+</tr>
+<tr>
+<td>Access</td>
+<td>Many small transactional reads/writes</td>
+<td>Large sequential PUT/GET</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Strong per namespace (transactions, conditional updates)</td>
+<td>Immutable, content-addressed, so caching is trivial</td>
+</tr>
+<tr>
+<td>Tech</td>
+<td>Sharded MySQL/PostgreSQL, Azure SQL Hyperscale, Spanner/CockroachDB, Cosmos DB</td>
+<td>S3, Azure Blob Storage, GCS, or a custom store</td>
+</tr>
+</tbody></table>
+<p>Because blocks are <strong>immutable and named by their hash</strong>, they can be cached forever at the CDN and on clients, replicated lazily, and verified on download (recompute the hash). All the hard consistency work is concentrated in the much smaller metadata store.</p>
+<h3>6.3 Sync protocol: change journal and notifications</h3>
+<p>Every namespace has a monotonically increasing <strong>journal sequence</strong>. Each client stores a <strong>cursor</strong> (the last sequence it applied).</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant A as Laptop
+    participant M as Metadata service
+    participant N as Notification service
+    participant B as Phone
+    B-&gt;&gt;N: long poll (namespace 7, cursor 120)
+    A-&gt;&gt;M: commit file X, base rev 41
+    M-&gt;&gt;M: txn: version 42, journal seq 121
+    M--&gt;&gt;A: 200 OK rev 42
+    M-&gt;&gt;N: namespace 7 changed (seq 121)
+    N--&gt;&gt;B: changes available
+    B-&gt;&gt;M: GET /changes?cursor=120
+    M--&gt;&gt;B: [seq 121: file X rev 42, blocks...]
+    B-&gt;&gt;B: download missing blocks, apply, cursor = 121
+</code></pre>
+<p><strong>Why a cursor + journal and not &quot;push the change itself&quot;?</strong></p>
+<ul>
+<li>Notifications can be lost or duplicated; the journal is the source of truth. The notification only says &quot;something changed, come and look&quot;.</li>
+<li>A device offline for a week just pages through the journal from its cursor. If the cursor is too old (journal compacted), the client does a full rescan of the namespace.</li>
+<li>The same API serves the first sync and incremental sync.</li>
+</ul>
+<p><strong>Notification transport options</strong></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Long polling</td>
+<td>Simple, works through proxies; request is held ~60 s then re-issued. Classic Dropbox approach</td>
+</tr>
+<tr>
+<td>WebSocket / SignalR</td>
+<td>Lower overhead per event, bidirectional; needs sticky connections and a backplane (Redis, Azure SignalR Service)</td>
+</tr>
+<tr>
+<td>Mobile push (APNs / FCM)</td>
+<td>For phones that are not running; wakes the app or just shows a badge</td>
+</tr>
+</tbody></table>
+<p>The notification servers keep a map <code>namespace_id -&gt; connections</code>. With 20 million connections across ~400 servers, a change event is published to a pub/sub channel per namespace (Redis pub/sub, Kafka partition by namespace) so the right servers hear about it.</p>
+<h3>6.4 Conflict resolution and offline edits</h3>
+<p>Commits use <strong>optimistic concurrency</strong>: the client sends <code>baseRevision</code>, and the commit succeeds only if it still equals <code>current_rev</code> (a conditional update, like an ETag or rowversion check).</p>
+<pre><code class="language-sql">UPDATE files
+SET current_rev = @newRev, updated_at = SYSUTCDATETIME()
+WHERE file_id = @fileId AND current_rev = @baseRev;   -- 0 rows -&gt; conflict
+</code></pre>
+<p>When two devices edit the same file offline:</p>
+<ol>
+<li>The laptop reconnects first and commits rev 42 (base 41): success.</li>
+<li>The phone reconnects and commits with base 41: <strong>409 Conflict</strong>.</li>
+<li>The phone does not overwrite. It keeps both: the server version stays <code>claims-2026.xlsx</code>, and the phone&#39;s copy is saved as <code>claims-2026 (Rohit&#39;s phone conflicted copy 2026-12-02).xlsx</code>.</li>
+</ol>
+<p><strong>Why not last-writer-wins?</strong> Silent data loss. For a file service, a &quot;conflicted copy&quot; is the accepted answer: the user merges. Folder-level conflicts (rename on one device, delete on another) follow rules such as &quot;edit beats delete&quot; so data is not lost.</p>
+<p>The client keeps a <strong>local database</strong> (e.g. SQLite) of the synced state: path, revision, block hashes. On reconnect it diffs local files against this state to find local edits, and pages the server journal to find remote edits, then reconciles.</p>
+<h3>6.5 Resumable uploads, presigned URLs and large files</h3>
+<ul>
+<li><strong>Presigned URLs</strong> (S3 presigned URLs, Azure Blob SAS tokens): the metadata service signs a URL that allows one PUT of one block for a few minutes. The API servers never stream file bytes, which keeps them cheap and stateless.</li>
+<li><strong>Resumable:</strong> the upload session records which blocks arrived. After a network drop the client asks the session for missing blocks and continues. Object stores also offer multipart uploads (S3 multipart, Azure block blobs with Put Block / Put Block List) for single large objects.</li>
+<li><strong>Verification:</strong> the commit checks every hash in the block list exists in the block index; the storage write path verifies the hash of the uploaded bytes (or a checksum header) so a corrupted block is never recorded.</li>
+<li><strong>Session expiry:</strong> abandoned sessions are cleaned up; their uploaded blocks are collected by GC if nothing references them.</li>
+</ul>
+<h2>7. Scaling &amp; Bottlenecks</h2>
+<ul>
+<li><strong>Metadata DB:</strong> shard by <code>namespace_id</code> (see Database Sharding &amp; Partitioning). Very large shared namespaces (a whole company&#39;s shared drive) can become hot; split them by sub-folder or give them a dedicated shard.</li>
+<li><strong>Block index:</strong> a key-value lookup by hash; sharded by hash prefix, cached heavily (Redis) with a Bloom filter to answer &quot;definitely not present&quot; quickly.</li>
+<li><strong>Object storage:</strong> practically unlimited, but per-prefix request limits exist on some stores; hashes as keys spread load naturally.</li>
+<li><strong>Notification fan-out:</strong> a shared folder with 10,000 members means one change wakes 10,000 devices. Batch and coalesce notifications (&quot;namespace changed&quot; once per second at most).</li>
+<li><strong>Cold storage tiers:</strong> most data is rarely read after a few weeks. Lifecycle rules move blocks from hot to cool to archive (S3 Standard / Infrequent Access / Glacier; Azure Blob Hot / Cool / Cold / Archive). Archive tiers have retrieval delays of hours, so only use them for old versions and trash, not for current files. Check current docs for minimum storage durations and retrieval fees.</li>
+<li><strong>Downloads:</strong> shared public links go through a CDN; blocks are immutable so cache hit ratios are high.</li>
+<li><strong>Thumbnails, previews, search indexing, virus scanning:</strong> asynchronous workers off the change queue, never in the commit path.</li>
+<li><strong>Multi-region:</strong> metadata shards have a home region per namespace; blocks are replicated across regions asynchronously (geo-redundant storage).</li>
+</ul>
+<h2>8. Trade-offs &amp; Alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Option A</th>
+<th>Option B</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chunking</td>
+<td>Fixed 4 MB</td>
+<td>Content-defined (FastCDC)</td>
+<td>Fixed for simplicity; CDC if insert-heavy files dominate</td>
+</tr>
+<tr>
+<td>Block size</td>
+<td>Small (256 KB): finer dedup, more metadata</td>
+<td>Large (8 MB+): less metadata, more re-upload</td>
+<td>~4 MB is the usual middle ground</td>
+</tr>
+<tr>
+<td>Dedup scope</td>
+<td>Global across users</td>
+<td>Per user / tenant</td>
+<td>Per tenant if privacy matters; global saves most</td>
+</tr>
+<tr>
+<td>Encryption</td>
+<td>Server-side keys (dedup works, server can scan)</td>
+<td>End-to-end (client keys)</td>
+<td>E2E kills cross-user dedup, previews and search; offer only as a premium &quot;vault&quot;</td>
+</tr>
+<tr>
+<td>Sync notification</td>
+<td>Long polling</td>
+<td>WebSocket</td>
+<td>Long polling is simpler; WebSocket for lower overhead at very high scale</td>
+</tr>
+<tr>
+<td>Conflict policy</td>
+<td>Last writer wins</td>
+<td>Conflicted copy</td>
+<td>Conflicted copy: never lose user data</td>
+</tr>
+<tr>
+<td>Metadata store</td>
+<td>Sharded relational</td>
+<td>Distributed SQL (Spanner/CockroachDB) or Cosmos DB</td>
+<td>Sharded relational is proven; distributed SQL removes manual resharding</td>
+</tr>
+<tr>
+<td>Storage redundancy</td>
+<td>3x replication</td>
+<td>Erasure coding (~1.5x)</td>
+<td>Erasure coding for cold/warm data, replication for hot</td>
+</tr>
+<tr>
+<td>GC</td>
+<td>Reference counting</td>
+<td>Mark and sweep</td>
+<td>Mark and sweep with a grace period is safer</td>
+</tr>
+</tbody></table>
+<h2>9. How to Present This in an Interview</h2>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0 to 5 min</td>
+<td>Requirements: upload/download, sync, share, versions, offline. State &quot;no real-time co-editing&quot;</td>
+</tr>
+<tr>
+<td>5 to 10 min</td>
+<td>Estimation: 500 PB logical, ~231 uploads/s average, 20 M connections. Conclude: object storage + sharded metadata + connection-heavy notifications</td>
+</tr>
+<tr>
+<td>10 to 15 min</td>
+<td>API: upload session with block hashes, presigned PUTs, commit with base revision, changes feed</td>
+</tr>
+<tr>
+<td>15 to 25 min</td>
+<td>High-level diagram: client, metadata service, block index, object storage, journal, notification service</td>
+</tr>
+<tr>
+<td>25 to 38 min</td>
+<td>Deep dives: chunking + dedup, sync journal + cursor, conflicts with optimistic concurrency</td>
+</tr>
+<tr>
+<td>38 to 43 min</td>
+<td>Scaling: sharding by namespace, hot shared folders, storage tiers, GC</td>
+</tr>
+<tr>
+<td>43 to 45 min</td>
+<td>Trade-offs summary and what you would build next (E2E vault, LAN sync, smarter chunking)</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Separate <strong>metadata</strong> (small, transactional, strongly consistent) from <strong>blocks</strong> (huge, immutable, content-addressed).</li>
+<li>Chunk files and hash blocks: enables delta upload, dedup, parallel and resumable transfers.</li>
+<li>File bytes go directly to object storage through <strong>presigned URLs</strong>; API servers handle only metadata.</li>
+<li>Sync is driven by a per-namespace <strong>journal + cursor</strong>; notifications only say &quot;something changed&quot;.</li>
+<li>Commits use <strong>optimistic concurrency</strong> on revision; conflicts produce a conflicted copy, never silent overwrite.</li>
+<li>Shard metadata by namespace so a commit is a single-shard transaction.</li>
+<li>Move old versions and trash to cool and archive tiers; GC blocks with mark and sweep.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Upload      : hash blocks -&gt; ask &quot;which are missing?&quot; -&gt; PUT missing via presigned URL -&gt; commit(baseRev)
+Download    : GET changes since cursor -&gt; block list -&gt; fetch blocks you lack -&gt; verify hash
+Block size  : ~4 MB fixed (or content-defined for insert-heavy data)
+Dedup       : content hash = storage key; per tenant if privacy matters
+Consistency : strong per file (conditional update on rev), eventual across devices
+Notify      : long poll / WebSocket per device; coalesce; journal is source of truth
+Conflicts   : 409 -&gt; conflicted copy; edit beats delete
+Storage     : object store + erasure coding; lifecycle hot -&gt; cool -&gt; archive
+Shard key   : namespace_id (metadata), block_hash (block index)
+Numbers     : 50 M users x 10 GB = 500 PB logical
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> I can explain why files are split into blocks and what the block size trades off.</li>
+<li><input disabled="" type="checkbox"> I can draw metadata service, block index, object storage and notification service.</li>
+<li><input disabled="" type="checkbox"> I can walk through the upload-session API with presigned URLs and commit.</li>
+<li><input disabled="" type="checkbox"> I can explain the journal + cursor sync model and why notifications are only hints.</li>
+<li><input disabled="" type="checkbox"> I can describe conflict detection with base revisions and the conflicted-copy policy.</li>
+<li><input disabled="" type="checkbox"> I can compute total storage for 50 M users at 10 GB each, and with redundancy overhead.</li>
+<li><input disabled="" type="checkbox"> I know when cross-user dedup is a privacy problem.</li>
+<li><input disabled="" type="checkbox"> I can explain storage tiers and block garbage collection.</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not store files as single blobs?</strong> A small edit would re-upload the whole file, there is no dedup, and a failed upload restarts from zero.</li>
+<li><strong>How does the client know which blocks to upload?</strong> It sends the hash list; the server checks the block index and returns only missing hashes.</li>
+<li><strong>Why use presigned URLs?</strong> Bytes bypass the API tier, which stays stateless and cheap; the URL is scoped to one object and expires quickly.</li>
+<li><strong>How do other devices learn about a change?</strong> They hold a long poll or WebSocket to the notification service; on a hint they read the journal from their cursor.</li>
+<li><strong>What if a notification is lost?</strong> Nothing breaks: the next poll or periodic check reads the journal, which is the source of truth.</li>
+<li><strong>How do you avoid lost updates when two devices edit?</strong> Conditional commit on <code>baseRevision</code>; the loser gets 409 and saves a conflicted copy.</li>
+<li><strong>How do you delete blocks safely when they are shared?</strong> Mark and sweep from live versions, with a grace period for in-flight uploads; or careful reference counts.</li>
+<li><strong>How do you support versioning cheaply?</strong> Each version is a list of block hashes; unchanged blocks are shared, so a version costs only its changed blocks.</li>
+<li><strong>What is the shard key for metadata and why?</strong> <code>namespace_id</code>, so a commit and its journal append are one single-shard transaction and a device syncs from one shard.</li>
+<li><strong>How do you handle a 50 GB upload on mobile data?</strong> Blocks with per-block retry, a resumable upload session, background transfer, and Wi-Fi-only settings.</li>
+<li><strong>Does end-to-end encryption change the design?</strong> Yes: the server cannot dedup across users, generate previews or index content; keys live on clients.</li>
+<li><strong>How would you make public shared links fast?</strong> Serve immutable blocks through a CDN with long cache lifetimes and signed, expiring link tokens.</li>
+<li><strong>What about a shared folder with 10,000 members?</strong> Coalesce notifications, fan out asynchronously, and possibly give the namespace its own shard.</li>
+<li><strong>How do cold tiers affect the design?</strong> Only old versions and trash go to archive; restoring them may take hours, so the UI must show &quot;restoring&quot;.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/design-a-news-feed/"><small>← Previous</small>Design a News Feed</a>
+          <a class="next" href="../../system-design/design-a-video-streaming-platform/"><small>Next →</small>Design a Video Streaming Platform</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

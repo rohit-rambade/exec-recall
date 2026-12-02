@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Distributed Transactions: Saga &amp; Outbox · System Design · Exec Recall</title>
+  <meta name="description" content="When one business operation spans several services, each with its own database, you lose the single ACID transaction that made consistency easy. This page…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/distributed-transactions-saga-and-outbox/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Distributed Transactions: Saga &amp; Outbox · System Design · Exec Recall">
+  <meta property="og:description" content="When one business operation spans several services, each with its own database, you lose the single ACID transaction that made consistency easy. This page…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/distributed-transactions-saga-and-outbox/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Distributed Transactions: Saga &amp; Outbox · System Design · Exec Recall">
+  <meta name="twitter:description" content="When one business operation spans several services, each with its own database, you lose the single ACID transaction that made consistency easy. This page…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Distributed Transactions: Saga & Outbox","item":"https://execrecall.vercel.app/system-design/distributed-transactions-saga-and-outbox/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Distributed Transactions: Saga & Outbox","description":"When one business operation spans several services, each with its own database, you lose the single ACID transaction that made consistency easy. This page…","url":"https://execrecall.vercel.app/system-design/distributed-transactions-saga-and-outbox/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/" class="active"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Distributed Transactions: Saga &amp; Outbox</span></div>
+          <article class="md" id="md"><h1>Distributed Transactions: Saga &amp; Outbox</h1>
+<p>When one business operation spans several services, each with its own database, you lose the single ACID transaction that made consistency easy. This page explains why distributed transactions are hard, how two-phase commit works and why microservices avoid it, sagas (choreography and orchestration) with compensating transactions, the dual-write problem, the transactional outbox and inbox patterns, CDC-based outbox, and a walk-through of what happens when things fail.</p>
+<h2>1. Why Distributed Transactions Are Hard</h2>
+<p>Inside one database, settling a claim is easy:</p>
+<pre><code class="language-sql">BEGIN TRANSACTION;
+UPDATE Claims   SET Status = &#39;Settled&#39; WHERE ClaimId = 1007;
+UPDATE Policies SET RemainingCover = RemainingCover - 1250 WHERE PolicyId = &#39;POL-1001&#39;;
+INSERT INTO Payments (ClaimId, Amount, Status) VALUES (1007, 1250, &#39;Pending&#39;);
+COMMIT;   -- all or nothing
+</code></pre>
+<p>In a microservice architecture (&quot;Microservices vs Monolith&quot;), claims, policies and payments are separate services with <strong>separate databases</strong>, and the payout goes through an external bank API. There is no shared transaction manager, and:</p>
+<ul>
+<li><strong>Networks fail partially.</strong> A request can succeed on the server while the response is lost; the caller cannot tell &quot;failed&quot; from &quot;succeeded but I didn&#39;t hear back&quot;.</li>
+<li><strong>Services fail independently</strong> and at different times.</li>
+<li><strong>Locks across services</strong> destroy availability and throughput: holding a row lock in the Policy DB while waiting for the bank is a recipe for outages.</li>
+<li><strong>External systems</strong> (banks, payment gateways, email) don&#39;t participate in your transactions at all.</li>
+<li><strong>CAP:</strong> during a partition you choose between consistency and availability (see &quot;CAP Theorem &amp; PACELC&quot;).</li>
+</ul>
+<p>So the goal shifts from &quot;atomic across everything&quot; to <strong>&quot;eventually consistent, with every step reliable and every failure handled&quot;</strong>.</p>
+<h2>2. Two-Phase Commit (2PC)</h2>
+<p>2PC is the classic protocol for atomic commits across multiple resources. A <strong>coordinator</strong> asks all <strong>participants</strong> to prepare, then tells them to commit or abort.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant Co as Coordinator
+    participant C as Claims DB
+    participant P as Policy DB
+    Note over Co,P: Phase 1 - Prepare (voting)
+    Co-&gt;&gt;C: PREPARE
+    Co-&gt;&gt;P: PREPARE
+    C--&gt;&gt;Co: YES (locks held, durable)
+    P--&gt;&gt;Co: YES (locks held, durable)
+    Note over Co,P: Phase 2 - Commit
+    Co-&gt;&gt;C: COMMIT
+    Co-&gt;&gt;P: COMMIT
+    C--&gt;&gt;Co: ACK
+    P--&gt;&gt;Co: ACK
+</code></pre>
+<p>If any participant votes NO (or times out) in phase 1, the coordinator sends ABORT to all.</p>
+<p><strong>The blocking problem.</strong> After a participant votes YES, it must hold its locks and wait for the coordinator&#39;s decision; it cannot decide on its own. If the coordinator crashes after collecting votes but before sending the decision, participants are stuck <strong>in doubt</strong>, holding locks, until the coordinator recovers. Three-phase commit tries to fix this but is rarely used because it doesn&#39;t handle network partitions well.</p>
+<p><strong>Why microservices avoid 2PC</strong></p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Blocking and long-held locks</td>
+<td>Throughput drops; one slow participant stalls all</td>
+</tr>
+<tr>
+<td>Coordinator is a single point of failure</td>
+<td>In-doubt transactions need manual resolution</td>
+</tr>
+<tr>
+<td>Availability multiplies down</td>
+<td>All participants must be up to commit</td>
+</tr>
+<tr>
+<td>Technology support</td>
+<td>Many NoSQL stores, message brokers and HTTP APIs don&#39;t support XA/2PC</td>
+</tr>
+<tr>
+<td>Coupling</td>
+<td>Services must share a transaction protocol and coordinator</td>
+</tr>
+</tbody></table>
+<p>2PC still exists inside systems (distributed SQL databases such as Spanner or CockroachDB use variants internally, combined with consensus; MSDTC/XA in older enterprise stacks). In a microservice design interview, the expected answer is: <strong>use sagas and the outbox pattern instead.</strong></p>
+<h2>3. Sagas</h2>
+<p>A <strong>saga</strong> is a sequence of <strong>local transactions</strong>, one per service. Each step commits in its own database and publishes an event or triggers the next step. If a step fails, the saga runs <strong>compensating transactions</strong> to semantically undo the steps already completed.</p>
+<p>Example: <strong>claim settlement</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Service</th>
+<th>Local transaction</th>
+<th>Compensation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Claims</td>
+<td>Mark claim <code>SettlementPending</code></td>
+<td>Mark claim <code>Approved</code> again (settlement failed)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Policy</td>
+<td>Reserve 1,250 against the remaining cover</td>
+<td>Release the reservation</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Payments</td>
+<td>Pay the hospital through the bank API</td>
+<td>Issue a reversal or recovery (if ever needed)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Claims</td>
+<td>Mark claim <code>Settled</code></td>
+<td>None (final step)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Notifications</td>
+<td>Notify member and hospital</td>
+<td>None (retry until done)</td>
+</tr>
+</tbody></table>
+<h3>Choreography</h3>
+<p>Services react to each other&#39;s events. No central coordinator.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant Cl as Claims
+    participant Bus as Event bus
+    participant Po as Policy
+    participant Pa as Payments
+    Cl-&gt;&gt;Bus: SettlementRequested
+    Bus-&gt;&gt;Po: SettlementRequested
+    Po-&gt;&gt;Po: reserve cover
+    Po-&gt;&gt;Bus: CoverReserved
+    Bus-&gt;&gt;Pa: CoverReserved
+    Pa-&gt;&gt;Pa: pay hospital
+    Pa-&gt;&gt;Bus: PaymentCompleted
+    Bus-&gt;&gt;Cl: PaymentCompleted
+    Cl-&gt;&gt;Cl: mark Settled
+</code></pre>
+<p>If Payments fails, it publishes <code>PaymentFailed</code>; Policy listens and releases the reservation, and Claims listens and reverts the status.</p>
+<h3>Orchestration</h3>
+<p>A <strong>saga orchestrator</strong> (a state machine, often in its own service or inside the Claims service) tells each participant what to do and waits for replies.</p>
+<pre><code class="language-mermaid">graph TD
+    O[&quot;Settlement orchestrator&quot;] --&gt;|&quot;1. ReserveCover&quot;| Po[&quot;Policy service&quot;]
+    Po --&gt;|&quot;CoverReserved&quot;| O
+    O --&gt;|&quot;2. PayHospital&quot;| Pa[&quot;Payments service&quot;]
+    Pa --&gt;|&quot;PaymentCompleted or PaymentFailed&quot;| O
+    O --&gt;|&quot;3. MarkSettled&quot;| Cl[&quot;Claims service&quot;]
+    O --&gt;|&quot;on failure: ReleaseCover&quot;| Po
+</code></pre>
+<pre><code class="language-csharp">public enum SettlementState { Started, CoverReserved, Paid, Settled, Compensating, Failed }
+
+public sealed class SettlementSaga   // persisted in the orchestrator&#39;s DB, one row per claim
+{
+    public Guid SagaId { get; init; }
+    public long ClaimId { get; init; }
+    public decimal Amount { get; init; }
+    public SettlementState State { get; set; }
+
+    public object? Handle(object evt) =&gt; (State, evt) switch
+    {
+        (SettlementState.Started, CoverReserved)       =&gt; Next(SettlementState.CoverReserved, new PayHospital(ClaimId, Amount)),
+        (SettlementState.Started, CoverRejected)       =&gt; Next(SettlementState.Failed, new MarkSettlementFailed(ClaimId)),
+        (SettlementState.CoverReserved, PaymentCompleted) =&gt; Next(SettlementState.Paid, new MarkClaimSettled(ClaimId)),
+        (SettlementState.CoverReserved, PaymentFailed) =&gt; Next(SettlementState.Compensating, new ReleaseCover(ClaimId, Amount)),
+        (SettlementState.Paid, ClaimMarkedSettled)     =&gt; Next(SettlementState.Settled, null),
+        (SettlementState.Compensating, CoverReleased)  =&gt; Next(SettlementState.Failed, new MarkSettlementFailed(ClaimId)),
+        _ =&gt; null                                      // duplicate or out-of-order event: ignore
+    };
+
+    private object? Next(SettlementState s, object? command) { State = s; return command; }
+}
+</code></pre>
+<p>(The pattern matching on types is abbreviated; each event is a record type, and the returned command is sent via the outbox, Section 5.) Frameworks such as MassTransit sagas/state machines, NServiceBus sagas, Temporal, Dapr Workflow, Azure Durable Functions and AWS Step Functions provide persisted orchestration so you don&#39;t build it all yourself.</p>
+<h3>Choreography vs orchestration</h3>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Choreography</th>
+<th>Orchestration</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Control</td>
+<td>Distributed; each service knows what to react to</td>
+<td>Central orchestrator owns the flow</td>
+</tr>
+<tr>
+<td>Coupling</td>
+<td>Services coupled to each other&#39;s events</td>
+<td>Participants only know their own commands</td>
+</tr>
+<tr>
+<td>Visibility</td>
+<td>Flow is implicit, spread across services; hard to see &quot;where is claim 1007?&quot;</td>
+<td>Flow is explicit in one state machine; easy to query and monitor</td>
+</tr>
+<tr>
+<td>Adding steps</td>
+<td>Easy for simple flows; becomes a tangle with many steps</td>
+<td>Change the orchestrator</td>
+</tr>
+<tr>
+<td>Single point of failure</td>
+<td>None</td>
+<td>Orchestrator (mitigated by persisting state and running replicas)</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>2 to 4 steps, simple flows, independent teams</td>
+<td>Long, branching flows with many compensations (payments, settlements, bookings)</td>
+</tr>
+</tbody></table>
+<h2>4. Compensating Transactions</h2>
+<p>A compensation is a <strong>new business action that semantically undoes</strong> an earlier step. It is not a database rollback: the original step committed and other parties may have seen it.</p>
+<ul>
+<li>Releasing a cover reservation, cancelling a booking, refunding a payment, sending a &quot;sorry, your order was cancelled&quot; email.</li>
+<li>Some steps <strong>cannot be compensated</strong> (an email was sent, money left the bank). Order the saga so that such steps come last. The step after which the saga must complete is the <strong>pivot transaction</strong>; steps after it must be <strong>retriable</strong> until they succeed rather than compensated.</li>
+<li>Compensations must be <strong>idempotent</strong> and <strong>retriable</strong>; they can fail too.</li>
+<li>Use <strong>semantic locks</strong> (status fields such as <code>SettlementPending</code>) so other operations know a record is mid-saga. This addresses the lack of isolation: other transactions can see intermediate states.</li>
+</ul>
+<pre><code class="language-text">Saga step types:
+  Compensatable steps  -&gt; run first (reserve cover, mark pending)
+  Pivot step           -&gt; point of no return (pay the hospital)
+  Retriable steps      -&gt; after the pivot; retry until success (mark settled, notify)
+</code></pre>
+<p><strong>Sagas give ACD, not ACID.</strong> There is no isolation: another request can read the claim while it is <code>SettlementPending</code>. Countermeasures: semantic locks, commutative updates, re-reading values before acting, and versioning.</p>
+<h2>5. The Dual-Write Problem</h2>
+<p>Every saga step must do two things: <strong>change its own database</strong> and <strong>publish a message</strong>. Doing them separately is unsafe.</p>
+<pre><code class="language-csharp">// BROKEN: two writes to two systems, no shared transaction
+await db.SaveChangesAsync();                                // 1. commit claim status
+await bus.PublishAsync(new SettlementRequested(claimId));   // 2. publish event
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Crash after 1, before 2</td>
+<td>Database updated, event never published; the saga silently stalls</td>
+</tr>
+<tr>
+<td>Publish first, then DB commit fails</td>
+<td>Event published for a change that never happened; downstream pays a claim that isn&#39;t pending</td>
+</tr>
+<tr>
+<td>Publish succeeds but times out</td>
+<td>Caller retries and publishes twice (duplicates)</td>
+</tr>
+</tbody></table>
+<p>You cannot fix this with try/catch, and putting the publish inside the DB transaction doesn&#39;t make the broker transactional. The fix is to make <strong>only one write</strong>: to the database.</p>
+<h2>6. Transactional Outbox</h2>
+<p>Write the event into an <strong>outbox table in the same database transaction</strong> as the business change. A separate <strong>publisher</strong> reads the outbox and sends messages to the broker, marking them as sent.</p>
+<pre><code class="language-mermaid">graph LR
+    API[&quot;Claims API&quot;] --&gt;|&quot;one transaction&quot;| DB[(&quot;Claims DB: Claims + Outbox tables&quot;)]
+    Pub[&quot;Outbox publisher (background service)&quot;] --&gt;|&quot;poll unsent rows&quot;| DB
+    Pub --&gt;|&quot;publish&quot;| Bus[&quot;Message broker: Service Bus / Kafka / RabbitMQ&quot;]
+    Bus --&gt; Pol[&quot;Policy service&quot;]
+    Bus --&gt; Pay[&quot;Payments service&quot;]
+</code></pre>
+<pre><code class="language-sql">CREATE TABLE OutboxMessages (
+    Id            UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
+    Type          NVARCHAR(200)    NOT NULL,
+    Payload       NVARCHAR(MAX)    NOT NULL,
+    OccurredAtUtc DATETIME2        NOT NULL,
+    ProcessedAtUtc DATETIME2       NULL,
+    Attempts      INT              NOT NULL DEFAULT 0
+);
+CREATE INDEX IX_Outbox_Unprocessed ON OutboxMessages (OccurredAtUtc) WHERE ProcessedAtUtc IS NULL;
+</code></pre>
+<p><strong>Writing (EF Core)</strong></p>
+<pre><code class="language-csharp">public sealed class OutboxMessage
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required string Type { get; init; }
+    public required string Payload { get; init; }
+    public DateTime OccurredAtUtc { get; init; } = DateTime.UtcNow;
+    public DateTime? ProcessedAtUtc { get; set; }
+    public int Attempts { get; set; }
+}
+
+public async Task RequestSettlementAsync(long claimId, CancellationToken ct)
+{
+    var claim = await db.Claims.SingleAsync(c =&gt; c.ClaimId == claimId, ct);
+    claim.StartSettlement();                                     // Status = SettlementPending
+
+    var evt = new SettlementRequested(claimId, claim.PolicyId, claim.ApprovedAmount);
+    db.OutboxMessages.Add(new OutboxMessage
+    {
+        Type = nameof(SettlementRequested),
+        Payload = JsonSerializer.Serialize(evt)
+    });
+
+    await db.SaveChangesAsync(ct);   // claim update + outbox row commit atomically
+}
+</code></pre>
+<p><strong>Publishing (background service)</strong></p>
+<pre><code class="language-csharp">public sealed class OutboxPublisher(IServiceScopeFactory scopes, ServiceBusSender sender,
+    ILogger&lt;OutboxPublisher&gt; log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        while (await timer.WaitForNextTickAsync(ct))
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService&lt;ClaimsDbContext&gt;();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            // UPDLOCK + READPAST lets several publisher instances run without taking the same rows.
+            var batch = await db.OutboxMessages
+                .FromSqlRaw(&quot;&quot;&quot;
+                    SELECT TOP (50) * FROM OutboxMessages WITH (UPDLOCK, READPAST, ROWLOCK)
+                    WHERE ProcessedAtUtc IS NULL ORDER BY OccurredAtUtc
+                    &quot;&quot;&quot;)
+                .ToListAsync(ct);
+
+            foreach (var msg in batch)
+            {
+                try
+                {
+                    await sender.SendMessageAsync(new ServiceBusMessage(msg.Payload)
+                    {
+                        MessageId = msg.Id.ToString(),   // lets the broker/consumers deduplicate
+                        Subject = msg.Type
+                    }, ct);
+                    msg.ProcessedAtUtc = DateTime.UtcNow;
+                }
+                catch (Exception ex)
+                {
+                    msg.Attempts++;
+                    log.LogWarning(ex, &quot;Outbox publish failed for {Id}&quot;, msg.Id);
+                    break;                               // keep order; retry on next tick
+                }
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+    }
+}
+</code></pre>
+<p><strong>Properties of the outbox</strong></p>
+<ul>
+<li><strong>At-least-once delivery.</strong> If the publisher sends a message and crashes before marking it processed, the message is sent again. Consumers must be idempotent (Section 7).</li>
+<li><strong>Ordering:</strong> messages are published in commit order per publisher; with several publishers or partitions, order is only guaranteed per key (partition by aggregate ID).</li>
+<li><strong>Latency:</strong> polling adds up to the poll interval (here around 1 s).</li>
+<li><strong>Housekeeping:</strong> delete or archive processed rows regularly; poison messages (too many attempts) go to a dead-letter table and an alert.</li>
+<li>Libraries implement this for you: MassTransit&#39;s EF Core outbox, NServiceBus outbox, Wolverine, CAP (DotNetCore.CAP), Debezium for CDC.</li>
+</ul>
+<h2>7. Inbox and Idempotent Consumers</h2>
+<p>The broker and the outbox both deliver <strong>at least once</strong>, so every consumer will eventually see duplicates. The <strong>inbox pattern</strong> records processed message IDs in the consumer&#39;s database, in the same transaction as the handler&#39;s effects.</p>
+<pre><code class="language-sql">CREATE TABLE InboxMessages (
+    MessageId      NVARCHAR(100) NOT NULL PRIMARY KEY,
+    ProcessedAtUtc DATETIME2     NOT NULL
+);
+</code></pre>
+<pre><code class="language-csharp">public async Task HandleAsync(ServiceBusReceivedMessage message, CancellationToken ct)
+{
+    await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+    if (await db.InboxMessages.AnyAsync(m =&gt; m.MessageId == message.MessageId, ct))
+        return;                                           // duplicate: already handled
+
+    var evt = message.Body.ToObjectFromJson&lt;SettlementRequested&gt;()!;
+    var policy = await db.Policies.SingleAsync(p =&gt; p.PolicyId == evt.PolicyId, ct);
+    policy.ReserveCover(evt.ClaimId, evt.Amount);         // business change
+
+    db.InboxMessages.Add(new InboxMessage(message.MessageId, DateTime.UtcNow));
+    db.OutboxMessages.Add(OutboxMessage.For(new CoverReserved(evt.ClaimId, evt.Amount)));
+
+    await db.SaveChangesAsync(ct);                        // PK on MessageId blocks concurrent duplicates
+    await tx.CommitAsync(ct);
+}
+</code></pre>
+<p>Inbox + business change + outbox in one transaction gives <strong>effectively-once processing</strong> per service, built on at-least-once delivery. Alternatives to an inbox table: naturally idempotent operations (<code>SET status</code>), unique constraints on business keys (one reservation per claim ID), or version checks. Broker-side deduplication (Azure Service Bus duplicate detection within a time window, Kafka idempotent producers) helps but does not replace consumer idempotency.</p>
+<h2>8. CDC-Based Outbox</h2>
+<p>Instead of polling, <strong>change data capture</strong> tails the database&#39;s transaction log (SQL Server CDC, PostgreSQL logical replication, MySQL binlog) and streams new outbox rows to the broker.</p>
+<pre><code class="language-mermaid">graph LR
+    API[&quot;Claims API&quot;] --&gt;|&quot;transaction&quot;| DB[(&quot;Claims DB&quot;)]
+    DB --&gt;|&quot;transaction log&quot;| CDC[&quot;Debezium / CDC connector&quot;]
+    CDC --&gt; K[&quot;Kafka / Event Hubs&quot;]
+    K --&gt; C[&quot;Consumers&quot;]
+</code></pre>
+<ul>
+<li><strong>Debezium</strong> (often on Kafka Connect) has an outbox event router that turns outbox inserts into topic messages.</li>
+<li>Pros: low latency, no polling load on the database, strict commit order from the log.</li>
+<li>Cons: more infrastructure (connectors, Kafka Connect), operational expertise, log retention configuration.</li>
+<li>Azure options: Cosmos DB change feed (the document write itself can be the event), SQL Server CDC or change tracking with a custom reader. Check current docs for managed CDC options.</li>
+</ul>
+<p>Do not use CDC on your <strong>domain tables</strong> as the public event stream unless you accept that your schema becomes a public contract; an explicit outbox table keeps events deliberate.</p>
+<h2>9. Failure Scenarios Walk-Through</h2>
+<p>Claim settlement with orchestration, outbox and inbox in every service.</p>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>What happens</th>
+<th>Why it is safe</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Claims API crashes before <code>SaveChanges</code></td>
+<td>Nothing committed, no event</td>
+<td>Client sees an error and retries (with idempotency key)</td>
+</tr>
+<tr>
+<td>Claims API crashes after commit, before publishing</td>
+<td>Outbox row is unprocessed</td>
+<td>Publisher (any instance) publishes it on the next tick</td>
+</tr>
+<tr>
+<td>Publisher sends, crashes before marking processed</td>
+<td>Message sent twice</td>
+<td>Policy&#39;s inbox deduplicates by <code>MessageId</code></td>
+</tr>
+<tr>
+<td>Broker down for 10 minutes</td>
+<td>Outbox rows accumulate</td>
+<td>Published when the broker recovers; nothing lost</td>
+</tr>
+<tr>
+<td>Policy rejects (cover exhausted)</td>
+<td>Emits <code>CoverRejected</code></td>
+<td>Orchestrator marks settlement failed; claim reverts; member notified</td>
+</tr>
+<tr>
+<td>Bank API times out during payout</td>
+<td>Unknown outcome</td>
+<td>Payments queries the bank by its own idempotency reference before retrying; never blindly pays twice</td>
+</tr>
+<tr>
+<td>Bank payment definitively fails</td>
+<td><code>PaymentFailed</code></td>
+<td>Orchestrator compensates: <code>ReleaseCover</code>, then claim reverts to <code>Approved</code> with a failure reason</td>
+</tr>
+<tr>
+<td>Orchestrator crashes mid-saga</td>
+<td>Saga state persisted</td>
+<td>Another instance loads the saga row and continues from the last state</td>
+</tr>
+<tr>
+<td>Compensation fails</td>
+<td>Saga stuck in <code>Compensating</code></td>
+<td>Retries with backoff; after N attempts, dead-letter and alert for manual handling</td>
+</tr>
+<tr>
+<td>Events arrive out of order</td>
+<td><code>PaymentCompleted</code> before <code>CoverReserved</code> processed</td>
+<td>State machine ignores or defers invalid transitions; ordering by partition key reduces this</td>
+</tr>
+</tbody></table>
+<p>The key insight for interviews: <strong>every step is a local transaction + outbox, every consumer is idempotent, and every saga state is persisted</strong>. Then any crash at any point is recoverable by retrying.</p>
+<h2>10. Comparison Table</h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Consistency</th>
+<th>Availability / coupling</th>
+<th>Complexity</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Single DB transaction</td>
+<td>Strong (ACID)</td>
+<td>Simple; requires one database</td>
+<td>Low</td>
+<td>Data can live in one service (prefer this when possible)</td>
+</tr>
+<tr>
+<td>2PC / XA</td>
+<td>Strong (atomic commit)</td>
+<td>Blocking, coordinator SPOF, tight coupling</td>
+<td>Medium to high</td>
+<td>Legacy enterprise systems, inside distributed databases</td>
+</tr>
+<tr>
+<td>Saga (choreography)</td>
+<td>Eventual, compensations</td>
+<td>Loose coupling, no central component</td>
+<td>Medium; flow hard to trace</td>
+<td>Short flows with few steps</td>
+</tr>
+<tr>
+<td>Saga (orchestration)</td>
+<td>Eventual, compensations</td>
+<td>Orchestrator is a dependency (persisted, replicated)</td>
+<td>Medium to high; explicit flow</td>
+<td>Long, branching business processes</td>
+</tr>
+<tr>
+<td>Outbox (polling)</td>
+<td>Reliable event publishing (at-least-once)</td>
+<td>Decouples DB commit from broker availability</td>
+<td>Low to medium</td>
+<td>Any service that changes state and publishes events</td>
+</tr>
+<tr>
+<td>Outbox (CDC)</td>
+<td>Same, plus log order</td>
+<td>More infrastructure</td>
+<td>Medium to high</td>
+<td>High throughput, low latency event publishing</td>
+</tr>
+<tr>
+<td>Inbox / idempotent consumer</td>
+<td>Effectively-once processing</td>
+<td>None</td>
+<td>Low</td>
+<td>Every message consumer</td>
+</tr>
+</tbody></table>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Separate databases per service means no shared ACID transaction; aim for reliable eventual consistency.</li>
+<li>2PC is atomic but blocking, coupled and fragile; microservices use sagas instead.</li>
+<li>A saga is a series of local transactions with compensations for failure.</li>
+<li>Choreography suits short flows; orchestration suits long flows needing visibility.</li>
+<li>Compensations are new business actions, must be idempotent, and some steps can&#39;t be compensated: put them last (the pivot).</li>
+<li>Writing to the database and the broker separately (dual write) loses or invents events.</li>
+<li>The outbox writes the event in the same transaction as the state change; a publisher delivers it at least once.</li>
+<li>Consumers must be idempotent; the inbox pattern stores processed message IDs transactionally.</li>
+<li>CDC (Debezium) can replace polling for lower latency at the cost of infrastructure.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">2PC       : prepare (vote) -&gt; commit/abort; blocks if coordinator dies; avoid across services
+Saga      : T1, T2, ... Tn; on failure Cn-1 ... C1 (compensations)
+Ordering  : compensatable steps -&gt; pivot -&gt; retriable steps
+Choreo    : events between services; simple flows; implicit
+Orchestr. : state machine sends commands; complex flows; explicit, monitorable
+Dual write: DB commit + publish separately = lost or phantom events
+Outbox    : business row + outbox row in ONE transaction; publisher polls; at-least-once
+Inbox     : processed MessageId table in same transaction as handler effects
+CDC       : Debezium tails log -&gt; Kafka; low latency, more infra
+Isolation : sagas lack it; use semantic locks (Pending statuses), re-read, versions
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why a single ACID transaction is impossible across services</li>
+<li><input disabled="" type="checkbox"> Draw 2PC and explain the blocking problem</li>
+<li><input disabled="" type="checkbox"> Design a saga with compensations for a multi-step business flow</li>
+<li><input disabled="" type="checkbox"> Compare choreography and orchestration</li>
+<li><input disabled="" type="checkbox"> Identify the pivot transaction in a saga</li>
+<li><input disabled="" type="checkbox"> Explain the dual-write problem with failure cases</li>
+<li><input disabled="" type="checkbox"> Implement an outbox with EF Core and a background publisher</li>
+<li><input disabled="" type="checkbox"> Make a consumer idempotent with an inbox table</li>
+<li><input disabled="" type="checkbox"> Walk through what happens when each component crashes</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not use distributed transactions (2PC) across microservices?</strong> They block while holding locks, depend on a coordinator, reduce availability and aren&#39;t supported by many brokers and NoSQL stores.</li>
+<li><strong>What is the 2PC blocking problem?</strong> Participants that voted YES must wait, holding locks, for the coordinator&#39;s decision; if it crashes they are stuck in doubt.</li>
+<li><strong>What is a saga?</strong> A sequence of local transactions across services where each failure triggers compensating transactions for the completed steps.</li>
+<li><strong>Choreography vs orchestration?</strong> Choreography: services react to events with no central controller. Orchestration: a central state machine sends commands and tracks progress.</li>
+<li><strong>What is a compensating transaction?</strong> A business operation that semantically reverses an earlier committed step, such as releasing a reservation or issuing a refund.</li>
+<li><strong>What is a pivot transaction?</strong> The step after which the saga cannot be rolled back; subsequent steps must be retried until they succeed.</li>
+<li><strong>What isolation problems do sagas have?</strong> Other transactions see intermediate states; mitigate with semantic locks, re-reads, commutative updates and versioning.</li>
+<li><strong>What is the dual-write problem?</strong> Updating the database and publishing a message as two separate operations, so a crash between them loses or invents events.</li>
+<li><strong>How does the transactional outbox work?</strong> The event is inserted into an outbox table in the same transaction as the state change; a background publisher sends it and marks it processed.</li>
+<li><strong>What delivery guarantee does the outbox give?</strong> At-least-once; duplicates are possible, so consumers must be idempotent.</li>
+<li><strong>What is the inbox pattern?</strong> Storing processed message IDs in the consumer&#39;s database in the same transaction as its effects, so duplicates are skipped.</li>
+<li><strong>Polling outbox vs CDC?</strong> Polling is simple but adds latency and DB load; CDC tails the transaction log for low latency but needs more infrastructure.</li>
+<li><strong>How do you run several outbox publishers safely?</strong> Lock rows with <code>UPDLOCK, READPAST</code> (or <code>SELECT ... FOR UPDATE SKIP LOCKED</code> in PostgreSQL) so each row is claimed by one publisher, or use a single leader.</li>
+<li><strong>What happens if a compensation fails?</strong> Retry with backoff; it must be idempotent; after repeated failures, dead-letter and alert for manual intervention.</li>
+<li><strong>How do you handle a payment API timeout in a saga?</strong> Treat the outcome as unknown, query the provider using your idempotency reference, and only retry or compensate once the real state is known.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/resilience-patterns/"><small>← Previous</small>Resilience Patterns</a>
+          <a class="next" href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><small>Next →</small>Event-Driven Architecture, CQRS &amp; Event Sourcing</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

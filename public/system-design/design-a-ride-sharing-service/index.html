@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design a Ride-Sharing Service · System Design · Exec Recall</title>
+  <meta name="description" content="An Uber or Ola style service: riders request a ride, the system finds a nearby driver, both watch each other move on a map, and the trip ends with a fare and a…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/design-a-ride-sharing-service/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Design a Ride-Sharing Service · System Design · Exec Recall">
+  <meta property="og:description" content="An Uber or Ola style service: riders request a ride, the system finds a nearby driver, both watch each other move on a map, and the trip ends with a fare and a…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/design-a-ride-sharing-service/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Design a Ride-Sharing Service · System Design · Exec Recall">
+  <meta name="twitter:description" content="An Uber or Ola style service: riders request a ride, the system finds a nearby driver, both watch each other move on a map, and the trip ends with a fare and a…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Design a Ride-Sharing Service","item":"https://execrecall.vercel.app/system-design/design-a-ride-sharing-service/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Design a Ride-Sharing Service","description":"An Uber or Ola style service: riders request a ride, the system finds a nearby driver, both watch each other move on a map, and the trip ends with a fare and a…","url":"https://execrecall.vercel.app/system-design/design-a-ride-sharing-service/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/" class="active"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Design a Ride-Sharing Service</span></div>
+          <article class="md" id="md"><h1>Design a Ride-Sharing Service</h1>
+<p>An Uber or Ola style service: riders request a ride, the system finds a nearby driver, both watch each other move on a map, and the trip ends with a fare and a payment. The hard parts are ingesting a flood of location updates, searching for nearby drivers, matching without double booking, and modelling the trip lifecycle.</p>
+<h2>1. Requirements</h2>
+<p><strong>Functional requirements</strong></p>
+<ul>
+<li>Drivers go online/offline and send their location every few seconds.</li>
+<li>Riders see nearby cars, get a fare estimate and ETA, and request a ride.</li>
+<li>The system matches the request to a suitable nearby driver, who accepts or declines.</li>
+<li>Live tracking of the driver for the rider (and vice versa) until drop-off.</li>
+<li>Trip lifecycle: requested, matched, driver arriving, in progress, completed, cancelled.</li>
+<li>Fare calculation with surge pricing, payment after the trip, receipts, ratings.</li>
+</ul>
+<p><strong>Non-functional requirements</strong></p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Matching latency</td>
+<td>Driver found within a few seconds</td>
+</tr>
+<tr>
+<td>Location freshness</td>
+<td>Positions no more than a few seconds old</td>
+</tr>
+<tr>
+<td>Correctness</td>
+<td>A driver is never assigned to two trips at once; a rider is never charged twice</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>Very high; a region&#39;s outage should not stop rides elsewhere</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>~1 M concurrently online drivers, tens of millions of trips per day</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Strong for assignment and payments; eventual for map views and analytics</td>
+</tr>
+</tbody></table>
+<p><strong>Clarifying questions</strong></p>
+<ul>
+<li>Ride types (economy, premium, pool/shared)? Assume single-rider trips; mention pooling as an extension.</li>
+<li>Global or one country? Assume multi-city, with each city mostly independent (a natural shard).</li>
+<li>Do we build maps/routing ourselves? No: use a routing engine (OSRM, Valhalla, or a maps provider API).</li>
+<li>Payments in-house? No: through a payment service provider.</li>
+</ul>
+<h2>2. Capacity Estimation</h2>
+<pre><code class="language-text">Location updates
+  Online drivers (peak)         1 M
+  Update interval               every 4 s
+  Writes per second             1 M / 4 = 250,000 updates/s
+  Payload                       ~100 bytes (driver id, lat, lng, heading, speed, timestamp, status)
+  Ingress bandwidth             250 K x 100 B = 25 MB/s  (~200 Mbps)
+
+Latest-position store
+  1 M drivers x ~100 B          = 100 MB  -&gt; fits in memory (Redis) many times over
+
+Location history (for trip replay, disputes, ETA models)
+  Points per day                250 K/s x 86,400 s = 21.6 B points/day   (upper bound, all drivers online all day)
+  Storage per day               21.6 B x 100 B = 2.16 TB/day
+  Per year                      2.16 TB x 365 ~ 788 TB  -&gt; compress, downsample, tier to cold storage
+
+Trips
+  Trips per day                 10 M
+  Average                       10 M / 86,400 ~ 116 trips/s
+  Peak (3x)                     ~350 trip requests/s
+  Average trip                  20 min
+  Concurrent trips (avg)        10 M x 20 min / 1,440 min ~ 138,900
+
+Live connections
+  1 M drivers + riders on trips/searching (~0.5 M) ~ 1.5 M WebSocket connections
+  At ~50 K connections per gateway server -&gt; 1.5 M / 50 K = 30 servers (plus headroom)
+
+Nearby-driver searches
+  Riders opening the app and polling for nearby cars: assume 100 K/s at peak
+</code></pre>
+<p>Conclusions: location ingestion is a <strong>write-heavy, in-memory</strong> problem (250 K/s of tiny updates, but only 100 MB of current state). Trips are a <strong>modest transactional</strong> load (hundreds per second) that must be <strong>strongly consistent</strong>.</p>
+<h2>3. API Design</h2>
+<p><strong>Driver app</strong></p>
+<pre><code class="language-http">POST /api/v1/drivers/me/status
+{ &quot;status&quot;: &quot;online&quot;, &quot;vehicleType&quot;: &quot;economy&quot; }
+</code></pre>
+<p>Location updates go over a persistent WebSocket (or MQTT / gRPC stream), not HTTP requests:</p>
+<pre><code class="language-json">{ &quot;type&quot;: &quot;loc&quot;, &quot;lat&quot;: 18.5204, &quot;lng&quot;: 73.8567, &quot;heading&quot;: 92, &quot;speed&quot;: 8.4, &quot;ts&quot;: 1764660000123, &quot;seq&quot;: 5521 }
+</code></pre>
+<pre><code class="language-http">POST /api/v1/offers/of_991/accept
+Idempotency-Key: 4b2e...
+200 OK  { &quot;tripId&quot;: &quot;t_7781&quot;, &quot;status&quot;: &quot;driver_assigned&quot; }
+409 Conflict  { &quot;error&quot;: &quot;offer_expired&quot; }
+</code></pre>
+<p><strong>Rider app</strong></p>
+<pre><code class="language-http">POST /api/v1/fare-estimates
+{ &quot;pickup&quot;: { &quot;lat&quot;: 18.5204, &quot;lng&quot;: 73.8567 }, &quot;drop&quot;: { &quot;lat&quot;: 18.5679, &quot;lng&quot;: 73.9143 }, &quot;vehicleType&quot;: &quot;economy&quot; }
+
+200 OK
+{ &quot;estimateId&quot;: &quot;fe_31&quot;, &quot;fare&quot;: { &quot;min&quot;: 210, &quot;max&quot;: 245, &quot;currency&quot;: &quot;INR&quot; },
+  &quot;surgeMultiplier&quot;: 1.2, &quot;etaPickupSec&quot;: 240, &quot;expiresAt&quot;: &quot;2026-12-02T10:05:00Z&quot; }
+</code></pre>
+<pre><code class="language-http">POST /api/v1/trips
+Idempotency-Key: 9c0a...
+{ &quot;estimateId&quot;: &quot;fe_31&quot;, &quot;paymentMethodId&quot;: &quot;pm_12&quot; }
+
+202 Accepted  { &quot;tripId&quot;: &quot;t_7781&quot;, &quot;status&quot;: &quot;requested&quot; }
+
+GET  /api/v1/trips/t_7781                 -&gt; current state, driver, vehicle, ETA
+POST /api/v1/trips/t_7781/cancel
+GET  /api/v1/drivers/nearby?lat=18.52&amp;lng=73.85&amp;type=economy   -&gt; anonymised car positions
+</code></pre>
+<h2>4. Data Model</h2>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Store</th>
+<th>Shape</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Current driver location + status</td>
+<td>Redis (geo index) or in-memory location service</td>
+<td><code>driver_id -&gt; (lat, lng, status, ts)</code>; cell -&gt; set of drivers</td>
+</tr>
+<tr>
+<td>Trips</td>
+<td>Relational (PostgreSQL, Azure SQL) sharded by city</td>
+<td>Strongly consistent state machine</td>
+</tr>
+<tr>
+<td>Location history</td>
+<td>Kafka -&gt; time-series / wide-column store (Cassandra) or data lake</td>
+<td>Partition by <code>(driver_id, day)</code></td>
+</tr>
+<tr>
+<td>Users, drivers, vehicles</td>
+<td>Relational</td>
+<td>Profiles, documents, ratings</td>
+</tr>
+<tr>
+<td>Payments, ledger</td>
+<td>Relational, separate service</td>
+<td>Double-entry (see Design an E-commerce Checkout &amp; Payment System)</td>
+</tr>
+<tr>
+<td>Pricing / surge</td>
+<td>In-memory per cell, recomputed every minute</td>
+<td><code>cell_id -&gt; multiplier</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">CREATE TABLE trips (
+    trip_id          BIGINT PRIMARY KEY,           -- Snowflake-style id
+    city_id          INT NOT NULL,
+    rider_id         BIGINT NOT NULL,
+    driver_id        BIGINT NULL,
+    status           VARCHAR(20) NOT NULL,
+    pickup_lat       DECIMAL(9,6) NOT NULL,
+    pickup_lng       DECIMAL(9,6) NOT NULL,
+    drop_lat         DECIMAL(9,6) NOT NULL,
+    drop_lng         DECIMAL(9,6) NOT NULL,
+    surge_multiplier DECIMAL(4,2) NOT NULL,
+    fare_estimate    DECIMAL(10,2) NOT NULL,
+    fare_final       DECIMAL(10,2) NULL,
+    version          INT NOT NULL,                 -- optimistic concurrency
+    requested_at     DATETIME2 NOT NULL,
+    completed_at     DATETIME2 NULL
+);
+
+CREATE TABLE driver_state (                        -- the assignment lock lives here
+    driver_id        BIGINT PRIMARY KEY,
+    city_id          INT NOT NULL,
+    status           VARCHAR(12) NOT NULL,         -- offline / available / offered / on_trip
+    current_trip_id  BIGINT NULL,
+    version          INT NOT NULL
+);
+
+CREATE TABLE trip_events (                         -- audit trail of every transition
+    trip_id          BIGINT NOT NULL,
+    seq              INT NOT NULL,
+    event            VARCHAR(30) NOT NULL,
+    payload          NVARCHAR(MAX),
+    created_at       DATETIME2 NOT NULL,
+    PRIMARY KEY (trip_id, seq)
+);
+</code></pre>
+<h2>5. High-Level Design</h2>
+<pre><code class="language-mermaid">graph LR
+    DA[&quot;Driver app&quot;] -- &quot;WebSocket&quot; --&gt; GW[&quot;Connection gateway&quot;]
+    RA[&quot;Rider app&quot;] -- &quot;WebSocket / HTTPS&quot; --&gt; GW
+    GW --&gt; LOC[&quot;Location service&quot;]
+    LOC --&gt; GEO[(&quot;Geo index - Redis / in-memory&quot;)]
+    LOC --&gt; K[&quot;Location stream - Kafka&quot;]
+    GW --&gt; TRIP[&quot;Trip service&quot;]
+    TRIP --&gt; MATCH[&quot;Matching / dispatch&quot;]
+    MATCH --&gt; GEO
+    MATCH --&gt; ETA[&quot;ETA and routing&quot;]
+    TRIP --&gt; PRICE[&quot;Pricing and surge&quot;]
+    TRIP --&gt; TDB[(&quot;Trips DB - by city&quot;)]
+    TRIP --&gt; PAY[&quot;Payment service&quot;]
+    PAY --&gt; PSP[&quot;Payment provider&quot;]
+    K --&gt; HIST[(&quot;Location history&quot;)]
+    K --&gt; PRICE
+    TRIP --&gt; NOTIF[&quot;Notifications&quot;]
+</code></pre>
+<p><strong>Walkthrough</strong></p>
+<ol>
+<li><strong>Drivers online:</strong> the driver app keeps a WebSocket to a gateway and sends a location every 4 s. The location service updates the driver&#39;s cell in the geo index and publishes to a Kafka topic partitioned by city.</li>
+<li><strong>Estimate:</strong> the rider asks for a fare. The pricing service uses route distance/time from the routing engine and the surge multiplier of the pickup cell.</li>
+<li><strong>Request:</strong> the trip service creates a trip in <code>requested</code> state (idempotency key prevents duplicates on retry) and asks matching for a driver.</li>
+<li><strong>Match:</strong> matching queries the geo index for available drivers near the pickup, ranks them by ETA (not straight-line distance), and <strong>offers</strong> the trip to the best one, atomically marking that driver <code>offered</code>.</li>
+<li><strong>Accept:</strong> the driver accepts within ~10 to 15 s; the trip moves to <code>driver_assigned</code>. If they decline or time out, the driver is released and the next candidate is offered.</li>
+<li><strong>Tracking:</strong> the gateway forwards the driver&#39;s location updates to the rider&#39;s connection for that trip.</li>
+<li><strong>Complete:</strong> at drop-off the fare is finalised from the actual route, the payment service charges the rider via the PSP, and the driver goes back to <code>available</code>.</li>
+</ol>
+<h2>6. Deep Dives</h2>
+<h3>6.1 Geospatial indexing: geohash vs quadtree vs H3</h3>
+<p>A &quot;find drivers within 2 km&quot; query on 1 M moving points cannot scan everything. We divide the map into <strong>cells</strong> and keep a set of drivers per cell; a search reads the pickup&#39;s cell plus its neighbours.</p>
+<pre><code class="language-text">Geohash (rectangles, string prefix = containing cell)     H3 (hexagons)
+
+ +------+------+------+                                    __    __
+ | tdr1 | tdr4 | tdr5 |   precision 6 ~ 1.2 km x 0.6 km   /  \__/  \
+ +------+------+------+   precision 7 ~ 150 m x 150 m     \__/  \__/
+ | tdr0 |[tdr2]| tdr3 |   search = own cell + 8 neighbours /  \__/  \
+ +------+------+------+                                   \__/  \__/
+ | tdqb | tdqc | tdqf |                                   search = k-ring (6 neighbours per ring)
+ +------+------+------+                                   all neighbours equidistant
+</code></pre>
+<pre><code class="language-mermaid">graph TD
+    R[&quot;World&quot;] --&gt; Q1[&quot;NW quad&quot;]
+    R --&gt; Q2[&quot;NE quad&quot;]
+    R --&gt; Q3[&quot;SW quad&quot;]
+    R --&gt; Q4[&quot;SE quad - dense city&quot;]
+    Q4 --&gt; S1[&quot;split again&quot;]
+    Q4 --&gt; S2[&quot;split again&quot;]
+    Q4 --&gt; S3[&quot;split again&quot;]
+    Q4 --&gt; S4[&quot;split again&quot;]
+</code></pre>
+<p><em>Quadtree: a cell splits into four when it holds more than N drivers, so dense city centres get small cells and empty areas stay large.</em></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Geohash</th>
+<th>Quadtree</th>
+<th>H3 (Uber&#39;s hexagonal grid)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cell shape</td>
+<td>Rectangles, encoded as base-32 string</td>
+<td>Squares of varying size</td>
+<td>Hexagons at 16 fixed resolutions</td>
+</tr>
+<tr>
+<td>Neighbour search</td>
+<td>Own cell + 8 neighbours; prefix matching</td>
+<td>Tree walk</td>
+<td>k-ring: equal-distance neighbours</td>
+</tr>
+<tr>
+<td>Density adaptive</td>
+<td>No (fixed precision)</td>
+<td>Yes</td>
+<td>No (pick resolution), but cells are uniform</td>
+</tr>
+<tr>
+<td>Edge problem</td>
+<td>Nearby points can have very different prefixes at boundaries</td>
+<td>Handled by neighbour walk</td>
+<td>Fewer edge artefacts; hexagons have one kind of neighbour</td>
+</tr>
+<tr>
+<td>Updates</td>
+<td>Very cheap: recompute string</td>
+<td>Rebalance on split/merge</td>
+<td>Very cheap: compute cell id</td>
+</tr>
+<tr>
+<td>Built into</td>
+<td>Redis <code>GEOADD</code>/<code>GEOSEARCH</code>, Elasticsearch, many DBs</td>
+<td>Custom in-memory services</td>
+<td>H3 library (many languages); good for surge and analytics cells</td>
+</tr>
+</tbody></table>
+<p><strong>Practical answer:</strong> keep the latest location in memory, bucketed by cell id (geohash precision ~6 or H3 resolution ~8 to 9; check the H3 docs for exact cell sizes). Redis geo commands are a quick start:</p>
+<pre><code class="language-text">GEOADD drivers:pune:available 73.8567 18.5204 driver:4411
+GEOSEARCH drivers:pune:available FROMLONLAT 73.8567 18.5204 BYRADIUS 2 km ASC COUNT 20 WITHDIST
+</code></pre>
+<p>At 250 K updates/s, partition the geo index by city (and by cell ranges within big cities) across many Redis shards or a custom in-memory location service.</p>
+<h3>6.2 Location ingestion and live tracking with WebSockets</h3>
+<ul>
+<li>Drivers hold a <strong>persistent connection</strong> (WebSocket, MQTT or gRPC stream); HTTP per update would waste handshakes and battery.</li>
+<li>Gateways are stateless apart from connections. A routing table (<code>driver_id -&gt; gateway</code>) lives in Redis so other services can push to a driver.</li>
+<li>Each update: drop it if <code>seq</code> or <code>ts</code> is older than the last stored one (out-of-order packets), update the geo index, publish to Kafka.</li>
+<li><strong>Rider tracking:</strong> when a trip is assigned, the trip service subscribes the rider&#39;s connection to the driver&#39;s channel (Redis pub/sub or a Kafka consumer keyed by trip). Updates go every 2 to 4 s; the client animates between points.</li>
+<li><strong>Mobile reality:</strong> connections drop constantly. Clients reconnect with backoff and resume; the server treats a driver with no update for ~30 s as stale and excludes them from matching.</li>
+<li>Azure option: Azure Web PubSub or Azure SignalR Service manages connections at scale; AWS IoT Core / API Gateway WebSockets are equivalents.</li>
+</ul>
+<h3>6.3 Matching, dispatch and avoiding double booking</h3>
+<p><strong>Ranking candidates:</strong> fetch maybe 20 available drivers in the k-ring around pickup, compute <strong>road ETA</strong> for each (routing engine, cached ETA matrices), filter by vehicle type and rating, then pick the best. Large systems batch requests every couple of seconds and solve a small assignment problem per area (globally better than greedy).</p>
+<p><strong>The race:</strong> two riders&#39; requests may pick the same driver at the same moment. A driver must hold <strong>at most one offer or trip</strong>. Make the transition <code>available -&gt; offered</code> atomic:</p>
+<pre><code class="language-sql">-- conditional write: only one request can win
+UPDATE driver_state
+SET status = &#39;offered&#39;, current_trip_id = @tripId, version = version + 1
+WHERE driver_id = @driverId AND status = &#39;available&#39; AND version = @expectedVersion;
+-- 1 row  -&gt; this request owns the driver
+-- 0 rows -&gt; someone else got them; try the next candidate
+</code></pre>
+<p>Equivalent options:</p>
+<ul>
+<li><strong>Redis lock with TTL:</strong> <code>SET lock:driver:4411 t_7781 NX PX 15000</code> (expires if the offer is not answered; see Distributed Coordination for lock caveats and fencing tokens).</li>
+<li><strong>Single writer per city:</strong> route all dispatch for a city (or cell) to one partition/actor, so assignments are serialised without locks. This is how many real dispatch systems avoid contention.</li>
+</ul>
+<p>The accept call is also conditional: <code>offered (trip t_7781) -&gt; on_trip</code> succeeds only if the offer is still the current one and not expired. A late accept gets <code>409 offer_expired</code>.</p>
+<pre><code class="language-csharp">public async Task&lt;bool&gt; TryOfferAsync(long driverId, long tripId, int expectedVersion, CancellationToken ct)
+{
+    int rows = await _db.Database.ExecuteSqlInterpolatedAsync($@&quot;
+        UPDATE driver_state
+        SET status = &#39;offered&#39;, current_trip_id = {tripId}, version = version + 1
+        WHERE driver_id = {driverId} AND status = &#39;available&#39; AND version = {expectedVersion}&quot;, ct);
+    return rows == 1;   // false -&gt; pick the next driver
+}
+</code></pre>
+<h3>6.4 Trip state machine</h3>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; Requested
+    Requested --&gt; Matching : find drivers
+    Matching --&gt; DriverAssigned : driver accepts
+    Matching --&gt; Matching : decline or timeout, next driver
+    Matching --&gt; NoDriversFound : candidates exhausted
+    Matching --&gt; Cancelled : rider cancels
+    DriverAssigned --&gt; DriverArrived : at pickup
+    DriverAssigned --&gt; Cancelled : rider or driver cancels
+    DriverArrived --&gt; InProgress : trip started
+    DriverArrived --&gt; Cancelled : no-show fee
+    InProgress --&gt; Completed : drop-off
+    Completed --&gt; Paid : payment captured
+    Completed --&gt; PaymentFailed : charge declined
+    PaymentFailed --&gt; Paid : retry or new method
+    NoDriversFound --&gt; [*]
+    Cancelled --&gt; [*]
+    Paid --&gt; [*]
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Every transition is a <strong>conditional update</strong> on <code>(trip_id, status, version)</code>, and each one appends a <code>trip_events</code> row (audit trail, dispute handling).</li>
+<li>Transitions publish events (outbox pattern) that drive notifications, driver release, payment and analytics.</li>
+<li>Timeouts (offer expiry, no-show) are timers stored durably (a delayed queue or workflow engine such as Temporal / Durable Functions), not in-process <code>Task.Delay</code>.</li>
+</ul>
+<h3>6.5 ETA, surge pricing and payments (high level)</h3>
+<p><strong>ETA:</strong> road network as a graph; precomputed contraction hierarchies or similar speed-ups; live traffic from the location stream adjusts edge speeds; ML corrects the routing estimate using historical trips.</p>
+<p><strong>Surge:</strong> every minute, per H3 cell, compare demand (requests, app opens) with supply (available drivers). If demand outstrips supply, raise the multiplier (with caps and smoothing so it does not flicker). The rider sees and accepts the multiplier on the estimate; the estimate is stored with the trip so the price is locked.</p>
+<p><strong>Payments:</strong> authorise (hold) an estimated amount when the trip starts, <strong>capture</strong> the final fare at completion, through a PSP. Use an idempotency key per trip so retries never double charge. Driver payouts are batched later from a ledger. See Design an E-commerce Checkout &amp; Payment System.</p>
+<h2>7. Scaling &amp; Bottlenecks</h2>
+<ul>
+<li><strong>Shard by city / region:</strong> trips, dispatch and the geo index for Pune never need Mumbai&#39;s data. Each city is an independent cell, which also limits blast radius.</li>
+<li><strong>Location write rate:</strong> 250 K/s spread over Redis shards by city and cell; avoid persisting every update synchronously, stream to Kafka and write history in batches.</li>
+<li><strong>Hot spots:</strong> an airport or stadium after a match; split those cells finer or give them dedicated partitions.</li>
+<li><strong>Gateway connections:</strong> scale horizontally; use connection-count based load balancing; drain connections gracefully during deploys.</li>
+<li><strong>Matching contention:</strong> single-writer per area or optimistic conditional writes; batched matching reduces conflicts.</li>
+<li><strong>Multi-region:</strong> active-active by city; a city&#39;s home region owns its writes; failover moves the city.</li>
+<li><strong>Degradation:</strong> if ETA service is slow, fall back to straight-line distance; if surge service is down, use the last known multiplier or 1.0.</li>
+</ul>
+<h2>8. Trade-offs &amp; Alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Option A</th>
+<th>Option B</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Geo index</td>
+<td>Geohash (Redis GEO)</td>
+<td>H3 / quadtree custom service</td>
+<td>Redis GEO to start; H3 for uniform cells and surge analytics</td>
+</tr>
+<tr>
+<td>Location transport</td>
+<td>HTTP polling</td>
+<td>WebSocket / MQTT</td>
+<td>Persistent connection: cheaper per update, push to riders</td>
+</tr>
+<tr>
+<td>Assignment safety</td>
+<td>Distributed lock (Redis)</td>
+<td>Conditional DB write or single writer per city</td>
+<td>Conditional write or single writer; locks need fencing</td>
+</tr>
+<tr>
+<td>Matching</td>
+<td>Greedy nearest driver</td>
+<td>Batched global assignment</td>
+<td>Greedy is simple; batched gives better ETAs overall</td>
+</tr>
+<tr>
+<td>Distance metric</td>
+<td>Straight line</td>
+<td>Road ETA</td>
+<td>Road ETA; straight line only as a pre-filter</td>
+</tr>
+<tr>
+<td>Location history</td>
+<td>Persist every point</td>
+<td>Sample / compress</td>
+<td>Keep full points for active trips, downsample idle drivers</td>
+</tr>
+<tr>
+<td>Trip store</td>
+<td>Relational</td>
+<td>NoSQL</td>
+<td>Relational: transitions need conditional updates and transactions</td>
+</tr>
+</tbody></table>
+<h2>9. How to Present This in an Interview</h2>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0 to 5 min</td>
+<td>Requirements; confirm single-rider trips, multi-city, external maps and PSP</td>
+</tr>
+<tr>
+<td>5 to 10 min</td>
+<td>Estimation: 250 K location writes/s but only 100 MB of current state; ~116 trips/s average</td>
+</tr>
+<tr>
+<td>10 to 14 min</td>
+<td>APIs: WebSocket location message, estimate, request trip, accept offer</td>
+</tr>
+<tr>
+<td>14 to 22 min</td>
+<td>Architecture: gateway, location service + geo index, trip, matching, pricing, payments</td>
+</tr>
+<tr>
+<td>22 to 38 min</td>
+<td>Deep dives: geohash vs quadtree vs H3, matching with conditional writes, trip state machine</td>
+</tr>
+<tr>
+<td>38 to 43 min</td>
+<td>Scaling: shard by city, hot cells, multi-region, degradation</td>
+</tr>
+<tr>
+<td>43 to 45 min</td>
+<td>Trade-offs and extensions: pooling, scheduled rides, driver heat maps</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Current locations are a small, hot, in-memory dataset; history is a large, cold, streamed dataset.</li>
+<li>Use a spatial index (geohash, quadtree or H3) and search the pickup cell plus neighbours.</li>
+<li>Rank by road ETA, not straight-line distance.</li>
+<li>Prevent double booking with an atomic <code>available -&gt; offered</code> transition (conditional write, lock with TTL, or single writer per city).</li>
+<li>Model trips as an explicit state machine with conditional transitions and an event history.</li>
+<li>Use persistent connections (WebSockets) for driver updates and rider tracking.</li>
+<li>Shard everything by city; it is the natural isolation boundary.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Location writes : drivers / interval   (1 M / 4 s = 250 K/s, ~25 MB/s)
+Current state   : 1 M x 100 B = 100 MB in Redis/in-memory
+Geo index       : geohash (prefix, 8 neighbours) | quadtree (adaptive) | H3 (hex k-ring)
+Nearby search   : cell + neighbours -&gt; filter available -&gt; rank by road ETA
+Assignment      : UPDATE ... WHERE status=&#39;available&#39; AND version=@v  (1 row = you won)
+Offer           : 10-15 s TTL; timeout -&gt; release -&gt; next candidate
+Trip states     : Requested -&gt; Matching -&gt; DriverAssigned -&gt; DriverArrived -&gt; InProgress -&gt; Completed -&gt; Paid
+Tracking        : WebSocket; gateway routing table in Redis; client animates between points
+Surge           : per H3 cell per minute, demand vs supply, capped and smoothed, locked at request
+Payments        : authorise at start, capture at end, idempotency key per trip
+Shard key       : city
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> I can compute location writes per second and the size of current state.</li>
+<li><input disabled="" type="checkbox"> I can compare geohash, quadtree and H3 and draw how a neighbour search works.</li>
+<li><input disabled="" type="checkbox"> I can explain why ranking uses road ETA.</li>
+<li><input disabled="" type="checkbox"> I can show a conditional write that prevents double booking.</li>
+<li><input disabled="" type="checkbox"> I can draw the trip state machine with cancellation and payment failure paths.</li>
+<li><input disabled="" type="checkbox"> I can explain WebSocket gateways and how a rider gets the driver&#39;s updates.</li>
+<li><input disabled="" type="checkbox"> I can describe surge pricing and payment authorisation/capture at a high level.</li>
+<li><input disabled="" type="checkbox"> I can explain why the city is the shard key.</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not store every location update in SQL?</strong> 250 K writes/s of short-lived data; keep the latest in memory and stream history to cheap storage.</li>
+<li><strong>Geohash edge problem?</strong> Two close points either side of a cell boundary have different prefixes; always search neighbouring cells too.</li>
+<li><strong>Why does Uber use hexagons (H3)?</strong> Every neighbour is the same distance away, cells are uniform, and they are great for aggregating supply and demand.</li>
+<li><strong>How do you find the nearest driver?</strong> Look up available drivers in the pickup cell and neighbours, expand rings until enough candidates, rank by ETA.</li>
+<li><strong>How do you prevent two riders getting the same driver?</strong> Atomic conditional transition of driver state, or a single dispatcher per area.</li>
+<li><strong>What if the driver never answers the offer?</strong> The offer has a TTL; a durable timer releases the driver and offers the next candidate.</li>
+<li><strong>What if the driver&#39;s app disconnects mid-trip?</strong> The trip continues server-side; the app reconnects and resumes; the route is reconstructed from buffered points sent on reconnect.</li>
+<li><strong>How does the rider see the car move?</strong> Driver updates are pushed through the gateway to the rider&#39;s WebSocket; the client interpolates.</li>
+<li><strong>How is surge computed?</strong> Per cell per minute from demand vs supply, smoothed and capped, shown to and accepted by the rider.</li>
+<li><strong>How do you avoid charging twice?</strong> Idempotency key per trip on capture, plus a payment state on the trip that only moves forward.</li>
+<li><strong>How do you scale across cities?</strong> Shard by city; each city&#39;s dispatch and geo index are independent, limiting blast radius.</li>
+<li><strong>Strong or eventual consistency?</strong> Strong for assignment, trip state and payments; eventual for nearby-car maps, ETAs and analytics.</li>
+<li><strong>How would you add ride pooling?</strong> Matching considers drivers already on a trip whose route detour stays under a limit; the state machine tracks multiple riders.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/design-a-video-streaming-platform/"><small>← Previous</small>Design a Video Streaming Platform</a>
+          <a class="next" href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><small>Next →</small>Design an E-commerce Checkout &amp; Payment System</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

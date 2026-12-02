@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microservices vs Monolith · System Design · Exec Recall</title>
+  <meta name="description" content="How you split (or do not split) a system into deployable units shapes its scalability, its failure modes and how teams work. This page covers the monolith, the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/microservices-vs-monolith/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Microservices vs Monolith · System Design · Exec Recall">
+  <meta property="og:description" content="How you split (or do not split) a system into deployable units shapes its scalability, its failure modes and how teams work. This page covers the monolith, the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/microservices-vs-monolith/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Microservices vs Monolith · System Design · Exec Recall">
+  <meta name="twitter:description" content="How you split (or do not split) a system into deployable units shapes its scalability, its failure modes and how teams work. This page covers the monolith, the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Microservices vs Monolith","item":"https://execrecall.vercel.app/system-design/microservices-vs-monolith/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Microservices vs Monolith","description":"How you split (or do not split) a system into deployable units shapes its scalability, its failure modes and how teams work. This page covers the monolith, the…","url":"https://execrecall.vercel.app/system-design/microservices-vs-monolith/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/" class="active"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Microservices vs Monolith</span></div>
+          <article class="md" id="md"><h1>Microservices vs Monolith</h1>
+<p>How you split (or do not split) a system into deployable units shapes its scalability, its failure modes and how teams work. This page covers the monolith, the modular monolith and microservices, their trade-offs, finding service boundaries, data ownership, communication styles, the distributed monolith anti-pattern, operational costs, migrating with the strangler fig pattern, Conway&#39;s law, and how to choose.</p>
+<h2>1. Three Architectures</h2>
+<h3>1.1 Monolith</h3>
+<p>One codebase, one deployable unit, usually one database.</p>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Users&quot;] --&gt; LB[&quot;Load balancer&quot;]
+    LB --&gt; M1[&quot;Claims app instance 1&quot;]
+    LB --&gt; M2[&quot;Claims app instance 2&quot;]
+    M1 --&gt; DB[(&quot;One database&quot;)]
+    M2 --&gt; DB
+</code></pre>
+<ul>
+<li>All features (policies, claims, payments, notifications) live in one process and call each other in memory.</li>
+<li>Scales horizontally by running more identical instances (see Scalability: Vertical vs Horizontal).</li>
+<li>The problem is not &quot;monolith&quot; but <strong>unstructured</strong> monolith (a &quot;big ball of mud&quot;) where everything depends on everything.</li>
+</ul>
+<h3>1.2 Modular monolith</h3>
+<p>One deployable unit, but internally split into <strong>modules with strict boundaries</strong>: each module owns its data (its own schema or tables), exposes a public API (interfaces, in-process events), and hides its internals.</p>
+<pre><code class="language-mermaid">graph TD
+    subgraph App[&quot;Claims platform (single deployment)&quot;]
+        P[&quot;Policies module&quot;]
+        C[&quot;Claims module&quot;]
+        PAY[&quot;Payments module&quot;]
+        N[&quot;Notifications module&quot;]
+        C --&gt;|&quot;public interface&quot;| P
+        C --&gt;|&quot;in-process event&quot;| PAY
+        C --&gt;|&quot;in-process event&quot;| N
+    end
+    App --&gt; DB[(&quot;One database, schema per module&quot;)]
+</code></pre>
+<p>In .NET: one solution with a project per module, <code>internal</code> types, architecture tests (e.g. NetArchTest) enforcing that modules reference only each other&#39;s contracts, and separate <code>DbContext</code>s per module.</p>
+<h3>1.3 Microservices</h3>
+<p>Many small, <strong>independently deployable</strong> services, each owning one business capability and <strong>its own data</strong>, communicating over the network.</p>
+<pre><code class="language-mermaid">graph LR
+    GW[&quot;API gateway&quot;] --&gt; PS[&quot;Policy service&quot;]
+    GW --&gt; CS[&quot;Claims service&quot;]
+    GW --&gt; PY[&quot;Payment service&quot;]
+    PS --&gt; PDB[(&quot;Policy DB&quot;)]
+    CS --&gt; CDB[(&quot;Claims DB&quot;)]
+    PY --&gt; YDB[(&quot;Payments DB&quot;)]
+    CS --&gt;|&quot;ClaimApproved event&quot;| BUS[&quot;Message broker&quot;]
+    BUS --&gt; PY
+    BUS --&gt; NS[&quot;Notification service&quot;]
+</code></pre>
+<h2>2. Pros and Cons</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Monolith</th>
+<th>Modular monolith</th>
+<th>Microservices</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Initial speed</td>
+<td>Fastest</td>
+<td>Fast</td>
+<td>Slow (infrastructure first)</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>One unit; all or nothing</td>
+<td>One unit</td>
+<td>Independent per service</td>
+</tr>
+<tr>
+<td>Scaling</td>
+<td>Whole app scales together</td>
+<td>Whole app</td>
+<td>Per service (scale only the hot part)</td>
+</tr>
+<tr>
+<td>Fault isolation</td>
+<td>A memory leak takes everything down</td>
+<td>Same process</td>
+<td>One service fails; others degrade gracefully (if designed for it)</td>
+</tr>
+<tr>
+<td>Data consistency</td>
+<td>ACID transactions everywhere</td>
+<td>ACID (modules share a DB server)</td>
+<td>Eventual consistency, sagas</td>
+</tr>
+<tr>
+<td>Calls between parts</td>
+<td>In-memory, nanoseconds</td>
+<td>In-memory</td>
+<td>Network: ms, can fail, need retries/timeouts</td>
+</tr>
+<tr>
+<td>Debugging</td>
+<td>Stack traces, one log</td>
+<td>Same</td>
+<td>Distributed tracing required</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>Simple end-to-end</td>
+<td>Simple</td>
+<td>Contract tests, environments, harder E2E</td>
+</tr>
+<tr>
+<td>Tech diversity</td>
+<td>One stack</td>
+<td>One stack</td>
+<td>Per service (often a cost, not a benefit)</td>
+</tr>
+<tr>
+<td>Team autonomy</td>
+<td>Low as team grows; merge conflicts, release trains</td>
+<td>Medium; module ownership</td>
+<td>High; team owns service end to end</td>
+</tr>
+<tr>
+<td>Operational cost</td>
+<td>Low</td>
+<td>Low</td>
+<td>High: many pipelines, dashboards, on-call</td>
+</tr>
+<tr>
+<td>Refactoring boundaries</td>
+<td>Easy</td>
+<td>Easy-ish</td>
+<td>Hard (APIs and data are distributed)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Latency cost of going over the network:
+  In-process call                     ~ 0.0001 ms (100 ns)
+  HTTP/gRPC call in same datacenter   ~ 1-5 ms (incl. serialisation)
+  A request that fans out to 5 sequential services at 3 ms each = 15 ms added
+  Availability: 5 services in series at 99.9% each = 0.999^5 ~ 99.5%
+  Per 30-day month (720 h): 0.5% ~ 3.6 h downtime vs 0.1% ~ 0.72 h for a single service
+</code></pre>
+<h2>3. Defining Service Boundaries</h2>
+<p>Wrong boundaries are the most expensive mistake: you end up with services that must always change and deploy together.</p>
+<p><strong>By business capability</strong>: what the business does, not technical layers.</p>
+<table>
+<thead>
+<tr>
+<th>Good (capabilities)</th>
+<th>Bad (technical layers / entities)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Policy administration, Claims intake, Adjudication, Payments, Notifications, Provider (hospital) network</td>
+<td>&quot;Database service&quot;, &quot;Validation service&quot;, &quot;Customer CRUD service&quot; used by everyone</td>
+</tr>
+</tbody></table>
+<p><strong>Bounded contexts (Domain-Driven Design)</strong>: a boundary inside which a model and its language are consistent. &quot;Claim&quot; means a submitted request to the <strong>Intake</strong> context, a decision workflow to <strong>Adjudication</strong>, and a payable amount to <strong>Payments</strong>. Each context has its own model of the concept rather than one shared giant <code>Claim</code> class.</p>
+<pre><code class="language-mermaid">graph LR
+    subgraph Intake[&quot;Claims intake context&quot;]
+        I1[&quot;Claim: documents, patient, hospital&quot;]
+    end
+    subgraph Adj[&quot;Adjudication context&quot;]
+        A1[&quot;Claim: rules, decision, adjuster&quot;]
+    end
+    subgraph Pay[&quot;Payments context&quot;]
+        P1[&quot;Payable: amount, bank, status&quot;]
+    end
+    Intake --&gt;|&quot;ClaimSubmitted&quot;| Adj
+    Adj --&gt;|&quot;ClaimApproved&quot;| Pay
+</code></pre>
+<p><strong>Heuristics for a good boundary:</strong></p>
+<ul>
+<li>High <strong>cohesion</strong> inside, low <strong>coupling</strong> across: most changes touch one service.</li>
+<li>It can do its main job <strong>without synchronous calls</strong> to others (owns or caches the data it needs).</li>
+<li>It maps to <strong>one team</strong> that can own it.</li>
+<li>It has a clear, small API and publishes meaningful domain events.</li>
+<li>Different scaling, availability or security needs (e.g. payments under PCI-style controls) can justify a split.</li>
+</ul>
+<p>Signs of wrong boundaries: chatty calls between two services for every request, shared tables, coordinated releases, a change request that always needs three teams.</p>
+<h2>4. Data Ownership: Database per Service</h2>
+<p>Each service <strong>owns its data</strong>; others access it only through the service&#39;s API or events. Never share tables between services.</p>
+<pre><code class="language-mermaid">graph TD
+    CS[&quot;Claims service&quot;] --&gt; CDB[(&quot;Claims DB&quot;)]
+    PS[&quot;Policy service&quot;] --&gt; PDB[(&quot;Policy DB&quot;)]
+    CS -.-&gt;|&quot;no direct access&quot;| PDB
+    PS --&gt;|&quot;PolicyUpdated events&quot;| CS
+    CS --&gt; CACHE[(&quot;Local copy: policy summary&quot;)]
+</code></pre>
+<p>&quot;Database per service&quot; can mean separate servers, separate databases on one server, or separate schemas with enforced permissions. The rule is <strong>logical ownership</strong>, not necessarily separate hardware.</p>
+<p><strong>Consequences and patterns:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Pattern</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Need another service&#39;s data for a query</td>
+<td>API call, or keep a <strong>local read-only copy</strong> updated by events (data replication via events)</td>
+</tr>
+<tr>
+<td>Transaction spanning services</td>
+<td><strong>Saga</strong> with compensating actions; <strong>outbox</strong> to publish events reliably (see Distributed Transactions: Saga &amp; Outbox)</td>
+</tr>
+<tr>
+<td>Reports across all data</td>
+<td>Stream events/CDC to a data warehouse or lake; never join across service databases at runtime</td>
+</tr>
+<tr>
+<td>Queries combining services</td>
+<td>API composition in a gateway/BFF, or CQRS read model (see Event-Driven Architecture, CQRS &amp; Event Sourcing)</td>
+</tr>
+<tr>
+<td>Unique constraints across services</td>
+<td>Make one service the owner of that rule</td>
+</tr>
+</tbody></table>
+<h2>5. Communication Styles</h2>
+<table>
+<thead>
+<tr>
+<th>Style</th>
+<th>Examples</th>
+<th>Use when</th>
+<th>Watch out for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Synchronous request/response</td>
+<td>HTTP/REST, gRPC</td>
+<td>Caller needs the answer now (validate policy during submission), queries</td>
+<td>Temporal coupling: if the callee is down, the caller fails. Use timeouts, retries, circuit breakers (see Resilience Patterns)</td>
+</tr>
+<tr>
+<td>Asynchronous messaging (commands)</td>
+<td>Service Bus queue, RabbitMQ</td>
+<td>Work that can happen later, load levelling</td>
+<td>Eventual consistency, duplicates</td>
+</tr>
+<tr>
+<td>Asynchronous events (pub/sub)</td>
+<td>Service Bus topics, Kafka, Event Grid</td>
+<td>Notify interested services of facts (<code>ClaimApproved</code>) without knowing them</td>
+<td>Event schema versioning, ordering, tracing</td>
+</tr>
+</tbody></table>
+<p><strong>REST vs gRPC</strong> internally: gRPC (HTTP/2, Protobuf) is faster and strongly typed with code generation, good for service-to-service; REST/JSON is universal and easy to debug, good for public and browser-facing APIs (see &quot;gRPC Services&quot; in the Web API section and API Design for Scale).</p>
+<p><strong>Prefer events for cross-service side effects.</strong> A claims service that synchronously calls fraud, payments, notifications and audit on every approval is fragile: any one being down blocks approval.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as Adjuster UI
+    participant C as Claims service
+    participant P as Policy service
+    participant B as Service Bus
+    participant Pay as Payment service
+    participant N as Notification service
+    U-&gt;&gt;C: approve claim 1007
+    C-&gt;&gt;P: gRPC: coverage remaining for POL-1001?
+    P--&gt;&gt;C: 175000 remaining
+    C-&gt;&gt;C: save approval + outbox (one transaction)
+    C--&gt;&gt;U: 200 Approved
+    C-&gt;&gt;B: publish ClaimApproved (from outbox)
+    B-&gt;&gt;Pay: ClaimApproved
+    B-&gt;&gt;N: ClaimApproved
+</code></pre>
+<h2>6. The Distributed Monolith Anti-Pattern</h2>
+<p>A <strong>distributed monolith</strong> has the costs of microservices and none of the benefits: services are separately deployed but tightly coupled.</p>
+<p>Symptoms:</p>
+<ul>
+<li>Services <strong>must be deployed together</strong> or in a specific order.</li>
+<li><strong>Shared database</strong> tables written by several services.</li>
+<li>Long <strong>synchronous call chains</strong> (A calls B calls C calls D for one user request).</li>
+<li>A <strong>shared library of domain models</strong> that every service must upgrade in lockstep.</li>
+<li>One service&#39;s outage cascades to all.</li>
+<li>Teams cannot release without coordinating with other teams.</li>
+</ul>
+<pre><code class="language-mermaid">graph LR
+    A[&quot;Order service&quot;] --&gt;|&quot;sync&quot;| B[&quot;Claims service&quot;]
+    B --&gt;|&quot;sync&quot;| C[&quot;Policy service&quot;]
+    C --&gt;|&quot;sync&quot;| D[&quot;Customer service&quot;]
+    A --&gt; SDB[(&quot;Shared database&quot;)]
+    B --&gt; SDB
+    C --&gt; SDB
+    D --&gt; SDB
+</code></pre>
+<p>Fixes: merge services that always change together, give each service its own data, replace sync chains with events and local data copies, version APIs and events with backward compatibility, keep shared libraries to technical concerns (logging, auth) rather than domain models.</p>
+<h2>7. Operational Cost</h2>
+<p>Microservices move complexity from code into <strong>operations</strong>. Each service needs:</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What you need</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment</td>
+<td>CI/CD pipeline per service, container images, Kubernetes (AKS) or Azure Container Apps, infrastructure as code, versioned APIs, backward-compatible releases</td>
+</tr>
+<tr>
+<td>Service discovery and routing</td>
+<td>DNS/Kubernetes services, API gateway (Azure API Management, YARP, Envoy), maybe a service mesh for mTLS and retries</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>Centralised logs, metrics, <strong>distributed tracing</strong> with correlation IDs (OpenTelemetry, Application Insights), dashboards and alerts per service (see Observability &amp; Reliability)</td>
+</tr>
+<tr>
+<td>Resilience</td>
+<td>Timeouts, retries with backoff, circuit breakers, bulkheads, idempotency (Polly / <code>Microsoft.Extensions.Http.Resilience</code>)</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>Unit + integration per service, <strong>consumer-driven contract tests</strong> (Pact), a few end-to-end smoke tests, ephemeral environments</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Service-to-service auth (managed identities, mTLS, JWT), secrets management, network policies</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>Backups, migrations and schema evolution per database; event schema registry</td>
+</tr>
+<tr>
+<td>People</td>
+<td>On-call rotation per service or team; platform team to provide paved roads</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Rough overhead per service (illustrative, varies widely):
+  1 pipeline, 1 repo/folder, 1 dashboard, 3-5 alerts, 1 database, 1 runbook
+  30 services -&gt; 30 pipelines, ~120 alerts, 30 databases to back up and migrate
+  Without platform automation this consumes several engineers full-time.
+</code></pre>
+<h2>8. Migrating with the Strangler Fig Pattern</h2>
+<p>Big-bang rewrites usually fail. The <strong>strangler fig</strong> pattern grows the new system around the old one and moves functionality piece by piece.</p>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Clients&quot;] --&gt; F[&quot;Facade / API gateway (YARP, APIM, Front Door)&quot;]
+    F --&gt;|&quot;/api/notifications&quot;| NS[&quot;New notification service&quot;]
+    F --&gt;|&quot;/api/payments&quot;| PS[&quot;New payment service&quot;]
+    F --&gt;|&quot;everything else&quot;| M[&quot;Legacy monolith&quot;]
+</code></pre>
+<p>Steps:</p>
+<ol>
+<li>Put a <strong>routing facade</strong> (gateway or reverse proxy such as YARP) in front of the monolith. Nothing changes for clients.</li>
+<li>Pick a <strong>low-risk, well-bounded</strong> capability with clear value (notifications, document processing) or one that needs independent scaling.</li>
+<li>Build it as a new service with <strong>its own data</strong>. Sync data with events or CDC from the monolith during transition (an <strong>anti-corruption layer</strong> translates between old and new models).</li>
+<li>Route traffic for that capability to the new service; use feature flags or a percentage rollout; keep a rollback path.</li>
+<li>Remove the old code from the monolith. Repeat.</li>
+</ol>
+<p>Often the best first step is <strong>modularising the monolith</strong> in place; well-separated modules are cheap to extract later, while extracting from a big ball of mud is slow.</p>
+<h2>9. Team Topology and Conway&#39;s Law</h2>
+<p><strong>Conway&#39;s law</strong>: organisations design systems that mirror their communication structure. Three teams building a compiler get a three-pass compiler.</p>
+<ul>
+<li><strong>Inverse Conway manoeuvre</strong>: shape teams to match the architecture you want. If you want independent Claims, Policy and Payments services, create stream-aligned teams owning each end to end.</li>
+<li>Microservices pay off when <strong>many teams</strong> would otherwise step on each other in one codebase. With one team of 6, microservices mostly add overhead.</li>
+<li><strong>Team Topologies</strong> vocabulary: stream-aligned teams (own a business flow), platform teams (provide paved-road infrastructure), enabling teams (coaching), complicated-subsystem teams (deep specialism).</li>
+<li>Rule of thumb: a service should be owned by <strong>exactly one team</strong>; a team may own several services. Avoid services nobody owns.</li>
+</ul>
+<h2>10. When to Choose Which</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Recommended</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Startup / new product, unclear domain, 1 to 2 teams</td>
+<td><strong>Monolith or modular monolith</strong></td>
+</tr>
+<tr>
+<td>Growing product, domain becoming clear, 2 to 5 teams</td>
+<td><strong>Modular monolith</strong>, extract a few services where justified</td>
+</tr>
+<tr>
+<td>Many teams (e.g. 50+ engineers) blocked by shared releases</td>
+<td><strong>Microservices</strong> along bounded contexts</td>
+</tr>
+<tr>
+<td>One component has very different scaling (OCR workers, video transcoding)</td>
+<td>Extract that component as a service or worker, keep the rest together</td>
+</tr>
+<tr>
+<td>Strict isolation needs (payments, PII vault, compliance)</td>
+<td>Separate service with its own security boundary</td>
+</tr>
+<tr>
+<td>Low operational maturity (no CI/CD, no tracing, no containers)</td>
+<td><strong>Not</strong> microservices yet; build the platform first</td>
+</tr>
+<tr>
+<td>Need strong consistency across most operations</td>
+<td>Monolith / modular monolith</td>
+</tr>
+<tr>
+<td>Legacy monolith slowing delivery</td>
+<td>Modularise, then <strong>strangler fig</strong> extraction</td>
+</tr>
+</tbody></table>
+<p><strong>For the health insurance claims platform</strong> (see Design a Health Insurance Claims Platform): a reasonable path is a modular monolith (Policies, Claims, Adjudication, Payments, Providers, Notifications modules) plus separate <strong>workers</strong> for document OCR and virus scanning that scale independently, with events via Service Bus. Extract Payments and Notifications as services when team size or compliance requires it.</p>
+<p>In .NET, <strong>.NET Aspire</strong> makes building and running multiple services locally much easier (orchestration, service discovery, OpenTelemetry dashboards, resource wiring for Redis, SQL, Service Bus). See &quot;Microservices with .NET Aspire&quot; in the Web API section.</p>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Microservices are an organisational scaling tool first; they trade code complexity for operational and distributed-systems complexity.</li>
+<li>A modular monolith gives most of the structure with none of the network costs and is the right default for most teams.</li>
+<li>Draw boundaries around business capabilities and bounded contexts, not technical layers or entities.</li>
+<li>Each service owns its data; share via APIs and events, never shared tables.</li>
+<li>Prefer async events for cross-service side effects; use sync calls only when the answer is needed now, with timeouts and circuit breakers.</li>
+<li>A distributed monolith (lockstep deploys, shared DB, sync chains) is the worst of both worlds.</li>
+<li>Migrate incrementally with the strangler fig pattern behind a routing facade.</li>
+<li>Conway&#39;s law: align team structure with service boundaries.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Monolith          -&gt; 1 deploy, 1 DB, in-memory calls, ACID, simplest ops
+Modular monolith  -&gt; 1 deploy, enforced modules, schema per module, easy to split later
+Microservices     -&gt; N deploys, DB per service, network calls, events, sagas, heavy ops
+Boundaries        -&gt; business capability / bounded context; 1 team per service
+Data              -&gt; own your data; share via API, events, local read copies; reports via warehouse
+Comms             -&gt; sync (REST/gRPC) for queries needing answers now; async events for side effects
+Availability      -&gt; chain of 5 x 99.9% ~ 99.5%
+Anti-pattern      -&gt; distributed monolith: shared DB, lockstep deploys, sync chains
+Migration         -&gt; strangler fig: facade, extract one capability, route, delete old code
+Prerequisites     -&gt; CI/CD, containers, tracing, centralised logs, resilience policies
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Draw monolith, modular monolith and microservices architectures</li>
+<li><input disabled="" type="checkbox"> Produce a pros/cons table from memory</li>
+<li><input disabled="" type="checkbox"> Identify bounded contexts for a claims platform</li>
+<li><input disabled="" type="checkbox"> Explain database per service and how to query across services</li>
+<li><input disabled="" type="checkbox"> Choose between sync and async communication for a given interaction</li>
+<li><input disabled="" type="checkbox"> List distributed monolith symptoms and fixes</li>
+<li><input disabled="" type="checkbox"> List the operational capabilities microservices require</li>
+<li><input disabled="" type="checkbox"> Explain the strangler fig migration steps</li>
+<li><input disabled="" type="checkbox"> Explain Conway&#39;s law and the inverse Conway manoeuvre</li>
+<li><input disabled="" type="checkbox"> Recommend an architecture for a given team size and domain</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a microservice?</strong> A small, independently deployable service owning one business capability and its own data, communicating over the network.</li>
+<li><strong>What is a modular monolith?</strong> A single deployable application split into strongly bounded modules with their own data and public interfaces.</li>
+<li><strong>Main benefits of microservices?</strong> Independent deployment and scaling, fault isolation, and team autonomy at large organisational scale.</li>
+<li><strong>Main costs?</strong> Network latency and failures, eventual consistency, distributed tracing/testing complexity, and much higher operational overhead.</li>
+<li><strong>How do you define service boundaries?</strong> Around business capabilities and DDD bounded contexts, aiming for high cohesion, low coupling and one owning team.</li>
+<li><strong>Why database per service?</strong> To keep services independently deployable and changeable; shared tables couple schemas and releases.</li>
+<li><strong>How do you handle a transaction across services?</strong> Use a saga of local transactions with compensating actions, publishing events reliably via an outbox.</li>
+<li><strong>Sync or async between services?</strong> Sync when the caller needs the answer immediately; async events for side effects and to avoid temporal coupling.</li>
+<li><strong>What is a distributed monolith?</strong> Separately deployed services that are tightly coupled (shared DB, lockstep deploys, sync chains), combining the downsides of both styles.</li>
+<li><strong>What is the strangler fig pattern?</strong> Incrementally replacing parts of a legacy system by routing specific functionality to new services behind a facade until the old system can be retired.</li>
+<li><strong>What is Conway&#39;s law?</strong> System designs mirror the communication structure of the organisation that builds them.</li>
+<li><strong>When would you not use microservices?</strong> Small teams, unclear domains, low operational maturity, or a need for strong consistency across most operations.</li>
+<li><strong>How do you query data owned by several services?</strong> API composition, a CQRS read model built from events, or a data warehouse for reporting.</li>
+<li><strong>How do you test microservices?</strong> Unit and integration tests per service, consumer-driven contract tests between services, and a small set of end-to-end tests.</li>
+<li><strong>What does .NET Aspire help with?</strong> Local orchestration of multi-service apps, service discovery, configuration of dependencies, and built-in OpenTelemetry dashboards.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/search-systems/"><small>← Previous</small>Search Systems</a>
+          <a class="next" href="../../system-design/api-design-for-scale/"><small>Next →</small>API Design for Scale</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

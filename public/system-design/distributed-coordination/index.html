@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Distributed Coordination · System Design · Exec Recall</title>
+  <meta name="description" content="When several machines must agree on something (who the leader is, who holds a lock, what order things happened in, which IDs are already taken) you need…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/distributed-coordination/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Distributed Coordination · System Design · Exec Recall">
+  <meta property="og:description" content="When several machines must agree on something (who the leader is, who holds a lock, what order things happened in, which IDs are already taken) you need…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/distributed-coordination/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Distributed Coordination · System Design · Exec Recall">
+  <meta name="twitter:description" content="When several machines must agree on something (who the leader is, who holds a lock, what order things happened in, which IDs are already taken) you need…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Distributed Coordination","item":"https://execrecall.vercel.app/system-design/distributed-coordination/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Distributed Coordination","description":"When several machines must agree on something (who the leader is, who holds a lock, what order things happened in, which IDs are already taken) you need…","url":"https://execrecall.vercel.app/system-design/distributed-coordination/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/" class="active"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Distributed Coordination</span></div>
+          <article class="md" id="md"><h1>Distributed Coordination</h1>
+<p>When several machines must agree on something (who the leader is, who holds a lock, what order things happened in, which IDs are already taken) you need coordination, and coordination is where distributed systems get subtle. This page covers leader election, distributed locks and fencing tokens, consensus with Raft, coordination services (ZooKeeper, etcd, Consul), clock problems and logical clocks, unique ID generation including Snowflake IDs, and service discovery.</p>
+<h2>1. Why Coordination Is Needed</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Example</th>
+<th>Coordination needed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Exactly one worker should do a job</td>
+<td>Only one instance runs the nightly claim reconciliation</td>
+<td>Leader election or a lock</td>
+</tr>
+<tr>
+<td>Mutual exclusion on a shared resource</td>
+<td>Two workers must not both settle claim 1007</td>
+<td>Distributed lock (with fencing)</td>
+</tr>
+<tr>
+<td>Replicas must agree on order of writes</td>
+<td>Primary/replica databases, replicated logs</td>
+<td>Consensus</td>
+</tr>
+<tr>
+<td>Configuration all nodes must agree on</td>
+<td>Feature flags, shard maps, which node owns which partition</td>
+<td>Coordination service (etcd, ZooKeeper)</td>
+</tr>
+<tr>
+<td>Ordering events across machines</td>
+<td>&quot;Did the approval happen before the cancellation?&quot;</td>
+<td>Logical clocks, single sequencer</td>
+</tr>
+<tr>
+<td>Unique IDs without collisions</td>
+<td>Generating claim IDs on 50 instances</td>
+<td>ID scheme that needs little or no coordination</td>
+</tr>
+<tr>
+<td>Finding services</td>
+<td>Where are the healthy Policy service instances right now?</td>
+<td>Service discovery</td>
+</tr>
+</tbody></table>
+<p>The hard parts are always the same: <strong>messages are delayed or lost, nodes pause (GC, VM migration) or crash, and clocks disagree</strong>. A node cannot tell &quot;the other node is dead&quot; from &quot;the other node is slow&quot;. Good designs <strong>minimise</strong> coordination (it costs latency and availability) and use proven implementations rather than inventing protocols.</p>
+<h2>2. Leader Election</h2>
+<p>Many systems want a single active node: one primary database, one scheduler, one partition owner.</p>
+<p><strong>Bully algorithm (briefly).</strong> Each node has an ID. When a node notices the leader is gone, it sends an election message to all nodes with higher IDs; if none answer, it declares itself leader; if a higher node answers, that node takes over the election. The highest-ID live node wins. Simple, but it assumes reliable failure detection and behaves badly under network partitions (two sides can each elect a leader). It is mainly of textbook interest.</p>
+<p><strong>Lease-based election (what you actually use).</strong> Leadership is a <strong>lease</strong> with a time-to-live stored in a strongly consistent store. The leader must renew it before it expires; if it stops renewing, another node acquires it.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant A as Instance A
+    participant S as Lease store (etcd / Blob lease / DB)
+    participant B as Instance B
+    A-&gt;&gt;S: acquire lease &quot;scheduler&quot; TTL 15s
+    S--&gt;&gt;A: granted (token 41)
+    B-&gt;&gt;S: acquire lease &quot;scheduler&quot;
+    S--&gt;&gt;B: denied (held by A)
+    A-&gt;&gt;S: renew every 5s
+    Note over A: A pauses (long GC) for 20s
+    B-&gt;&gt;S: acquire lease &quot;scheduler&quot;
+    S--&gt;&gt;B: granted (token 42)
+    Note over A: A wakes, still thinks it is leader
+</code></pre>
+<p>The last line is the central danger: <strong>a paused leader doesn&#39;t know its lease expired</strong>. Mitigations: renew well before expiry, check the remaining lease time before each action, and use <strong>fencing tokens</strong> (Section 3) so the old leader&#39;s writes are rejected.</p>
+<p>Implementations: Kubernetes <code>Lease</code> objects (used by controllers), etcd leases with election APIs, ZooKeeper ephemeral sequential nodes, Consul sessions, Azure Blob Storage leases (a 15 to 60 second or infinite lease on a blob is a simple cross-instance lock), and database row leases.</p>
+<h2>3. Distributed Locks</h2>
+<h3>Redis lock: SET NX with TTL</h3>
+<pre><code class="language-text">Acquire:  SET lock:claim:1007 &lt;random-owner-token&gt; NX PX 30000
+          NX = only if not exists, PX 30000 = auto-expire in 30 s (so a crashed holder doesn&#39;t block forever)
+Release:  delete ONLY if the value is still my token (atomic compare-and-delete via Lua)
+</code></pre>
+<pre><code class="language-lua">-- KEYS[1] = lock key, ARGV[1] = owner token
+if redis.call(&#39;GET&#39;, KEYS[1]) == ARGV[1] then
+  return redis.call(&#39;DEL&#39;, KEYS[1])
+end
+return 0
+</code></pre>
+<p>Why the owner token matters: holder A&#39;s lock expires, B acquires it, then A finishes and calls a plain <code>DEL</code>, deleting <strong>B&#39;s</strong> lock. Comparing the token prevents that.</p>
+<pre><code class="language-csharp">public sealed class RedisLock(IConnectionMultiplexer redis)
+{
+    private const string ReleaseScript = &quot;&quot;&quot;
+        if redis.call(&#39;GET&#39;, KEYS[1]) == ARGV[1] then return redis.call(&#39;DEL&#39;, KEYS[1]) end
+        return 0
+        &quot;&quot;&quot;;
+
+    public async Task&lt;string?&gt; TryAcquireAsync(string resource, TimeSpan ttl)
+    {
+        var token = Guid.NewGuid().ToString(&quot;N&quot;);
+        var ok = await redis.GetDatabase().StringSetAsync($&quot;lock:{resource}&quot;, token, ttl, When.NotExists);
+        return ok ? token : null;
+    }
+
+    public Task ReleaseAsync(string resource, string token) =&gt;
+        redis.GetDatabase().ScriptEvaluateAsync(ReleaseScript, [(RedisKey)$&quot;lock:{resource}&quot;], [token]);
+}
+
+// Usage
+var token = await locks.TryAcquireAsync(&quot;claim:1007&quot;, TimeSpan.FromSeconds(30));
+if (token is null) return;                       // someone else is working on it
+try { await SettleClaimAsync(1007); }
+finally { await locks.ReleaseAsync(&quot;claim:1007&quot;, token); }
+</code></pre>
+<h3>The problem: locks with TTLs are not safe on their own</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant A as Worker A
+    participant L as Lock service
+    participant B as Worker B
+    participant St as Storage
+    A-&gt;&gt;L: acquire (TTL 30s)
+    L--&gt;&gt;A: ok
+    Note over A: GC pause 40s
+    Note over L: lock expires
+    B-&gt;&gt;L: acquire
+    L--&gt;&gt;B: ok
+    B-&gt;&gt;St: write
+    Note over A: resumes, still believes it holds the lock
+    A-&gt;&gt;St: write (conflicts with B)
+</code></pre>
+<p>Any lock based on time can be violated by process pauses, slow networks or clock jumps. You cannot fix this from the client side alone.</p>
+<h3>Fencing tokens</h3>
+<p>The lock service returns a <strong>monotonically increasing token</strong> with each grant. Every write to the protected resource includes the token, and <strong>the resource rejects tokens lower than the highest it has seen</strong>.</p>
+<pre><code class="language-text">A acquires lock -&gt; token 33
+A pauses; lock expires
+B acquires lock -&gt; token 34; B writes with token 34 -&gt; storage records max = 34
+A wakes, writes with token 33 -&gt; storage rejects (33 &lt; 34)
+</code></pre>
+<pre><code class="language-sql">-- The resource enforces the fence (here, the claims table)
+UPDATE Claims
+SET Status = &#39;Settled&#39;, LastFenceToken = @token
+WHERE ClaimId = 1007 AND LastFenceToken &lt; @token;
+-- 0 rows affected = stale lock holder; abort
+</code></pre>
+<p>Sources of fencing tokens: ZooKeeper <code>zxid</code> or znode version, etcd revision numbers, a database sequence, the lease token from a strongly consistent store. A plain Redis <code>SET NX</code> does not give you one (you could use <code>INCR</code> on a separate key, but then correctness relies on Redis durability and failover behaviour).</p>
+<h3>The Redlock controversy</h3>
+<p><strong>Redlock</strong> acquires the same lock on a majority of N independent Redis masters (for example 3 of 5) within a time limit, to survive a single Redis failure. Martin Kleppmann argued (2016) that it is unsafe for correctness because it depends on timing assumptions (bounded pauses, bounded clock drift) and provides no fencing tokens; Salvatore Sanfilippo (Redis&#39;s creator) responded defending it under its stated assumptions. The practical takeaway:</p>
+<table>
+<thead>
+<tr>
+<th>Lock purpose</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Efficiency</strong> (avoid doing the same work twice; occasional double execution is harmless)</td>
+<td>A single Redis <code>SET NX PX</code> lock is fine</td>
+</tr>
+<tr>
+<td><strong>Correctness</strong> (double execution corrupts data or pays twice)</td>
+<td>Use a consensus-backed store (etcd, ZooKeeper, a database with transactions) <strong>and</strong> fencing tokens, or design the operation to be idempotent / use optimistic concurrency so no lock is needed</td>
+</tr>
+</tbody></table>
+<p>Often the best answer is to <strong>avoid the lock</strong>: a database unique constraint, a conditional update (<code>WHERE Status = &#39;Approved&#39;</code>), optimistic concurrency with a version column, or partitioning work so each item has exactly one owner (a queue with competing consumers, a Kafka partition per consumer).</p>
+<h2>4. Consensus: Raft Intuition</h2>
+<p>Consensus lets a group of nodes agree on a sequence of values (a replicated log) even if some nodes crash, as long as a <strong>majority</strong> is alive. It is the foundation of etcd, Consul, CockroachDB, TiKV, Kafka&#39;s KRaft mode and many more. Paxos is the older, famously hard-to-understand algorithm; <strong>Raft</strong> was designed to be understandable.</p>
+<p><strong>Key ideas</strong></p>
+<ul>
+<li><strong>Roles:</strong> each node is a <strong>leader</strong>, <strong>follower</strong> or <strong>candidate</strong>. Only the leader accepts writes.</li>
+<li><strong>Terms:</strong> time is divided into numbered terms. Each term has at most one leader. A higher term always wins; a node that sees a higher term steps down.</li>
+<li><strong>Election:</strong> followers expect heartbeats. If a follower&#39;s randomised election timeout (for example 150 to 300 ms) passes without one, it becomes a candidate, increments the term, votes for itself and asks others. A node votes for at most one candidate per term, and only for a candidate whose log is at least as up to date as its own. A candidate with a majority of votes becomes leader. Randomised timeouts make split votes rare.</li>
+<li><strong>Log replication:</strong> the leader appends a client&#39;s command to its log and sends <code>AppendEntries</code> to followers. Once a <strong>majority</strong> has stored the entry, it is <strong>committed</strong>; the leader applies it to its state machine and replies to the client. Followers apply committed entries in the same order.</li>
+<li><strong>Safety:</strong> because any two majorities overlap in at least one node, a newly elected leader always has every committed entry.</li>
+</ul>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant L as Leader (term 5)
+    participant F1 as Follower 1
+    participant F2 as Follower 2
+    participant F3 as Follower 3
+    participant F4 as Follower 4
+    C-&gt;&gt;L: SET shard-map v7
+    L-&gt;&gt;F1: AppendEntries(term 5, index 42)
+    L-&gt;&gt;F2: AppendEntries(term 5, index 42)
+    L-&gt;&gt;F3: AppendEntries(term 5, index 42)
+    L-&gt;&gt;F4: AppendEntries(term 5, index 42)
+    F1--&gt;&gt;L: ok
+    F2--&gt;&gt;L: ok
+    Note over L: leader + 2 followers = 3 of 5, majority, commit index 42
+    L--&gt;&gt;C: committed
+    F3--&gt;&gt;L: ok (late, still fine)
+</code></pre>
+<pre><code class="language-text">Cluster size n, quorum = floor(n/2) + 1, tolerated failures f = n - quorum
+n = 3 -&gt; quorum 2, tolerates 1 failure
+n = 4 -&gt; quorum 3, tolerates 1 failure  (no better than 3, more replication cost)
+n = 5 -&gt; quorum 3, tolerates 2 failures
+n = 7 -&gt; quorum 4, tolerates 3 failures
+Use odd sizes. More nodes = more fault tolerance but slower writes (more acks needed).
+</code></pre>
+<p><strong>Consequences for design</strong></p>
+<ul>
+<li>Every write needs a round trip to a majority, so consensus systems are for <strong>small, critical metadata</strong> (who is leader, config, locks, shard maps), not for high-volume business data.</li>
+<li>A minority partition <strong>cannot</strong> make progress: consensus chooses consistency over availability (CP in CAP terms; see &quot;CAP Theorem &amp; PACELC&quot;).</li>
+<li>Spread nodes across availability zones: 3 nodes in 3 zones survive one zone outage.</li>
+</ul>
+<h2>5. Coordination Services: ZooKeeper, etcd, Consul</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>ZooKeeper</th>
+<th>etcd</th>
+<th>Consul</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Consensus</td>
+<td>ZAB (Paxos-like)</td>
+<td>Raft</td>
+<td>Raft</td>
+</tr>
+<tr>
+<td>Data model</td>
+<td>Hierarchical znodes (ephemeral, sequential)</td>
+<td>Flat key-value with revisions, leases, watches</td>
+<td>Key-value + service catalogue</td>
+</tr>
+<tr>
+<td>Known for</td>
+<td>Hadoop, older Kafka versions (Kafka now uses KRaft), HBase</td>
+<td>Kubernetes&#39; backing store</td>
+<td>Service discovery, health checks, service mesh</td>
+</tr>
+<tr>
+<td>Primitives</td>
+<td>Locks, leader election (recipes via Curator), watches</td>
+<td>Leases, watches, transactions, election and lock APIs</td>
+<td>Sessions, locks, health-checked service registry</td>
+</tr>
+</tbody></table>
+<p><strong>Typical uses:</strong> leader election, distributed locks with fencing (revisions/zxid), configuration storage with change notifications (watches), group membership (ephemeral nodes vanish when a client&#39;s session dies), shard/partition assignment, service registry.</p>
+<p>In Azure-first designs you rarely run these directly: AKS uses etcd internally, Azure Blob leases or Cosmos DB with ETags handle simple leader election and locking, and Azure App Configuration stores configuration. Know the concepts; reach for the managed option first.</p>
+<h2>6. Clock Problems</h2>
+<h3>Wall clock vs monotonic clock</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Wall clock (time-of-day)</th>
+<th>Monotonic clock</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>.NET</td>
+<td><code>DateTime.UtcNow</code>, <code>DateTimeOffset.UtcNow</code></td>
+<td><code>Stopwatch.GetTimestamp()</code>, <code>Environment.TickCount64</code></td>
+</tr>
+<tr>
+<td>Meaning</td>
+<td>Calendar time, comparable across machines (roughly)</td>
+<td>Elapsed time on this machine since an arbitrary point</td>
+</tr>
+<tr>
+<td>Can jump?</td>
+<td>Yes: NTP corrections, manual changes, leap second handling</td>
+<td>No, only moves forward</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Timestamps shown to users, log times, expiry dates</td>
+<td>Measuring durations, timeouts, rate limiter refills</td>
+</tr>
+</tbody></table>
+<p>Measuring a duration with <code>DateTime.UtcNow</code> can produce negative or wildly wrong results if NTP adjusts the clock mid-measurement.</p>
+<h3>NTP drift and skew</h3>
+<p>Machine clocks drift (quartz oscillators are imperfect); NTP corrects them periodically. Typical skew between servers is milliseconds within a data centre but can be much larger with misconfiguration or a VM that was paused. Consequences:</p>
+<ul>
+<li><strong>Last-write-wins by timestamp can lose data:</strong> node A writes at 10:00:00.100 (its clock), node B writes later in real time but its clock says 10:00:00.050, so B&#39;s newer write is discarded.</li>
+<li><strong>Lease and lock expiry based on wall clocks</strong> can overlap between nodes.</li>
+<li><strong>Ordering logs from different machines</strong> by timestamp can show effects before causes.</li>
+</ul>
+<p>Google Spanner&#39;s TrueTime exposes clock <strong>uncertainty</strong> as an interval and waits it out to provide external consistency; ordinary systems don&#39;t have that, so don&#39;t rely on wall-clock ordering across machines.</p>
+<h3>Logical clocks: Lamport timestamps</h3>
+<p>A <strong>Lamport clock</strong> is a counter per node that captures <strong>causal order</strong> without physical time:</p>
+<pre><code class="language-text">Rules:
+1. Before each local event, counter = counter + 1
+2. When sending a message, attach counter
+3. On receiving a message with timestamp t: counter = max(counter, t) + 1
+
+Node A: event a1 (1), send m to B with t=2 (A&#39;s counter = 2)
+Node B: local event b1 (1), receive m: max(1, 2) + 1 = 3
+=&gt; receive (3) is ordered after send (2), as causality requires.
+</code></pre>
+<p>Guarantee: if event X <strong>happened-before</strong> Y, then <code>L(X) &lt; L(Y)</code>. The reverse is not true: <code>L(X) &lt; L(Y)</code> doesn&#39;t mean X caused Y (they may be concurrent). Ties are broken by node ID for a total order.</p>
+<p><strong>Vector clocks</strong> keep one counter per node and can detect <strong>concurrency</strong> (neither happened before the other), which is how Dynamo-style stores detect conflicting writes. <strong>Hybrid logical clocks (HLC)</strong> combine physical time with a logical counter and are used by databases such as CockroachDB.</p>
+<h2>7. Unique ID Generation</h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Example</th>
+<th>Sortable by time?</th>
+<th>Coordination</th>
+<th>Size</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Auto-increment / DB sequence</td>
+<td><code>IDENTITY</code>, <code>SEQUENCE</code></td>
+<td>Yes</td>
+<td>The single DB</td>
+<td>8 bytes</td>
+<td>Simple; DB becomes the bottleneck/SPOF; leaks volume (&quot;we have 1,007 claims&quot;)</td>
+</tr>
+<tr>
+<td>Sequence with block allocation (HiLo)</td>
+<td>App reserves 1,000 IDs at a time</td>
+<td>Roughly</td>
+<td>DB once per block</td>
+<td>8 bytes</td>
+<td>EF Core supports HiLo; gaps on restart</td>
+</tr>
+<tr>
+<td>Ticket server</td>
+<td>Dedicated DB issuing IDs (Flickr used two, odd/even)</td>
+<td>Yes</td>
+<td>Ticket server</td>
+<td>8 bytes</td>
+<td>Two servers with <code>auto_increment_increment = 2</code> and offsets 1 and 2 for availability</td>
+</tr>
+<tr>
+<td>UUID v4</td>
+<td><code>Guid.NewGuid()</code></td>
+<td>No (random)</td>
+<td>None</td>
+<td>16 bytes</td>
+<td>Random inserts fragment B-tree indexes; large keys</td>
+</tr>
+<tr>
+<td>UUID v7</td>
+<td><code>Guid.CreateVersion7()</code> (.NET 9+)</td>
+<td>Yes (ms timestamp prefix)</td>
+<td>None</td>
+<td>16 bytes</td>
+<td>Time-ordered, standard (RFC 9562); good default for new systems</td>
+</tr>
+<tr>
+<td>Snowflake</td>
+<td>64-bit: time + machine + sequence</td>
+<td>Yes</td>
+<td>Assign machine IDs once</td>
+<td>8 bytes</td>
+<td>Twitter&#39;s scheme; compact and fast</td>
+</tr>
+<tr>
+<td>ULID / KSUID</td>
+<td>Lexicographically sortable strings</td>
+<td>Yes</td>
+<td>None</td>
+<td>16 / 20 bytes</td>
+<td>Popular in non-.NET stacks</td>
+</tr>
+</tbody></table>
+<p><strong>UUID v4 vs v7.</strong> v4 is 122 random bits: inserts land at random places in a clustered index, causing page splits and poor cache locality. v7 puts a 48-bit Unix millisecond timestamp first, so new IDs are roughly increasing and append near the end of the index (in PostgreSQL <code>uuid</code> and most stores). Caveat: SQL Server&#39;s <code>uniqueidentifier</code> sorts by a different byte order (the last bytes are compared first), so v7 does not give sequential order in a SQL Server index the way it does elsewhere; check current guidance, or use <code>NEWSEQUENTIALID()</code>, a <code>bigint</code> Snowflake ID, or store v7 as <code>binary(16)</code>.</p>
+<h3>Snowflake bit layout</h3>
+<pre><code class="language-text"> 1 bit  | 41 bits                          | 10 bits         | 12 bits
+ sign=0 | ms since custom epoch            | machine ID      | sequence within the ms
+        |                                  | (5 DC + 5 node) |
+
+Timestamp range: 2^41 ms = 2,199,023,255,552 ms
+  / 1,000 = 2,199,023,255.552 s
+  / 86,400 = ~25,451.7 days
+  / 365.25 = ~69.7 years from the custom epoch
+Machines: 2^10 = 1,024 generators
+Sequence: 2^12 = 4,096 IDs per ms per generator = 4,096,000 IDs/s per generator
+Shifts: timestamp &lt;&lt; (10 + 12) = &lt;&lt; 22, machine &lt;&lt; 12, sequence in the low 12 bits
+</code></pre>
+<h3>C# Snowflake generator</h3>
+<pre><code class="language-csharp">public sealed class SnowflakeIdGenerator
+{
+    private const int MachineBits = 10;
+    private const int SequenceBits = 12;
+    private const long MaxMachineId = (1L &lt;&lt; MachineBits) - 1;     // 1,023
+    private const long SequenceMask = (1L &lt;&lt; SequenceBits) - 1;    // 4,095
+    private const int MachineShift = SequenceBits;                 // 12
+    private const int TimestampShift = SequenceBits + MachineBits; // 22
+
+    // Custom epoch: 2024-01-01T00:00:00Z. Keeps IDs small and gives ~69 years of range from here.
+    private static readonly long Epoch = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    private readonly long _machineId;
+    private readonly object _gate = new();
+    private long _lastTimestamp = -1;
+    private long _sequence;
+
+    public SnowflakeIdGenerator(long machineId)
+    {
+        if (machineId is &lt; 0 or &gt; MaxMachineId)
+            throw new ArgumentOutOfRangeException(nameof(machineId), $&quot;Must be 0..{MaxMachineId}&quot;);
+        _machineId = machineId;
+    }
+
+    public long NextId()
+    {
+        lock (_gate)
+        {
+            var now = CurrentMillis();
+
+            if (now &lt; _lastTimestamp)
+            {
+                // Clock moved backwards (NTP correction). Never issue IDs from the past: wait it out,
+                // or throw if the jump is large.
+                if (_lastTimestamp - now &gt; 5) throw new InvalidOperationException(&quot;Clock moved backwards&quot;);
+                while (now &lt; _lastTimestamp) now = CurrentMillis();
+            }
+
+            if (now == _lastTimestamp)
+            {
+                _sequence = (_sequence + 1) &amp; SequenceMask;
+                if (_sequence == 0)                       // 4,096 IDs used this ms: spin to the next ms
+                    while (now &lt;= _lastTimestamp) now = CurrentMillis();
+            }
+            else
+            {
+                _sequence = 0;
+            }
+
+            _lastTimestamp = now;
+
+            return ((now - Epoch) &lt;&lt; TimestampShift)
+                 | (_machineId &lt;&lt; MachineShift)
+                 | _sequence;
+        }
+    }
+
+    public static (DateTimeOffset Time, long MachineId, long Sequence) Decode(long id) =&gt;
+    (
+        DateTimeOffset.FromUnixTimeMilliseconds((id &gt;&gt; TimestampShift) + Epoch),
+        (id &gt;&gt; MachineShift) &amp; MaxMachineId,
+        id &amp; SequenceMask
+    );
+
+    private static long CurrentMillis() =&gt; DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+}
+</code></pre>
+<pre><code class="language-text">Worked example (epoch 2024-01-01):
+  now - Epoch = 100,000 ms, machineId = 3, sequence = 5
+  100,000 &lt;&lt; 22 = 100,000 x 4,194,304 = 419,430,400,000
+  3 &lt;&lt; 12       = 3 x 4,096           =          12,288
+  sequence      =                                    5
+  id = 419,430,400,000 + 12,288 + 5 = 419,430,412,293   (OR equals + because bit ranges don&#39;t overlap)
+</code></pre>
+<p><strong>Operational notes:</strong> machine IDs must be unique (assign from configuration, a Kubernetes StatefulSet ordinal, or lease one from etcd/a DB table at startup); the generator uses the wall clock, so clock jumps backwards must be handled as above; IDs are time-ordered only roughly across machines (k-sorted), not strictly; 64-bit IDs exceed JavaScript&#39;s safe integer range (2^53 - 1), so send them to browsers as strings.</p>
+<h2>8. Service Discovery</h2>
+<p>In a dynamic environment (autoscaling, rolling deployments, pods rescheduled), instance addresses change constantly. Service discovery answers &quot;where are healthy instances of Policy service right now?&quot;</p>
+<pre><code class="language-mermaid">graph LR
+    Inst1[&quot;Policy instance 1&quot;] --&gt;|&quot;register + heartbeat&quot;| Reg[&quot;Service registry&quot;]
+    Inst2[&quot;Policy instance 2&quot;] --&gt;|&quot;register + heartbeat&quot;| Reg
+    Claims[&quot;Claims service&quot;] --&gt;|&quot;lookup policy-service&quot;| Reg
+    Claims --&gt;|&quot;call chosen instance&quot;| Inst2
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>How</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Client-side discovery</strong></td>
+<td>Client queries the registry and load-balances itself</td>
+<td>Consul + client library, Netflix Eureka + Ribbon, .NET <code>Microsoft.Extensions.ServiceDiscovery</code></td>
+</tr>
+<tr>
+<td><strong>Server-side discovery</strong></td>
+<td>Client calls a stable address; a load balancer/proxy routes to healthy instances</td>
+<td>Kubernetes Services (DNS name + virtual IP), Azure Container Apps internal ingress, AWS ALB</td>
+</tr>
+<tr>
+<td><strong>DNS-based</strong></td>
+<td>Service name resolves to instance IPs</td>
+<td>Kubernetes headless services, Consul DNS; watch out for DNS caching and TTLs</td>
+</tr>
+<tr>
+<td><strong>Service mesh</strong></td>
+<td>Sidecar proxies (Envoy) get endpoints from a control plane and handle routing, retries, mTLS</td>
+<td>Istio, Linkerd, Consul Connect</td>
+</tr>
+</tbody></table>
+<p>Registries rely on <strong>health checks and heartbeats</strong>: instances that stop heartbeating are removed after a timeout (ephemeral registrations, like ZooKeeper ephemeral nodes or Consul sessions). In .NET Aspire, service discovery is configured for you between projects (see &quot;Microservices with .NET Aspire&quot; in the Web API section).</p>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Coordination is expensive and subtle: minimise it and use proven systems (etcd, ZooKeeper, managed equivalents).</li>
+<li>Leader election in practice is lease-based; a paused leader may not know it lost the lease.</li>
+<li>Time-based locks can be violated by pauses; use fencing tokens checked by the resource for correctness.</li>
+<li>Redis <code>SET NX PX</code> locks are fine for efficiency, not for correctness; Redlock is debated.</li>
+<li>Often you can avoid locks with idempotency, conditional updates, optimistic concurrency or single-owner partitioning.</li>
+<li>Raft: leader per term, log entries committed by a majority, odd cluster sizes, used for small critical metadata.</li>
+<li>Use monotonic clocks for durations; don&#39;t trust wall-clock ordering across machines.</li>
+<li>Lamport clocks capture causality; vector clocks detect concurrency.</li>
+<li>Prefer UUID v7 or Snowflake-style time-ordered IDs over random UUID v4 for index-friendly keys.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Lease election : acquire key with TTL; renew at ~1/3 TTL; check lease before acting
+Redis lock     : SET key token NX PX ttl; release with Lua compare-and-delete
+Fencing        : lock returns increasing token; resource rejects token &lt; max seen
+Correctness    : consensus store + fencing, or no lock (idempotent / conditional update)
+Raft           : terms, randomised election timeout, AppendEntries, commit on majority
+Quorum         : floor(n/2)+1; 3 nodes tolerate 1, 5 tolerate 2; use odd sizes
+Clocks         : durations = monotonic (Stopwatch); timestamps = UTC wall clock
+Lamport        : tick before event; send t; on receive max(local, t) + 1
+UUID v7        : 48-bit ms timestamp prefix; Guid.CreateVersion7() in .NET 9+
+Snowflake      : 1 | 41 ts | 10 machine | 12 seq; ts &lt;&lt; 22 | machine &lt;&lt; 12 | seq; ~69.7 years
+Discovery      : client-side (registry lookup) vs server-side (LB/K8s Service) vs mesh
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why a paused leader is dangerous and how leases plus fencing handle it</li>
+<li><input disabled="" type="checkbox"> Write a Redis lock acquire and safe release</li>
+<li><input disabled="" type="checkbox"> Explain fencing tokens with a timeline</li>
+<li><input disabled="" type="checkbox"> Summarise the Redlock debate and when a simple lock is enough</li>
+<li><input disabled="" type="checkbox"> Describe Raft elections, terms and majority commit</li>
+<li><input disabled="" type="checkbox"> Calculate quorum and tolerated failures for 3, 5 and 7 nodes</li>
+<li><input disabled="" type="checkbox"> Explain wall-clock vs monotonic clocks and Lamport timestamps</li>
+<li><input disabled="" type="checkbox"> Compare UUID v4, UUID v7, sequences and Snowflake IDs</li>
+<li><input disabled="" type="checkbox"> Write the Snowflake bit arithmetic and compute its time range</li>
+<li><input disabled="" type="checkbox"> Compare client-side and server-side service discovery</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How do you ensure only one instance runs a scheduled job?</strong> Lease-based leader election or a lock in a consistent store, plus making the job idempotent.</li>
+<li><strong>Why do distributed locks need a TTL?</strong> So a crashed holder doesn&#39;t block everyone forever; but the TTL means a paused holder can lose the lock without knowing.</li>
+<li><strong>What is a fencing token?</strong> A monotonically increasing number issued with each lock grant; the protected resource rejects requests carrying an older token.</li>
+<li><strong>Why must lock release compare the owner token?</strong> Otherwise a holder whose lock expired could delete another holder&#39;s lock.</li>
+<li><strong>What is the Redlock controversy?</strong> Whether acquiring locks on a majority of Redis nodes is safe; critics note it relies on timing assumptions and lacks fencing, so it&#39;s unsuitable when correctness depends on the lock.</li>
+<li><strong>What is consensus used for?</strong> Agreeing on leaders, configuration, locks and replicated logs despite node failures.</li>
+<li><strong>How does Raft elect a leader?</strong> A follower that misses heartbeats becomes a candidate, increments the term and requests votes; a majority makes it leader.</li>
+<li><strong>When is a Raft log entry committed?</strong> When it is stored on a majority of nodes in the leader&#39;s current term.</li>
+<li><strong>Why odd cluster sizes?</strong> A 4-node cluster tolerates the same single failure as 3 nodes but needs more acknowledgements; odd sizes maximise tolerance per node.</li>
+<li><strong>Why not use DateTime.UtcNow to measure durations?</strong> The wall clock can jump (NTP, manual changes); use a monotonic clock like <code>Stopwatch</code>.</li>
+<li><strong>What do Lamport timestamps guarantee?</strong> If X happened before Y, X&#39;s timestamp is smaller; they don&#39;t detect concurrent events (vector clocks do).</li>
+<li><strong>Why is UUID v4 bad as a clustered index key?</strong> Random values insert all over the B-tree, causing page splits, fragmentation and poor cache use.</li>
+<li><strong>Describe the Snowflake ID layout.</strong> 1 sign bit, 41 bits of milliseconds since a custom epoch, 10 bits machine ID, 12 bits sequence: about 69.7 years, 1,024 machines, 4,096 IDs per ms per machine.</li>
+<li><strong>What happens if the clock goes backwards in a Snowflake generator?</strong> It must not issue IDs with an older timestamp; wait until the clock catches up or fail.</li>
+<li><strong>Client-side vs server-side discovery?</strong> Client-side: the caller queries the registry and picks an instance. Server-side: the caller uses a stable address and a load balancer picks.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><small>← Previous</small>Event-Driven Architecture, CQRS &amp; Event Sourcing</a>
+          <a class="next" href="../../system-design/observability-and-reliability/"><small>Next →</small>Observability &amp; Reliability</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search Systems · System Design · Exec Recall</title>
+  <meta name="description" content="Full-text search needs a different data structure from the B-tree indexes that power normal queries. This page covers why LIKE &#39;%x%&#39; does not scale, the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/search-systems/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Search Systems · System Design · Exec Recall">
+  <meta property="og:description" content="Full-text search needs a different data structure from the B-tree indexes that power normal queries. This page covers why LIKE &#39;%x%&#39; does not scale, the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/search-systems/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Search Systems · System Design · Exec Recall">
+  <meta name="twitter:description" content="Full-text search needs a different data structure from the B-tree indexes that power normal queries. This page covers why LIKE &#39;%x%&#39; does not scale, the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Search Systems","item":"https://execrecall.vercel.app/system-design/search-systems/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Search Systems","description":"Full-text search needs a different data structure from the B-tree indexes that power normal queries. This page covers why LIKE '%x%' does not scale, the…","url":"https://execrecall.vercel.app/system-design/search-systems/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/" class="active"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Search Systems</span></div>
+          <article class="md" id="md"><h1>Search Systems</h1>
+<p>Full-text search needs a different data structure from the B-tree indexes that power normal queries. This page covers why <code>LIKE &#39;%x%&#39;</code> does not scale, the inverted index with a worked example, analysers and stemming, relevance scoring (TF-IDF and BM25), Elasticsearch/OpenSearch and Azure AI Search architecture, keeping the index in sync with the database, autocomplete, facets and filters, vector/semantic search, and search for the claims platform.</p>
+<h2>1. Why <code>LIKE &#39;%x%&#39;</code> Does Not Scale</h2>
+<pre><code class="language-sql">SELECT ClaimId, PatientName, HospitalName
+FROM dbo.Claims
+WHERE PatientName LIKE &#39;%sharma%&#39;
+   OR Notes       LIKE &#39;%fracture%&#39;;
+</code></pre>
+<p>Problems:</p>
+<ul>
+<li>A <strong>leading wildcard</strong> cannot use a B-tree index (the index is sorted by the first characters). Every row is scanned.</li>
+<li>No <strong>relevance</strong>: results are not ranked by how well they match.</li>
+<li>No <strong>linguistics</strong>: &quot;fractured&quot; does not match &quot;fracture&quot;; &quot;Sharma&quot; vs &quot;sharma&quot; depends on collation; typos (&quot;Shrama&quot;) never match.</li>
+<li>No <strong>multi-field</strong> scoring, no highlighting, no facets.</li>
+</ul>
+<pre><code class="language-text">Claims: 50 million rows, scan ~200 bytes of text per row = 10 GB
+At ~1 GB/s from memory/SSD -&gt; ~10 s per query, and it competes with OLTP traffic
+A search engine answers the same query in tens of milliseconds from an inverted index.
+</code></pre>
+<p>SQL Server Full-Text Search and PostgreSQL <code>tsvector</code> / <code>pg_trgm</code> help for moderate needs inside the database. For large scale, rich relevance and independent scaling, use a dedicated search engine.</p>
+<h2>2. The Inverted Index</h2>
+<p>A forward index maps document -&gt; words. An <strong>inverted index</strong> maps <strong>term -&gt; list of documents</strong> (a <strong>posting list</strong>), often with positions and frequencies.</p>
+<p><strong>Worked example</strong> with three claim notes:</p>
+<pre><code class="language-text">Doc 1 (claim 1007): &quot;Patient fractured left knee in a fall&quot;
+Doc 2 (claim 1042): &quot;Knee surgery after sports injury&quot;
+Doc 3 (claim 2001): &quot;Wrist fracture treated with cast&quot;
+</code></pre>
+<p>After analysis (lowercase, remove stop words like &quot;in&quot;, &quot;a&quot;, &quot;with&quot;, &quot;after&quot;, stem &quot;fractured&quot; -&gt; &quot;fractur&quot;):</p>
+<pre><code class="language-text">term       posting list (docId: positions)
+fractur    1:[1]  3:[1]
+patient    1:[0]
+left       1:[2]
+knee       1:[3]  2:[0]
+fall       1:[6]
+surgeri    2:[1]
+sport      2:[3]
+injuri     2:[4]
+wrist      3:[0]
+treat      3:[2]
+cast       3:[4]
+</code></pre>
+<p>Queries:</p>
+<pre><code class="language-text">&quot;knee&quot;                -&gt; {1, 2}
+&quot;fracture&quot;            -&gt; analysed to &quot;fractur&quot; -&gt; {1, 3}
+&quot;knee AND fracture&quot;   -&gt; {1,2} intersect {1,3} = {1}
+&quot;knee OR fracture&quot;    -&gt; union = {1, 2, 3}, then rank by relevance
+&quot;left knee&quot; (phrase)  -&gt; both in doc 1 with positions 2 and 3 adjacent -&gt; {1}
+</code></pre>
+<p>Posting lists are sorted by doc ID, so intersections are fast merges, and they compress very well (delta encoding). The engine stores the original document separately to return and highlight it.</p>
+<pre><code class="language-mermaid">graph LR
+    D[&quot;Documents&quot;] --&gt; A[&quot;Analyser: tokenise, lowercase, stem&quot;]
+    A --&gt; II[&quot;Inverted index: term to postings&quot;]
+    Q[&quot;Query text&quot;] --&gt; QA[&quot;Same analyser&quot;]
+    QA --&gt; L[&quot;Look up terms&quot;]
+    II --&gt; L
+    L --&gt; S[&quot;Score and rank&quot;]
+    S --&gt; R[&quot;Top N results&quot;]
+</code></pre>
+<h2>3. Tokenisation, Analysers and Stemming</h2>
+<p>An <strong>analyser</strong> turns text into terms. The <strong>same analyser</strong> (or a compatible one) must be used at index and query time.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What it does</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Character filters</td>
+<td>Clean raw text</td>
+<td>Strip HTML, map &quot;&amp;&quot; to &quot;and&quot;</td>
+</tr>
+<tr>
+<td>Tokeniser</td>
+<td>Split into tokens</td>
+<td>&quot;left-knee fracture&quot; -&gt; &quot;left&quot;, &quot;knee&quot;, &quot;fracture&quot;</td>
+</tr>
+<tr>
+<td>Token filters</td>
+<td>Transform tokens</td>
+<td>Lowercase, remove stop words, ASCII folding (&quot;é&quot; -&gt; &quot;e&quot;), synonyms, stemming</td>
+</tr>
+</tbody></table>
+<p><strong>Stemming vs lemmatisation</strong>: stemming chops suffixes by rules (&quot;fractured&quot;, &quot;fractures&quot; -&gt; &quot;fractur&quot;); lemmatisation maps to dictionary forms (&quot;ran&quot; -&gt; &quot;run&quot;). Language analysers (English, Hindi, etc.) bundle sensible choices.</p>
+<p><strong>Other useful analysis:</strong></p>
+<ul>
+<li><strong>Synonyms</strong>: &quot;MI&quot; = &quot;myocardial infarction&quot; = &quot;heart attack&quot;.</li>
+<li><strong>Keyword fields</strong>: no analysis, exact values for IDs, status codes, filters and sorting (<code>ClaimNumber</code>, <code>Status</code>).</li>
+<li><strong>Phonetic</strong> filters (Soundex, Metaphone) for name matching.</li>
+<li><strong>Fuzzy matching</strong> by edit distance: &quot;Shrama&quot; matches &quot;Sharma&quot; (distance 1 transposition).</li>
+</ul>
+<p>Typical mapping: index a field twice, once as <code>text</code> (analysed, for search) and once as <code>keyword</code> (exact, for filters, sorting and aggregations).</p>
+<h2>4. Relevance Scoring: TF-IDF and BM25</h2>
+<p>Matching documents must be <strong>ranked</strong>. The intuition:</p>
+<ul>
+<li><strong>Term frequency (TF)</strong>: a document mentioning &quot;fracture&quot; 5 times is probably more about fractures than one mentioning it once.</li>
+<li><strong>Inverse document frequency (IDF)</strong>: rare terms matter more. &quot;fracture&quot; in 1% of documents is more informative than &quot;patient&quot; in 90%.</li>
+<li><strong>Field length normalisation</strong>: a match in a short title is worth more than in a 10-page note.</li>
+</ul>
+<pre><code class="language-text">TF-IDF (one common form):  score(t, d) = tf(t, d) * log(N / df(t))
+  N = 1,000,000 documents
+  &quot;patient&quot;:  df = 900,000 -&gt; idf = log10(1e6 / 9e5) ~ 0.046
+  &quot;fracture&quot;: df = 10,000  -&gt; idf = log10(1e6 / 1e4) = 2
+  -&gt; one &quot;fracture&quot; match outweighs ~43 &quot;patient&quot; matches
+</code></pre>
+<p><strong>BM25</strong> (the default in Lucene-based engines: Elasticsearch, OpenSearch, Solr, and Azure AI Search) improves TF-IDF:</p>
+<ul>
+<li><strong>TF saturation</strong> (parameter <code>k1</code>, ~1.2): the 10th occurrence adds much less than the 2nd, so keyword stuffing does not win.</li>
+<li><strong>Length normalisation</strong> (parameter <code>b</code>, ~0.75): controls how much long documents are penalised.</li>
+</ul>
+<p>On top of the base score you add <strong>boosts</strong> (match in <code>PatientName</code> x3), <strong>function scores</strong> (recent claims higher), and business rules. Semantic rerankers (Section 9) can reorder the top results.</p>
+<h2>5. Elasticsearch / OpenSearch and Azure AI Search Architecture</h2>
+<p><strong>Elasticsearch / OpenSearch</strong> (OpenSearch is the open-source fork) are built on Apache Lucene.</p>
+<ul>
+<li><strong>Index</strong>: a logical collection of documents (like a table).</li>
+<li><strong>Shards</strong>: an index is split into primary shards (each a Lucene index); documents are routed by <code>hash(_routing or _id) % number_of_primary_shards</code>. The primary count is fixed at creation (change it by reindexing, split or shrink APIs).</li>
+<li><strong>Replicas</strong>: copies of each primary on other nodes for HA and read throughput.</li>
+<li><strong>Segments</strong>: each shard is made of immutable Lucene segments; new documents go to an in-memory buffer and become searchable after a <strong>refresh</strong> (default about 1 s), which is why search is <strong>near real-time</strong>. Segments are merged in the background, an LSM-like design (see Indexing &amp; Storage Engines).</li>
+</ul>
+<pre><code class="language-mermaid">graph TD
+    C[&quot;Client&quot;] --&gt; CN[&quot;Coordinating node&quot;]
+    CN --&gt; N1[&quot;Node 1: P0, R1&quot;]
+    CN --&gt; N2[&quot;Node 2: P1, R2&quot;]
+    CN --&gt; N3[&quot;Node 3: P2, R0&quot;]
+</code></pre>
+<p><strong>Query execution (query then fetch):</strong></p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant CO as Coordinating node
+    participant S0 as Shard 0
+    participant S1 as Shard 1
+    participant S2 as Shard 2
+    C-&gt;&gt;CO: search &quot;knee fracture&quot;, size 10
+    par query phase
+        CO-&gt;&gt;S0: top 10 ids + scores
+        CO-&gt;&gt;S1: top 10 ids + scores
+        CO-&gt;&gt;S2: top 10 ids + scores
+    end
+    CO-&gt;&gt;CO: merge, global top 10
+    CO-&gt;&gt;S1: fetch documents for winning ids
+    CO--&gt;&gt;C: 10 hits with highlights
+</code></pre>
+<p>Deep pagination (<code>from = 10,000</code>) is expensive because every shard must return <code>from + size</code> results; use <code>search_after</code> cursors instead.</p>
+<pre><code class="language-text">Sizing shards (common guidance, check current docs): aim for ~10-50 GB per shard
+  Claims search index: 50 million docs * 2 KB = 100 GB primary data
+  -&gt; ~4 to 6 primaries of 17-25 GB; 1 replica -&gt; 200 GB total on disk (+ overhead)
+</code></pre>
+<p><strong>Azure AI Search</strong> (formerly Azure Cognitive Search) is a managed search service:</p>
+<ul>
+<li><strong>Indexes</strong> with a schema (fields marked searchable, filterable, sortable, facetable, retrievable).</li>
+<li><strong>Partitions</strong> (storage/index scale) and <strong>replicas</strong> (query throughput and HA); search units = partitions x replicas. Check current docs for tier limits and SLA requirements (e.g. replicas needed for a read SLA).</li>
+<li><strong>Indexers</strong> pull from Azure SQL, Cosmos DB, Blob Storage on a schedule with change tracking; <strong>skillsets</strong> run AI enrichment (OCR on scanned bills, entity extraction).</li>
+<li>Built-in analysers (Lucene and Microsoft language analysers), scoring profiles, suggesters, facets, <strong>vector and hybrid search</strong>, and a <strong>semantic ranker</strong>.</li>
+<li>.NET SDK: <code>Azure.Search.Documents</code>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Elasticsearch / OpenSearch</th>
+<th>Azure AI Search</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Operation</td>
+<td>Self-managed or managed (Elastic Cloud, Amazon OpenSearch Service)</td>
+<td>Fully managed PaaS</td>
+</tr>
+<tr>
+<td>Flexibility</td>
+<td>Very high: custom analysers, aggregations, plugins, logs/observability use</td>
+<td>Focused on app search; fewer knobs</td>
+</tr>
+<tr>
+<td>Data ingestion</td>
+<td>Push via API, Logstash, connectors</td>
+<td>Push API or pull indexers from Azure data sources</td>
+</tr>
+<tr>
+<td>AI features</td>
+<td>Vector search, ML plugins</td>
+<td>Built-in skillsets, vector, hybrid, semantic ranker</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Complex search, analytics on logs, multi-cloud</td>
+<td>Azure-native apps that want low ops</td>
+</tr>
+</tbody></table>
+<h2>6. Keeping the Index in Sync with the Database</h2>
+<p>The database is the <strong>source of truth</strong>; the search index is a <strong>derived read model</strong>. It will lag slightly; design for that.</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Dual writes</strong></td>
+<td>App writes DB, then writes index</td>
+<td>Simple</td>
+<td>Not atomic: crash or index failure leaves them inconsistent; ordering races between concurrent updates</td>
+</tr>
+<tr>
+<td><strong>Change data capture (CDC)</strong></td>
+<td>Read the DB&#39;s change log (SQL Server CDC / Change Tracking, Debezium on the transaction log) and push to the index</td>
+<td>Catches every change, including ones from other apps; no app changes</td>
+<td>Extra infrastructure; low-level row events need mapping to documents</td>
+</tr>
+<tr>
+<td><strong>Outbox + events</strong></td>
+<td>App writes the change and an outbox event in one transaction; a relay publishes it; a search indexer consumer updates the index</td>
+<td>Atomic with business change; domain-level events; reusable by other consumers</td>
+<td>More moving parts; at-least-once so indexer must be idempotent</td>
+</tr>
+<tr>
+<td><strong>Pull indexer</strong></td>
+<td>Search service polls the DB with a high-water mark (Azure AI Search indexer)</td>
+<td>No code</td>
+<td>Polling latency (minutes); limited transformation</td>
+</tr>
+<tr>
+<td><strong>Periodic full rebuild</strong></td>
+<td>Reindex everything nightly</td>
+<td>Fixes drift</td>
+<td>Slow, stale between runs; used as a backstop</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">graph LR
+    API[&quot;Claims API&quot;] --&gt;|&quot;one transaction&quot;| DB[(&quot;Azure SQL: Claims + Outbox&quot;)]
+    DB --&gt; R[&quot;Outbox relay&quot;]
+    R --&gt; SB[&quot;Service Bus topic: claim-events&quot;]
+    SB --&gt; IX[&quot;Search indexer worker&quot;]
+    IX --&gt;|&quot;upsert by ClaimId&quot;| SI[&quot;Search index&quot;]
+    IX -.-&gt;|&quot;read full claim&quot;| DB
+</code></pre>
+<p>Tips:</p>
+<ul>
+<li><strong>Upserts keyed by document ID</strong> make indexing idempotent.</li>
+<li>Handle out-of-order events with a <strong>version</strong> field: ignore an update older than what is indexed (Elasticsearch supports external versioning).</li>
+<li>Have the indexer <strong>re-read the current state</strong> from the DB rather than trusting event payloads, so late events still produce the latest document.</li>
+<li>Use an <strong>index alias</strong> for zero-downtime reindexing: build <code>claims_v2</code>, backfill, switch the alias, delete <code>claims_v1</code>.</li>
+</ul>
+<p>See Distributed Transactions: Saga &amp; Outbox for the outbox pattern.</p>
+<h2>7. Autocomplete</h2>
+<p>Users expect suggestions within ~100 ms of each keystroke.</p>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>How</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Edge n-grams</strong></td>
+<td>At index time, &quot;sharma&quot; -&gt; &quot;s&quot;, &quot;sh&quot;, &quot;sha&quot;, &quot;shar&quot;, &quot;sharm&quot;, &quot;sharma&quot;; query the prefix as an exact term</td>
+<td>Fast queries, larger index; most flexible</td>
+</tr>
+<tr>
+<td><strong>Prefix query</strong></td>
+<td>Match terms starting with the input</td>
+<td>Simple; can be slow on huge term dictionaries</td>
+</tr>
+<tr>
+<td><strong>Completion suggester</strong> (Elasticsearch)</td>
+<td>In-memory FST optimised for prefix lookups</td>
+<td>Very fast; limited filtering</td>
+</tr>
+<tr>
+<td><strong>Azure AI Search suggesters</strong></td>
+<td>Define a suggester on fields; use Autocomplete/Suggest APIs</td>
+<td>Managed equivalent</td>
+</tr>
+<tr>
+<td><strong>Trie / precomputed top-k</strong></td>
+<td>Store top suggestions per prefix (often in Redis)</td>
+<td>Great for popular search queries (&quot;search-as-you-type&quot; for a global site)</td>
+</tr>
+</tbody></table>
+<p>Practical: debounce keystrokes (e.g. 150 to 250 ms), require 2 to 3 characters, return 5 to 10 suggestions, cache popular prefixes, and apply <strong>security filters</strong> to suggestions too (do not suggest patient names a user cannot see).</p>
+<h2>8. Facets and Filters</h2>
+<ul>
+<li><strong>Filters</strong> narrow results without affecting the score: <code>Status = Pending</code>, <code>HospitalId = 42</code>, <code>SubmittedAt &gt;= 2026-01-01</code>. They are cached as bitsets and are cheap. Use keyword/filterable fields.</li>
+<li><strong>Facets</strong> (aggregations) count results per value to drive the sidebar: &quot;Pending (120), Approved (85), Rejected (12)&quot;, or amount ranges.</li>
+<li><strong>Query vs filter context</strong>: put full-text in the query (scored), structured conditions in filters (not scored, cacheable).</li>
+</ul>
+<pre><code class="language-json">{
+  &quot;query&quot;: {
+    &quot;bool&quot;: {
+      &quot;must&quot;:   [ { &quot;multi_match&quot;: { &quot;query&quot;: &quot;sharma knee&quot;, &quot;fields&quot;: [&quot;patientName^3&quot;, &quot;notes&quot;] } } ],
+      &quot;filter&quot;: [
+        { &quot;term&quot;:  { &quot;hospitalId&quot;: 42 } },
+        { &quot;range&quot;: { &quot;submittedAt&quot;: { &quot;gte&quot;: &quot;2026-01-01&quot; } } }
+      ]
+    }
+  },
+  &quot;aggs&quot;: {
+    &quot;by_status&quot;: { &quot;terms&quot;: { &quot;field&quot;: &quot;status&quot; } },
+    &quot;by_amount&quot;: { &quot;range&quot;: { &quot;field&quot;: &quot;claimAmount&quot;, &quot;ranges&quot;: [ { &quot;to&quot;: 10000 }, { &quot;from&quot;: 10000, &quot;to&quot;: 100000 }, { &quot;from&quot;: 100000 } ] } }
+  },
+  &quot;size&quot;: 20
+}
+</code></pre>
+<h2>9. Vector and Semantic Search (Briefly)</h2>
+<p>Keyword search matches words; <strong>vector search</strong> matches meaning.</p>
+<ul>
+<li>An embedding model converts text (or images) into a vector of, say, 768 to 3,072 numbers. Similar meanings land near each other.</li>
+<li>At query time, embed the query and find the <strong>nearest neighbours</strong> using approximate indexes such as <strong>HNSW</strong> graphs.</li>
+<li><strong>Hybrid search</strong> combines BM25 and vector results (often with Reciprocal Rank Fusion) and usually beats either alone.</li>
+<li><strong>Semantic rerankers</strong> re-score the top N with a language model.</li>
+<li>This is the retrieval step of RAG (retrieval-augmented generation) chatbots.</li>
+</ul>
+<p>Options: Azure AI Search vector/hybrid search, Elasticsearch/OpenSearch k-NN, pgvector in PostgreSQL, Cosmos DB vector search, dedicated vector databases (Pinecone, Qdrant, Milvus, Weaviate).</p>
+<pre><code class="language-text">Vector storage estimate: 10 million chunks * 1,536 dims * 4 bytes (float32)
+  = 10e6 * 6,144 B = 61.4 GB raw, plus HNSW graph overhead
+  Quantisation (e.g. int8) cuts the raw size ~4x -&gt; ~15.4 GB
+</code></pre>
+<h2>10. Search for the Claims Platform</h2>
+<p><strong>Requirements:</strong> adjusters and hospital staff search claims by patient name (typo-tolerant), hospital, status, date range, amount; see facets; type-ahead on patient name; respect authorisation (hospital staff only see their hospital&#39;s claims). Results can be a few seconds stale.</p>
+<p><strong>Index document:</strong></p>
+<pre><code class="language-json">{
+  &quot;claimId&quot;: &quot;1007&quot;,
+  &quot;claimNumber&quot;: &quot;CLM-2026-001007&quot;,
+  &quot;policyId&quot;: &quot;POL-1001&quot;,
+  &quot;patientName&quot;: &quot;Anita Sharma&quot;,
+  &quot;hospitalId&quot;: 42,
+  &quot;hospitalName&quot;: &quot;City Care Hospital&quot;,
+  &quot;city&quot;: &quot;Pune&quot;,
+  &quot;status&quot;: &quot;Pending&quot;,
+  &quot;claimAmount&quot;: 25000,
+  &quot;submittedAt&quot;: &quot;2026-03-01T09:15:00Z&quot;,
+  &quot;diagnosis&quot;: &quot;Fracture of left knee&quot;,
+  &quot;notes&quot;: &quot;Patient fractured left knee in a fall&quot;,
+  &quot;allowedHospitalIds&quot;: [42],
+  &quot;version&quot;: 7
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>patientName</code></td>
+<td>text (name analyser + edge n-gram subfield) + keyword</td>
+<td>Fuzzy search, autocomplete, exact sort</td>
+</tr>
+<tr>
+<td><code>hospitalName</code>, <code>diagnosis</code>, <code>notes</code></td>
+<td>text</td>
+<td>Full-text search</td>
+</tr>
+<tr>
+<td><code>claimNumber</code>, <code>policyId</code></td>
+<td>keyword</td>
+<td>Exact lookup</td>
+</tr>
+<tr>
+<td><code>hospitalId</code>, <code>status</code>, <code>city</code></td>
+<td>keyword, filterable, facetable</td>
+<td>Filters and facets</td>
+</tr>
+<tr>
+<td><code>claimAmount</code>, <code>submittedAt</code></td>
+<td>numeric/date</td>
+<td>Range filters, sorting, range facets</td>
+</tr>
+<tr>
+<td><code>allowedHospitalIds</code></td>
+<td>keyword</td>
+<td><strong>Security trimming</strong> filter applied server-side to every query</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">graph LR
+    UI[&quot;Portal search box&quot;] --&gt; API[&quot;Claims Search API&quot;]
+    API --&gt;|&quot;query + security filter&quot;| SI[&quot;Azure AI Search / Elasticsearch&quot;]
+    API --&gt;|&quot;open claim details&quot;| DB[(&quot;Azure SQL&quot;)]
+    DB --&gt; OB[&quot;Outbox relay&quot;] --&gt; SB[&quot;Service Bus&quot;] --&gt; IX[&quot;Indexer worker&quot;] --&gt; SI
+</code></pre>
+<pre><code class="language-http">GET /api/claims/search?q=sharma%20knee&amp;status=Pending&amp;from=2026-01-01&amp;page=1
+Authorization: Bearer eyJ...
+
+HTTP/1.1 200 OK
+{
+  &quot;total&quot;: 3,
+  &quot;items&quot;: [ { &quot;claimId&quot;: &quot;1007&quot;, &quot;patientName&quot;: &quot;Anita &lt;em&gt;Sharma&lt;/em&gt;&quot;, &quot;status&quot;: &quot;Pending&quot;, &quot;score&quot;: 12.4 } ],
+  &quot;facets&quot;: { &quot;status&quot;: { &quot;Pending&quot;: 3 }, &quot;hospital&quot;: { &quot;City Care Hospital&quot;: 2, &quot;Sunrise Clinic&quot;: 1 } }
+}
+</code></pre>
+<p>Design notes:</p>
+<ul>
+<li>The <strong>API</strong> builds the query and always adds the security filter; never let the browser call the search service with an admin key.</li>
+<li>Search returns IDs and summary fields; the detail page reads the authoritative claim from the database.</li>
+<li>PII: restrict who can search patient names, avoid logging queries containing names, encrypt at rest, consider separate indexes per tenant for strict isolation.</li>
+<li>Capacity is small: 50 million docs fits in a few shards; the main challenges are relevance, freshness and access control.</li>
+</ul>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Leading-wildcard <code>LIKE</code> scans every row and has no relevance or linguistics.</li>
+<li>An inverted index maps terms to sorted posting lists; Boolean queries become fast list merges.</li>
+<li>Analysers (tokenise, lowercase, stop words, stem, synonyms) must match at index and query time.</li>
+<li>BM25 ranks by term frequency (saturated), rarity (IDF) and field length.</li>
+<li>Search engines shard and replicate indexes; queries scatter to shards then merge (query then fetch); results are near real-time.</li>
+<li>The DB is the source of truth; sync the index via outbox/events or CDC, with idempotent upserts and versioning.</li>
+<li>Use filters (cheap, unscored) for structured conditions and facets for counts.</li>
+<li>Hybrid keyword + vector search is the modern default for natural-language queries.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">LIKE &#39;%x%&#39;      -&gt; full scan, no ranking -&gt; use an inverted index
+Inverted index  -&gt; term -&gt; [docIds + positions]; AND = intersect, OR = union
+Analyser        -&gt; char filters -&gt; tokenizer -&gt; token filters (lowercase, stop, stem, synonyms)
+text vs keyword -&gt; search vs exact filter/sort/facet
+TF-IDF          -&gt; tf * log(N/df);  BM25 = TF saturation (k1) + length norm (b)
+ES/OpenSearch   -&gt; index -&gt; primary shards (fixed) + replicas; refresh ~1s; segments merge
+Azure AI Search -&gt; partitions x replicas = search units; indexers, skillsets, semantic ranker
+Sync            -&gt; outbox/events or CDC; upsert by id; version check; alias for reindex
+Autocomplete    -&gt; edge n-grams / completion suggester / suggesters; debounce; security filter
+Vector          -&gt; embeddings + HNSW; hybrid = BM25 + vectors (RRF)
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why <code>LIKE &#39;%term%&#39;</code> is slow</li>
+<li><input disabled="" type="checkbox"> Build an inverted index by hand for three documents</li>
+<li><input disabled="" type="checkbox"> Explain analysers, stemming and keyword vs text fields</li>
+<li><input disabled="" type="checkbox"> Explain TF-IDF and what BM25 adds</li>
+<li><input disabled="" type="checkbox"> Describe shards, replicas and query-then-fetch</li>
+<li><input disabled="" type="checkbox"> Compare dual writes, CDC and outbox for index sync</li>
+<li><input disabled="" type="checkbox"> Design autocomplete with edge n-grams</li>
+<li><input disabled="" type="checkbox"> Explain filters vs scored queries and facets</li>
+<li><input disabled="" type="checkbox"> Explain vector and hybrid search</li>
+<li><input disabled="" type="checkbox"> Design claims search with security trimming</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is an inverted index?</strong> A map from each term to the sorted list of documents (and positions) containing it.</li>
+<li><strong>Why can&#39;t a B-tree index serve <code>LIKE &#39;%sharma%&#39;</code>?</strong> B-trees are ordered by leading characters; a leading wildcard has no starting point, so it scans.</li>
+<li><strong>What is stemming?</strong> Reducing words to a common root so &quot;fractured&quot; and &quot;fracture&quot; match.</li>
+<li><strong>What is BM25?</strong> The default relevance function in Lucene-based engines: IDF-weighted term frequency with saturation and document length normalisation.</li>
+<li><strong>Why does a rare term score higher?</strong> Its IDF is higher; it distinguishes documents better than common terms.</li>
+<li><strong>Why is Elasticsearch &quot;near real-time&quot;?</strong> New documents become searchable only after a refresh creates a new segment, about every second by default.</li>
+<li><strong>How do you keep search in sync with the database?</strong> Outbox + events or CDC feeding an idempotent indexer; periodic reindex as a backstop.</li>
+<li><strong>Why avoid dual writes?</strong> The DB and index writes are not atomic, so failures and concurrent updates leave them inconsistent.</li>
+<li><strong>How do you reindex without downtime?</strong> Build a new index, backfill, then switch an alias atomically.</li>
+<li><strong>How does autocomplete work?</strong> Edge n-grams or a completion suggester index prefixes so each keystroke is an exact-term lookup.</li>
+<li><strong>Filter vs query?</strong> Queries are scored for relevance; filters are yes/no, unscored and cacheable.</li>
+<li><strong>What are facets?</strong> Aggregated counts per field value or range for the current result set.</li>
+<li><strong>What is hybrid search?</strong> Combining keyword (BM25) and vector similarity results, often with reciprocal rank fusion.</li>
+<li><strong>How do you enforce permissions in search?</strong> Index allowed principals (e.g. hospital IDs) and add a server-side security filter to every query.</li>
+<li><strong>Why is deep pagination expensive?</strong> Every shard must return <code>from + size</code> results to the coordinator; use <code>search_after</code> cursors.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/blob-and-object-storage/"><small>← Previous</small>Blob &amp; Object Storage</a>
+          <a class="next" href="../../system-design/microservices-vs-monolith/"><small>Next →</small>Microservices vs Monolith</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

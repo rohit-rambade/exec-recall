@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design an E-commerce Checkout &amp; Payment System · System Design · Exec Recall</title>
+  <meta name="description" content="The checkout path of an online store: cart, stock reservation, order creation, charging the customer through a payment service provider, and confirming the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/design-an-e-commerce-checkout-and-payment-system/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Design an E-commerce Checkout &amp; Payment System · System Design · Exec Recall">
+  <meta property="og:description" content="The checkout path of an online store: cart, stock reservation, order creation, charging the customer through a payment service provider, and confirming the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/design-an-e-commerce-checkout-and-payment-system/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Design an E-commerce Checkout &amp; Payment System · System Design · Exec Recall">
+  <meta name="twitter:description" content="The checkout path of an online store: cart, stock reservation, order creation, charging the customer through a payment service provider, and confirming the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Design an E-commerce Checkout & Payment System","item":"https://execrecall.vercel.app/system-design/design-an-e-commerce-checkout-and-payment-system/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Design an E-commerce Checkout & Payment System","description":"The checkout path of an online store: cart, stock reservation, order creation, charging the customer through a payment service provider, and confirming the…","url":"https://execrecall.vercel.app/system-design/design-an-e-commerce-checkout-and-payment-system/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/" class="active"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Design an E-commerce Checkout &amp; Payment System</span></div>
+          <article class="md" id="md"><h1>Design an E-commerce Checkout &amp; Payment System</h1>
+<p>The checkout path of an online store: cart, stock reservation, order creation, charging the customer through a payment service provider, and confirming the order. This is the part of e-commerce where correctness matters more than speed: never oversell, never double charge, and always be able to reconcile money.</p>
+<h2>1. Requirements</h2>
+<p><strong>Functional requirements</strong></p>
+<ul>
+<li>Cart: add/remove items, quantities, price and promotions recalculated at checkout.</li>
+<li>Checkout: address, delivery option, final price, place order.</li>
+<li>Reserve inventory so items are not oversold; release it if payment fails or times out.</li>
+<li>Pay through a payment service provider (PSP) such as Stripe, Razorpay, Adyen or PayPal: cards, UPI, wallets, net banking.</li>
+<li>Order status: pending payment, paid, confirmed, cancelled, refunded.</li>
+<li>Refunds (full and partial), payment webhooks, daily reconciliation with the PSP.</li>
+<li>Flash sales on hot products.</li>
+</ul>
+<p><strong>Non-functional requirements</strong></p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Correctness</td>
+<td>No oversell beyond agreed tolerance; no double charge; every rupee accounted for</td>
+</tr>
+<tr>
+<td>Idempotency</td>
+<td>Every retry (client, network, webhook) is safe</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>Checkout 99.95%+; degrade gracefully when the PSP is slow</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>Place order under ~1 to 2 s excluding the user&#39;s 3-D Secure / UPI approval time</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>PCI-DSS scope minimised; no raw card numbers in our systems</td>
+</tr>
+<tr>
+<td>Auditability</td>
+<td>Immutable ledger and event history</td>
+</tr>
+</tbody></table>
+<p><strong>Clarifying questions</strong></p>
+<ul>
+<li>Single seller or a marketplace with many sellers (split payments)? Assume single seller.</li>
+<li>Cash on delivery? Mention as an alternative payment method that skips the charge step.</li>
+<li>Is a small oversell acceptable (backorder) or never? Assume never for limited stock (flash sales).</li>
+<li>Which regions and payment methods? Assume India-first (UPI, cards) plus international cards.</li>
+</ul>
+<h2>2. Capacity Estimation</h2>
+<pre><code class="language-text">Normal traffic
+  Orders per day                 2 M
+  Average                        2 M / 86,400 ~ 23 orders/s
+  Peak hour (5x average)         ~116 orders/s
+  Cart / browse to order ratio   ~50:1 reads -&gt; ~1,150 cart and product reads/s average
+
+Payment calls
+  ~1.2 attempts per order (retries, failed cards)  -&gt; 2.4 M attempts/day ~ 28/s average
+  Webhooks: ~2 per payment (authorised, captured)  -&gt; ~4.8 M webhooks/day ~ 56/s average
+
+Flash sale
+  Units on sale                  10,000 phones
+  Users trying at 12:00:00       2 M
+  Requests in the first 10 s     2 M / 10 = 200,000 requests/s at the edge
+  Successful orders              at most 10,000 -&gt; 0.5% of attempts succeed
+
+Storage
+  Order row + items ~2 KB        2 M x 2 KB = 4 GB/day -&gt; 4 GB x 365 ~ 1.46 TB/year
+  Ledger entries ~4 per order x 200 B  -&gt; 2 M x 800 B = 1.6 GB/day ~ 584 GB/year
+  Payment events / webhooks raw  ~5 KB x 4.8 M ~ 24 GB/day (keep in cheaper storage)
+</code></pre>
+<p>Conclusions: steady-state load is <strong>small</strong> and fits a well-tuned relational database. The difficult parts are <strong>correctness under retries</strong> and <strong>flash-sale spikes</strong> that are four orders of magnitude above normal and must be shaped before they reach the database.</p>
+<h2>3. API Design</h2>
+<pre><code class="language-http">POST /api/v1/carts/me/items
+{ &quot;sku&quot;: &quot;PHN-128-BLK&quot;, &quot;qty&quot;: 1 }
+</code></pre>
+<pre><code class="language-http">POST /api/v1/checkout
+Authorization: Bearer &lt;token&gt;
+Idempotency-Key: 2f9d6c1e-8a1b-4c0e-9d77-5b1f0a3e4c21
+
+{ &quot;cartVersion&quot;: 17, &quot;addressId&quot;: &quot;addr_4&quot;, &quot;deliveryOption&quot;: &quot;standard&quot;,
+  &quot;paymentMethod&quot;: &quot;upi&quot;, &quot;expectedTotal&quot;: 64999.00 }
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 201 Created
+{
+  &quot;orderId&quot;: &quot;ord_8812&quot;,
+  &quot;status&quot;: &quot;pending_payment&quot;,
+  &quot;amount&quot;: { &quot;value&quot;: 64999.00, &quot;currency&quot;: &quot;INR&quot; },
+  &quot;payment&quot;: {
+    &quot;paymentId&quot;: &quot;pay_551&quot;,
+    &quot;provider&quot;: &quot;razorpay&quot;,
+    &quot;clientToken&quot;: &quot;order_Nx...&quot;,
+    &quot;redirectUrl&quot;: &quot;https://checkout.psp.example/pay/...&quot;,
+    &quot;expiresAt&quot;: &quot;2026-12-02T10:15:00Z&quot;
+  }
+}
+</code></pre>
+<p>If <code>expectedTotal</code> no longer matches (price changed), return <code>409 price_changed</code> with the new total so the user confirms again.</p>
+<pre><code class="language-http">POST /api/v1/webhooks/psp            &lt;- called by the PSP, signature header verified
+GET  /api/v1/orders/ord_8812         -&gt; status for the &quot;thank you&quot; page (polls until paid or failed)
+POST /api/v1/orders/ord_8812/cancel
+POST /api/v1/orders/ord_8812/refunds
+Idempotency-Key: 61b0...
+{ &quot;amount&quot;: 1500.00, &quot;reason&quot;: &quot;damaged_item&quot; }
+</code></pre>
+<p><strong>Repeating a request with the same <code>Idempotency-Key</code></strong> returns the stored original response (same <code>orderId</code>, same <code>paymentId</code>) instead of creating a second order.</p>
+<h2>4. Data Model</h2>
+<pre><code class="language-sql">CREATE TABLE orders (
+    order_id        BIGINT PRIMARY KEY,
+    customer_id     BIGINT NOT NULL,
+    status          VARCHAR(20) NOT NULL,   -- pending_payment / paid / confirmed / cancelled / refunded
+    total_amount    DECIMAL(12,2) NOT NULL,
+    currency        CHAR(3) NOT NULL,
+    idempotency_key VARCHAR(64) NOT NULL,
+    version         INT NOT NULL,
+    created_at      DATETIME2 NOT NULL,
+    UNIQUE (customer_id, idempotency_key)
+);
+
+CREATE TABLE order_items (
+    order_id   BIGINT NOT NULL,
+    sku        VARCHAR(40) NOT NULL,
+    qty        INT NOT NULL,
+    unit_price DECIMAL(12,2) NOT NULL,     -- price snapshot at checkout
+    PRIMARY KEY (order_id, sku)
+);
+
+CREATE TABLE inventory (
+    sku        VARCHAR(40) PRIMARY KEY,
+    on_hand    INT NOT NULL,
+    reserved   INT NOT NULL,
+    CHECK (reserved &gt;= 0 AND reserved &lt;= on_hand)
+);
+
+CREATE TABLE reservations (
+    reservation_id BIGINT PRIMARY KEY,
+    order_id       BIGINT NOT NULL,
+    sku            VARCHAR(40) NOT NULL,
+    qty            INT NOT NULL,
+    status         VARCHAR(12) NOT NULL,  -- held / committed / released
+    expires_at     DATETIME2 NOT NULL
+);
+
+CREATE TABLE payments (
+    payment_id      BIGINT PRIMARY KEY,
+    order_id        BIGINT NOT NULL,
+    psp             VARCHAR(20) NOT NULL,
+    psp_payment_ref VARCHAR(64) NULL,
+    amount          DECIMAL(12,2) NOT NULL,
+    status          VARCHAR(20) NOT NULL,  -- created / authorised / captured / failed / refunded
+    idempotency_key VARCHAR(64) NOT NULL UNIQUE,
+    updated_at      DATETIME2 NOT NULL
+);
+
+CREATE TABLE ledger_entries (              -- double entry, append only
+    entry_id     BIGINT PRIMARY KEY,
+    txn_id       BIGINT NOT NULL,          -- groups the debit and credit lines
+    account      VARCHAR(40) NOT NULL,     -- e.g. customer_receivable, psp_clearing, revenue
+    direction    CHAR(1) NOT NULL,         -- D or C
+    amount       DECIMAL(12,2) NOT NULL,
+    created_at   DATETIME2 NOT NULL
+);
+
+CREATE TABLE outbox (
+    id           BIGINT IDENTITY PRIMARY KEY,
+    aggregate_id BIGINT NOT NULL,
+    type         VARCHAR(50) NOT NULL,
+    payload      NVARCHAR(MAX) NOT NULL,
+    published_at DATETIME2 NULL
+);
+</code></pre>
+<p>Money is <code>DECIMAL</code> (or integer minor units such as paise), never floating point.</p>
+<h2>5. High-Level Design</h2>
+<pre><code class="language-mermaid">graph LR
+    C[&quot;Web / mobile client&quot;] --&gt; GW[&quot;API gateway&quot;]
+    GW --&gt; CART[&quot;Cart service&quot;]
+    GW --&gt; CO[&quot;Checkout orchestrator&quot;]
+    CO --&gt; INV[&quot;Inventory service&quot;]
+    CO --&gt; ORD[&quot;Order service&quot;]
+    CO --&gt; PAY[&quot;Payment service&quot;]
+    PAY --&gt; PSP[&quot;PSP - Stripe / Razorpay&quot;]
+    PSP -- &quot;webhooks&quot; --&gt; WH[&quot;Webhook receiver&quot;]
+    WH --&gt; PAY
+    PAY --&gt; LED[(&quot;Ledger&quot;)]
+    ORD --&gt; ODB[(&quot;Orders DB&quot;)]
+    INV --&gt; IDB[(&quot;Inventory DB&quot;)]
+    ORD --&gt; BUS[&quot;Event bus&quot;]
+    BUS --&gt; NOTIF[&quot;Notifications&quot;]
+    BUS --&gt; FUL[&quot;Fulfilment&quot;]
+    REC[&quot;Reconciliation job&quot;] --&gt; PSP
+    REC --&gt; LED
+</code></pre>
+<p><strong>Walkthrough</strong></p>
+<ol>
+<li>The client calls <code>POST /checkout</code> with an idempotency key. The <strong>checkout orchestrator</strong> stores the key and starts the saga.</li>
+<li><strong>Inventory</strong> reserves stock with a TTL (e.g. 10 to 15 minutes).</li>
+<li><strong>Order service</strong> creates the order in <code>pending_payment</code> with price snapshots.</li>
+<li><strong>Payment service</strong> creates a payment intent at the PSP (passing our idempotency key) and returns a client token; the user completes card 3-D Secure or UPI approval on the PSP&#39;s hosted page or SDK.</li>
+<li>The PSP sends a <strong>webhook</strong> (<code>payment.captured</code>). The payment service verifies the signature, records the event once, writes ledger entries, and emits <code>PaymentSucceeded</code> through the outbox.</li>
+<li>The orchestrator confirms the order and <strong>commits</strong> the reservation (decrements <code>on_hand</code>). Fulfilment and notifications react to <code>OrderConfirmed</code>.</li>
+<li>If payment fails or the reservation expires first, compensations run: release stock, cancel the order, and refund if money was captured late.</li>
+</ol>
+<h2>6. Deep Dives</h2>
+<h3>6.1 Inventory: reserve vs decrement on payment</h3>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Decrement at add-to-cart</td>
+<td>Stock goes down when added</td>
+<td>Never oversell</td>
+<td>Carts hoard stock; abandoned carts block sales</td>
+</tr>
+<tr>
+<td><strong>Reserve at checkout, commit on payment</strong></td>
+<td><code>reserved += qty</code> with TTL; on payment <code>on_hand -= qty, reserved -= qty</code></td>
+<td>Fair, no oversell, abandoned checkouts free stock after TTL</td>
+<td>Needs an expiry sweeper; stock appears &quot;gone&quot; briefly</td>
+</tr>
+<tr>
+<td>Decrement on payment only</td>
+<td>Check at the end</td>
+<td>Simplest; no holds</td>
+<td>Oversell risk: two people pay for the last unit; one gets refunded</td>
+</tr>
+</tbody></table>
+<p>Reservation as an atomic conditional update:</p>
+<pre><code class="language-sql">UPDATE inventory
+SET reserved = reserved + @qty
+WHERE sku = @sku AND on_hand - reserved &gt;= @qty;    -- 0 rows -&gt; out of stock
+</code></pre>
+<p>A background job (or a delayed message per reservation) releases expired holds: <code>reserved -= qty</code> where <code>status = &#39;held&#39; AND expires_at &lt; now</code>.</p>
+<h3>6.2 Idempotency keys end to end</h3>
+<p>Retries happen everywhere: the user double-clicks, the mobile network drops the response, the gateway retries, the PSP resends webhooks. Every hop needs its own idempotency:</p>
+<table>
+<thead>
+<tr>
+<th>Hop</th>
+<th>Key</th>
+<th>Mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Client -&gt; checkout</td>
+<td><code>Idempotency-Key</code> header (UUID generated when the checkout page loads)</td>
+<td>Store key + request hash + response; replay the response on repeat</td>
+</tr>
+<tr>
+<td>Checkout -&gt; PSP</td>
+<td>Derived key, e.g. <code>pay_551</code></td>
+<td>PSPs such as Stripe accept an idempotency key header; others dedupe on your <code>receipt</code>/order reference (check the provider&#39;s docs)</td>
+</tr>
+<tr>
+<td>PSP -&gt; webhook</td>
+<td>PSP event id</td>
+<td><code>INSERT ... processed_events(event_id)</code> with a unique key; duplicate -&gt; 200 OK, do nothing</td>
+</tr>
+<tr>
+<td>Service -&gt; service events</td>
+<td>Message id</td>
+<td>Inbox table / unique constraint in consumers</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">public async Task&lt;IResult&gt; CheckoutAsync(CheckoutRequest req, string idemKey, Guid customerId, CancellationToken ct)
+{
+    var existing = await _db.IdempotencyRecords
+        .SingleOrDefaultAsync(r =&gt; r.CustomerId == customerId &amp;&amp; r.Key == idemKey, ct);
+    if (existing is not null)
+    {
+        if (existing.RequestHash != Hash(req)) return Results.UnprocessableEntity(&quot;Key reused with a different body&quot;);
+        if (existing.Status == &quot;in_progress&quot;) return Results.Conflict(&quot;Request still processing&quot;);
+        return Results.Content(existing.ResponseJson, &quot;application/json&quot;, statusCode: existing.StatusCode);
+    }
+
+    _db.IdempotencyRecords.Add(new IdempotencyRecord(customerId, idemKey, Hash(req), &quot;in_progress&quot;));
+    await _db.SaveChangesAsync(ct);   // unique index (CustomerId, Key) stops a concurrent duplicate
+
+    var response = await _saga.StartAsync(req, customerId, ct);
+    await _idempotency.CompleteAsync(customerId, idemKey, response, ct);
+    return Results.Json(response, statusCode: 201);
+}
+</code></pre>
+<h3>6.3 The checkout saga with compensations</h3>
+<p>There is no distributed transaction across inventory, orders and an external PSP, so we use a <strong>saga</strong>: a sequence of local steps, each with a compensating action (see Distributed Transactions: Saga &amp; Outbox).</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant O as Orchestrator
+    participant I as Inventory
+    participant D as Orders
+    participant P as Payments
+    participant S as PSP
+    O-&gt;&gt;I: Reserve stock (TTL 15 min)
+    I--&gt;&gt;O: Reserved
+    O-&gt;&gt;D: Create order (pending_payment)
+    D--&gt;&gt;O: Created
+    O-&gt;&gt;P: Create payment intent
+    P-&gt;&gt;S: Create intent (idempotency key)
+    S--&gt;&gt;P: client token
+    Note over S: customer approves (3-D Secure / UPI)
+    S--&gt;&gt;P: webhook payment.captured
+    P--&gt;&gt;O: PaymentSucceeded
+    O-&gt;&gt;D: Confirm order
+    O-&gt;&gt;I: Commit reservation
+    Note over O,I: On failure: release reservation, cancel order, refund if captured
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Compensation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Reserve stock</td>
+<td>Release reservation</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Create order</td>
+<td>Cancel order</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Charge (authorise/capture)</td>
+<td>Void authorisation or refund</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Confirm order + commit stock</td>
+<td>(pivot point: after this we only move forward)</td>
+</tr>
+</tbody></table>
+<p>The orchestrator persists saga state so it can resume after a crash. Tools: MassTransit sagas, NServiceBus, Temporal, Azure Durable Functions, AWS Step Functions.</p>
+<p><strong>Authorise then capture:</strong> for physical goods, authorise at checkout and capture on shipment (or immediately for digital goods). A void is cheaper and cleaner than a refund. Authorisations expire after a provider- and method-specific number of days (check current docs).</p>
+<h3>6.4 Webhooks, reconciliation and the exactly-once illusion</h3>
+<ul>
+<li><strong>Never trust the browser redirect alone</strong> (&quot;payment success&quot; page). The user can close the tab. The authoritative signals are the PSP <strong>webhook</strong> and a server-side <strong>status query</strong> to the PSP.</li>
+<li>Webhook handler: verify the signature, store the raw event, dedupe by event id, return 2xx quickly, process asynchronously. PSPs retry non-2xx responses for hours or days.</li>
+<li>Events can arrive <strong>out of order</strong> (refund before capture is recorded). Apply state transitions that only move forward and ignore stale events.</li>
+<li><strong>Polling fallback:</strong> for payments stuck in <code>created</code>/<code>pending</code> beyond N minutes, ask the PSP for the status.</li>
+<li><strong>Daily reconciliation:</strong> download the PSP settlement report and match each line to our payments and ledger. Mismatches (captured at PSP but order cancelled, or money missing) go to an exceptions queue for automatic fix or human review.</li>
+</ul>
+<p><strong>Exactly-once is an illusion:</strong> networks give you at-least-once delivery. What you build is <strong>at-least-once delivery + idempotent processing = effectively once</strong>. The outbox pattern guarantees that a state change and its event are committed together:</p>
+<pre><code class="language-csharp">await using var tx = await _db.Database.BeginTransactionAsync(ct);
+payment.MarkCaptured(pspRef);                                   // state change
+_db.Ledger.AddRange(LedgerLines.ForCapture(payment));           // money movement
+_db.Outbox.Add(OutboxMessage.From(new PaymentSucceeded(payment.OrderId, payment.Id)));
+await _db.SaveChangesAsync(ct);
+await tx.CommitAsync(ct);
+// a relay publishes outbox rows to Service Bus / Kafka and marks them published
+</code></pre>
+<h3>6.5 Flash sales, hot products and double-charge prevention</h3>
+<p><strong>Flash sale with 10,000 units and 2 M users:</strong></p>
+<ol>
+<li><strong>Static and edge first:</strong> product page and countdown served from CDN; do not hit the database for &quot;is the sale open&quot;.</li>
+<li><strong>Token gate / virtual waiting room:</strong> at sale start, issue a limited number of signed purchase tokens (say 1.2x stock to allow for drop-outs). Everyone else waits in a queue page (Queue-it style, Azure Front Door/Cloudflare waiting rooms). Only token holders reach checkout.</li>
+<li><strong>Atomic counter in Redis:</strong> <code>DECR stock:PHN-128</code> (or a Lua script that checks and decrements) gates entry before touching SQL. When it hits zero, show &quot;sold out&quot; instantly.</li>
+<li><strong>Queue the orders:</strong> accepted requests go onto a queue; workers create reservations and orders at a rate the database can handle. The user sees &quot;you are in, completing order&quot;.</li>
+<li><strong>Per-user limits and bot protection:</strong> one unit per account, rate limiting (see Design a Rate Limiter), CAPTCHA at the waiting room.</li>
+<li><strong>Pre-split hot stock:</strong> split 10,000 units into 10 buckets of 1,000 on different keys/shards to avoid one hot row.</li>
+</ol>
+<p><strong>Double-charge prevention, in layers</strong></p>
+<ul>
+<li>Disable the pay button after click (UX only, never sufficient).</li>
+<li>Idempotency key per checkout attempt, reused on retry.</li>
+<li>One active payment intent per order; creating another returns the existing one.</li>
+<li>Pass an idempotency key / unique order reference to the PSP.</li>
+<li>Unique constraint on <code>psp_payment_ref</code> and on processed webhook ids.</li>
+<li>Reconciliation catches anything left: if two captures exist for one order, refund one automatically.</li>
+</ul>
+<h3>6.6 Ledger and double-entry basics</h3>
+<p>Every money movement is recorded as <strong>balanced entries</strong>: total debits equal total credits per transaction. Balances are derived by summing entries; entries are never updated or deleted (corrections are new reversing entries).</p>
+<pre><code class="language-text">Customer pays 64,999 for order ord_8812 (captured by PSP)
+  D  psp_clearing           64,999.00
+  C  customer_payments      64,999.00
+
+PSP settles to our bank minus a 2% fee (1,299.98)
+  D  bank                   63,699.02
+  D  psp_fees                1,299.98
+  C  psp_clearing           64,999.00
+
+Partial refund of 1,500
+  D  customer_payments       1,500.00
+  C  psp_clearing            1,500.00
+</code></pre>
+<p>Check: in each transaction debits equal credits (63,699.02 + 1,299.98 = 64,999.00). The <code>psp_clearing</code> balance should match what the PSP says it owes you, which is exactly what reconciliation checks.</p>
+<h3>6.7 PCI-DSS scope reduction</h3>
+<p>PCI-DSS applies to any system that stores, processes or transmits card data. The fewer of your systems that touch card numbers, the smaller (and cheaper) the audit.</p>
+<ul>
+<li>Use the PSP&#39;s <strong>hosted payment page</strong>, redirect, or embedded iframe/elements so card numbers go straight from the browser to the PSP.</li>
+<li>Store only <strong>tokens</strong> (PSP customer and payment method ids) and the last 4 digits for display.</li>
+<li>Never log request bodies on payment pages; scrub logs.</li>
+<li>With hosted fields you typically qualify for a much smaller self-assessment questionnaire; confirm the exact level with your PSP and a qualified assessor.</li>
+</ul>
+<h2>7. Scaling &amp; Bottlenecks</h2>
+<ul>
+<li><strong>Orders DB:</strong> normal load is small; shard by <code>customer_id</code> (or <code>order_id</code>) only at very large scale. Read replicas for order history.</li>
+<li><strong>Inventory hot rows:</strong> bucketed stock counters, Redis gate in front, queue-based order creation during spikes.</li>
+<li><strong>PSP latency and outages:</strong> timeouts, circuit breakers, retries with the same idempotency key, and a second PSP for failover (route by method and success rate). See Resilience Patterns.</li>
+<li><strong>Webhook bursts:</strong> accept and enqueue immediately; process with competing consumers.</li>
+<li><strong>Reservation expiry sweeps:</strong> index on <code>(status, expires_at)</code>; or per-reservation scheduled messages (Service Bus scheduled messages, delayed queues).</li>
+<li><strong>Cart service:</strong> Redis or a document store (Cosmos DB, DynamoDB) keyed by user; carts are high volume and low value.</li>
+<li><strong>Observability:</strong> track conversion funnel, payment success rate by method/bank, webhook lag, reconciliation mismatches; alert on sudden success-rate drops.</li>
+</ul>
+<h2>8. Trade-offs &amp; Alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Option A</th>
+<th>Option B</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Stock handling</td>
+<td>Reserve with TTL</td>
+<td>Decrement on payment</td>
+<td>Reserve for scarce items; decrement-on-payment acceptable when stock is plentiful</td>
+</tr>
+<tr>
+<td>Saga style</td>
+<td>Orchestration (central coordinator)</td>
+<td>Choreography (events only)</td>
+<td>Orchestration is easier to reason about for checkout</td>
+</tr>
+<tr>
+<td>Charge timing</td>
+<td>Authorise + capture later</td>
+<td>Immediate capture</td>
+<td>Auth/capture for physical goods; capture now for digital</td>
+</tr>
+<tr>
+<td>Payment truth</td>
+<td>Redirect result</td>
+<td>Webhook + status query</td>
+<td>Always webhook/status; redirect is only UX</td>
+</tr>
+<tr>
+<td>Flash sale gate</td>
+<td>Database row locks</td>
+<td>Redis counter + tokens + queue</td>
+<td>Never let 200 K/s reach the DB</td>
+</tr>
+<tr>
+<td>Card handling</td>
+<td>Own card form (full PCI scope)</td>
+<td>Hosted page / elements</td>
+<td>Hosted unless you are a PSP</td>
+</tr>
+<tr>
+<td>Balances</td>
+<td>Mutable balance column</td>
+<td>Ledger (sum of entries)</td>
+<td>Ledger for audit; cache balances as projections</td>
+</tr>
+<tr>
+<td>Multi-PSP</td>
+<td>Single provider</td>
+<td>Routing across PSPs</td>
+<td>Second PSP adds resilience and better success rates, but more reconciliation work</td>
+</tr>
+</tbody></table>
+<h2>9. How to Present This in an Interview</h2>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0 to 5 min</td>
+<td>Requirements; emphasise correctness: no oversell, no double charge, reconcilable</td>
+</tr>
+<tr>
+<td>5 to 9 min</td>
+<td>Estimation: ~23 orders/s normal, 200 K req/s flash sale. Conclusion: correctness + spike shaping</td>
+</tr>
+<tr>
+<td>9 to 14 min</td>
+<td>APIs with idempotency keys; webhook endpoint</td>
+</tr>
+<tr>
+<td>14 to 22 min</td>
+<td>Architecture: cart, orchestrator, inventory, orders, payments, PSP, ledger, reconciliation</td>
+</tr>
+<tr>
+<td>22 to 38 min</td>
+<td>Deep dives: reservation strategy, saga + compensations, webhooks + outbox, flash sale gate</td>
+</tr>
+<tr>
+<td>38 to 43 min</td>
+<td>Ledger, PCI scope, PSP failover</td>
+</tr>
+<tr>
+<td>43 to 45 min</td>
+<td>Trade-offs and extensions: marketplace split payments, wallets, subscriptions</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Checkout is a saga across inventory, orders and the PSP, each step with a compensation.</li>
+<li>Reserve stock with a TTL and commit it on successful payment.</li>
+<li>Idempotency keys on every hop: client, PSP call, webhook, internal events.</li>
+<li>Payment truth comes from webhooks and PSP status queries, never from the browser redirect.</li>
+<li>At-least-once delivery plus idempotent handlers plus outbox gives effectively-once behaviour.</li>
+<li>Shape flash-sale traffic at the edge with tokens, Redis counters and queues.</li>
+<li>Keep a double-entry ledger and reconcile daily against the PSP.</li>
+<li>Keep card data out of your systems with hosted payment pages.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Saga       : reserve stock -&gt; create order -&gt; charge -&gt; confirm + commit stock
+Compensate : release stock | cancel order | void/refund payment
+Reserve    : UPDATE inventory SET reserved += q WHERE on_hand - reserved &gt;= q
+Idempotency: client key -&gt; stored response; PSP key; webhook event id unique; consumer inbox
+Webhooks   : verify signature, store, dedupe, 2xx fast, process async, forward-only states
+Outbox     : state + ledger + event in one local transaction; relay publishes
+Flash sale : CDN page -&gt; waiting room -&gt; signed tokens -&gt; Redis DECR gate -&gt; queue -&gt; workers
+Double pay : one intent per order, idempotency keys, unique psp ref, reconciliation auto-refund
+Ledger     : append-only, debits = credits, balances derived
+PCI        : hosted page / elements, tokens only, no card data in logs
+Money      : DECIMAL or integer minor units, never float
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> I can compare reserve-with-TTL vs decrement-on-payment.</li>
+<li><input disabled="" type="checkbox"> I can draw the checkout saga and name each compensation.</li>
+<li><input disabled="" type="checkbox"> I can explain idempotency keys at every hop, including webhooks.</li>
+<li><input disabled="" type="checkbox"> I can explain why the redirect result is not proof of payment.</li>
+<li><input disabled="" type="checkbox"> I can implement the outbox pattern and explain &quot;effectively once&quot;.</li>
+<li><input disabled="" type="checkbox"> I can design a flash sale that never sends 200 K req/s to the database.</li>
+<li><input disabled="" type="checkbox"> I can write balanced ledger entries for a payment, settlement and refund.</li>
+<li><input disabled="" type="checkbox"> I can explain how hosted payment pages reduce PCI-DSS scope.</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>The user clicks Pay twice. What happens?</strong> Both requests carry the same idempotency key; the second returns the first response; one payment intent exists.</li>
+<li><strong>Payment succeeded at the PSP but our server crashed before recording it. Now what?</strong> The webhook (retried by the PSP) or the status-polling job records it; reconciliation is the final safety net.</li>
+<li><strong>Payment captured after the reservation expired and the stock was sold. Now what?</strong> Compensate: refund automatically (or backorder if allowed) and notify the customer.</li>
+<li><strong>Why not a two-phase commit across services?</strong> The PSP cannot join it, it blocks on failure, and it couples availability; a saga with compensations fits.</li>
+<li><strong>Orchestration or choreography for checkout?</strong> Orchestration: the flow is linear, needs timeouts and is easier to observe and debug.</li>
+<li><strong>How do you handle duplicate webhooks?</strong> Unique constraint on the PSP event id; a duplicate is acknowledged and ignored.</li>
+<li><strong>How do you handle out-of-order webhooks?</strong> Forward-only state machine; ignore events that would move state backwards; fetch status from the PSP when unsure.</li>
+<li><strong>How do you avoid a hot inventory row in a flash sale?</strong> Redis atomic counter gate, bucketed stock rows, and a queue to serialise order creation.</li>
+<li><strong>What does reconciliation compare?</strong> PSP settlement reports against our payments and ledger; mismatches go to an exceptions queue.</li>
+<li><strong>Why a ledger instead of a balance column?</strong> Append-only entries give a full audit trail, make errors traceable and corrections explicit.</li>
+<li><strong>What is PCI scope reduction?</strong> Card data goes directly to the PSP via hosted fields; we only store tokens, so far fewer systems are audited.</li>
+<li><strong>How do you fail over between PSPs?</strong> Route by method and health; idempotency per PSP; reconciliation per PSP; never retry the same intent on a different PSP without checking the first one&#39;s status.</li>
+<li><strong>How do you store money?</strong> Decimal with fixed scale or integer minor units, plus currency code; never floats.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/design-a-ride-sharing-service/"><small>← Previous</small>Design a Ride-Sharing Service</a>
+          <a class="next" href="../../system-design/design-a-health-insurance-claims-platform/"><small>Next →</small>Design a Health Insurance Claims Platform</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

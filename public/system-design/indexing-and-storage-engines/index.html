@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Indexing &amp; Storage Engines · System Design · Exec Recall</title>
+  <meta name="description" content="How a database lays out data on disk decides what is fast and what is slow. This page covers why indexes exist, B-tree/B+ tree structure, LSM trees with…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/indexing-and-storage-engines/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Indexing &amp; Storage Engines · System Design · Exec Recall">
+  <meta property="og:description" content="How a database lays out data on disk decides what is fast and what is slow. This page covers why indexes exist, B-tree/B+ tree structure, LSM trees with…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/indexing-and-storage-engines/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Indexing &amp; Storage Engines · System Design · Exec Recall">
+  <meta name="twitter:description" content="How a database lays out data on disk decides what is fast and what is slow. This page covers why indexes exist, B-tree/B+ tree structure, LSM trees with…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Indexing & Storage Engines","item":"https://execrecall.vercel.app/system-design/indexing-and-storage-engines/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Indexing & Storage Engines","description":"How a database lays out data on disk decides what is fast and what is slow. This page covers why indexes exist, B-tree/B+ tree structure, LSM trees with…","url":"https://execrecall.vercel.app/system-design/indexing-and-storage-engines/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/" class="active"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Indexing &amp; Storage Engines</span></div>
+          <article class="md" id="md"><h1>Indexing &amp; Storage Engines</h1>
+<p>How a database lays out data on disk decides what is fast and what is slow. This page covers why indexes exist, B-tree/B+ tree structure, LSM trees with memtables, SSTables, compaction and Bloom filters, read/write/space amplification, a B-tree vs LSM comparison, row vs column stores, secondary indexes in distributed databases, and a preview of inverted indexes.</p>
+<h2>1. Why Indexes</h2>
+<p>Without an index, finding rows means a <strong>full scan</strong>: read every page of the table.</p>
+<pre><code class="language-text">Claims table: 50 million rows, ~400 bytes per row -&gt; 20 GB
+Full scan at ~500 MB/s sequential read  -&gt; 20 GB / 0.5 GB/s = 40 s
+B-tree lookup: ~4 levels, top levels cached -&gt; 1 or 2 disk reads ~ well under 10 ms
+</code></pre>
+<p>An index is a <strong>separate, sorted data structure</strong> that maps key values to row locations. It trades:</p>
+<ul>
+<li><strong>Faster reads</strong> (point lookups, range scans, sorting, joins) for</li>
+<li><strong>Slower writes</strong> (every insert/update/delete also updates each index),</li>
+<li><strong>Extra storage</strong>, and maintenance (fragmentation, statistics).</li>
+</ul>
+<p>Rule of thumb: index for your <strong>most frequent and most important queries</strong>, not for every column. The &quot;Indexes&quot; page in the SQL section covers SQL Server syntax, clustered vs nonclustered, included columns and filtered indexes in depth.</p>
+<h2>2. B-Trees and B+ Trees</h2>
+<p>The B-tree family is the default index structure for relational databases (SQL Server, PostgreSQL, MySQL InnoDB, Oracle).</p>
+<p><strong>B+ tree properties:</strong></p>
+<ul>
+<li>Balanced: every leaf is at the same depth, so every lookup costs the same number of page reads.</li>
+<li><strong>High fan-out</strong>: each node is a disk page (8 KB in SQL Server, 16 KB in InnoDB) holding hundreds of keys, so the tree is shallow.</li>
+<li>Internal nodes hold only keys and child pointers; <strong>leaves hold the data (or row pointers)</strong> and are linked for fast range scans.</li>
+</ul>
+<pre><code class="language-mermaid">graph TD
+    Root[&quot;Root: 1000 | 2000&quot;]
+    Root --&gt; I1[&quot;Internal: 200 | 500&quot;]
+    Root --&gt; I2[&quot;Internal: 1200 | 1600&quot;]
+    Root --&gt; I3[&quot;Internal: 2400 | 3000&quot;]
+    I1 --&gt; L1[&quot;Leaf: 1 to 199&quot;]
+    I1 --&gt; L2[&quot;Leaf: 200 to 499&quot;]
+    I1 --&gt; L3[&quot;Leaf: 500 to 999&quot;]
+    I2 --&gt; L4[&quot;Leaf: 1000 to 1199&quot;]
+    L1 -.-&gt;|&quot;next&quot;| L2
+    L2 -.-&gt;|&quot;next&quot;| L3
+    L3 -.-&gt;|&quot;next&quot;| L4
+</code></pre>
+<pre><code class="language-text">Why B+ trees are shallow:
+  8 KB page, ~16-byte key + pointer entries -&gt; ~500 entries per internal node
+  Depth 1: 500 leaves
+  Depth 2: 500 * 500       = 250,000 leaves
+  Depth 3: 500^3           = 125 million leaves
+  -&gt; 3 to 4 levels cover billions of rows; root and internal levels stay in RAM
+</code></pre>
+<p><strong>Operations:</strong></p>
+<ul>
+<li><strong>Point lookup</strong>: root to leaf, O(log n), typically 3 to 4 page reads (mostly cached).</li>
+<li><strong>Range scan</strong>: find the first key, then follow leaf links sequentially.</li>
+<li><strong>Insert</strong>: find the leaf, insert in place; if full, <strong>split</strong> the page and push a key up. Random keys (GUID v4) cause splits all over the tree and fragmentation; sequential keys append at the right edge.</li>
+<li><strong>Update in place</strong>: B-trees overwrite pages, protected by a <strong>write-ahead log (WAL)</strong> for crash recovery.</li>
+</ul>
+<p><strong>How SQL Server uses them:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Index type</th>
+<th>Leaf level contains</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Clustered index</td>
+<td>The actual table rows, sorted by the clustering key (one per table)</td>
+</tr>
+<tr>
+<td>Nonclustered index</td>
+<td>Index key + row locator (the clustering key, or a RID for heaps) + <code>INCLUDE</code> columns</td>
+</tr>
+</tbody></table>
+<p>A query using a nonclustered index that needs other columns performs a <strong>key lookup</strong> into the clustered index; a <strong>covering index</strong> (with <code>INCLUDE</code>) avoids that.</p>
+<pre><code class="language-sql">-- Hospital portal: pending claims for a hospital, newest first
+CREATE NONCLUSTERED INDEX IX_Claims_Hospital_Status_Date
+    ON dbo.Claims (HospitalId, Status, SubmittedAt DESC)
+    INCLUDE (ClaimAmount, PolicyId);
+</code></pre>
+<p><strong>Composite index rule</strong>: the index is sorted by the first column, then the second, and so on. It helps <code>WHERE HospitalId = @h AND Status = &#39;Pending&#39;</code> but not <code>WHERE Status = &#39;Pending&#39;</code> alone (leftmost-prefix rule).</p>
+<h2>3. LSM Trees (Log-Structured Merge Trees)</h2>
+<p>LSM trees optimise for <strong>write throughput</strong> by never updating data in place. Used by Cassandra, ScyllaDB, HBase, Bigtable, RocksDB, LevelDB, and many time-series databases.</p>
+<p><strong>Write path:</strong></p>
+<ol>
+<li>Append the write to a <strong>commit log / WAL</strong> (sequential, for durability).</li>
+<li>Insert into the <strong>memtable</strong>, an in-memory sorted structure (skip list or balanced tree).</li>
+<li>When the memtable reaches a size threshold, <strong>flush</strong> it to disk as an immutable, sorted <strong>SSTable</strong> (Sorted String Table).</li>
+<li>Background <strong>compaction</strong> merges SSTables, keeps the newest version of each key, and drops deleted keys (<strong>tombstones</strong>).</li>
+</ol>
+<pre><code class="language-mermaid">graph TD
+    W[&quot;Write&quot;] --&gt; WAL[&quot;Commit log (append only)&quot;]
+    W --&gt; MT[&quot;Memtable (sorted, in memory)&quot;]
+    MT --&gt;|&quot;flush when full&quot;| L0[&quot;Level 0 SSTables&quot;]
+    L0 --&gt;|&quot;compaction&quot;| L1[&quot;Level 1 SSTables&quot;]
+    L1 --&gt;|&quot;compaction&quot;| L2[&quot;Level 2 SSTables (larger)&quot;]
+</code></pre>
+<p><strong>Read path:</strong></p>
+<ol>
+<li>Check the memtable.</li>
+<li>Check SSTables from <strong>newest to oldest</strong> until the key is found.</li>
+<li>For each SSTable, first consult its <strong>Bloom filter</strong>: if it says &quot;definitely not here&quot;, skip the file.</li>
+<li>Use the SSTable&#39;s sparse index to jump to the right block.</li>
+</ol>
+<pre><code class="language-mermaid">graph LR
+    R[&quot;Read key&quot;] --&gt; M[&quot;Memtable?&quot;]
+    M --&gt;|&quot;miss&quot;| BF1[&quot;Bloom filter SST 3&quot;]
+    BF1 --&gt;|&quot;maybe&quot;| S3[&quot;Read SST 3 block&quot;]
+    BF1 --&gt;|&quot;no&quot;| BF2[&quot;Bloom filter SST 2&quot;]
+    BF2 --&gt;|&quot;maybe&quot;| S2[&quot;Read SST 2 block&quot;]
+</code></pre>
+<p><strong>Bloom filter</strong>: a compact bit array plus k hash functions. It answers &quot;possibly in set&quot; or &quot;definitely not in set&quot;. No false negatives; false positives at a tunable rate.</p>
+<pre><code class="language-text">Bloom filter sizing (rule of thumb):
+  ~10 bits per key gives ~1% false positive rate (with ~7 hash functions)
+  1 billion keys * 10 bits = 10e9 bits = 1.25 GB of filters
+  -&gt; 99% of SSTables that don&#39;t contain a key are skipped without disk I/O
+</code></pre>
+<p><strong>Compaction strategies:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Idea</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Size-tiered</td>
+<td>Merge several similar-sized SSTables into a bigger one</td>
+<td>Write-heavy; uses more temporary space; reads may touch more files</td>
+</tr>
+<tr>
+<td>Leveled</td>
+<td>Each level is ~10x the previous, non-overlapping key ranges per level</td>
+<td>Read-heavy; lower space amplification; more write amplification</td>
+</tr>
+<tr>
+<td>Time-window</td>
+<td>Group SSTables by time; drop whole windows on TTL expiry</td>
+<td>Time-series, logs, data with TTL</td>
+</tr>
+</tbody></table>
+<p><strong>Deletes</strong> write a tombstone; data is physically removed only when compaction processes it. Lots of deletes plus range reads can be slow (&quot;tombstone hell&quot; in Cassandra).</p>
+<h2>4. Read, Write and Space Amplification</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Definition</th>
+<th>B-tree</th>
+<th>LSM tree</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Write amplification</strong></td>
+<td>Bytes written to disk / bytes written by the app</td>
+<td>Rewrites a whole page (8 KB) for a small row change, plus WAL</td>
+<td>Data rewritten at every compaction level (often 10x to 30x with leveled)</td>
+</tr>
+<tr>
+<td><strong>Read amplification</strong></td>
+<td>Disk reads per logical read</td>
+<td>Low: one path down the tree</td>
+<td>Higher: may check memtable + several SSTables (Bloom filters help)</td>
+</tr>
+<tr>
+<td><strong>Space amplification</strong></td>
+<td>Disk used / live data size</td>
+<td>Page fragmentation, fill factor</td>
+<td>Obsolete versions and tombstones until compaction</td>
+</tr>
+</tbody></table>
+<p>You cannot minimise all three at once (the RUM conjecture: Read, Update, Memory). Every engine picks a balance.</p>
+<h2>5. B-Tree vs LSM Tree</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>B-tree / B+ tree</th>
+<th>LSM tree</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Write pattern</td>
+<td>Random in-place page writes</td>
+<td>Sequential appends and merges</td>
+</tr>
+<tr>
+<td>Write throughput</td>
+<td>Good</td>
+<td>Excellent, especially on HDD and for high ingest</td>
+</tr>
+<tr>
+<td>Point reads</td>
+<td>Excellent, predictable</td>
+<td>Good with Bloom filters and caching</td>
+</tr>
+<tr>
+<td>Range scans</td>
+<td>Excellent (linked leaves)</td>
+<td>Good, but merges across SSTables</td>
+</tr>
+<tr>
+<td>Latency predictability</td>
+<td>Very predictable</td>
+<td>Compaction can cause latency spikes</td>
+</tr>
+<tr>
+<td>Space</td>
+<td>Fragmentation</td>
+<td>Better compression; temporary bloat before compaction</td>
+</tr>
+<tr>
+<td>Transactions / locking</td>
+<td>Natural fit (each key in one place)</td>
+<td>Possible, but more complex</td>
+</tr>
+<tr>
+<td>Typical databases</td>
+<td>SQL Server, PostgreSQL, MySQL InnoDB, Oracle, MongoDB WiredTiger (default B-tree), LMDB</td>
+<td>Cassandra, ScyllaDB, HBase, Bigtable, RocksDB, LevelDB, InfluxDB, ClickHouse MergeTree (LSM-like), CockroachDB/TiDB/YugabyteDB (RocksDB/Pebble underneath)</td>
+</tr>
+</tbody></table>
+<p>Choose <strong>B-tree</strong> for read-heavy OLTP with transactions and predictable latency (a claims system on SQL Server). Choose <strong>LSM</strong> for write-heavy workloads: event logs, IoT telemetry, audit trails, messaging, time series.</p>
+<h2>6. Row Stores vs Column Stores</h2>
+<p><strong>Row store</strong>: all columns of a row stored together. Great for &quot;fetch claim 1007 with all its fields&quot; and for inserting single rows. This is <strong>OLTP</strong>.</p>
+<p><strong>Column store</strong>: each column stored separately (and compressed). Great for &quot;sum ClaimAmount by month for 3 years&quot; which reads 2 of 30 columns across millions of rows. This is <strong>OLAP</strong>.</p>
+<pre><code class="language-text">Row store pages:     [1007, POL-1001, H-12, 2026-03-01, 25000, Pending, ...] [1008, ...]
+Column store files:  ClaimId:  1007, 1008, 1009, ...
+                     Amount:   25000, 4000, 12000, ...
+                     Status:   Pending, Approved, Pending, ...   -&gt; compresses very well
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Row store (OLTP)</th>
+<th>Column store (OLAP)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Best query</td>
+<td>Point lookups, single-row writes</td>
+<td>Aggregations over many rows, few columns</td>
+</tr>
+<tr>
+<td>Compression</td>
+<td>Moderate</td>
+<td>High (similar values together, run-length/dictionary encoding)</td>
+</tr>
+<tr>
+<td>Writes</td>
+<td>Fast single-row</td>
+<td>Batched/bulk loads preferred</td>
+</tr>
+<tr>
+<td>Execution</td>
+<td>Row by row</td>
+<td>Vectorised batch processing</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td>SQL Server rowstore, PostgreSQL, MySQL</td>
+<td>SQL Server columnstore indexes, Azure Synapse, Microsoft Fabric warehouse, Snowflake, BigQuery, Redshift, ClickHouse, Parquet files</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Why columnar wins for analytics:
+  500 million claims, 30 columns, 400 bytes/row -&gt; 200 GB as rows
+  Query reads Amount (8 B) + SubmittedAt (8 B) = 16 B/row -&gt; 8 GB raw
+  With ~5x compression -&gt; ~1.6 GB scanned instead of 200 GB
+</code></pre>
+<p><strong>SQL Server columnstore indexes</strong>: a <strong>clustered columnstore</strong> stores the whole table in columnar format (fact tables, warehouses); a <strong>nonclustered columnstore</strong> on a rowstore table enables real-time operational analytics (HTAP) on the OLTP database. New rows land in a rowstore &quot;delta store&quot; and are compressed into column segments in the background, which is an LSM-like idea.</p>
+<p>Common architecture: OLTP in a row store, data copied (CDC or ETL) into a columnar warehouse for reporting, so heavy reports never slow down claim submission.</p>
+<pre><code class="language-mermaid">graph LR
+    API[&quot;Claims API&quot;] --&gt; OLTP[&quot;Azure SQL (rowstore)&quot;]
+    OLTP --&gt;|&quot;CDC / ETL&quot;| WH[&quot;Warehouse (columnar)&quot;]
+    WH --&gt; BI[&quot;Power BI reports&quot;]
+</code></pre>
+<h2>7. Secondary Indexes in Distributed Databases</h2>
+<p>When data is sharded by one key (see Database Sharding &amp; Partitioning), indexes on other columns are harder.</p>
+<pre><code class="language-mermaid">graph TD
+    subgraph Local[&quot;Local index: each shard indexes its own rows&quot;]
+        Q1[&quot;WHERE HospitalId = 42&quot;] --&gt; SA[&quot;Shard A index&quot;]
+        Q1 --&gt; SB[&quot;Shard B index&quot;]
+        Q1 --&gt; SC[&quot;Shard C index&quot;]
+    end
+    subgraph Global[&quot;Global index: partitioned by indexed value&quot;]
+        Q2[&quot;WHERE HospitalId = 42&quot;] --&gt; GI[&quot;Index partition for 40 to 49&quot;]
+        GI --&gt; DA[&quot;Shard A rows&quot;]
+        GI --&gt; DC[&quot;Shard C rows&quot;]
+    end
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Local (document-partitioned)</th>
+<th>Global (term-partitioned)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Write</td>
+<td>Same shard, same transaction</td>
+<td>Updates a remote index partition, usually asynchronously</td>
+</tr>
+<tr>
+<td>Read by indexed column</td>
+<td>Scatter-gather to all shards</td>
+<td>One index partition, then targeted fetches</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Consistent with the data</td>
+<td>Often eventually consistent</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td>Cassandra secondary indexes, MongoDB, Elasticsearch</td>
+<td>DynamoDB GSIs, Cassandra materialized views (similar idea), CockroachDB/Spanner global indexes (transactional)</td>
+</tr>
+</tbody></table>
+<p>In Cosmos DB, every property is indexed by default <strong>within each partition</strong>; a query without the partition key fans out across partitions (cross-partition query), which costs more RUs. Tune the indexing policy to exclude paths you never query (check current docs).</p>
+<h2>8. Other Index Types (Quick Tour)</h2>
+<table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Used for</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hash index</td>
+<td>Exact-match lookups only, no ranges</td>
+<td>In-memory tables, Redis hashes, Bitcask</td>
+</tr>
+<tr>
+<td>Bitmap index</td>
+<td>Low-cardinality columns in analytics</td>
+<td>Oracle, warehouses (columnstore segments use similar ideas)</td>
+</tr>
+<tr>
+<td>Inverted index</td>
+<td>Full-text search: term -&gt; list of documents</td>
+<td>Elasticsearch/OpenSearch, Azure AI Search, SQL Server Full-Text</td>
+</tr>
+<tr>
+<td>Geospatial (R-tree, geohash, S2, H3)</td>
+<td>&quot;Nearby&quot; queries</td>
+<td>PostGIS, SQL Server spatial, Redis GEO</td>
+</tr>
+<tr>
+<td>Vector index (HNSW, IVF)</td>
+<td>Nearest-neighbour similarity search</td>
+<td>Azure AI Search vectors, pgvector, Cosmos DB vector search</td>
+</tr>
+<tr>
+<td>Covering / filtered / partial</td>
+<td>Smaller, targeted B-trees</td>
+<td>SQL Server <code>INCLUDE</code> and <code>WHERE</code>, PostgreSQL partial indexes</td>
+</tr>
+</tbody></table>
+<p><strong>Inverted index preview</strong>: instead of document -&gt; words, store word -&gt; documents. Searching &quot;fracture&quot; returns the posting list of claims whose notes contain &quot;fracture&quot;, instantly. Full details in Search Systems.</p>
+<pre><code class="language-text">&quot;fracture&quot; -&gt; [1007, 1042, 2001]
+&quot;knee&quot;     -&gt; [1007, 1550]
+&quot;fracture AND knee&quot; -&gt; intersect -&gt; [1007]
+</code></pre>
+<h2>9. Practical Indexing Guidance</h2>
+<ul>
+<li>Index columns used in <code>WHERE</code>, <code>JOIN</code>, <code>ORDER BY</code> and <code>GROUP BY</code> of frequent queries; put equality columns first, then range columns.</li>
+<li>Prefer narrow, ever-increasing clustering keys (<code>bigint IDENTITY</code>, sequential GUID/UUID v7) to avoid page splits.</li>
+<li>Use covering indexes for hot queries; avoid many overlapping indexes on write-heavy tables.</li>
+<li>Watch for functions on indexed columns (<code>WHERE YEAR(SubmittedAt) = 2026</code>) which prevent seeks; rewrite as ranges.</li>
+<li>Keep statistics up to date; read execution plans (see &quot;Query Performance &amp; Execution Plans&quot; in the SQL section).</li>
+<li>In NoSQL, <strong>design tables around queries</strong> (one table per access pattern in Cassandra) rather than adding indexes later.</li>
+</ul>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Indexes trade write cost and storage for read speed; index for real query patterns.</li>
+<li>B+ trees are shallow (3 to 4 levels for billions of rows), update in place, and give predictable reads and fast range scans.</li>
+<li>LSM trees turn random writes into sequential appends: WAL + memtable + immutable SSTables + compaction.</li>
+<li>Bloom filters let LSM reads skip SSTables that definitely lack a key.</li>
+<li>Write, read and space amplification cannot all be minimised together.</li>
+<li>Row stores serve OLTP; column stores serve analytics with huge compression and scan gains.</li>
+<li>In sharded systems, local indexes need scatter-gather reads; global indexes need cross-shard (often async) writes.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">No index      -&gt; full scan, O(n)
+B+ tree       -&gt; O(log n), 3-4 levels, leaves linked for ranges, in-place + WAL
+Clustered     -&gt; leaf = rows (1 per table); Nonclustered -&gt; key + locator (+INCLUDE)
+Composite     -&gt; leftmost prefix; equality cols first, then range
+LSM           -&gt; WAL + memtable -&gt; flush SSTable -&gt; compaction; tombstones for deletes
+Bloom filter  -&gt; no false negatives; ~10 bits/key ~ 1% false positives
+Amplification -&gt; B-tree: low read amp; LSM: low write cost, higher read/space amp
+Row store = OLTP; Column store = OLAP (read few columns, compress well)
+Local index = scatter reads; Global index = async writes, targeted reads
+B-tree DBs: SQL Server, Postgres, MySQL   LSM DBs: Cassandra, RocksDB, HBase
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why a full scan is slow with numbers</li>
+<li><input disabled="" type="checkbox"> Draw a B+ tree and explain why it is shallow</li>
+<li><input disabled="" type="checkbox"> Explain clustered vs nonclustered and covering indexes</li>
+<li><input disabled="" type="checkbox"> Describe the LSM write path and read path</li>
+<li><input disabled="" type="checkbox"> Explain what a Bloom filter guarantees</li>
+<li><input disabled="" type="checkbox"> Define write, read and space amplification</li>
+<li><input disabled="" type="checkbox"> Compare B-tree and LSM and name databases using each</li>
+<li><input disabled="" type="checkbox"> Explain row vs column stores and SQL Server columnstore</li>
+<li><input disabled="" type="checkbox"> Compare local vs global secondary indexes</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the cost of adding an index?</strong> Slower inserts/updates/deletes, more storage, and maintenance; reads using it get faster.</li>
+<li><strong>Why are B+ trees good for databases?</strong> High fan-out keeps them shallow, lookups are predictable O(log n), and linked leaves make range scans fast.</li>
+<li><strong>B-tree vs B+ tree?</strong> B+ trees store data only in leaves and link the leaves; B-trees can store data in internal nodes too.</li>
+<li><strong>What is an LSM tree?</strong> A write-optimised structure: writes go to a log and in-memory memtable, are flushed as immutable sorted SSTables, and are merged by compaction.</li>
+<li><strong>What is compaction and why is it needed?</strong> Merging SSTables to remove overwritten and deleted data and keep reads efficient.</li>
+<li><strong>What does a Bloom filter do in an LSM tree?</strong> Tells the reader an SSTable definitely does not contain a key, avoiding a disk read; it may give false positives but never false negatives.</li>
+<li><strong>What is write amplification?</strong> The ratio of bytes physically written to bytes the application wrote; LSM compaction and B-tree page rewrites both cause it.</li>
+<li><strong>When would you choose an LSM-based database?</strong> Write-heavy workloads: logs, telemetry, time series, messaging, high-ingest event data.</li>
+<li><strong>What is a covering index?</strong> An index containing every column a query needs, so no lookup into the base table is required.</li>
+<li><strong>Why are random GUID primary keys bad for clustered indexes?</strong> Inserts land all over the B-tree, causing page splits and fragmentation; use sequential keys.</li>
+<li><strong>Row store vs column store?</strong> Row stores keep rows together for OLTP; column stores keep columns together for compressed, fast analytic scans.</li>
+<li><strong>What is a SQL Server columnstore index?</strong> A columnar index (clustered or nonclustered) that compresses data by column for analytics, with a delta store for new rows.</li>
+<li><strong>Local vs global secondary index?</strong> Local indexes live with each shard (cheap writes, scatter reads); global indexes are partitioned by the indexed value (targeted reads, cross-shard async writes).</li>
+<li><strong>What is an inverted index?</strong> A map from terms to the documents containing them; the basis of full-text search.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/consistent-hashing/"><small>← Previous</small>Consistent Hashing</a>
+          <a class="next" href="../../system-design/message-queues-and-event-streaming/"><small>Next →</small>Message Queues &amp; Event Streaming</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

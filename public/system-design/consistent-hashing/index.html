@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consistent Hashing · System Design · Exec Recall</title>
+  <meta name="description" content="Consistent hashing maps keys to servers so that adding or removing a server moves only a small fraction of keys. This page covers why hash % N breaks when N…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/consistent-hashing/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Consistent Hashing · System Design · Exec Recall">
+  <meta property="og:description" content="Consistent hashing maps keys to servers so that adding or removing a server moves only a small fraction of keys. This page covers why hash % N breaks when N…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/consistent-hashing/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Consistent Hashing · System Design · Exec Recall">
+  <meta name="twitter:description" content="Consistent hashing maps keys to servers so that adding or removing a server moves only a small fraction of keys. This page covers why hash % N breaks when N…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Consistent Hashing","item":"https://execrecall.vercel.app/system-design/consistent-hashing/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Consistent Hashing","description":"Consistent hashing maps keys to servers so that adding or removing a server moves only a small fraction of keys. This page covers why hash % N breaks when N…","url":"https://execrecall.vercel.app/system-design/consistent-hashing/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/" class="active"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Consistent Hashing</span></div>
+          <article class="md" id="md"><h1>Consistent Hashing</h1>
+<p>Consistent hashing maps keys to servers so that adding or removing a server moves only a small fraction of keys. This page covers why <code>hash % N</code> breaks when N changes, the hash ring, virtual nodes, adding and removing nodes, replication on the ring, a C# implementation, where it is used, and the rendezvous and jump hash alternatives.</p>
+<h2>1. The Problem with <code>hash % N</code></h2>
+<p>The simplest way to spread keys over N servers (cache nodes, shards) is:</p>
+<pre><code class="language-text">server = hash(key) % N
+</code></pre>
+<p>This works perfectly while N is fixed. When N changes (a node dies, or you add capacity), almost every key maps to a different server.</p>
+<pre><code class="language-text">Example keys with hash values 0..11, going from N = 3 to N = 4:
+
+hash:     0  1  2  3  4  5  6  7  8  9  10 11
+% 3:      0  1  2  0  1  2  0  1  2  0  1  2
+% 4:      0  1  2  3  0  1  2  3  0  1  2  3
+same?     Y  Y  Y  N  N  N  N  N  N  N  N  N    -&gt; 3 of 12 stay = 25%, 75% move
+</code></pre>
+<p>General result: going from N to N+1 servers, a key stays only if <code>h % N == h % (N+1)</code>, which happens for about <code>1/(N+1)</code> of keys.</p>
+<pre><code class="language-text">Fraction of keys that MOVE when going N -&gt; N+1 with modulo:  N / (N+1)
+  3 -&gt; 4    : 3/4   = 75%
+  10 -&gt; 11  : 10/11 ~ 91%
+  100 -&gt; 101: ~99%
+Ideal (only the new node&#39;s fair share moves): 1 / (N+1)
+  10 -&gt; 11  : 1/11  ~ 9%
+</code></pre>
+<p><strong>Why this matters:</strong></p>
+<ul>
+<li><strong>Distributed cache</strong>: 91% of keys suddenly miss. Every miss goes to the database, which may collapse (a cache stampede, see Caching).</li>
+<li><strong>Sharded database</strong>: you must physically copy ~91% of the data to add one server.</li>
+</ul>
+<p>Consistent hashing reduces movement to roughly <code>K/N</code> keys (K = total keys, N = nodes).</p>
+<h2>2. The Hash Ring</h2>
+<p>Imagine the output space of a hash function (for example 0 to 2^32 - 1) bent into a circle.</p>
+<ol>
+<li>Hash each <strong>node</strong> (e.g. <code>hash(&quot;cache-A&quot;)</code>) to a position on the ring.</li>
+<li>Hash each <strong>key</strong> (e.g. <code>hash(&quot;claim:1007&quot;)</code>) to a position on the ring.</li>
+<li>Walk <strong>clockwise</strong> from the key&#39;s position; the first node you meet owns the key.</li>
+</ol>
+<pre><code class="language-mermaid">graph LR
+    K1((&quot;key claim:1007&quot;)) --&gt;|&quot;clockwise&quot;| B[&quot;Node B&quot;]
+    A[&quot;Node A at 0.10&quot;] --&gt; B[&quot;Node B at 0.45&quot;]
+    B --&gt; C[&quot;Node C at 0.80&quot;]
+    C --&gt;|&quot;wraps around&quot;| A
+    K2((&quot;key policy:POL-1001&quot;)) --&gt;|&quot;clockwise&quot;| A
+</code></pre>
+<pre><code class="language-text">Ring positions shown as fractions of 2^32:
+  Node A = 0.10   Node B = 0.45   Node C = 0.80
+  key k1 = 0.30   -&gt; next node clockwise = B
+  key k2 = 0.90   -&gt; wraps past 1.0 -&gt; next = A
+  key k3 = 0.60   -&gt; C
+Ownership: A owns (0.80, 0.10], B owns (0.10, 0.45], C owns (0.45, 0.80]
+</code></pre>
+<p>Each node owns the arc between its predecessor and itself.</p>
+<h2>3. Adding and Removing Nodes</h2>
+<p><strong>Adding node D at 0.60:</strong> D takes over the arc (0.45, 0.60] from C. Only keys in that arc move. A and B are untouched.</p>
+<pre><code class="language-mermaid">graph LR
+    A[&quot;A 0.10&quot;] --&gt; B[&quot;B 0.45&quot;]
+    B --&gt; D[&quot;D 0.60 (new)&quot;]
+    D --&gt; C[&quot;C 0.80&quot;]
+    C --&gt; A
+</code></pre>
+<p><strong>Removing node B:</strong> its arc (0.10, 0.45] goes to the next node clockwise, C (or D). Only B&#39;s keys move.</p>
+<pre><code class="language-text">Keys moved on add/remove ~ K / N  (one node&#39;s share)
+K = 10 million keys, N = 10 nodes -&gt; adding the 11th moves ~ 10e6 / 11 ~ 0.91 million
+With modulo it would be ~ 10e6 * 10/11 ~ 9.1 million
+</code></pre>
+<h2>4. Virtual Nodes for Balance</h2>
+<p>With only one point per node, arcs are random lengths. With 3 nodes one might own 60% of the ring. And when a node leaves, <strong>all</strong> of its load lands on a single neighbour.</p>
+<p><strong>Virtual nodes (vnodes)</strong>: place each physical node at many points (e.g. <code>hash(&quot;A#0&quot;)</code>, <code>hash(&quot;A#1&quot;)</code>, ... <code>hash(&quot;A#149&quot;)</code>).</p>
+<pre><code class="language-mermaid">graph LR
+    A0[&quot;A#0&quot;] --&gt; B0[&quot;B#0&quot;]
+    B0 --&gt; C0[&quot;C#0&quot;]
+    C0 --&gt; A1[&quot;A#1&quot;]
+    A1 --&gt; C1[&quot;C#1&quot;]
+    C1 --&gt; B1[&quot;B#1&quot;]
+    B1 --&gt; A2[&quot;A#2&quot;]
+    A2 --&gt; B2[&quot;B#2&quot;]
+    B2 --&gt; C2[&quot;C#2&quot;]
+    C2 --&gt; A0
+</code></pre>
+<p>Benefits:</p>
+<ul>
+<li><strong>Even distribution</strong>: with 100 to 200 vnodes per node, each node&#39;s share is close to 1/N (standard deviation shrinks roughly with <code>1/sqrt(vnodes)</code>).</li>
+<li><strong>Spread recovery load</strong>: when A fails, its many small arcs go to many different neighbours, not just one.</li>
+<li><strong>Heterogeneous hardware</strong>: give a bigger server more vnodes (weight).</li>
+</ul>
+<p>Cost: more memory for the ring and slightly slower rebuilds; lookups stay O(log V) with binary search (V = total vnodes).</p>
+<pre><code class="language-text">Ring size: 50 nodes x 200 vnodes = 10,000 entries
+Each entry: 4-byte hash + reference ~ 16 bytes -&gt; ~160 KB. Trivial.
+Lookup: binary search over 10,000 -&gt; ~ log2(10,000) ~ 14 comparisons.
+</code></pre>
+<h2>5. Replication on the Ring</h2>
+<p>To store R copies, put the key on the owner <strong>and the next R-1 distinct physical nodes</strong> clockwise (skip vnodes belonging to a node already chosen). This list is the key&#39;s <strong>preference list</strong> in Dynamo terms.</p>
+<pre><code class="language-mermaid">graph LR
+    K((&quot;key&quot;)) --&gt; N1[&quot;Node B: replica 1&quot;]
+    N1 --&gt; N2[&quot;Node D: replica 2&quot;]
+    N2 --&gt; N3[&quot;Node C: replica 3&quot;]
+</code></pre>
+<ul>
+<li>Rack/zone awareness: also skip nodes in the same availability zone so replicas survive a zone outage (Cassandra&#39;s <code>NetworkTopologyStrategy</code>).</li>
+<li>Combined with quorums (W + R &gt; N) for tunable consistency (see Consistency Models and Database Replication).</li>
+</ul>
+<h2>6. C# Implementation</h2>
+<p>Key point: use a <strong>stable hash</strong>. <code>string.GetHashCode()</code> is <strong>randomised per process</strong> in .NET Core and later, so two servers (or one server after restart) would compute different positions. Use MD5, SHA-256, MurmurHash, or <code>XxHash32</code>/<code>XxHash64</code> from the <code>System.IO.Hashing</code> package.</p>
+<pre><code class="language-csharp">using System.Security.Cryptography;
+using System.Text;
+
+public sealed class ConsistentHashRing
+{
+    private readonly int _virtualNodes;
+    private readonly SortedDictionary&lt;uint, string&gt; _ring = new();
+    private uint[] _positions = [];                 // sorted snapshot for binary search
+    private readonly object _lock = new();
+
+    public ConsistentHashRing(int virtualNodes = 150) =&gt; _virtualNodes = virtualNodes;
+
+    public void AddNode(string node)
+    {
+        lock (_lock)
+        {
+            for (int i = 0; i &lt; _virtualNodes; i++)
+                _ring[Hash($&quot;{node}#{i}&quot;)] = node;  // rare collisions just overwrite
+            _positions = _ring.Keys.ToArray();
+        }
+    }
+
+    public void RemoveNode(string node)
+    {
+        lock (_lock)
+        {
+            for (int i = 0; i &lt; _virtualNodes; i++)
+            {
+                uint h = Hash($&quot;{node}#{i}&quot;);
+                if (_ring.TryGetValue(h, out var owner) &amp;&amp; owner == node)
+                    _ring.Remove(h);
+            }
+            _positions = _ring.Keys.ToArray();
+        }
+    }
+
+    public string GetNode(string key)
+    {
+        var positions = _positions;                 // read the snapshot once
+        if (positions.Length == 0) throw new InvalidOperationException(&quot;Ring is empty&quot;);
+
+        uint h = Hash(key);
+        int idx = Array.BinarySearch(positions, h);
+        if (idx &lt; 0) idx = ~idx;                    // first position &gt;= h
+        if (idx == positions.Length) idx = 0;       // wrap around the ring
+        return _ring[positions[idx]];
+    }
+
+    // R distinct physical nodes clockwise from the key (preference list)
+    public IReadOnlyList&lt;string&gt; GetNodes(string key, int replicas)
+    {
+        var positions = _positions;
+        var result = new List&lt;string&gt;(replicas);
+        int idx = Array.BinarySearch(positions, Hash(key));
+        if (idx &lt; 0) idx = ~idx;
+
+        for (int i = 0; i &lt; positions.Length &amp;&amp; result.Count &lt; replicas; i++)
+        {
+            string node = _ring[positions[(idx + i) % positions.Length]];
+            if (!result.Contains(node)) result.Add(node);
+        }
+        return result;
+    }
+
+    private static uint Hash(string value)
+    {
+        // Stable across processes and machines. XxHash32 is faster if you add System.IO.Hashing.
+        byte[] digest = MD5.HashData(Encoding.UTF8.GetBytes(value));
+        return BitConverter.ToUInt32(digest, 0);
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">var ring = new ConsistentHashRing(virtualNodes: 150);
+ring.AddNode(&quot;redis-a:6379&quot;);
+ring.AddNode(&quot;redis-b:6379&quot;);
+ring.AddNode(&quot;redis-c:6379&quot;);
+
+string node = ring.GetNode(&quot;claim:1007&quot;);               // e.g. &quot;redis-b:6379&quot;
+var replicas = ring.GetNodes(&quot;policy:POL-1001&quot;, 2);     // owner + next distinct node
+</code></pre>
+<p>Notes on the implementation:</p>
+<ul>
+<li><code>SortedDictionary</code> gives ordered storage; the <code>uint[]</code> snapshot gives fast, lock-free binary-search lookups. Reads vastly outnumber membership changes, so rebuilding the array on change is fine.</li>
+<li>A production version would add weights (vnodes per node), measure distribution, and handle a <code>_ring</code> read racing with a remove (e.g. keep an immutable snapshot of both the array and the map together).</li>
+<li>MD5 is used here for distribution, not security.</li>
+</ul>
+<p><strong>Quick distribution check</strong> you can run:</p>
+<pre><code class="language-csharp">var counts = new Dictionary&lt;string, int&gt;();
+for (int i = 0; i &lt; 100_000; i++)
+{
+    var n = ring.GetNode($&quot;claim:{i}&quot;);
+    counts[n] = counts.GetValueOrDefault(n) + 1;
+}
+// With 150 vnodes each of 3 nodes typically lands within a few % of 33,333.
+</code></pre>
+<h2>7. Where Consistent Hashing Is Used</h2>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Amazon Dynamo / DynamoDB</strong> (original paper)</td>
+<td>Ring with virtual nodes, preference lists for replication</td>
+</tr>
+<tr>
+<td><strong>Apache Cassandra / ScyllaDB</strong></td>
+<td>Token ring; each node owns token ranges (vnodes via <code>num_tokens</code>)</td>
+</tr>
+<tr>
+<td><strong>Riak</strong></td>
+<td>Ring partitioned into a fixed number of partitions</td>
+</tr>
+<tr>
+<td><strong>Memcached clients</strong> (Ketama)</td>
+<td>Client-side ring selects the cache server</td>
+</tr>
+<tr>
+<td><strong>Load balancers</strong></td>
+<td>Envoy ring hash and Maglev, NGINX <code>hash ... consistent</code>, HAProxy <code>hash-type consistent</code>: sticky routing that survives backend changes</td>
+</tr>
+<tr>
+<td><strong>CDNs and distributed caches</strong></td>
+<td>Route a URL to the same edge cache server to maximise hit ratio</td>
+</tr>
+<tr>
+<td><strong>Discord, Akka cluster sharding, Orleans-style systems</strong></td>
+<td>Route entities/actors to nodes</td>
+</tr>
+</tbody></table>
+<p>Note: <strong>Redis Cluster</strong> does not use a ring; it uses <strong>16,384 fixed hash slots</strong> (<code>CRC16(key) % 16384</code>) assigned to nodes, a &quot;fixed logical partitions&quot; approach with the same goal (see Database Sharding &amp; Partitioning). Azure Cache for Redis clustering uses the same slots.</p>
+<pre><code class="language-mermaid">graph LR
+    App[&quot;Claims API instances&quot;] --&gt; Ring[&quot;Client-side ring&quot;]
+    Ring --&gt; R1[&quot;Cache node 1&quot;]
+    Ring --&gt; R2[&quot;Cache node 2&quot;]
+    Ring --&gt; R3[&quot;Cache node 3&quot;]
+</code></pre>
+<h2>8. Alternatives</h2>
+<h3>8.1 Rendezvous hashing (highest random weight)</h3>
+<p>For each key, compute a score for <strong>every</strong> node, <code>score = hash(key, node)</code>, and pick the node with the highest score. For R replicas, pick the top R.</p>
+<pre><code class="language-csharp">static string PickNode(string key, IReadOnlyList&lt;string&gt; nodes) =&gt;
+    nodes.MaxBy(n =&gt; Hash($&quot;{key}|{n}&quot;))!;     // Hash = the stable hash from above
+</code></pre>
+<ul>
+<li>When a node is removed, only its keys move (each to its second-highest node); when added, it wins only ~1/(N+1) of keys.</li>
+<li>Naturally balanced without virtual nodes; trivial to implement.</li>
+<li>Lookup is <strong>O(N)</strong> per key, fine for tens of nodes, slow for thousands (hierarchical variants exist).</li>
+</ul>
+<h3>8.2 Jump consistent hash</h3>
+<p>A tiny algorithm (Google, 2014) that maps a 64-bit key to a bucket <code>0..N-1</code> with almost perfect balance and no memory:</p>
+<pre><code class="language-csharp">static int JumpHash(ulong key, int buckets)
+{
+    long b = -1, j = 0;
+    while (j &lt; buckets)
+    {
+        b = j;
+        key = key * 2862933555777941757UL + 1;
+        j = (long)((b + 1) * ((double)(1L &lt;&lt; 31) / ((key &gt;&gt; 33) + 1)));
+    }
+    return (int)b;
+}
+</code></pre>
+<ul>
+<li>O(log N) time, zero memory, perfectly even, only <code>1/N</code> of keys move when growing from N-1 to N.</li>
+<li>Limitation: buckets are numbered; you can only add or remove at the <strong>end</strong>. Removing an arbitrary failed node is not supported, so it suits <strong>data shards with replication</strong> rather than cache nodes that fail randomly.</li>
+</ul>
+<h3>8.3 Comparison</h3>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Movement on change</th>
+<th>Balance</th>
+<th>Lookup cost</th>
+<th>Memory</th>
+<th>Arbitrary node removal</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>hash % N</code></td>
+<td>~N/(N+1) of keys</td>
+<td>Perfect</td>
+<td>O(1)</td>
+<td>None</td>
+<td>Yes, but remaps everything</td>
+</tr>
+<tr>
+<td>Ring, no vnodes</td>
+<td>~K/N</td>
+<td>Poor</td>
+<td>O(log N)</td>
+<td>O(N)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Ring with vnodes</td>
+<td>~K/N</td>
+<td>Good</td>
+<td>O(log V)</td>
+<td>O(V)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Rendezvous</td>
+<td>~K/N</td>
+<td>Good</td>
+<td>O(N)</td>
+<td>O(N)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Jump hash</td>
+<td>~K/N</td>
+<td>Perfect</td>
+<td>O(log N)</td>
+<td>None</td>
+<td>No (end only)</td>
+</tr>
+<tr>
+<td>Fixed slots (Redis Cluster)</td>
+<td>Only moved slots</td>
+<td>Good</td>
+<td>O(1)</td>
+<td>Slot table</td>
+<td>Yes (reassign slots)</td>
+</tr>
+</tbody></table>
+<h2>9. Practical Concerns</h2>
+<ul>
+<li><strong>Membership</strong>: every client must agree on the node list. Use configuration, a coordination service (ZooKeeper, etcd, Consul, see Distributed Coordination), or gossip (Cassandra).</li>
+<li><strong>Data movement is still real</strong>: consistent hashing reduces <strong>how much</strong> moves; you still stream that data or accept cache misses while it warms.</li>
+<li><strong>Hot keys</strong>: consistent hashing balances key <strong>counts</strong>, not traffic. One very hot key still lands on one node. Fix with replication of hot keys, local caching, or key salting.</li>
+<li><strong>Bounded loads</strong>: &quot;consistent hashing with bounded loads&quot; caps each node at (1 + e) x average load and spills to the next node; used in some load balancers.</li>
+</ul>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>hash % N</code> remaps about N/(N+1) of keys when a node is added; consistent hashing remaps about 1/(N+1).</li>
+<li>Nodes and keys are hashed onto the same ring; a key belongs to the first node clockwise.</li>
+<li>Virtual nodes give even distribution, spread recovery load, and allow weighting.</li>
+<li>Replication uses the next R distinct physical nodes clockwise, ideally in different zones.</li>
+<li>Use a stable hash; never <code>string.GetHashCode()</code> in .NET Core, which is randomised per process.</li>
+<li>Lookups are a binary search over sorted ring positions.</li>
+<li>Rendezvous and jump hash are simpler alternatives with different trade-offs.</li>
+<li>It balances keys, not hot-key traffic.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Modulo: N -&gt; N+1 moves N/(N+1) keys (10 -&gt; 11 = 91%)
+Ring:   N -&gt; N+1 moves ~1/(N+1)       (10 -&gt; 11 = 9%)
+Lookup: hash(key) -&gt; binary search sorted positions -&gt; first &gt;= h, wrap to 0
+Vnodes: 100-200 per node; more vnodes = smoother; weight = vnode count
+Replicas: next R distinct physical nodes clockwise, zone-aware
+Stable hash: MD5 / Murmur / XxHash (System.IO.Hashing), not GetHashCode
+Rendezvous: max(hash(key,node)), O(N), no vnodes needed
+Jump hash: O(log N), no memory, add/remove only at the end
+Redis Cluster: 16,384 fixed slots, CRC16(key) % 16384
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Show with numbers why <code>hash % N</code> fails on resize</li>
+<li><input disabled="" type="checkbox"> Draw a hash ring with nodes and keys and find owners</li>
+<li><input disabled="" type="checkbox"> Explain what moves when a node is added or removed</li>
+<li><input disabled="" type="checkbox"> Explain virtual nodes and three reasons to use them</li>
+<li><input disabled="" type="checkbox"> Describe replication with a preference list</li>
+<li><input disabled="" type="checkbox"> Implement a ring in C# with binary search and a stable hash</li>
+<li><input disabled="" type="checkbox"> Name systems that use consistent hashing</li>
+<li><input disabled="" type="checkbox"> Compare ring, rendezvous and jump hash</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What problem does consistent hashing solve?</strong> Minimising key movement when nodes are added or removed, so caches keep their hit ratio and shards move little data.</li>
+<li><strong>What fraction of keys move with modulo hashing going from 4 to 5 nodes?</strong> 80%; only keys where <code>h % 4 == h % 5</code> stay (1/5).</li>
+<li><strong>How does the ring assign a key?</strong> Hash the key onto the ring and walk clockwise to the first node position.</li>
+<li><strong>What happens when a node is removed?</strong> Its arcs are taken over by the next nodes clockwise; other keys are unaffected.</li>
+<li><strong>Why virtual nodes?</strong> To balance load, spread a failed node&#39;s keys over many nodes, and give bigger servers more weight.</li>
+<li><strong>How many virtual nodes per server?</strong> Commonly 100 to 256; more gives better balance at slightly more memory.</li>
+<li><strong>How is replication done on the ring?</strong> Store on the owner plus the next R-1 distinct physical nodes clockwise, skipping same-zone nodes if possible.</li>
+<li><strong>Why not <code>string.GetHashCode()</code> in .NET?</strong> It is randomised per process, so different servers compute different positions; use a stable hash.</li>
+<li><strong>What is the lookup complexity?</strong> O(log V) with binary search over V sorted virtual node positions.</li>
+<li><strong>Does consistent hashing fix hot keys?</strong> No; it balances key counts. Hot keys need caching, replication or salting.</li>
+<li><strong>What is rendezvous hashing?</strong> Each key picks the node with the highest hash(key, node) score; O(N) lookup, naturally balanced.</li>
+<li><strong>What is jump consistent hash and its limitation?</strong> A memoryless O(log N) bucket function with perfect balance; buckets can only be added or removed at the end.</li>
+<li><strong>Does Redis Cluster use consistent hashing?</strong> Not a ring; it uses 16,384 fixed hash slots assigned to nodes, moving slots to rebalance.</li>
+<li><strong>Where is consistent hashing used?</strong> Dynamo, Cassandra, Riak, Memcached clients, Envoy/NGINX/HAProxy load balancing, CDN cache routing.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/database-sharding-and-partitioning/"><small>← Previous</small>Database Sharding &amp; Partitioning</a>
+          <a class="next" href="../../system-design/indexing-and-storage-engines/"><small>Next →</small>Indexing &amp; Storage Engines</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

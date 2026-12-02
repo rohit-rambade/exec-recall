@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Database Replication · System Design · Exec Recall</title>
+  <meta name="description" content="Replication keeps copies of the same data on several machines so the system survives failures, serves more reads and sits closer to users. This page covers…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/database-replication/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Database Replication · System Design · Exec Recall">
+  <meta property="og:description" content="Replication keeps copies of the same data on several machines so the system survives failures, serves more reads and sits closer to users. This page covers…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/database-replication/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Database Replication · System Design · Exec Recall">
+  <meta name="twitter:description" content="Replication keeps copies of the same data on several machines so the system survives failures, serves more reads and sits closer to users. This page covers…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Database Replication","item":"https://execrecall.vercel.app/system-design/database-replication/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Database Replication","description":"Replication keeps copies of the same data on several machines so the system survives failures, serves more reads and sits closer to users. This page covers…","url":"https://execrecall.vercel.app/system-design/database-replication/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/" class="active"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Database Replication</span></div>
+          <article class="md" id="md"><h1>Database Replication</h1>
+<p>Replication keeps copies of the same data on several machines so the system survives failures, serves more reads and sits closer to users. This page covers leader-follower replication (synchronous, asynchronous, semi-synchronous), replication lag and its fixes, failover and split brain, multi-leader and leaderless replication, SQL Server Always On and Azure SQL geo-replication, routing reads to replicas in .NET, and a comparison of the approaches.</p>
+<h2>1. Why Replicate</h2>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>How replication helps</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>High availability</strong></td>
+<td>If the primary dies, a replica takes over</td>
+<td>Hardware failure, zone outage, patching without downtime</td>
+</tr>
+<tr>
+<td><strong>Read scaling</strong></td>
+<td>Spread read queries across replicas</td>
+<td>Reports and dashboards on a replica, not the primary</td>
+</tr>
+<tr>
+<td><strong>Geo-latency</strong></td>
+<td>Replicas near users serve local reads</td>
+<td>Users in Europe read from an EU replica</td>
+</tr>
+<tr>
+<td><strong>Disaster recovery</strong></td>
+<td>A copy in another region survives a regional outage</td>
+<td>Failover group to a paired region</td>
+</tr>
+<tr>
+<td><strong>Isolation of workloads</strong></td>
+<td>Analytics, backups and ETL run on a replica</td>
+<td>Nightly exports do not slow down checkout</td>
+</tr>
+</tbody></table>
+<p>Replication is <strong>not a backup</strong>: a bad <code>DELETE</code> or ransomware encryption replicates instantly. Keep point-in-time backups as well (see Security, Backup &amp; Restore in the SQL section).</p>
+<p>Key measures: <strong>RPO</strong> (recovery point objective: how much data you can lose) and <strong>RTO</strong> (recovery time objective: how long you can be down). Synchronous replication can give RPO = 0; asynchronous gives RPO = replication lag.</p>
+<h2>2. Leader-Follower (Primary-Replica) Replication</h2>
+<p>One node, the <strong>leader</strong> (primary), accepts all writes. It records changes in a log (SQL Server transaction log, PostgreSQL WAL, MySQL binlog) and ships them to <strong>followers</strong> (replicas, secondaries), which replay them. Reads can go to the leader or followers.</p>
+<pre><code class="language-mermaid">graph LR
+    APP[&quot;App&quot;] --&gt;|&quot;writes&quot;| L[&quot;Leader&quot;]
+    APP --&gt;|&quot;reads&quot;| F1[&quot;Follower 1&quot;]
+    APP --&gt;|&quot;reads&quot;| F2[&quot;Follower 2&quot;]
+    L --&gt;|&quot;log stream&quot;| F1
+    L --&gt;|&quot;log stream&quot;| F2
+</code></pre>
+<h3>Synchronous vs asynchronous vs semi-synchronous</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant L as Leader
+    participant F1 as Sync follower
+    participant F2 as Async follower
+    C-&gt;&gt;L: COMMIT
+    L-&gt;&gt;F1: log record
+    F1--&gt;&gt;L: hardened
+    L--&gt;&gt;C: commit OK
+    L-&gt;&gt;F2: log record (later)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Leader acknowledges commit when…</th>
+<th>Durability on leader failure</th>
+<th>Write latency</th>
+<th>Availability risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Synchronous</strong></td>
+<td>All (or the designated) followers have durably written the change</td>
+<td>No data loss (RPO 0)</td>
+<td>Adds a round trip to the follower on every commit</td>
+<td>If a sync follower is slow or down, writes stall (unless it is dropped from sync set)</td>
+</tr>
+<tr>
+<td><strong>Asynchronous</strong></td>
+<td>Leader has written locally; followers catch up later</td>
+<td>Recent commits may be lost (RPO = lag)</td>
+<td>Lowest</td>
+<td>Leader keeps working if followers fail</td>
+</tr>
+<tr>
+<td><strong>Semi-synchronous</strong></td>
+<td>At least one follower (of several) has received the change</td>
+<td>No loss if that follower survives</td>
+<td>One round trip to the fastest follower</td>
+<td>Falls back to async on timeout in some systems (MySQL)</td>
+</tr>
+</tbody></table>
+<p>Common setup: <strong>one synchronous replica in another availability zone</strong> (zero data loss for zone failures) plus <strong>asynchronous replicas in another region</strong> (DR and geo reads without cross-region latency on every commit).</p>
+<pre><code class="language-text">Cost of synchronous replication across distance
+  Same zone:            ~0.2-0.5 ms extra per commit
+  Across zones:         ~1-2 ms extra per commit
+  Across regions (EU-US) ~80 ms extra per commit
+  A transaction doing 10 sequential commits cross-region: 10 x 80 ms = 800 ms extra
+  -&gt; cross-region replication is almost always asynchronous
+</code></pre>
+<p><strong>How followers are added</strong>: take a consistent snapshot (backup) of the leader, restore it on the new follower, then replay the log from the snapshot&#39;s position (LSN) onwards.</p>
+<h2>3. Replication Lag Problems and Fixes</h2>
+<p>With asynchronous followers, a follower may be milliseconds to minutes behind. Usually it is sub-second, but under heavy write load, long transactions, network issues or a slow replica it grows.</p>
+<h3>Problem 1: reading your own writes</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as User
+    participant L as Leader
+    participant F as Follower (lagging)
+    U-&gt;&gt;L: UPDATE profile name = &#39;Asha K&#39;
+    L--&gt;&gt;U: OK
+    U-&gt;&gt;F: SELECT profile
+    F--&gt;&gt;U: name = &#39;Asha&#39; (old!)
+</code></pre>
+<p>Fixes for <strong>read-your-writes</strong>:</p>
+<ul>
+<li>Read data the user can edit (their own profile, their claim) <strong>from the leader</strong>.</li>
+<li>After a write, route that user&#39;s reads to the leader for a short window (e.g. 10-30 s) using a cookie or a cache flag.</li>
+<li>Track the write&#39;s position (LSN / timestamp) and read from a follower only if it has replayed at least that far; otherwise use the leader.</li>
+<li>Return the updated entity in the write response so the UI does not need to re-read.</li>
+</ul>
+<h3>Problem 2: monotonic reads (going back in time)</h3>
+<pre><code class="language-text">t1  user reads from follower A (lag 0.1 s) -&gt; sees comment #42
+t2  user refreshes, load balancer picks follower B (lag 5 s) -&gt; comment #42 is gone
+</code></pre>
+<p>Fix: route each user to the <strong>same replica</strong> (hash of user id), or remember the highest LSN seen and avoid replicas behind it.</p>
+<h3>Problem 3: consistent prefix (causality)</h3>
+<p>On partitioned or multi-leader systems, an answer can arrive before its question. Fix: write causally related data to the same partition, or track dependencies (see Consistency Models).</p>
+<h3>Monitoring lag</h3>
+<ul>
+<li>SQL Server: <code>sys.dm_hadr_database_replica_states</code> (log send queue, redo queue, <code>last_commit_time</code>); Azure SQL: replication lag metrics for geo-secondaries.</li>
+<li>PostgreSQL: <code>pg_stat_replication</code> (<code>replay_lag</code>); MySQL: <code>Seconds_Behind_Source</code>.</li>
+<li>Alert when lag exceeds what the application tolerates; take lagging replicas out of the read pool.</li>
+</ul>
+<h2>4. Failover</h2>
+<p>When the leader fails, a follower must be promoted.</p>
+<p><strong>Steps</strong></p>
+<ol>
+<li><strong>Detect failure</strong>: missed heartbeats or health checks for a timeout (e.g. 10-30 s). Too short causes needless failovers; too long extends downtime.</li>
+<li><strong>Choose a new leader</strong>: usually the most up-to-date follower (least data loss), via consensus among nodes or a witness/quorum.</li>
+<li><strong>Reconfigure</strong>: clients and other followers switch to the new leader (DNS / listener update, connection string via a listener name, service discovery).</li>
+<li><strong>Old leader returns</strong>: it must rejoin as a follower and discard writes that were never replicated.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Automatic failover</th>
+<th>Manual failover</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RTO</td>
+<td>Seconds to a minute</td>
+<td>Minutes to hours (someone must decide)</td>
+</tr>
+<tr>
+<td>Risk</td>
+<td>False positives under network blips; possible data loss with async replicas</td>
+<td>Slower, human error under pressure</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Within a region (synchronous replicas, zero data loss)</td>
+<td>Cross-region DR where data loss and dependencies need a human decision; or automatic with a grace period</td>
+</tr>
+</tbody></table>
+<h3>Split brain</h3>
+<p>If the old leader is still alive but cut off (network partition), and a new leader is elected, <strong>two nodes accept writes</strong>: data diverges and is very hard to reconcile.</p>
+<pre><code class="language-mermaid">graph LR
+    subgraph &quot;Partition A&quot;
+      L1[&quot;Old leader: still accepts writes&quot;]
+      C1[&quot;Some clients&quot;]
+    end
+    subgraph &quot;Partition B&quot;
+      L2[&quot;New leader: promoted&quot;]
+      C2[&quot;Other clients&quot;]
+    end
+    C1 --&gt; L1
+    C2 --&gt; L2
+</code></pre>
+<p><strong>Preventions</strong></p>
+<ul>
+<li><strong>Quorum</strong>: a node may act as leader only while it can reach a majority of voters (nodes plus a witness: file share witness, cloud witness). The minority side steps down.</li>
+<li><strong>Fencing</strong>: stop the old leader from writing: power it off (STONITH: &quot;shoot the other node in the head&quot;), revoke its storage access, or use <strong>fencing tokens</strong>: each new leader gets a higher epoch number and storage rejects writes with an older epoch (see Distributed Coordination).</li>
+<li><strong>Leases</strong>: leadership expires unless renewed; the old leader stops writing when its lease expires, before a new leader can be elected.</li>
+</ul>
+<p><strong>Other failover pitfalls</strong>: lost async writes (and things that depended on them, such as IDs already handed to other systems or cache entries), clients holding connections to the old leader, and failing back too eagerly. Practise failovers regularly (game days).</p>
+<h2>5. Multi-Leader Replication</h2>
+<p>More than one node accepts writes; each leader replicates to the others asynchronously. Typical: <strong>one leader per region</strong> so users write locally.</p>
+<pre><code class="language-mermaid">graph LR
+    U1[&quot;EU users&quot;] --&gt; LE[&quot;Leader EU&quot;]
+    U2[&quot;US users&quot;] --&gt; LU[&quot;Leader US&quot;]
+    LE &lt;--&gt;|&quot;async, both directions&quot;| LU
+</code></pre>
+<p><strong>Benefits</strong>: low write latency in every region, regions keep working if the link between them fails, offline-capable clients (each device is a &quot;leader&quot;: calendar and notes apps).</p>
+<p><strong>The big problem: write conflicts.</strong> Two regions update the same record concurrently; neither knew about the other.</p>
+<pre><code class="language-text">EU: UPDATE Claims SET Status=&#39;Approved&#39; WHERE ClaimId=1007   (10:00:00.100)
+US: UPDATE Claims SET Status=&#39;Rejected&#39; WHERE ClaimId=1007   (10:00:00.130)
+Both succeed locally. After replication, which wins?
+</code></pre>
+<p><strong>Conflict handling</strong> (see Consistency Models for details):</p>
+<ul>
+<li><strong>Avoid conflicts</strong>: give every record a <strong>home region</strong> and route its writes there (claims for Indian policies are written in the India region). The most practical strategy.</li>
+<li><strong>Last-write-wins</strong> by timestamp: simple, but silently loses one update and depends on clocks.</li>
+<li><strong>Merge</strong>: CRDTs or application-defined merge (union of sets, sum of counters).</li>
+<li><strong>Record and surface conflicts</strong> for a human or later process (Cosmos DB conflict feed for custom resolution).</li>
+</ul>
+<p>Products: Cosmos DB multi-region writes, DynamoDB global tables, Cassandra multi-DC, PostgreSQL BDR/pgEdge, SQL Server peer-to-peer and merge replication (complex; rarely chosen for new designs).</p>
+<h2>6. Leaderless Replication (Dynamo-Style)</h2>
+<p>No leader: clients (or a coordinator node) send each write to several replicas and read from several replicas. Used by Amazon&#39;s original Dynamo, Cassandra, ScyllaDB and Riak.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Coordinator
+    participant A as Replica A
+    participant B as Replica B
+    participant D as Replica D (down)
+    C-&gt;&gt;A: write v2
+    C-&gt;&gt;B: write v2
+    C-&gt;&gt;D: write v2 (fails)
+    A--&gt;&gt;C: ack
+    B--&gt;&gt;C: ack
+    Note over C: W=2 of N=3 reached, success
+</code></pre>
+<p><strong>Quorums</strong>: with N replicas, W write acknowledgements and R read responses, <strong>W + R &gt; N</strong> means read and write sets overlap, so a read sees at least one up-to-date copy (choose the newest by version). Typical: N = 3, W = 2, R = 2. Quorum math is in Consistency Models.</p>
+<p><strong>Keeping replicas in sync</strong></p>
+<ul>
+<li><strong>Read repair</strong>: when a read gets different versions from replicas, the coordinator writes the newest version back to the stale ones.</li>
+<li><strong>Anti-entropy</strong>: a background process compares replicas (using Merkle trees to find differing ranges cheaply) and copies missing data.</li>
+<li><strong>Hinted handoff</strong>: if a target replica is down, another node stores the write with a &quot;hint&quot; and forwards it when the replica returns. With <strong>sloppy quorums</strong>, those hinted writes count towards W, which improves availability but weakens the W + R &gt; N guarantee until the hints are delivered.</li>
+</ul>
+<p><strong>Trade-offs</strong>: very high availability and no failover step (no leader to lose), tunable consistency per request, but conflicts from concurrent writes (resolved with LWW or version vectors), and no multi-key transactions.</p>
+<h2>7. SQL Server and Azure SQL</h2>
+<p>Product features and limits change; check current docs.</p>
+<h3>SQL Server Always On availability groups</h3>
+<ul>
+<li>A group of databases replicated from a <strong>primary replica</strong> to up to several <strong>secondary replicas</strong> (the maximum count depends on version and edition).</li>
+<li>Each secondary is <strong>synchronous-commit</strong> (no data loss, used for automatic failover, typically within a data centre or across nearby zones) or <strong>asynchronous-commit</strong> (DR in a remote site, manual or forced failover with possible data loss).</li>
+<li><strong>Readable secondaries</strong> serve read-only queries, reports and backups.</li>
+<li>An <strong>availability group listener</strong> (virtual network name) gives clients one name that always points at the current primary.</li>
+<li><strong>Read-only routing</strong>: connections that declare <code>ApplicationIntent=ReadOnly</code> through the listener are redirected to a readable secondary.</li>
+<li>Built on Windows Server Failover Clustering (or Pacemaker on Linux) with quorum and witness to avoid split brain.</li>
+</ul>
+<h3>Azure SQL Database</h3>
+<ul>
+<li><strong>Built-in high availability</strong>: each database has replicas managed by the platform (Business Critical / Premium tiers use an Always On-style cluster with local replicas; zone redundancy is an option). No setup needed.</li>
+<li><strong>Read scale-out</strong>: on Premium, Business Critical and Hyperscale, a read-only replica can serve queries using <code>ApplicationIntent=ReadOnly</code> at no extra charge (tier-dependent, check docs).</li>
+<li><strong>Active geo-replication</strong>: up to several readable secondaries in other regions, asynchronous; per-database failover started by you.</li>
+<li><strong>Failover groups</strong>: replicate a group of databases to a secondary server in another region and provide two stable endpoints: a <strong>read-write listener</strong> (<code>&lt;fog-name&gt;.database.windows.net</code>) that always points at the primary, and a <strong>read-only listener</strong> (<code>&lt;fog-name&gt;.secondary.database.windows.net</code>) that points at the secondary. Failover can be automatic (with a grace period, which accepts possible data loss) or manual.</li>
+</ul>
+<pre><code class="language-mermaid">graph LR
+    APP[&quot;Claims API&quot;] --&gt;|&quot;read-write listener&quot;| P[&quot;Primary: Central India&quot;]
+    APP --&gt;|&quot;read-only listener&quot;| S[&quot;Geo-secondary: South India&quot;]
+    P --&gt;|&quot;async geo-replication&quot;| S
+    P --- HA[&quot;Local HA replicas (sync, managed)&quot;]
+</code></pre>
+<p>Other platforms: PostgreSQL streaming replication with Patroni for failover, Azure Database for PostgreSQL / MySQL read replicas and HA, Amazon RDS Multi-AZ (sync standby) and read replicas (async), Aurora (shared storage with up to 15 read replicas).</p>
+<h2>8. Routing Reads to Replicas in .NET</h2>
+<p><strong>Connection strings</strong></p>
+<pre><code class="language-json">{
+  &quot;ConnectionStrings&quot;: {
+    &quot;ClaimsWrite&quot;: &quot;Server=tcp:claims-fog.database.windows.net;Database=Claims;Authentication=Active Directory Default;Encrypt=True;&quot;,
+    &quot;ClaimsRead&quot;:  &quot;Server=tcp:claims-fog.database.windows.net;Database=Claims;Authentication=Active Directory Default;Encrypt=True;ApplicationIntent=ReadOnly;&quot;
+  }
+}
+</code></pre>
+<p><code>ApplicationIntent=ReadOnly</code> asks SQL Server / Azure SQL to route the connection to a readable replica (via the AG listener&#39;s read-only routing or Azure SQL read scale-out). For a geo-secondary, use the failover group&#39;s read-only listener instead.</p>
+<p><strong>Two DbContexts (or two registrations)</strong></p>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;ClaimsWrite&quot;)));
+
+builder.Services.AddDbContext&lt;ClaimsReadDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;ClaimsRead&quot;))
+     .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+
+// ClaimsReadDbContext derives from ClaimsDbContext and is used only for queries
+public class ClaimsReadDbContext(DbContextOptions&lt;ClaimsReadDbContext&gt; options)
+    : ClaimsDbContext(options)
+{
+    public override int SaveChanges() =&gt;
+        throw new InvalidOperationException(&quot;Read-only context&quot;);
+    public override Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default) =&gt;
+        throw new InvalidOperationException(&quot;Read-only context&quot;);
+}
+</code></pre>
+<p>(For the derived context to accept its own options type, give <code>ClaimsDbContext</code> a protected constructor that takes the non-generic <code>DbContextOptions</code>.)</p>
+<p><strong>Which queries go where</strong></p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Connection</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approve or update a claim</td>
+<td>Write (primary)</td>
+<td>Must be on the leader; uses <code>RowVersion</code> concurrency</td>
+</tr>
+<tr>
+<td>&quot;My claims&quot; right after submitting</td>
+<td>Write (primary)</td>
+<td>Read-your-writes</td>
+</tr>
+<tr>
+<td>Claim search list, dashboards, reports</td>
+<td>Read replica</td>
+<td>Tolerates seconds of lag; offloads primary</td>
+</tr>
+<tr>
+<td>Exports and analytics</td>
+<td>Read replica (or a separate analytics store)</td>
+<td>Long-running queries isolated from OLTP</td>
+</tr>
+<tr>
+<td>Validation before a state change (&quot;is this claim still UnderReview?&quot;)</td>
+<td>Primary</td>
+<td>Stale reads would allow invalid transitions</td>
+</tr>
+</tbody></table>
+<p>This split is a light form of CQRS (see Event-Driven Architecture, CQRS &amp; Event Sourcing). Dapper and ADO.NET work the same way: open the connection with the appropriate connection string.</p>
+<h2>9. Comparison</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Single leader (sync)</th>
+<th>Single leader (async)</th>
+<th>Multi-leader</th>
+<th>Leaderless</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Writes accepted by</td>
+<td>One node</td>
+<td>One node</td>
+<td>Several leaders</td>
+<td>Any replica (quorum)</td>
+</tr>
+<tr>
+<td>Write latency</td>
+<td>Higher (waits for follower)</td>
+<td>Low</td>
+<td>Low, local per region</td>
+<td>Low to medium (W acks)</td>
+</tr>
+<tr>
+<td>Data loss on leader failure</td>
+<td>None</td>
+<td>Up to replication lag</td>
+<td>Up to lag per leader</td>
+<td>None if W acks survive</td>
+</tr>
+<tr>
+<td>Read consistency</td>
+<td>Strong on leader; followers nearly current</td>
+<td>Followers stale by lag</td>
+<td>Eventual; conflicts possible</td>
+<td>Tunable via R, W</td>
+</tr>
+<tr>
+<td>Conflicts</td>
+<td>None</td>
+<td>None</td>
+<td>Yes, must resolve</td>
+<td>Yes, concurrent writes</td>
+</tr>
+<tr>
+<td>Failover</td>
+<td>Needed, quick, no loss</td>
+<td>Needed, possible loss</td>
+<td>Other leaders continue</td>
+<td>Not needed</td>
+</tr>
+<tr>
+<td>Multi-region writes</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Low</td>
+<td>Low</td>
+<td>High</td>
+<td>Medium to high</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td>SQL Server AG sync, RDS Multi-AZ</td>
+<td>Read replicas, geo-replication</td>
+<td>Cosmos DB multi-region writes, DynamoDB global tables</td>
+<td>Cassandra, ScyllaDB, Riak</td>
+</tr>
+</tbody></table>
+<p><strong>Rule of thumb</strong>: single-leader with a synchronous standby in-region and asynchronous replicas for reads and DR covers most business systems. Reach for multi-leader or leaderless when you need writes in several regions or extreme write availability, and design conflict handling up front.</p>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Replicate for availability, read scaling, geo-latency and disaster recovery; replication is not a backup.</li>
+<li>Leader-follower: one writer, followers replay the log; sync gives RPO 0 at the cost of latency, async is fast but can lose recent writes.</li>
+<li>Common pattern: sync replica in another zone, async replicas in another region.</li>
+<li>Replication lag causes stale reads; fix with read-your-writes routing, sticky replicas for monotonic reads, and LSN tracking.</li>
+<li>Failover needs failure detection, leader choice and client redirection; prevent split brain with quorum, leases and fencing.</li>
+<li>Multi-leader allows local writes in each region but creates conflicts; prefer a home region per record.</li>
+<li>Leaderless uses quorums with read repair, anti-entropy and hinted handoff.</li>
+<li>SQL Server: Always On AGs with listeners and read-only routing; Azure SQL: built-in HA, read scale-out, geo-replication and failover groups.</li>
+<li>In .NET, use a separate read connection string with <code>ApplicationIntent=ReadOnly</code> and send only lag-tolerant queries to it.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Why: HA, read scale, geo-latency, DR, workload isolation   (not a backup!)
+RPO = data you can lose; RTO = time to recover
+
+Leader-follower
+  sync       RPO 0, + follower RTT per commit, writes stall if follower stuck
+  async      RPO = lag, fastest, followers stale
+  semi-sync  at least one follower has it
+  pattern    sync in-region (zones) + async cross-region
+
+Lag fixes
+  read-your-writes  read own data from leader / after write / LSN check
+  monotonic reads   pin user to one replica
+  consistent prefix related writes to same partition
+
+Failover: detect -&gt; elect most up-to-date -&gt; redirect clients -&gt; demote old leader
+Split brain: quorum + witness, leases, fencing tokens, STONITH
+
+Multi-leader: local writes, conflicts (home region, LWW, CRDT, merge)
+Leaderless: W + R &gt; N, read repair, anti-entropy (Merkle trees), hinted handoff
+
+SQL Server AG: sync/async secondaries, listener, readable secondaries, ApplicationIntent=ReadOnly
+Azure SQL: built-in HA, read scale-out, geo-replication, failover group listeners
+.NET: ClaimsWrite + ClaimsRead connection strings, read-only DbContext
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain the goals of replication and why it is not a backup</li>
+<li><input disabled="" type="checkbox"> Compare synchronous, asynchronous and semi-synchronous replication with RPO and latency</li>
+<li><input disabled="" type="checkbox"> Describe read-your-writes and monotonic-read anomalies and their fixes</li>
+<li><input disabled="" type="checkbox"> Walk through a failover and explain split brain and fencing</li>
+<li><input disabled="" type="checkbox"> Explain multi-leader conflicts and the home-region strategy</li>
+<li><input disabled="" type="checkbox"> Explain quorums, read repair and hinted handoff in leaderless systems</li>
+<li><input disabled="" type="checkbox"> Describe SQL Server AG listeners and Azure SQL failover groups</li>
+<li><input disabled="" type="checkbox"> Configure a read-only connection string and decide which queries use it</li>
+<li><input disabled="" type="checkbox"> Choose a replication topology for a two-region system</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why replicate a database?</strong> For high availability, read scaling, lower latency near users, disaster recovery and isolating heavy read workloads.</li>
+<li><strong>Synchronous vs asynchronous replication?</strong> Synchronous waits for the follower before confirming a commit (no data loss, slower); asynchronous confirms immediately (faster, may lose recent writes on failover).</li>
+<li><strong>What is replication lag?</strong> The delay between a commit on the leader and its application on a follower.</li>
+<li><strong>How do you guarantee read-your-writes with async replicas?</strong> Read the user&#39;s own data from the leader, or after a write route their reads to the leader briefly, or read from a replica only if it has reached the write&#39;s LSN.</li>
+<li><strong>What is split brain?</strong> Two nodes both believing they are the leader and accepting writes after a partition, causing divergent data.</li>
+<li><strong>How do you prevent split brain?</strong> Require a quorum (with a witness) to be leader, use leases, and fence the old leader with STONITH or fencing tokens.</li>
+<li><strong>Automatic or manual failover?</strong> Automatic within a region with synchronous replicas; often manual or automatic-with-grace-period across regions because async failover can lose data.</li>
+<li><strong>What problem does multi-leader replication introduce?</strong> Write conflicts when the same record is updated in different leaders concurrently.</li>
+<li><strong>How do you avoid multi-leader conflicts?</strong> Assign each record a home region so all its writes go to one leader; otherwise use LWW, CRDTs or custom merges.</li>
+<li><strong>What is hinted handoff?</strong> A node temporarily stores writes meant for a down replica and delivers them when it recovers.</li>
+<li><strong>What is read repair?</strong> During a read, the coordinator detects stale replicas and writes the newest version back to them.</li>
+<li><strong>What does <code>ApplicationIntent=ReadOnly</code> do?</strong> It tells SQL Server or Azure SQL the connection is read-only so it can be routed to a readable secondary replica.</li>
+<li><strong>What is an Azure SQL failover group?</strong> Geo-replication of a group of databases with read-write and read-only listener endpoints that follow the primary across failovers.</li>
+<li><strong>Is a replica a backup?</strong> No; deletes and corruption replicate too. Keep point-in-time backups.</li>
+<li><strong>Which reads must stay on the primary?</strong> Reads that validate a state change, reads right after the user&#39;s own write, and anything where stale data causes wrong decisions.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/databases-sql-vs-nosql/"><small>← Previous</small>Databases: SQL vs NoSQL</a>
+          <a class="next" href="../../system-design/database-sharding-and-partitioning/"><small>Next →</small>Database Sharding &amp; Partitioning</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

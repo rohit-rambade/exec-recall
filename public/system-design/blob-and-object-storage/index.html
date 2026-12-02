@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blob &amp; Object Storage · System Design · Exec Recall</title>
+  <meta name="description" content="Images, PDFs, videos, backups and logs do not belong in a relational database. This page covers object vs block vs file storage, how object stores work…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/blob-and-object-storage/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Blob &amp; Object Storage · System Design · Exec Recall">
+  <meta property="og:description" content="Images, PDFs, videos, backups and logs do not belong in a relational database. This page covers object vs block vs file storage, how object stores work…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/blob-and-object-storage/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Blob &amp; Object Storage · System Design · Exec Recall">
+  <meta name="twitter:description" content="Images, PDFs, videos, backups and logs do not belong in a relational database. This page covers object vs block vs file storage, how object stores work…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Blob & Object Storage","item":"https://execrecall.vercel.app/system-design/blob-and-object-storage/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Blob & Object Storage","description":"Images, PDFs, videos, backups and logs do not belong in a relational database. This page covers object vs block vs file storage, how object stores work…","url":"https://execrecall.vercel.app/system-design/blob-and-object-storage/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/" class="active"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Blob &amp; Object Storage</span></div>
+          <article class="md" id="md"><h1>Blob &amp; Object Storage</h1>
+<p>Images, PDFs, videos, backups and logs do not belong in a relational database. This page covers object vs block vs file storage, how object stores work, keeping metadata in a database and bytes in blob storage, direct client uploads with presigned URLs or SAS tokens, multipart and resumable uploads, CDN downloads, lifecycle tiers, versioning and soft delete, a virus scanning pipeline, Azure Blob Storage vs S3, and the claims document (<code>bill.pdf</code>) example with C# SAS generation.</p>
+<h2>1. Object vs Block vs File Storage</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Block storage</th>
+<th>File storage</th>
+<th>Object storage</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unit</td>
+<td>Fixed-size blocks on a volume</td>
+<td>Files in a hierarchical file system</td>
+<td>Objects (bytes + metadata) addressed by a key</td>
+</tr>
+<tr>
+<td>Access</td>
+<td>Mounted as a disk by one VM (OS formats it)</td>
+<td>Mounted share via SMB/NFS by many machines</td>
+<td>HTTP API (<code>PUT</code>/<code>GET</code>/<code>DELETE</code>)</td>
+</tr>
+<tr>
+<td>Update</td>
+<td>In place, any byte</td>
+<td>In place, file locking</td>
+<td>Replace the whole object (append/block APIs as exceptions)</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>Lowest (sub-ms to ms)</td>
+<td>Low</td>
+<td>Higher (tens of ms to first byte)</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>Per disk (TBs)</td>
+<td>Per share</td>
+<td>Practically unlimited (exabytes, trillions of objects)</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Highest per GB</td>
+<td>Medium</td>
+<td>Lowest per GB, with cold tiers even cheaper</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Databases, VM OS disks</td>
+<td>Lift-and-shift apps, shared config, home dirs</td>
+<td>User uploads, media, backups, logs, data lakes, static sites</td>
+</tr>
+<tr>
+<td>Azure</td>
+<td>Managed Disks</td>
+<td>Azure Files, Azure NetApp Files</td>
+<td>Azure Blob Storage (ADLS Gen2 for analytics)</td>
+</tr>
+<tr>
+<td>AWS</td>
+<td>EBS</td>
+<td>EFS, FSx</td>
+<td>S3</td>
+</tr>
+</tbody></table>
+<p><strong>Rule:</strong> if your application stores user-uploaded files, use object storage and keep only references in the database.</p>
+<h2>2. How Object Stores Work</h2>
+<pre><code class="language-mermaid">graph TD
+    Acc[&quot;Storage account / AWS account&quot;] --&gt; C1[&quot;Container / bucket: claim-documents&quot;]
+    Acc --&gt; C2[&quot;Container / bucket: exports&quot;]
+    C1 --&gt; O1[&quot;Object key: claims/1007/bill.pdf&quot;]
+    C1 --&gt; O2[&quot;Object key: claims/1007/discharge-summary.pdf&quot;]
+    O1 --&gt; M[&quot;Metadata: content-type, size, ETag, custom tags&quot;]
+</code></pre>
+<ul>
+<li><strong>Containers/buckets</strong> group objects and carry policies (access, lifecycle, replication).</li>
+<li><strong>Keys</strong> are flat strings. <code>claims/1007/bill.pdf</code> looks like a path, but the <code>/</code> is just a character; &quot;folders&quot; are a UI convenience (ADLS Gen2 adds a real hierarchical namespace).</li>
+<li><strong>Metadata</strong>: system (content type, length, last modified, ETag/MD5) and user-defined key-value pairs and index tags.</li>
+<li><strong>Immutability of objects</strong>: you generally replace an object rather than edit bytes in the middle. This makes caching, replication and CDNs simple. Policies can also make objects <strong>WORM</strong> (write once, read many) for compliance (Azure immutable blob storage, S3 Object Lock).</li>
+<li><strong>Strong consistency</strong>: Azure Blob and S3 (since late 2020) give read-after-write consistency for objects.</li>
+</ul>
+<p><strong>Durability</strong> comes from storing multiple copies or erasure-coded fragments across disks, racks, zones or regions.</p>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Idea</th>
+<th>Overhead</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Replication (3 copies)</td>
+<td>Store full copies on 3 fault domains</td>
+<td>3x storage</td>
+</tr>
+<tr>
+<td>Erasure coding (e.g. 6 data + 3 parity)</td>
+<td>Split into fragments plus parity; any 6 of 9 rebuild the object</td>
+<td>1.5x storage, survives 3 lost fragments</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Erasure coding vs replication for 1 PB of documents:
+  3x replication  -&gt; 3 PB raw, survives loss of 2 copies
+  EC 6+3          -&gt; 1 PB * 9/6 = 1.5 PB raw, survives loss of any 3 fragments
+</code></pre>
+<p>Azure redundancy options (check current docs for exact durability figures): <strong>LRS</strong> (3 copies in one datacenter), <strong>ZRS</strong> (across 3 availability zones), <strong>GRS/RA-GRS</strong> (LRS plus async copy to a paired region, readable with RA), <strong>GZRS/RA-GZRS</strong> (zones plus a secondary region). Providers advertise durability of &quot;11 nines&quot; or more per year for some options; treat these as design targets, not guarantees about your data model or accidental deletes.</p>
+<h2>3. Metadata in the Database, Bytes in Blob Storage</h2>
+<p>Storing PDFs in SQL Server <code>varbinary(max)</code> bloats the database, slows backups, wastes expensive storage, and pushes large payloads through the app and DB connection pool.</p>
+<pre><code class="language-mermaid">graph LR
+    API[&quot;Claims API&quot;] --&gt; DB[(&quot;Azure SQL: ClaimDocuments row&quot;)]
+    API --&gt; BLOB[(&quot;Blob Storage: bytes&quot;)]
+    DB -.-&gt;|&quot;BlobPath&quot;| BLOB
+</code></pre>
+<pre><code class="language-sql">CREATE TABLE dbo.ClaimDocuments (
+    DocumentId     uniqueidentifier NOT NULL PRIMARY KEY,
+    ClaimId        bigint           NOT NULL REFERENCES dbo.Claims(ClaimId),
+    FileName       nvarchar(255)    NOT NULL,   -- original name shown to users: bill.pdf
+    BlobPath       nvarchar(400)    NOT NULL,   -- claims/1007/7f3c...-bill.pdf
+    ContentType    nvarchar(100)    NOT NULL,
+    SizeBytes      bigint           NULL,
+    Sha256         char(64)         NULL,
+    Status         varchar(20)      NOT NULL,   -- PendingUpload, Scanning, Clean, Infected
+    UploadedBy     nvarchar(100)    NOT NULL,
+    CreatedAt      datetime2        NOT NULL DEFAULT sysutcdatetime()
+);
+</code></pre>
+<p>Guidelines:</p>
+<ul>
+<li><strong>Never trust the client&#39;s file name as the key</strong>: generate a key (<code>claims/{claimId}/{documentId}</code>) to avoid collisions, path tricks and leaking names.</li>
+<li>Store <strong>status</strong> so the app knows if the upload finished and passed scanning.</li>
+<li>The database row and the blob can drift (row without blob, orphan blob). Write the row first as <code>PendingUpload</code>, confirm on upload completion, and run a periodic cleanup job for orphans.</li>
+<li>Prefix keys to spread load if your store partitions by key range (S3 now scales prefixes automatically; Azure partitions by account + container + blob name; check current guidance).</li>
+</ul>
+<h2>4. Direct Uploads with Presigned URLs / SAS Tokens</h2>
+<p>Proxying uploads through the API wastes API bandwidth, memory and threads. Instead, the API <strong>authorises</strong> the upload and hands the client a short-lived, narrowly scoped URL; the client uploads <strong>directly</strong> to storage.</p>
+<ul>
+<li><strong>Azure</strong>: Shared Access Signature (SAS). Prefer a <strong>user delegation SAS</strong> signed with an Entra ID credential over an account-key SAS.</li>
+<li><strong>AWS S3</strong>: presigned URL (or presigned POST with conditions such as max size).</li>
+</ul>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as Hospital portal
+    participant API as Claims API
+    participant DB as Azure SQL
+    participant B as Blob Storage
+    participant EG as Event Grid
+    U-&gt;&gt;API: POST /claims/1007/documents (fileName bill.pdf, size)
+    API-&gt;&gt;API: authorise user for claim 1007, validate type and size
+    API-&gt;&gt;DB: insert ClaimDocuments (PendingUpload)
+    API--&gt;&gt;U: 201 uploadUrl (SAS, write-only, 10 min), documentId
+    U-&gt;&gt;B: PUT bill.pdf directly with SAS URL
+    B--&gt;&gt;U: 201 Created
+    B-&gt;&gt;EG: BlobCreated event
+    EG-&gt;&gt;API: notify (or a queue to the scanner)
+    API-&gt;&gt;DB: Status = Scanning
+</code></pre>
+<pre><code class="language-http">POST /api/claims/1007/documents
+Content-Type: application/json
+
+{ &quot;fileName&quot;: &quot;bill.pdf&quot;, &quot;contentType&quot;: &quot;application/pdf&quot;, &quot;sizeBytes&quot;: 845123 }
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  &quot;documentId&quot;: &quot;7f3c2a1e-0d4b-4e7a-9a51-2f1b8c6d9e00&quot;,
+  &quot;uploadUrl&quot;: &quot;https://claimsdocs.blob.core.windows.net/claim-documents/claims/1007/7f3c2a1e-...?sv=...&amp;se=...&amp;sp=cw&amp;sig=...&quot;,
+  &quot;expiresAt&quot;: &quot;2026-12-02T10:10:00Z&quot;
+}
+</code></pre>
+<p>SAS / presigned URL rules:</p>
+<ul>
+<li><strong>Minimal permissions</strong>: create/write only for uploads, read only for downloads; never list or delete.</li>
+<li><strong>Short expiry</strong> (minutes), and scoped to <strong>one blob</strong>, not a container.</li>
+<li>HTTPS only; optionally restrict IP ranges.</li>
+<li>Validate size and content type at the API; enforce again after upload (the client could lie).</li>
+<li>Treat URLs as secrets: do not log them in full.</li>
+</ul>
+<h2>5. Multipart, Chunked and Resumable Uploads</h2>
+<p>Large files (videos, big scanned bundles) over unreliable mobile networks need chunking.</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Azure Blob (block blobs)</td>
+<td>Upload blocks with <code>Put Block</code> (each with a block ID), then <code>Put Block List</code> commits them in order. Uncommitted blocks are discarded after a period</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>Multipart upload: initiate, upload parts (each has an ETag), complete with the part list; abort or lifecycle-clean incomplete uploads</td>
+</tr>
+<tr>
+<td>Protocol level</td>
+<td><strong>tus</strong> open protocol for resumable uploads over HTTP</td>
+</tr>
+</tbody></table>
+<p>Benefits: parallel part uploads (faster), retry only failed parts, resume after disconnect (client asks which parts exist), and files larger than a single-request limit.</p>
+<pre><code class="language-text">Uploading a 2 GB video in 8 MB chunks:
+  2,048 MB / 8 MB = 256 parts
+  4 parallel uploads at ~5 MB/s each = ~20 MB/s -&gt; ~2,048 / 20 ~ 102 s
+  A dropped connection costs one 8 MB part, not the whole 2 GB
+</code></pre>
+<p>The .NET <code>BlobClient.UploadAsync</code> with <code>StorageTransferOptions</code> (<code>MaximumTransferSize</code>, <code>MaximumConcurrency</code>) chunks and parallelises for you on the server side; browser clients can use the JavaScript SDK with the SAS URL.</p>
+<h2>6. Downloads via CDN</h2>
+<ul>
+<li><strong>Public, cacheable content</strong> (product images, static assets, public videos): serve via a CDN (Azure Front Door, CloudFront) with the storage account as origin. Use versioned keys (<code>logo.v3.png</code>) or content hashes for cache busting (see Content Delivery Networks (CDN)).</li>
+<li><strong>Private content</strong> (medical bills): never public. Options:<ul>
+<li>API checks authorisation, then returns a <strong>short-lived read SAS</strong> (or 302 redirect to it). Set <code>Content-Disposition: attachment; filename=&quot;bill.pdf&quot;</code> via SAS response headers.</li>
+<li>CDN with signed URLs/tokens, if the CDN supports private origin auth.</li>
+<li>Stream through the API only when you must transform or audit every byte.</li>
+</ul>
+</li>
+<li>Support <strong>range requests</strong> (<code>Range: bytes=...</code>) for video seeking and resumable downloads; object stores support them natively.</li>
+</ul>
+<h2>7. Lifecycle Tiers</h2>
+<table>
+<thead>
+<tr>
+<th>Tier (Azure)</th>
+<th>AWS S3 roughly</th>
+<th>Storage cost</th>
+<th>Access cost / latency</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hot</td>
+<td>S3 Standard</td>
+<td>Highest</td>
+<td>Lowest, instant</td>
+<td>Active claims, recent uploads</td>
+</tr>
+<tr>
+<td>Cool</td>
+<td>S3 Standard-IA</td>
+<td>Lower</td>
+<td>Higher per access, instant; minimum retention period applies</td>
+<td>Claims closed in the last year</td>
+</tr>
+<tr>
+<td>Cold</td>
+<td>S3 Glacier Instant Retrieval (roughly)</td>
+<td>Lower still</td>
+<td>Higher per access, instant; longer minimum period</td>
+<td>Rarely read, kept for audit</td>
+</tr>
+<tr>
+<td>Archive</td>
+<td>S3 Glacier Flexible / Deep Archive</td>
+<td>Lowest</td>
+<td>Offline: must <strong>rehydrate</strong> (hours) before reading</td>
+<td>Regulatory retention (e.g. 7 to 10 years)</td>
+</tr>
+</tbody></table>
+<p>Check current docs for exact minimum retention days, early-deletion fees and rehydration times.</p>
+<p><strong>Lifecycle policies</strong> move or delete blobs automatically by age or last access:</p>
+<pre><code class="language-json">{
+  &quot;rules&quot;: [
+    {
+      &quot;name&quot;: &quot;claim-docs-aging&quot;,
+      &quot;enabled&quot;: true,
+      &quot;type&quot;: &quot;Lifecycle&quot;,
+      &quot;definition&quot;: {
+        &quot;filters&quot;: { &quot;blobTypes&quot;: [ &quot;blockBlob&quot; ], &quot;prefixMatch&quot;: [ &quot;claim-documents/claims/&quot; ] },
+        &quot;actions&quot;: {
+          &quot;baseBlob&quot;: {
+            &quot;tierToCool&quot;:    { &quot;daysAfterModificationGreaterThan&quot;: 90 },
+            &quot;tierToArchive&quot;: { &quot;daysAfterModificationGreaterThan&quot;: 365 },
+            &quot;delete&quot;:        { &quot;daysAfterModificationGreaterThan&quot;: 3650 }
+          }
+        }
+      }
+    }
+  ]
+}
+</code></pre>
+<pre><code class="language-text">Storage estimate for claim documents:
+  10 million claims/year * 3 documents * 1 MB avg = 30 TB/year
+  10-year retention = 300 TB total
+  Hot:     latest 90 days  ~ 30 TB * 90/365 ~ 7.4 TB
+  Cool:    days 90-365     ~ 30 TB * 275/365 ~ 22.6 TB
+  Archive: older           ~ 300 - 30 = 270 TB
+  Most data sits in the cheapest tier.
+</code></pre>
+<h2>8. Versioning, Soft Delete and Protection</h2>
+<ul>
+<li><strong>Versioning</strong>: every overwrite keeps the previous version; restore after accidental overwrite or ransomware.</li>
+<li><strong>Soft delete</strong> (blobs and containers): deleted data is retained for N days and can be undeleted.</li>
+<li><strong>Point-in-time restore</strong> (Azure, block blobs) and <strong>object replication</strong> to another account/region.</li>
+<li><strong>Immutability policies / legal hold</strong>: time-based retention so nobody, including admins, can delete (S3 Object Lock compliance mode similar).</li>
+<li><strong>Resource locks</strong> on the storage account to prevent deleting the whole account.</li>
+<li>Access: disable shared key access where possible, use <strong>managed identities + Azure RBAC</strong>, private endpoints, and encryption at rest (Microsoft-managed or customer-managed keys). More in Security in System Design.</li>
+</ul>
+<h2>9. Virus Scanning Pipeline</h2>
+<p>User uploads are untrusted. Do not make a file available to other users (adjusters, hospital staff) until it is scanned.</p>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Client upload via SAS&quot;] --&gt; Q[&quot;Quarantine container&quot;]
+    Q --&gt;|&quot;BlobCreated event&quot;| EG[&quot;Event Grid / queue&quot;]
+    EG --&gt; S[&quot;Scanner worker (ClamAV or Defender for Storage)&quot;]
+    S --&gt;|&quot;clean&quot;| C[&quot;Clean container&quot;]
+    S --&gt;|&quot;infected&quot;| X[&quot;Infected container + alert&quot;]
+    C --&gt; DB[&quot;Update ClaimDocuments: Clean&quot;]
+    C --&gt; OCR[&quot;OCR / extraction worker&quot;]
+</code></pre>
+<p>Steps:</p>
+<ol>
+<li>Upload to a <strong>quarantine</strong> container that only the scanner can read.</li>
+<li>A <code>BlobCreated</code> event (Event Grid, S3 event notifications) triggers the scanner via a queue (retries, DLQ; see Message Queues &amp; Event Streaming).</li>
+<li>Scan (Microsoft Defender for Storage malware scanning, ClamAV in a container, or a third-party API). Also verify <strong>magic bytes</strong> match the claimed type (a <code>.pdf</code> that is really an <code>.exe</code>), file size limits, and optionally strip active content.</li>
+<li>Copy clean files to the main container (or tag them <code>scan=clean</code>), update the database status, trigger downstream processing (OCR, thumbnailing).</li>
+<li>Move infected files to an isolated container, alert, and mark the document rejected.</li>
+</ol>
+<h2>10. Azure Blob Storage vs Amazon S3</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Azure Blob Storage</th>
+<th>Amazon S3</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Namespace</td>
+<td>Storage account &gt; container &gt; blob</td>
+<td>Bucket (globally unique name) &gt; object</td>
+</tr>
+<tr>
+<td>Object types</td>
+<td>Block blobs (files), append blobs (logs), page blobs (VM disks)</td>
+<td>Objects (single type)</td>
+</tr>
+<tr>
+<td>Temporary access</td>
+<td>SAS (user delegation, service, account)</td>
+<td>Presigned URLs, presigned POST</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>Entra ID + RBAC, managed identities</td>
+<td>IAM policies, bucket policies, roles</td>
+</tr>
+<tr>
+<td>Tiers</td>
+<td>Hot, Cool, Cold, Archive</td>
+<td>Standard, Intelligent-Tiering, Standard-IA, One Zone-IA, Glacier classes</td>
+</tr>
+<tr>
+<td>Redundancy</td>
+<td>LRS, ZRS, GRS, GZRS (RA variants)</td>
+<td>Multi-AZ by default (except One Zone), Cross-Region Replication</td>
+</tr>
+<tr>
+<td>Events</td>
+<td>Event Grid</td>
+<td>S3 Event Notifications, EventBridge</td>
+</tr>
+<tr>
+<td>Analytics</td>
+<td>ADLS Gen2 hierarchical namespace</td>
+<td>S3 + Lake Formation / Athena</td>
+</tr>
+<tr>
+<td>WORM</td>
+<td>Immutable storage policies</td>
+<td>Object Lock</td>
+</tr>
+</tbody></table>
+<p>Both are strongly consistent, massively scalable and broadly equivalent for system design; pick the one matching your cloud. Check current docs for limits (max object size, request rates per partition/prefix).</p>
+<h2>11. Claims Example: Generating an Upload SAS in C#</h2>
+<p>Uses <code>Azure.Storage.Blobs</code> and <code>Azure.Identity</code> with a <strong>user delegation SAS</strong> (no account keys in config). The API&#39;s managed identity needs a role such as <em>Storage Blob Delegator</em> plus data permissions.</p>
+<pre><code class="language-csharp">using Azure.Identity;
+using Azure.Storage.Blobs;
+using Azure.Storage.Sas;
+
+public sealed class ClaimDocumentService(BlobServiceClient blobService, ClaimsDbContext db)
+{
+    private const string Container = &quot;claim-quarantine&quot;;
+    private static readonly string[] AllowedTypes = [&quot;application/pdf&quot;, &quot;image/jpeg&quot;, &quot;image/png&quot;];
+    private const long MaxBytes = 20 * 1024 * 1024;   // 20 MB
+
+    public async Task&lt;UploadTicket&gt; CreateUploadAsync(long claimId, string fileName, string contentType,
+                                                      long sizeBytes, string userId, CancellationToken ct)
+    {
+        if (!AllowedTypes.Contains(contentType)) throw new ValidationException(&quot;Unsupported file type&quot;);
+        if (sizeBytes &lt;= 0 || sizeBytes &gt; MaxBytes) throw new ValidationException(&quot;File too large&quot;);
+
+        var documentId = Guid.NewGuid();
+        var blobPath = $&quot;claims/{claimId}/{documentId}{Path.GetExtension(fileName).ToLowerInvariant()}&quot;;
+
+        db.ClaimDocuments.Add(new ClaimDocument
+        {
+            DocumentId = documentId, ClaimId = claimId, FileName = Path.GetFileName(fileName),
+            BlobPath = blobPath, ContentType = contentType, SizeBytes = sizeBytes,
+            Status = &quot;PendingUpload&quot;, UploadedBy = userId
+        });
+        await db.SaveChangesAsync(ct);
+
+        var startsOn = DateTimeOffset.UtcNow.AddMinutes(-2);     // tolerate clock skew
+        var expiresOn = DateTimeOffset.UtcNow.AddMinutes(10);
+
+        // Delegation key is obtained with Entra ID; in production request a longer-lived key
+        // (max 7 days) once and cache it instead of calling this per upload
+        var key = await blobService.GetUserDelegationKeyAsync(startsOn, expiresOn, ct);
+
+        var sas = new BlobSasBuilder
+        {
+            BlobContainerName = Container,
+            BlobName = blobPath,
+            Resource = &quot;b&quot;,                                       // a single blob
+            StartsOn = startsOn,
+            ExpiresOn = expiresOn,
+            Protocol = SasProtocol.Https
+        };
+        sas.SetPermissions(BlobSasPermissions.Create | BlobSasPermissions.Write);
+
+        var blobClient = blobService.GetBlobContainerClient(Container).GetBlobClient(blobPath);
+        var uri = new BlobUriBuilder(blobClient.Uri)
+        {
+            Sas = sas.ToSasQueryParameters(key.Value, blobService.AccountName)
+        }.ToUri();
+
+        return new UploadTicket(documentId, uri, expiresOn);
+    }
+}
+
+public record UploadTicket(Guid DocumentId, Uri UploadUrl, DateTimeOffset ExpiresAt);
+</code></pre>
+<pre><code class="language-csharp">// Program.cs
+builder.Services.AddSingleton(_ =&gt; new BlobServiceClient(
+    new Uri(&quot;https://claimsdocs.blob.core.windows.net&quot;), new DefaultAzureCredential()));
+</code></pre>
+<p>The browser then uploads with <code>PUT {uploadUrl}</code> and header <code>x-ms-blob-type: BlockBlob</code>. A download endpoint does the same with <code>BlobSasPermissions.Read</code>, the clean container, a 5-minute expiry, and <code>ContentDisposition = &quot;attachment; filename=\&quot;bill.pdf\&quot;&quot;</code>, after checking the caller may see claim 1007. Remember to configure <strong>CORS</strong> on the storage account for browser uploads.</p>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Use object storage for files; keep metadata and the blob key in the database.</li>
+<li>Let clients upload and download directly with short-lived, single-blob, least-privilege SAS / presigned URLs.</li>
+<li>Chunked/multipart uploads give parallelism, retries per part and resumability.</li>
+<li>Durability comes from replication or erasure coding across fault domains; choose redundancy (LRS/ZRS/GRS) by risk.</li>
+<li>Lifecycle policies move data to cool/cold/archive tiers and delete it after retention.</li>
+<li>Protect against mistakes and attacks with versioning, soft delete, immutability and RBAC.</li>
+<li>Quarantine and scan uploads before anyone else can open them.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Block = disks (DBs, VMs) | File = SMB/NFS shares | Object = HTTP, key + bytes + metadata
+DB row: DocumentId, ClaimId, FileName, BlobPath, ContentType, Size, Hash, Status
+Upload: API authorises -&gt; SAS (create/write, 1 blob, ~10 min, HTTPS) -&gt; client PUT -&gt; event -&gt; scan
+Download: authorise -&gt; read SAS (~5 min) or CDN for public content
+Large files: blocks/multipart (e.g. 8 MB parts), parallel, resumable
+Durability: 3x replication vs erasure coding (6+3 = 1.5x)
+Tiers: Hot -&gt; Cool -&gt; Cold -&gt; Archive (rehydrate hours); lifecycle rules by age
+Protection: versioning, soft delete, immutability, managed identity + RBAC, private endpoints
+Keys: generated (claims/{id}/{guid}.pdf), never raw user file names
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Compare block, file and object storage</li>
+<li><input disabled="" type="checkbox"> Explain buckets, keys, metadata and object immutability</li>
+<li><input disabled="" type="checkbox"> Design a documents table that references blobs</li>
+<li><input disabled="" type="checkbox"> Draw the direct-upload sequence with a SAS / presigned URL</li>
+<li><input disabled="" type="checkbox"> List SAS safety rules</li>
+<li><input disabled="" type="checkbox"> Explain multipart/resumable uploads</li>
+<li><input disabled="" type="checkbox"> Describe hot/cool/archive tiers and a lifecycle policy</li>
+<li><input disabled="" type="checkbox"> Explain versioning, soft delete and immutability</li>
+<li><input disabled="" type="checkbox"> Design a virus scanning pipeline</li>
+<li><input disabled="" type="checkbox"> Generate a user delegation SAS in C#</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not store files in the database?</strong> It bloats the DB and backups, costs more per GB, and pushes large payloads through the app; object storage is cheaper and scales further.</li>
+<li><strong>Object vs block storage?</strong> Object storage is accessed over HTTP by key with whole-object writes; block storage is a raw disk mounted by a machine with in-place updates.</li>
+<li><strong>How do clients upload large files without going through your API?</strong> The API authorises and returns a presigned URL / SAS; the client uploads directly to storage.</li>
+<li><strong>How do you secure a SAS?</strong> Single blob, minimal permissions, short expiry, HTTPS only, user delegation key, never logged.</li>
+<li><strong>How do multipart uploads help?</strong> Parallel parts, retry only failed parts, resume after disconnect, and support very large files.</li>
+<li><strong>How do object stores achieve high durability?</strong> Multiple replicas or erasure-coded fragments across disks, racks, zones and optionally regions, plus integrity checks and repair.</li>
+<li><strong>Erasure coding vs replication?</strong> Erasure coding uses less storage (e.g. 1.5x vs 3x) for similar durability, at the cost of more CPU and slower rebuilds.</li>
+<li><strong>What are access tiers?</strong> Price/performance classes (hot, cool, cold, archive) trading storage cost against access cost and latency.</li>
+<li><strong>What does archive tier imply?</strong> Very cheap storage, but blobs must be rehydrated (hours) before reading and have minimum retention periods.</li>
+<li><strong>How do you protect against accidental deletion?</strong> Soft delete, versioning, immutability policies, resource locks and least-privilege RBAC.</li>
+<li><strong>How do you serve private documents fast?</strong> Authorise in the API, then issue a short-lived read SAS or signed CDN URL.</li>
+<li><strong>How do you keep the DB and blob store consistent?</strong> Write the DB row as pending, confirm on the blob-created event, and run an orphan cleanup job.</li>
+<li><strong>How do you handle malware in uploads?</strong> Upload to quarantine, scan via an event-driven worker, verify file type, and only then promote to the clean container.</li>
+<li><strong>Azure Blob vs S3?</strong> Functionally similar: SAS vs presigned URLs, Entra RBAC vs IAM, similar tiers and redundancy options; choose by cloud platform.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/message-queues-and-event-streaming/"><small>← Previous</small>Message Queues &amp; Event Streaming</a>
+          <a class="next" href="../../system-design/search-systems/"><small>Next →</small>Search Systems</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

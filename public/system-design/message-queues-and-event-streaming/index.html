@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Message Queues &amp; Event Streaming · System Design · Exec Recall</title>
+  <meta name="description" content="Asynchronous messaging lets services hand work to each other without waiting, absorbing spikes and isolating failures. This page covers why to use messaging…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/message-queues-and-event-streaming/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Message Queues &amp; Event Streaming · System Design · Exec Recall">
+  <meta property="og:description" content="Asynchronous messaging lets services hand work to each other without waiting, absorbing spikes and isolating failures. This page covers why to use messaging…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/message-queues-and-event-streaming/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Message Queues &amp; Event Streaming · System Design · Exec Recall">
+  <meta name="twitter:description" content="Asynchronous messaging lets services hand work to each other without waiting, absorbing spikes and isolating failures. This page covers why to use messaging…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Message Queues & Event Streaming","item":"https://execrecall.vercel.app/system-design/message-queues-and-event-streaming/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Message Queues & Event Streaming","description":"Asynchronous messaging lets services hand work to each other without waiting, absorbing spikes and isolating failures. This page covers why to use messaging…","url":"https://execrecall.vercel.app/system-design/message-queues-and-event-streaming/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/" class="active"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Message Queues &amp; Event Streaming</span></div>
+          <article class="md" id="md"><h1>Message Queues &amp; Event Streaming</h1>
+<p>Asynchronous messaging lets services hand work to each other without waiting, absorbing spikes and isolating failures. This page covers why to use messaging, queues vs pub/sub vs log-based streaming, RabbitMQ, Azure Service Bus, Azure Event Hubs and Kafka, delivery guarantees, ordering, back-pressure, dead-letter queues, an idempotent consumer in C#, and how to choose a broker.</p>
+<h2>1. Why Asynchronous Messaging</h2>
+<p>In a synchronous chain, the caller waits for every downstream call. If the fraud-check service is slow or down, claim submission is slow or fails.</p>
+<pre><code class="language-mermaid">graph LR
+    subgraph Sync[&quot;Synchronous&quot;]
+        A1[&quot;Claims API&quot;] --&gt; B1[&quot;Fraud check&quot;]
+        B1 --&gt; C1[&quot;Notification&quot;]
+    end
+    subgraph Async[&quot;Asynchronous&quot;]
+        A2[&quot;Claims API&quot;] --&gt; Q[&quot;Queue / topic&quot;]
+        Q --&gt; B2[&quot;Fraud check worker&quot;]
+        Q --&gt; C2[&quot;Notification worker&quot;]
+    end
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Decoupling</strong></td>
+<td>Producer does not know who consumes, how many, or whether they are up</td>
+</tr>
+<tr>
+<td><strong>Buffering</strong></td>
+<td>Messages wait safely if consumers are down or slow</td>
+</tr>
+<tr>
+<td><strong>Load levelling</strong></td>
+<td>A spike of 10,000 claims in a minute is drained at a steady rate the database can handle</td>
+</tr>
+<tr>
+<td><strong>Scaling</strong></td>
+<td>Add consumers to increase throughput (competing consumers)</td>
+</tr>
+<tr>
+<td><strong>Resilience</strong></td>
+<td>Retries, dead-lettering, failure isolation</td>
+</tr>
+<tr>
+<td><strong>Fan-out</strong></td>
+<td>One event, many independent reactions (fraud, notifications, analytics)</td>
+</tr>
+</tbody></table>
+<p>Costs: eventual consistency, harder debugging (correlation IDs, tracing, see Observability &amp; Reliability), duplicate messages, ordering challenges, and one more piece of infrastructure.</p>
+<p><strong>Use async when</strong> the caller does not need the result immediately: sending emails, generating PDFs, OCR of uploaded bills, fraud scoring, updating search indexes, analytics. Keep it <strong>sync</strong> when the user needs the answer now (e.g. &quot;is this policy active?&quot;).</p>
+<pre><code class="language-text">Load levelling example:
+  Month-end spike: 60,000 claims submitted in 10 minutes = 100 claims/s
+  Adjudication workers process 25 claims/s sustained
+  Backlog after 10 min: (100 - 25) * 600 s = 45,000 messages
+  Drain time after spike: 45,000 / 25 = 1,800 s = 30 minutes
+  -&gt; acceptable if SLA for adjudication is hours; API stays fast throughout
+</code></pre>
+<h2>2. Three Messaging Models</h2>
+<pre><code class="language-mermaid">graph TD
+    subgraph P2P[&quot;Point-to-point queue&quot;]
+        P1[&quot;Producer&quot;] --&gt; Q1[&quot;Queue&quot;]
+        Q1 --&gt; W1[&quot;Worker 1&quot;]
+        Q1 --&gt; W2[&quot;Worker 2&quot;]
+    end
+    subgraph PS[&quot;Publish/subscribe&quot;]
+        P2[&quot;Publisher&quot;] --&gt; T[&quot;Topic&quot;]
+        T --&gt; S1[&quot;Subscription: fraud&quot;]
+        T --&gt; S2[&quot;Subscription: email&quot;]
+    end
+    subgraph LOG[&quot;Log-based stream&quot;]
+        P3[&quot;Producer&quot;] --&gt; L[&quot;Partitioned log&quot;]
+        L --&gt; G1[&quot;Consumer group A: offset 120&quot;]
+        L --&gt; G2[&quot;Consumer group B: offset 87&quot;]
+    end
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Point-to-point queue</th>
+<th>Pub/sub (topics)</th>
+<th>Log-based streaming</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Each message goes to</td>
+<td>One consumer (competing consumers)</td>
+<td>Every subscription (each sub is like its own queue)</td>
+<td>Every consumer group; within a group, one consumer per partition</td>
+</tr>
+<tr>
+<td>After consumption</td>
+<td>Deleted (acknowledged)</td>
+<td>Deleted per subscription</td>
+<td><strong>Retained</strong> for a time/size window; consumers track offsets</td>
+</tr>
+<tr>
+<td>Replay</td>
+<td>No</td>
+<td>No</td>
+<td><strong>Yes</strong>: rewind the offset</td>
+</tr>
+<tr>
+<td>Ordering</td>
+<td>FIFO-ish; strict with sessions/single consumer</td>
+<td>Per subscription</td>
+<td>Strict <strong>per partition</strong></td>
+</tr>
+<tr>
+<td>Throughput</td>
+<td>Thousands to tens of thousands/s per queue</td>
+<td>Similar</td>
+<td>Hundreds of thousands to millions/s</td>
+</tr>
+<tr>
+<td>Per-message features</td>
+<td>Rich: TTL, delay, DLQ, priority, transactions</td>
+<td>Rich: filters</td>
+<td>Minimal; consumers handle logic</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Work distribution, commands</td>
+<td>Domain events to multiple services</td>
+<td>Event streaming, telemetry, CDC, analytics, event sourcing</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td>RabbitMQ queues, Service Bus queues, SQS</td>
+<td>Service Bus topics, RabbitMQ exchanges, SNS, Event Grid</td>
+<td>Kafka, Event Hubs, Kinesis, Pulsar, Redis Streams</td>
+</tr>
+</tbody></table>
+<p><strong>Commands vs events</strong>: a command (<code>ProcessClaim</code>) is sent to one handler that should do it; an event (<code>ClaimSubmitted</code>) announces a fact and anyone may react. Queues fit commands; topics and streams fit events (see Event-Driven Architecture, CQRS &amp; Event Sourcing).</p>
+<h2>3. RabbitMQ</h2>
+<p>An open-source broker implementing AMQP 0-9-1. Producers publish to <strong>exchanges</strong>; exchanges route to <strong>queues</strong> via <strong>bindings</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Exchange type</th>
+<th>Routing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Direct</td>
+<td>Exact routing key match</td>
+</tr>
+<tr>
+<td>Topic</td>
+<td>Pattern match (<code>claims.*.approved</code>)</td>
+</tr>
+<tr>
+<td>Fanout</td>
+<td>Every bound queue</td>
+</tr>
+<tr>
+<td>Headers</td>
+<td>Match on message headers</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">graph LR
+    P[&quot;Claims API&quot;] --&gt; X[&quot;Topic exchange: claims&quot;]
+    X --&gt;|&quot;claims.submitted&quot;| Q1[&quot;fraud-queue&quot;]
+    X --&gt;|&quot;claims.#&quot;| Q2[&quot;audit-queue&quot;]
+    Q1 --&gt; C1[&quot;Fraud workers&quot;]
+    Q2 --&gt; C2[&quot;Audit worker&quot;]
+</code></pre>
+<ul>
+<li>Consumers <strong>ack</strong> after processing; unacked messages are redelivered. <strong>Prefetch</strong> limits how many unacked messages a consumer holds (back-pressure).</li>
+<li>Dead-letter exchanges for rejected/expired messages; quorum queues (Raft) for replicated durability; Streams for log-style replay.</li>
+<li>Great for flexible routing and task queues. .NET client: <code>RabbitMQ.Client</code>; frameworks: MassTransit, NServiceBus, Wolverine.</li>
+</ul>
+<h2>4. Azure Service Bus</h2>
+<p>A fully managed enterprise broker.</p>
+<ul>
+<li><strong>Queues</strong>: point-to-point with competing consumers.</li>
+<li><strong>Topics and subscriptions</strong>: pub/sub; each subscription can have <strong>SQL-like filters</strong> (<code>Amount &gt; 100000</code>) and actions.</li>
+<li><strong>Peek-lock</strong>: a receiver locks a message, processes it, then <strong>completes</strong> it; if it crashes or the lock expires, the message becomes visible again. <strong>Receive-and-delete</strong> mode gives at-most-once.</li>
+<li><strong>Sessions</strong>: messages with the same <code>SessionId</code> are delivered <strong>in order to one consumer at a time</strong> (FIFO per session, e.g. per <code>ClaimId</code>).</li>
+<li><strong>Dead-letter queue (DLQ)</strong>: each queue/subscription has a sub-queue for messages exceeding <code>MaxDeliveryCount</code>, expiring, or explicitly dead-lettered.</li>
+<li><strong>Duplicate detection</strong> on <code>MessageId</code> within a time window, <strong>scheduled messages</strong>, <strong>deferral</strong>, transactions within a namespace.</li>
+<li>Tiers: Basic (no topics), Standard, Premium (dedicated resources, larger messages). Check current docs for message size and throughput limits.</li>
+</ul>
+<pre><code class="language-mermaid">graph LR
+    API[&quot;Claims API&quot;] --&gt;|&quot;ClaimSubmitted&quot;| T[&quot;Topic: claims&quot;]
+    T --&gt; S1[&quot;Sub: adjudication&quot;]
+    T --&gt; S2[&quot;Sub: notifications&quot;]
+    T --&gt; S3[&quot;Sub: high-value (Amount over 100000)&quot;]
+    S1 --&gt; DLQ1[&quot;DLQ&quot;]
+</code></pre>
+<pre><code class="language-csharp">// Publish (Azure.Messaging.ServiceBus)
+await using var client = new ServiceBusClient(connectionString);
+ServiceBusSender sender = client.CreateSender(&quot;claims&quot;);
+
+var message = new ServiceBusMessage(BinaryData.FromObjectAsJson(new { ClaimId = 1007, PolicyId = &quot;POL-1001&quot;, Amount = 25000m }))
+{
+    MessageId = &quot;claim-1007-submitted&quot;,       // enables duplicate detection
+    SessionId = &quot;1007&quot;,                       // ordered per claim (session-enabled entity)
+    Subject = &quot;ClaimSubmitted&quot;,
+    CorrelationId = Activity.Current?.TraceId.ToString()
+};
+await sender.SendMessageAsync(message);
+</code></pre>
+<h2>5. Azure Event Hubs</h2>
+<p>A managed, partitioned <strong>event ingestion log</strong> for high-throughput streaming (telemetry, clickstreams, CDC, logs).</p>
+<ul>
+<li>Partitions, consumer groups, offsets and time-based retention, the same model as Kafka.</li>
+<li>Exposes a <strong>Kafka-compatible endpoint</strong> (on supported tiers), so Kafka clients can connect without running Kafka.</li>
+<li><strong>Capture</strong> writes events to Blob Storage / Data Lake in Avro or Parquet automatically.</li>
+<li>Scale by throughput units / processing units; check current docs for limits.</li>
+<li>.NET: <code>EventProcessorClient</code> handles partition ownership and <strong>checkpointing</strong> (stores offsets in Blob Storage).</li>
+</ul>
+<p>Service Bus vs Event Hubs in one line: <strong>Service Bus for business messages that each need reliable handling; Event Hubs for high-volume streams consumed by position.</strong> Azure <strong>Event Grid</strong> is a third option: lightweight push-based event routing (e.g. &quot;blob created&quot;) with HTTP/webhook delivery.</p>
+<h2>6. Apache Kafka</h2>
+<p>A distributed, replicated, append-only <strong>commit log</strong>.</p>
+<pre><code class="language-mermaid">graph LR
+    P[&quot;Producers&quot;] --&gt; T0[&quot;Partition 0&quot;]
+    P --&gt; T1[&quot;Partition 1&quot;]
+    P --&gt; T2[&quot;Partition 2&quot;]
+    subgraph GA[&quot;Consumer group: adjudication&quot;]
+        CA1[&quot;Consumer 1&quot;]
+        CA2[&quot;Consumer 2&quot;]
+    end
+    subgraph GB[&quot;Consumer group: analytics&quot;]
+        CB1[&quot;Consumer 1&quot;]
+    end
+    T0 --&gt; CA1
+    T1 --&gt; CA1
+    T2 --&gt; CA2
+    T0 --&gt; CB1
+    T1 --&gt; CB1
+    T2 --&gt; CB1
+</code></pre>
+<p><strong>Key concepts:</strong></p>
+<ul>
+<li><strong>Topic</strong> split into <strong>partitions</strong>; each partition is an ordered, immutable sequence of records with increasing <strong>offsets</strong>.</li>
+<li><strong>Partition key</strong>: records with the same key (e.g. <code>ClaimId</code>) go to the same partition, so they are <strong>ordered</strong> relative to each other.</li>
+<li><strong>Replication</strong>: each partition has a leader and followers (replication factor 3 is common); <code>acks=all</code> + <code>min.insync.replicas=2</code> for durability.</li>
+<li><strong>Consumer group</strong>: the partitions are divided among the group&#39;s consumers; each partition is read by <strong>one</strong> consumer in a group. More consumers than partitions means idle consumers, so <strong>partition count caps parallelism</strong>.</li>
+<li><strong>Offsets</strong>: consumers commit the offset they have processed; on restart or rebalance they resume from it. Rewinding offsets = <strong>replay</strong>.</li>
+<li><strong>Retention</strong>: by time (e.g. 7 days) or size, or <strong>log compaction</strong> (keep the latest value per key, good for changelog/state topics).</li>
+</ul>
+<pre><code class="language-text">Sizing partitions:
+  Target 50,000 events/s; one consumer instance handles ~5,000/s
+  Need &gt;= 50,000 / 5,000 = 10 consumers -&gt; at least 10 partitions
+  Plan for 3x growth -&gt; 30 partitions (adding partitions later changes key-&gt;partition mapping)
+Retention storage:
+  50,000/s * 1 KB = 50 MB/s; per day 50 MB * 86,400 = 4.32 TB
+  7 days = ~30 TB, x 3 replicas = ~91 TB on disk
+</code></pre>
+<p>Kafka ecosystem: Kafka Connect (connectors, Debezium for CDC), Kafka Streams/ksqlDB, Schema Registry (Avro/Protobuf/JSON schemas). Managed: Confluent Cloud, Amazon MSK, Event Hubs (Kafka endpoint). .NET client: <code>Confluent.Kafka</code>.</p>
+<h2>7. Delivery Guarantees</h2>
+<table>
+<thead>
+<tr>
+<th>Guarantee</th>
+<th>How it happens</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>At-most-once</strong></td>
+<td>Ack/commit <strong>before</strong> processing (or fire-and-forget)</td>
+<td>Crash after ack loses the message</td>
+</tr>
+<tr>
+<td><strong>At-least-once</strong></td>
+<td>Process, <strong>then</strong> ack/commit; redeliver if no ack</td>
+<td>Crash after processing but before ack causes a <strong>duplicate</strong></td>
+</tr>
+<tr>
+<td><strong>Exactly-once</strong></td>
+<td>Not achievable end-to-end across arbitrary systems in general</td>
+<td>Marketing term; usually scoped to one system</td>
+</tr>
+<tr>
+<td><strong>Effectively-once</strong></td>
+<td>At-least-once delivery + <strong>idempotent processing</strong></td>
+<td>The practical answer</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant B as Broker
+    participant C as Consumer
+    participant DB as Database
+    B-&gt;&gt;C: deliver message M1
+    C-&gt;&gt;DB: process M1 (approve claim)
+    DB--&gt;&gt;C: ok
+    Note over C: crash before ack
+    B-&gt;&gt;C: redeliver M1 (lock expired)
+    C-&gt;&gt;DB: already processed? yes, skip
+    C-&gt;&gt;B: ack M1
+</code></pre>
+<p>Kafka offers &quot;exactly-once semantics&quot; via idempotent producers and transactions for <strong>read-process-write within Kafka</strong>; once you write to an external database, you still need idempotency. Service Bus duplicate detection removes duplicate <strong>sends</strong> within a window, not duplicate processing.</p>
+<p>Also consider the <strong>producer side</strong>: saving to the database and publishing a message are two separate operations. If you commit the claim and then crash before publishing, the event is lost. The <strong>transactional outbox</strong> pattern fixes this (see Distributed Transactions: Saga &amp; Outbox).</p>
+<h2>8. Idempotent Consumer in C#</h2>
+<p>Record processed message IDs in the <strong>same transaction</strong> as the business change.</p>
+<pre><code class="language-sql">CREATE TABLE dbo.ProcessedMessages (
+    MessageId   nvarchar(128) NOT NULL PRIMARY KEY,
+    Consumer    nvarchar(64)  NOT NULL,
+    ProcessedAt datetime2     NOT NULL DEFAULT sysutcdatetime()
+);
+</code></pre>
+<pre><code class="language-csharp">public sealed class ClaimApprovedHandler(ClaimsDbContext db, ILogger&lt;ClaimApprovedHandler&gt; log)
+{
+    public async Task HandleAsync(ServiceBusReceivedMessage msg, CancellationToken ct)
+    {
+        var evt = msg.Body.ToObjectFromJson&lt;ClaimApproved&gt;()!;
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        // 1. Claim the message ID; the primary key rejects a second insert
+        db.ProcessedMessages.Add(new ProcessedMessage { MessageId = msg.MessageId, Consumer = &quot;payments&quot; });
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            log.LogInformation(&quot;Duplicate {MessageId} ignored&quot;, msg.MessageId);
+            return;                                   // caller completes the message
+        }
+
+        // 2. Business change in the same transaction
+        db.Payments.Add(new Payment { ClaimId = evt.ClaimId, Amount = evt.ApprovedAmount });
+        await db.SaveChangesAsync(ct);
+
+        await tx.CommitAsync(ct);                     // both rows commit or neither does
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException ex) =&gt;
+        ex.InnerException is SqlException { Number: 2627 or 2601 };
+}
+</code></pre>
+<pre><code class="language-csharp">// Processor wiring: complete only after successful handling (at-least-once)
+var processor = client.CreateProcessor(&quot;claims&quot;, &quot;payments&quot;,
+    new ServiceBusProcessorOptions { AutoCompleteMessages = false, MaxConcurrentCalls = 8 });
+
+processor.ProcessMessageAsync += async args =&gt;
+{
+    await handler.HandleAsync(args.Message, args.CancellationToken);
+    await args.CompleteMessageAsync(args.Message, args.CancellationToken);
+};
+processor.ProcessErrorAsync += args =&gt; { log.LogError(args.Exception, &quot;Bus error&quot;); return Task.CompletedTask; };
+await processor.StartProcessingAsync();
+</code></pre>
+<p>Other idempotency techniques: natural idempotency (<code>SET Status = &#39;Approved&#39;</code> rather than <code>Amount = Amount + x</code>), conditional updates with a version/ETag, upserts keyed by a business ID, and idempotency keys for external calls (payment gateways).</p>
+<h2>9. Ordering</h2>
+<p>Global ordering across a whole system does not scale; aim for <strong>ordering per entity</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Broker</th>
+<th>How to get per-entity order</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kafka / Event Hubs</td>
+<td>Same <strong>partition key</strong> (e.g. <code>ClaimId</code>) goes to one partition; one consumer per partition processes in order</td>
+</tr>
+<tr>
+<td>Service Bus</td>
+<td><strong>Sessions</strong> (<code>SessionId = ClaimId</code>); one receiver holds a session lock at a time</td>
+</tr>
+<tr>
+<td>RabbitMQ</td>
+<td>Single queue with a single consumer (or consistent-hash exchange to shard by key)</td>
+</tr>
+<tr>
+<td>SQS</td>
+<td>FIFO queues with <code>MessageGroupId</code></td>
+</tr>
+</tbody></table>
+<p>Ordering breakers: retries that re-queue a message behind later ones, parallel processing inside a consumer, and producers sending from multiple threads. Alternatively, make consumers <strong>tolerant of disorder</strong>: include a version or timestamp and ignore events older than the stored state.</p>
+<h2>10. Back-Pressure</h2>
+<p>When producers outrun consumers, something must give.</p>
+<ul>
+<li><strong>Buffer</strong>: queues absorb spikes (bounded by retention, size limits and the SLA).</li>
+<li><strong>Scale consumers</strong>: autoscale on queue length or consumer lag (KEDA on AKS/Container Apps does this for Service Bus, Event Hubs, Kafka, RabbitMQ).</li>
+<li><strong>Limit in-flight work</strong>: prefetch counts, <code>MaxConcurrentCalls</code>, bounded channels (<code>System.Threading.Channels</code> with <code>BoundedChannelFullMode.Wait</code>).</li>
+<li><strong>Push back on producers</strong>: return 429/503 with <code>Retry-After</code> (see Rate Limiting &amp; Throttling), or block when a bounded buffer is full.</li>
+<li><strong>Shed or sample</strong>: drop low-value data (debug telemetry) under overload.</li>
+</ul>
+<p>Monitor <strong>queue depth / consumer lag</strong> and <strong>age of the oldest message</strong>; they are the key health metrics.</p>
+<h2>11. Dead-Letter Queues and Poison Messages</h2>
+<p>A <strong>poison message</strong> fails every time (bad schema, missing reference, bug). Without protection it is retried forever and can block a session or partition.</p>
+<pre><code class="language-mermaid">graph LR
+    Q[&quot;claims queue&quot;] --&gt; W[&quot;Worker&quot;]
+    W --&gt;|&quot;fail, retry up to 10&quot;| Q
+    W --&gt;|&quot;exceeded MaxDeliveryCount&quot;| DLQ[&quot;Dead-letter queue&quot;]
+    DLQ --&gt; Ops[&quot;Alert + inspect + fix + resubmit&quot;]
+</code></pre>
+<p>Practice:</p>
+<ul>
+<li>Distinguish <strong>transient</strong> errors (timeouts, throttling: retry with exponential backoff, see Resilience Patterns) from <strong>permanent</strong> ones (validation failure: dead-letter immediately with a reason).</li>
+<li>Set a max delivery count (Service Bus <code>MaxDeliveryCount</code>, default 10 at the time of writing).</li>
+<li>Record the reason (<code>DeadLetterReason</code>, exception message) on the dead-lettered message.</li>
+<li>Alert on DLQ depth, build a tool to inspect and <strong>resubmit</strong> after fixing.</li>
+<li>Kafka has no built-in DLQ: write failures to a separate <code>claims.dlq</code> topic (or retry topics with delays) and move on so the partition is not blocked.</li>
+</ul>
+<h2>12. Choosing a Broker</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Good fit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reliable business commands/events on Azure, DLQ, sessions, transactions</td>
+<td><strong>Azure Service Bus</strong></td>
+</tr>
+<tr>
+<td>High-volume telemetry, clickstream, CDC, replay, analytics on Azure</td>
+<td><strong>Azure Event Hubs</strong></td>
+</tr>
+<tr>
+<td>Reacting to Azure resource events (blob created), webhooks</td>
+<td><strong>Azure Event Grid</strong></td>
+</tr>
+<tr>
+<td>Flexible routing, self-hosted, low latency task queues</td>
+<td><strong>RabbitMQ</strong></td>
+</tr>
+<tr>
+<td>Event streaming platform, replay, stream processing, large ecosystem</td>
+<td><strong>Kafka</strong> (self-managed, Confluent, MSK, or Event Hubs Kafka endpoint)</td>
+</tr>
+<tr>
+<td>Simple managed queue on AWS</td>
+<td><strong>SQS</strong> (+ <strong>SNS</strong> for fan-out)</td>
+</tr>
+<tr>
+<td>Very simple, already have Redis</td>
+<td><strong>Redis Streams</strong> (smaller scale, weaker durability guarantees)</td>
+</tr>
+<tr>
+<td>Background jobs inside one app</td>
+<td><code>Channel&lt;T&gt;</code> + <code>BackgroundService</code>, Hangfire, or Azure Storage Queues (see &quot;Background Services&quot; in the Web API section)</td>
+</tr>
+</tbody></table>
+<p>For the claims platform: <strong>Service Bus topics</strong> for <code>ClaimSubmitted</code>/<code>ClaimApproved</code> business events (DLQ, sessions per claim), <strong>Event Hubs</strong> for audit/telemetry streams into the data lake.</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Messaging decouples services, buffers spikes and levels load at the cost of eventual consistency and duplicates.</li>
+<li>Queues deliver each message to one consumer; topics to every subscription; logs retain messages and let groups read by offset and replay.</li>
+<li>At-least-once + idempotent consumers is the realistic &quot;exactly-once&quot;.</li>
+<li>Order per entity with partition keys (Kafka/Event Hubs) or sessions (Service Bus); partitions cap parallelism.</li>
+<li>Use the outbox pattern so database writes and published events cannot diverge.</li>
+<li>Handle poison messages with max delivery counts and DLQs; monitor queue depth and lag.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Queue      -&gt; one consumer per message, delete on ack, DLQ, TTL     (Service Bus queue, RabbitMQ, SQS)
+Topic      -&gt; copy per subscription, filters                         (Service Bus topic, SNS)
+Log        -&gt; retained, offsets, replay, ordered per partition       (Kafka, Event Hubs, Kinesis)
+At-most-once  = ack then process      At-least-once = process then ack
+Effectively-once = at-least-once + idempotency (ProcessedMessages table, upserts, versions)
+Ordering: partition key / SessionId = entity id; consumers &lt;= partitions
+Back-pressure: prefetch, max concurrency, bounded channels, autoscale on lag (KEDA)
+Poison: MaxDeliveryCount -&gt; DLQ -&gt; alert, fix, resubmit
+Producer safety: transactional outbox
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain decoupling, buffering and load levelling with a numeric example</li>
+<li><input disabled="" type="checkbox"> Compare queues, pub/sub and log-based streaming in a table</li>
+<li><input disabled="" type="checkbox"> Explain Service Bus peek-lock, sessions and DLQ</li>
+<li><input disabled="" type="checkbox"> Explain Kafka partitions, consumer groups, offsets and retention</li>
+<li><input disabled="" type="checkbox"> Describe the three delivery guarantees and why duplicates happen</li>
+<li><input disabled="" type="checkbox"> Write an idempotent consumer</li>
+<li><input disabled="" type="checkbox"> Explain per-entity ordering in Kafka and Service Bus</li>
+<li><input disabled="" type="checkbox"> Describe back-pressure techniques</li>
+<li><input disabled="" type="checkbox"> Choose between Service Bus, Event Hubs, RabbitMQ and Kafka</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why use a message queue?</strong> To decouple services, absorb spikes, level load, scale consumers independently, and isolate failures.</li>
+<li><strong>Queue vs topic?</strong> A queue delivers each message to one consumer; a topic delivers a copy to every subscription.</li>
+<li><strong>How is Kafka different from a traditional queue?</strong> It is a retained, partitioned log; consumers track offsets and can replay, and messages are not deleted on consumption.</li>
+<li><strong>What is a consumer group?</strong> A set of consumers sharing a topic&#39;s partitions; each partition goes to one consumer in the group, and each group gets all messages.</li>
+<li><strong>How do you guarantee ordering?</strong> Per entity: use a partition key (Kafka/Event Hubs) or SessionId (Service Bus) and process each partition/session sequentially.</li>
+<li><strong>Why can&#39;t you have more active consumers than partitions?</strong> Each partition is assigned to at most one consumer in a group, so extra consumers sit idle.</li>
+<li><strong>At-least-once vs at-most-once?</strong> At-least-once acks after processing (duplicates possible); at-most-once acks before (loss possible).</li>
+<li><strong>How do you achieve exactly-once processing?</strong> At-least-once delivery plus idempotent handling, e.g. storing processed message IDs in the same transaction.</li>
+<li><strong>What is a dead-letter queue?</strong> A side queue for messages that cannot be processed after retries or are invalid, for inspection and resubmission.</li>
+<li><strong>What is a poison message?</strong> A message that always fails processing; it must be dead-lettered so it does not block others.</li>
+<li><strong>Service Bus vs Event Hubs?</strong> Service Bus for transactional business messaging with per-message features; Event Hubs for high-throughput event streams read by offset.</li>
+<li><strong>What is back-pressure?</strong> Mechanisms that slow or bound producers and in-flight work when consumers cannot keep up.</li>
+<li><strong>How do you avoid losing events when saving to a DB and publishing?</strong> Use the transactional outbox: write the event to an outbox table in the same transaction, then relay it.</li>
+<li><strong>What metrics do you monitor for a queue?</strong> Queue depth/consumer lag, age of oldest message, DLQ count, processing rate and error rate.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/indexing-and-storage-engines/"><small>← Previous</small>Indexing &amp; Storage Engines</a>
+          <a class="next" href="../../system-design/blob-and-object-storage/"><small>Next →</small>Blob &amp; Object Storage</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

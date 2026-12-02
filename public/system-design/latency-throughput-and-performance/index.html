@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Latency, Throughput &amp; Performance · System Design · Exec Recall</title>
+  <meta name="description" content="How to talk about and reason about speed in a distributed system: latency vs throughput vs bandwidth, percentiles and why averages lie, tail latency in…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/latency-throughput-and-performance/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Latency, Throughput &amp; Performance · System Design · Exec Recall">
+  <meta property="og:description" content="How to talk about and reason about speed in a distributed system: latency vs throughput vs bandwidth, percentiles and why averages lie, tail latency in…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/latency-throughput-and-performance/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Latency, Throughput &amp; Performance · System Design · Exec Recall">
+  <meta name="twitter:description" content="How to talk about and reason about speed in a distributed system: latency vs throughput vs bandwidth, percentiles and why averages lie, tail latency in…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Latency, Throughput & Performance","item":"https://execrecall.vercel.app/system-design/latency-throughput-and-performance/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Latency, Throughput & Performance","description":"How to talk about and reason about speed in a distributed system: latency vs throughput vs bandwidth, percentiles and why averages lie, tail latency in…","url":"https://execrecall.vercel.app/system-design/latency-throughput-and-performance/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/" class="active"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Latency, Throughput &amp; Performance</span></div>
+          <article class="md" id="md"><h1>Latency, Throughput &amp; Performance</h1>
+<p>How to talk about and reason about speed in a distributed system: latency vs throughput vs bandwidth, percentiles and why averages lie, tail latency in fan-out, Little&#39;s Law, queueing intuition, finding bottlenecks, load testing, performance budgets, and the main levers (caching, batching, async, compression).</p>
+<h2>1. Latency vs Throughput vs Bandwidth</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Definition</th>
+<th>Unit</th>
+<th>Analogy (a motorway)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Latency</strong></td>
+<td>Time for one operation from start to finish</td>
+<td>ms, µs</td>
+<td>How long one car takes to drive from A to B</td>
+</tr>
+<tr>
+<td><strong>Throughput</strong></td>
+<td>Operations completed per unit time</td>
+<td>requests/s, messages/s, MB/s</td>
+<td>Cars arriving at B per minute</td>
+</tr>
+<tr>
+<td><strong>Bandwidth</strong></td>
+<td>Maximum data rate a link can carry</td>
+<td>Mbps, Gbps</td>
+<td>Number of lanes times speed limit</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Latency and throughput are related but <strong>not inverses</strong>. A pipeline can have high throughput and high latency (a batch job), or low latency and low throughput (a single-threaded cache).</li>
+<li><strong>Bandwidth is capacity</strong>, throughput is what you actually achieve. A 1 Gbps link carries at most 125 MB/s; real throughput is lower because of protocol overhead, congestion and latency (TCP window limits).</li>
+<li><strong>Response time</strong> as the user sees it = network latency + queueing time + service time. Most surprises come from queueing.</li>
+</ul>
+<pre><code class="language-text">Bandwidth-delay product: how much data is &quot;in flight&quot; on a link
+  1 Gbps link, 80 ms round trip
+  1,000,000,000 bits/s x 0.08 s = 80,000,000 bits = 10 MB
+  -&gt; a single TCP connection needs ~10 MB of window to fill this link
+</code></pre>
+<p><strong>Latency numbers to remember</strong> (orders of magnitude; see Back-of-the-Envelope Estimation):</p>
+<pre><code class="language-text">L1 cache reference                     ~1 ns
+Main memory reference                  ~100 ns
+Read 1 MB sequentially from memory     ~10-50 us
+SSD random read                        ~100 us
+Round trip within a data centre        ~0.5 ms
+Redis GET over the network             ~0.5-1 ms
+Simple indexed SQL query               ~1-5 ms
+Read 1 MB sequentially from SSD        ~1 ms
+HDD seek                               ~10 ms
+Round trip same continent              ~20-50 ms
+Round trip Europe &lt;-&gt; US               ~80-150 ms
+Round trip India &lt;-&gt; US                ~200-250 ms
+</code></pre>
+<h2>2. Percentiles and Why Averages Lie</h2>
+<p>A latency <strong>percentile</strong> pX is the value below which X% of requests fall. p50 is the median; p99 means 1 in 100 requests is slower.</p>
+<pre><code class="language-text">100 requests: 95 take 50 ms, 5 take 2,000 ms (a GC pause, a lock, a cold cache)
+
+Average = (95 x 50 + 5 x 2,000) / 100
+        = (4,750 + 10,000) / 100
+        = 147.5 ms        &lt;- describes no actual request
+
+p50 = 50 ms     (typical user)
+p95 = 50 ms     (95th value in sorted order is still 50 ms)
+p99 = 2,000 ms  (1 in 100 users waits 2 seconds)
+</code></pre>
+<p>Why averages mislead:</p>
+<ul>
+<li>Latency distributions are <strong>skewed with long tails</strong>; the mean is dragged by outliers yet hides how bad they are.</li>
+<li>The average can improve while the tail gets worse (e.g., more cache hits for easy requests).</li>
+<li><strong>Heavy users hit the tail most.</strong> A user loading a page with 50 requests will very likely meet at least one p99 request.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Percentile</th>
+<th>What it tells you</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>p50</td>
+<td>Typical experience</td>
+<td>Dashboards, regressions</td>
+</tr>
+<tr>
+<td>p95</td>
+<td>Most users&#39; worst normal experience</td>
+<td>Common SLO target</td>
+</tr>
+<tr>
+<td>p99</td>
+<td>Tail; where queueing and GC show up</td>
+<td>SLOs for important APIs</td>
+</tr>
+<tr>
+<td>p999</td>
+<td>Extreme tail; 1 in 1,000</td>
+<td>Large fan-out systems, high-volume APIs</td>
+</tr>
+<tr>
+<td>max</td>
+<td>Single worst; noisy</td>
+<td>Debugging only</td>
+</tr>
+</tbody></table>
+<p><strong>Measurement rules:</strong> never average percentiles across servers (a p99 of p99s is meaningless); aggregate histograms instead (Prometheus histograms, HdrHistogram, Application Insights / Azure Monitor percentiles). Measure at the client or the load balancer as well as the server, because server-side timers miss queueing before the request reached your code. See Observability &amp; Reliability.</p>
+<h2>3. Tail Latency Amplification in Fan-Out</h2>
+<p>When one user request fans out to many backend calls in parallel and waits for <strong>all</strong> of them, the slowest call decides the response time. Rare slowness at each backend becomes common slowness for the user.</p>
+<pre><code class="language-text">Each backend call exceeds its p99 with probability 0.01.
+A request fans out to n calls and waits for all of them.
+
+P(at least one call is slow) = 1 - P(all fast) = 1 - 0.99^n
+
+n = 1    -&gt; 1 - 0.99           = 1.0%
+n = 10   -&gt; 1 - 0.99^10  = 1 - 0.904 = 9.6%
+n = 100  -&gt; 1 - 0.99^100 = 1 - 0.366 = 63.4%
+
+With 100-way fan-out, about 63% of user requests see at least one backend p99.
+Even with p999 backends: 1 - 0.999^100 = 1 - 0.905 = 9.5%.
+</code></pre>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;User request&quot;] --&gt; A[&quot;Aggregator&quot;]
+    A --&gt; S1[&quot;Shard 1&quot;]
+    A --&gt; S2[&quot;Shard 2&quot;]
+    A --&gt; S3[&quot;...&quot;]
+    A --&gt; S100[&quot;Shard 100&quot;]
+    S1 --&gt; A
+    S2 --&gt; A
+    S100 --&gt; A
+    A --&gt; U
+</code></pre>
+<p><strong>Mitigations</strong></p>
+<ul>
+<li><strong>Reduce fan-out</strong>: better partitioning so a query touches fewer shards; precompute and denormalise.</li>
+<li><strong>Hedged requests</strong>: if a call has not returned by its p95, send a duplicate to another replica and take the first answer. Costs a few percent extra load, cuts the tail sharply.</li>
+<li><strong>Tied requests / cancellation</strong>: send to two replicas, cancel the loser when one starts.</li>
+<li><strong>Partial results with a deadline</strong>: return what arrived within 200 ms (search results, feeds) and mark it incomplete.</li>
+<li><strong>Timeouts and budgets</strong>: propagate a deadline so downstream calls stop work when the caller has given up (see Resilience Patterns).</li>
+<li><strong>Fix the tail at the source</strong>: GC tuning, connection pool sizing, avoiding lock contention, warming caches.</li>
+</ul>
+<h2>4. Little&#39;s Law</h2>
+<p>For any stable system (arrivals equal departures over time):</p>
+<pre><code class="language-text">L = λ × W
+
+L = average number of items in the system (concurrency / in-flight requests / queue length)
+λ = average arrival rate (throughput)
+W = average time an item spends in the system (latency)
+</code></pre>
+<p>It holds for any queue: an API, a thread pool, a connection pool, a message queue, a checkout line.</p>
+<p><strong>Worked example: how many instances and DB connections?</strong></p>
+<pre><code class="language-text">Peak traffic:            λ = 2,000 requests/s
+Average response time:   W = 150 ms = 0.15 s
+
+In-flight requests:      L = 2,000 x 0.15 = 300 concurrent requests
+
+Each request holds a DB connection for its whole life (worst case).
+Pool size per instance:  50 connections
+Instances needed:        300 / 50 = 6 instances at 100% pool use
+
+Target 70% utilisation for headroom:
+  300 / 0.7 = 428.6 -&gt; need capacity for ~430 concurrent
+  430 / 50 = 8.6 -&gt; 9 instances (9 x 50 = 450 connections)
+
+Check the database: 450 connections may exceed the DB&#39;s limit -&gt; hold the connection
+only for the query (e.g. 20 ms), not the whole request:
+  L_db = 2,000 x 0.02 = 40 connections busy on average
+</code></pre>
+<p><strong>Worked example: queue backlog</strong></p>
+<pre><code class="language-text">A Service Bus queue receives 500 messages/s. Each message takes 0.4 s to process.
+Concurrency needed: L = 500 x 0.4 = 200 messages in progress
+If one consumer instance processes 20 concurrently -&gt; 200 / 20 = 10 consumers minimum.
+With 8 consumers (160 concurrent): throughput = 160 / 0.4 = 400 msg/s
+  -&gt; backlog grows by 100 msg/s = 360,000 messages per hour.
+</code></pre>
+<p>Little&#39;s Law also explains why <strong>latency spikes reduce throughput</strong> in a fixed-size pool: if W doubles and L is capped by the pool size, λ halves.</p>
+<h2>5. Queueing Intuition: Utilisation vs Latency</h2>
+<p>As a resource gets busier, waiting time grows <strong>non-linearly</strong>. For a simple single-server queue (M/M/1) with service time S and utilisation ρ:</p>
+<pre><code class="language-text">W = S / (1 - ρ)          (average time in system)
+
+Service time S = 10 ms
+ρ = 50%  -&gt; 10 / 0.5  = 20 ms
+ρ = 70%  -&gt; 10 / 0.3  = 33 ms
+ρ = 80%  -&gt; 10 / 0.2  = 50 ms
+ρ = 90%  -&gt; 10 / 0.1  = 100 ms
+ρ = 95%  -&gt; 10 / 0.05 = 200 ms
+ρ = 99%  -&gt; 10 / 0.01 = 1,000 ms
+</code></pre>
+<pre><code class="language-text">latency
+  |                                        *
+  |                                       *
+  |                                     *
+  |                                  *
+  |                            *
+  |                  *
+  |   *     *    *
+  +---------------------------------------- utilisation
+  0%       50%       70%   80%  90%  100%
+</code></pre>
+<p>Takeaways:</p>
+<ul>
+<li><strong>Do not plan for 100% utilisation.</strong> Aim for roughly 60-75% at peak for latency-sensitive services; batch systems can run hotter.</li>
+<li><strong>Variance hurts.</strong> Bursty arrivals and variable service times make the curve steeper. Smoothing (queues, rate limiting) helps.</li>
+<li><strong>Many servers sharing one queue</strong> (one pool, many workers) behave much better than many separate queues: avoid pinning work to one busy node.</li>
+<li>When latency rises suddenly at moderate load, look for a <strong>hidden single-server queue</strong>: a lock, a single DB connection, a single-threaded consumer, a partition hot key.</li>
+</ul>
+<h2>6. Finding Bottlenecks</h2>
+<p>A system is as fast as its <strong>most constrained resource</strong>. Find it with metrics, not guesses: measure utilisation, saturation (queue length) and errors per resource (the USE method), and rate, errors, duration per service (the RED method).</p>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Symptoms</th>
+<th>How to confirm</th>
+<th>Typical fixes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>CPU</strong></td>
+<td>High CPU %, latency grows with load, run queue length rising</td>
+<td><code>dotnet-counters</code> (CPU, thread pool queue), profiler (dotnet-trace, PerfView), flame graphs</td>
+<td>Algorithmic fixes, caching results, less serialisation work, scale out</td>
+</tr>
+<tr>
+<td><strong>Memory</strong></td>
+<td>GC pauses, high Gen2 collections, OOM, swapping</td>
+<td><code>dotnet-counters</code> GC heap and pause time, memory dumps</td>
+<td>Reduce allocations (pooling, <code>Span&lt;T&gt;</code>), streaming instead of buffering, right-size caches</td>
+</tr>
+<tr>
+<td><strong>Disk I/O</strong></td>
+<td>High disk queue, IOPS/throughput at the limit, slow queries on large scans</td>
+<td>Storage metrics, DB wait stats (<code>PAGEIOLATCH</code>)</td>
+<td>Indexes (see Indexes in the SQL section), more memory for buffer pool, faster storage tier</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>Bandwidth saturated, high RTT, many small calls</td>
+<td>Network metrics, distributed traces showing many sequential calls</td>
+<td>Batching, compression, co-locating services, fewer round trips, CDN</td>
+</tr>
+<tr>
+<td><strong>Locks / contention</strong></td>
+<td>Low CPU but high latency, threads waiting</td>
+<td>DB blocking reports, lock waits (<code>LCK_M_*</code>), <code>Monitor</code> contention counters</td>
+<td>Shorter transactions, optimistic concurrency, partition hot rows, avoid global locks</td>
+</tr>
+<tr>
+<td><strong>Thread pool starvation</strong> (.NET)</td>
+<td>Latency spikes with low CPU, rising thread count</td>
+<td><code>ThreadPool Queue Length</code>, sync-over-async (<code>.Result</code>, <code>.Wait()</code>) in traces</td>
+<td>Async all the way, remove blocking calls</td>
+</tr>
+<tr>
+<td><strong>Downstream dependency</strong></td>
+<td>Your service idle, waiting on calls</td>
+<td>Distributed tracing (OpenTelemetry, Application Insights)</td>
+<td>Caching, timeouts, bulkheads, async processing</td>
+</tr>
+<tr>
+<td><strong>Connection pools</strong></td>
+<td>Timeouts acquiring a connection</td>
+<td>Pool metrics, Little&#39;s Law on pool size</td>
+<td>Hold connections briefly, right-size pools, <code>HttpClientFactory</code></td>
+</tr>
+</tbody></table>
+<p>Approach in an interview: <strong>&quot;I would trace a slow request end to end, find which span dominates, then check that resource&#39;s utilisation and saturation.&quot;</strong></p>
+<h2>7. Load Testing</h2>
+<p>Load tests answer: <em>what throughput can we sustain at our latency SLO, where does it break, and how does it recover?</em></p>
+<table>
+<thead>
+<tr>
+<th>Test type</th>
+<th>Shape</th>
+<th>Question answered</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Smoke</td>
+<td>Very low load, short</td>
+<td>Does the script and environment work?</td>
+</tr>
+<tr>
+<td>Load</td>
+<td>Expected peak for 15-60 min</td>
+<td>Do we meet the SLO at normal peak?</td>
+</tr>
+<tr>
+<td>Stress</td>
+<td>Ramp beyond peak until failure</td>
+<td>Where is the breaking point and what breaks first?</td>
+</tr>
+<tr>
+<td>Spike</td>
+<td>Sudden jump (e.g. 10x in 30 s)</td>
+<td>Do autoscaling and queues cope with bursts?</td>
+</tr>
+<tr>
+<td>Soak / endurance</td>
+<td>Normal load for hours</td>
+<td>Memory leaks, connection leaks, slow degradation</td>
+</tr>
+<tr>
+<td>Breakpoint</td>
+<td>Steadily increasing</td>
+<td>Maximum throughput before SLO breach</td>
+</tr>
+</tbody></table>
+<p><strong>Tools:</strong> k6 (JavaScript scripts, good CI integration), JMeter, Gatling, Locust, NBomber (.NET), and <strong>Azure Load Testing</strong> (managed service that runs JMeter or Locust scripts at scale and links results to Azure Monitor metrics; check current docs for supported script types).</p>
+<pre><code class="language-javascript">// k6: ramp to 200 virtual users and fail the run if p95 &gt; 300 ms or errors &gt; 1%
+import http from &#39;k6/http&#39;;
+import { check, sleep } from &#39;k6&#39;;
+
+export const options = {
+  stages: [
+    { duration: &#39;2m&#39;, target: 200 },
+    { duration: &#39;10m&#39;, target: 200 },
+    { duration: &#39;2m&#39;, target: 0 },
+  ],
+  thresholds: {
+    http_req_duration: [&#39;p(95)&lt;300&#39;, &#39;p(99)&lt;800&#39;],
+    http_req_failed: [&#39;rate&lt;0.01&#39;],
+  },
+};
+
+export default function () {
+  const res = http.get(&#39;https://staging.example.com/api/claims/1007&#39;);
+  check(res, { &#39;status is 200&#39;: (r) =&gt; r.status === 200 });
+  sleep(1);
+}
+</code></pre>
+<p><strong>Good practice</strong></p>
+<ul>
+<li>Test in a production-like environment with production-like <strong>data volume</strong> (an empty database is always fast).</li>
+<li>Use <strong>open-model</strong> load (fixed arrival rate) for APIs; closed-model (fixed users that wait for responses) hides queueing because slow responses reduce the arrival rate (coordinated omission).</li>
+<li>Watch the whole stack during the test: app, DB, cache, queue depth, dependencies.</li>
+<li>Run a regression load test in CI on key endpoints with thresholds.</li>
+</ul>
+<h2>8. Performance Budgets</h2>
+<p>A performance budget splits the end-to-end latency target across the components of a request, so each team knows its share.</p>
+<pre><code class="language-text">Target: GET /api/claims/{id}  p99 &lt;= 300 ms (measured at the gateway)
+
+Component                     p99 budget
+TLS + gateway / WAF            20 ms
+Authentication (token check)   10 ms   (cached signing keys, no network call)
+API service logic              30 ms
+Cache lookup (Redis)            5 ms
+Database query (on miss)       80 ms
+Document metadata service      60 ms   (called in parallel with the DB query)
+Serialisation + response       15 ms
+Headroom                       80 ms
+                              -------
+Sequential total: 20 + 10 + 30 + 5 + 80 + 15 + 80 = 240 ms
+(the 60 ms document call runs in parallel with the 80 ms DB query, so it adds nothing)
+Sum with headroom stays within 300 ms
+</code></pre>
+<p>Budgets can also cover payload size (e.g. API response &lt; 100 KB), number of downstream calls per request, and front-end metrics (Largest Contentful Paint &lt; 2.5 s). Note that p99s do not add exactly (they are not independent), so budgets are a planning tool, verified by measurement.</p>
+<h2>9. Performance Levers</h2>
+<table>
+<thead>
+<tr>
+<th>Lever</th>
+<th>How it helps</th>
+<th>Watch out for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Caching</strong> (see Caching, Content Delivery Networks (CDN))</td>
+<td>Removes repeated work and remote calls; can cut latency 10-100x</td>
+<td>Staleness, invalidation, stampedes, memory</td>
+</tr>
+<tr>
+<td><strong>Batching</strong></td>
+<td>Amortises per-call overhead (network round trip, transaction commit, fsync) across many items</td>
+<td>Adds latency for the first item; bigger failure blast radius</td>
+</tr>
+<tr>
+<td><strong>Async / background processing</strong> (see Message Queues &amp; Event Streaming)</td>
+<td>Moves slow work off the request path; user gets 202 Accepted quickly</td>
+<td>Eventual consistency, status polling, retries and idempotency</td>
+</tr>
+<tr>
+<td><strong>Parallelism</strong></td>
+<td>Independent calls run concurrently: latency = max instead of sum</td>
+<td>More load downstream; fan-out tail amplification</td>
+</tr>
+<tr>
+<td><strong>Compression</strong> (gzip, Brotli)</td>
+<td>Smaller payloads: less bandwidth and transfer time</td>
+<td>CPU cost; not useful for already-compressed data (images, video)</td>
+</tr>
+<tr>
+<td><strong>Connection reuse</strong> (HTTP keep-alive, HTTP/2, pooling)</td>
+<td>Avoids TCP and TLS handshakes (1-3 round trips each)</td>
+<td>Pool exhaustion; <code>HttpClientFactory</code> in .NET</td>
+</tr>
+<tr>
+<td><strong>Indexes and query tuning</strong></td>
+<td>Turns scans into seeks</td>
+<td>Write overhead, storage</td>
+</tr>
+<tr>
+<td><strong>Denormalisation / precomputation</strong></td>
+<td>Read one row instead of joining many</td>
+<td>Write amplification, keeping copies in sync</td>
+</tr>
+<tr>
+<td><strong>Moving closer to users</strong> (CDN, edge, multi-region)</td>
+<td>Cuts round-trip time</td>
+<td>Data consistency across regions, cost</td>
+</tr>
+<tr>
+<td><strong>Pagination and projection</strong></td>
+<td>Return only the rows and fields needed</td>
+<td>Deep pagination cost; use keyset pagination</td>
+</tr>
+<tr>
+<td><strong>Horizontal scaling</strong> (see Scalability: Vertical vs Horizontal)</td>
+<td>More throughput</td>
+<td>Does not reduce latency of a single request; shared bottlenecks remain</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Batching example: inserting 10,000 rows
+  One INSERT per round trip, 1 ms round trip + 0.1 ms work:
+    10,000 x 1.1 ms = 11,000 ms = 11 s
+  Batches of 500 rows, 1 ms round trip + 50 ms work per batch:
+    20 batches x 51 ms = 1,020 ms ~ 1 s     (about 10x faster)
+  SqlBulkCopy is faster still for large loads.
+</code></pre>
+<pre><code class="language-csharp">// Parallel independent calls: latency = max(a, b) instead of a + b
+var claimTask = claimsRepo.GetAsync(id, ct);
+var docsTask  = documentsClient.ListAsync(id, ct);
+await Task.WhenAll(claimTask, docsTask);
+return new ClaimDetails(claimTask.Result, docsTask.Result);
+</code></pre>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Latency is time per operation, throughput is operations per time, bandwidth is the link&#39;s capacity.</li>
+<li>Report percentiles (p50, p95, p99, p999), not averages; aggregate histograms, never average percentiles.</li>
+<li>Fan-out amplifies tails: with 100 parallel calls, about 63% of requests hit at least one backend p99.</li>
+<li>Little&#39;s Law (L = λW) links concurrency, throughput and latency; use it to size pools, instances and consumers.</li>
+<li>Latency rises non-linearly with utilisation; keep latency-sensitive resources around 60-75% at peak.</li>
+<li>Find bottlenecks with traces and per-resource utilisation and saturation: CPU, memory, I/O, network, locks, pools.</li>
+<li>Load test with production-like data, open-model arrival rates, and thresholds on percentiles.</li>
+<li>Performance budgets split an end-to-end SLO across components.</li>
+<li>Main levers: caching, batching, async, parallelism, compression, connection reuse, moving closer to users.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Latency = time per op      Throughput = ops per time      Bandwidth = max capacity
+1 Gbps = 125 MB/s
+
+Percentiles: p50 typical, p95/p99 SLOs, p999 for big fan-out. Averages lie.
+Fan-out tail: P(slow) = 1 - 0.99^n   n=10 -&gt; 9.6%, n=100 -&gt; 63.4%
+Fixes: fewer shards per query, hedged requests, deadlines, partial results
+
+Little&#39;s Law: L = λ x W
+  2,000 rps x 0.15 s = 300 in flight
+
+M/M/1: W = S / (1 - ρ)   S=10ms: 50% -&gt; 20ms, 80% -&gt; 50ms, 90% -&gt; 100ms, 99% -&gt; 1s
+Plan for ~60-75% utilisation at peak.
+
+Bottlenecks: CPU, memory/GC, disk I/O, network, locks, thread pool, pools, dependencies
+Load tests: smoke, load, stress, spike, soak (k6, JMeter, Azure Load Testing)
+Levers: cache, batch, async, parallel, compress, reuse connections, index, go to the edge
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain latency vs throughput vs bandwidth with an example</li>
+<li><input disabled="" type="checkbox"> Show with numbers why the average hides the tail</li>
+<li><input disabled="" type="checkbox"> Compute tail amplification for n parallel calls</li>
+<li><input disabled="" type="checkbox"> Apply Little&#39;s Law to size instances or a connection pool</li>
+<li><input disabled="" type="checkbox"> Explain why latency explodes near 100% utilisation</li>
+<li><input disabled="" type="checkbox"> Name the resources to check when hunting a bottleneck and the .NET tools for each</li>
+<li><input disabled="" type="checkbox"> Write a k6 test with percentile thresholds</li>
+<li><input disabled="" type="checkbox"> Draft a performance budget for an API endpoint</li>
+<li><input disabled="" type="checkbox"> List five performance levers and their costs</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Latency vs throughput?</strong> Latency is how long one request takes; throughput is how many requests complete per second. Improving one does not automatically improve the other.</li>
+<li><strong>Why use p99 instead of the average?</strong> Latency distributions have long tails; the average hides the slow requests that many users actually experience.</li>
+<li><strong>Can you average p99s from 10 servers?</strong> No. Merge the histograms (or raw data) and compute the percentile from the combined distribution.</li>
+<li><strong>What is tail latency amplification?</strong> When a request waits for many parallel calls, the chance at least one is slow grows quickly: 1 - 0.99^100 ≈ 63%.</li>
+<li><strong>How do hedged requests help?</strong> If a call is slower than its p95, a duplicate is sent to another replica and the first response wins, trimming the tail at a small load cost.</li>
+<li><strong>State Little&#39;s Law.</strong> Average items in the system = arrival rate × average time in the system (L = λW).</li>
+<li><strong>A service gets 1,000 rps with 200 ms latency. How many concurrent requests?</strong> 1,000 × 0.2 = 200.</li>
+<li><strong>Why not run servers at 95% CPU?</strong> Queueing delay grows as 1/(1 - utilisation); at 95% the average wait is 20 times the service time.</li>
+<li><strong>Latency is high but CPU is low. What do you suspect?</strong> Waiting: locks, thread pool starvation from blocking calls, exhausted connection pools, or a slow downstream dependency.</li>
+<li><strong>What is coordinated omission?</strong> A closed-model load tester waits for slow responses before sending more, so it under-reports latency during slowdowns; use fixed arrival rates.</li>
+<li><strong>What is a soak test for?</strong> Finding problems that appear over time: memory leaks, connection leaks, growing queues.</li>
+<li><strong>What is a performance budget?</strong> An end-to-end latency target split across components (gateway, auth, DB, dependencies) so each has a measurable limit.</li>
+<li><strong>How does batching improve throughput?</strong> It spreads fixed per-call costs (round trips, commits) over many items, at the cost of some extra latency for early items.</li>
+<li><strong>When does compression not help?</strong> For already-compressed content (images, video, zip) and tiny payloads, or when CPU is the bottleneck.</li>
+<li><strong>Does horizontal scaling reduce latency?</strong> Not for a single request&#39;s work; it adds throughput and reduces queueing under load, which can lower tail latency.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/consistency-models/"><small>← Previous</small>Consistency Models</a>
+          <a class="next" href="../../system-design/load-balancers/"><small>Next →</small>Load Balancers</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

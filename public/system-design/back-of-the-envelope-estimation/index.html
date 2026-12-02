@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Back-of-the-Envelope Estimation · System Design · Exec Recall</title>
+  <meta name="description" content="Back-of-the-envelope estimation is quick, approximate arithmetic that tells you whether a design will fit: how many requests per second, how much storage, how…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/back-of-the-envelope-estimation/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Back-of-the-Envelope Estimation · System Design · Exec Recall">
+  <meta property="og:description" content="Back-of-the-envelope estimation is quick, approximate arithmetic that tells you whether a design will fit: how many requests per second, how much storage, how…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/back-of-the-envelope-estimation/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Back-of-the-Envelope Estimation · System Design · Exec Recall">
+  <meta name="twitter:description" content="Back-of-the-envelope estimation is quick, approximate arithmetic that tells you whether a design will fit: how many requests per second, how much storage, how…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Back-of-the-Envelope Estimation","item":"https://execrecall.vercel.app/system-design/back-of-the-envelope-estimation/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Back-of-the-Envelope Estimation","description":"Back-of-the-envelope estimation is quick, approximate arithmetic that tells you whether a design will fit: how many requests per second, how much storage, how…","url":"https://execrecall.vercel.app/system-design/back-of-the-envelope-estimation/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/" class="active"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Back-of-the-Envelope Estimation</span></div>
+          <article class="md" id="md"><h1>Back-of-the-Envelope Estimation</h1>
+<p>Back-of-the-envelope estimation is quick, approximate arithmetic that tells you whether a design will fit: how many requests per second, how much storage, how much bandwidth and memory, and roughly how many servers. This page covers the reference numbers to memorise, the standard formulas, and three fully worked examples: a Twitter-like service, a photo-sharing service and a health insurance claims platform.</p>
+<h2>1. Why Estimate and How Precise to Be</h2>
+<p>Estimation answers questions that change the design:</p>
+<ul>
+<li>Does the data fit on one database server, or do we need to shard?</li>
+<li>Is the system read-heavy (cache it) or write-heavy (partition, queue, batch)?</li>
+<li>Can a single Redis instance hold the hot set?</li>
+<li>Is bandwidth a cost problem that needs a CDN?</li>
+</ul>
+<p><strong>Precision rules</strong></p>
+<ul>
+<li>Round aggressively: 86,400 seconds/day ≈ 100,000 (10^5) for mental maths; then refine if the answer is borderline.</li>
+<li>Keep one or two significant figures. &quot;~3.5K QPS&quot; is enough.</li>
+<li>State assumptions out loud and write them down.</li>
+<li>Label units on every line (B, KB, MB, GB, TB, PB; /s, /day, /year).</li>
+<li>Finish every calculation with a conclusion: &quot;so a single primary handles writes, but reads need a cache&quot;.</li>
+</ul>
+<h2>2. Powers of Two and Data Sizes</h2>
+<table>
+<thead>
+<tr>
+<th>Power of 2</th>
+<th>Exact value</th>
+<th>Approx.</th>
+<th>Name</th>
+<th>Short</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2^10</td>
+<td>1,024</td>
+<td>1 thousand (10^3)</td>
+<td>Kilobyte</td>
+<td>KB</td>
+</tr>
+<tr>
+<td>2^20</td>
+<td>1,048,576</td>
+<td>1 million (10^6)</td>
+<td>Megabyte</td>
+<td>MB</td>
+</tr>
+<tr>
+<td>2^30</td>
+<td>1,073,741,824</td>
+<td>1 billion (10^9)</td>
+<td>Gigabyte</td>
+<td>GB</td>
+</tr>
+<tr>
+<td>2^40</td>
+<td>~1.1 x 10^12</td>
+<td>1 trillion (10^12)</td>
+<td>Terabyte</td>
+<td>TB</td>
+</tr>
+<tr>
+<td>2^50</td>
+<td>~1.13 x 10^15</td>
+<td>1 quadrillion (10^15)</td>
+<td>Petabyte</td>
+<td>PB</td>
+</tr>
+</tbody></table>
+<p>For estimation, treat 1 KB = 1,000 B, 1 MB = 1,000 KB and so on. The ~2.4% (KB) to ~12.6% (PB) error of decimal vs binary does not change any design decision.</p>
+<p><strong>Typical sizes</strong></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Approx. size</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ASCII character</td>
+<td>1 byte</td>
+</tr>
+<tr>
+<td>UTF-8 character (non-Latin)</td>
+<td>2–4 bytes</td>
+</tr>
+<tr>
+<td>int / long / GUID</td>
+<td>4 / 8 / 16 bytes</td>
+</tr>
+<tr>
+<td>Timestamp</td>
+<td>8 bytes</td>
+</tr>
+<tr>
+<td>Short text post (280 chars) + metadata</td>
+<td>~0.5–1 KB</td>
+</tr>
+<tr>
+<td>Typical DB row (claim, order)</td>
+<td>~0.5–2 KB</td>
+</tr>
+<tr>
+<td>JSON API response (small)</td>
+<td>1–10 KB</td>
+</tr>
+<tr>
+<td>Thumbnail image</td>
+<td>10–50 KB</td>
+</tr>
+<tr>
+<td>Compressed phone photo</td>
+<td>1–3 MB</td>
+</tr>
+<tr>
+<td>Scanned PDF page / medical document</td>
+<td>0.5–2 MB</td>
+</tr>
+<tr>
+<td>1 minute of 1080p video (streaming)</td>
+<td>~40–100 MB</td>
+</tr>
+</tbody></table>
+<p><strong>Time conversions</strong></p>
+<pre><code class="language-text">1 day    = 86,400 s          ~ 10^5 s
+1 month  ~ 2.6 million s     ~ 2.5 x 10^6 s
+1 year   ~ 31.5 million s    ~ 3 x 10^7 s
+
+1 million requests/day   ~ 11.6 req/s   (~12/s)
+100 million requests/day ~ 1,157 req/s  (~1.2K/s)
+1 billion requests/day   ~ 11,574 req/s (~12K/s)
+</code></pre>
+<h2>3. Latency Numbers Every Engineer Should Know</h2>
+<p>These are <strong>orders of magnitude</strong>, not benchmarks. Hardware changes; the ratios between them are what matter. Figures are adapted from the widely circulated list (Jeff Dean, Peter Norvig) and updated loosely for modern hardware.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Approx. latency</th>
+<th>Relative feel</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>L1 cache reference</td>
+<td>~1 ns</td>
+<td></td>
+</tr>
+<tr>
+<td>Branch mispredict</td>
+<td>~3–5 ns</td>
+<td></td>
+</tr>
+<tr>
+<td>L2 cache reference</td>
+<td>~4–7 ns</td>
+<td></td>
+</tr>
+<tr>
+<td>Mutex lock/unlock (uncontended)</td>
+<td>~20–25 ns</td>
+<td></td>
+</tr>
+<tr>
+<td>Main memory reference</td>
+<td>~100 ns</td>
+<td>100x L1</td>
+</tr>
+<tr>
+<td>Compress 1 KB (fast codec)</td>
+<td>~2–3 µs</td>
+<td></td>
+</tr>
+<tr>
+<td>Send 1 KB over 1 Gbps network</td>
+<td>~10 µs</td>
+<td></td>
+</tr>
+<tr>
+<td>Read 4 KB randomly from NVMe SSD</td>
+<td>~20–100 µs</td>
+<td></td>
+</tr>
+<tr>
+<td>Read 1 MB sequentially from memory</td>
+<td>~50–250 µs</td>
+<td></td>
+</tr>
+<tr>
+<td>Round trip within same datacenter / availability zone</td>
+<td>~0.5 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>Redis GET over the network (same region)</td>
+<td>~0.5–1 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>Read 1 MB sequentially from SSD</td>
+<td>~0.5–1 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>Simple indexed DB query (same region)</td>
+<td>~1–5 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>HDD disk seek</td>
+<td>~5–10 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>Read 1 MB sequentially from HDD</td>
+<td>~5–20 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>Round trip between nearby regions (e.g. same continent)</td>
+<td>~10–40 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>Round trip across continents (e.g. US to Europe)</td>
+<td>~80–150 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>Round trip US to India / Australia</td>
+<td>~150–250 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>TLS handshake to a distant server</td>
+<td>1–2 round trips</td>
+<td>can add 100–400 ms</td>
+</tr>
+</tbody></table>
+<p><strong>Takeaways</strong></p>
+<ul>
+<li>A memory reference is thousands of times faster than a network round trip (~100 ns vs ~0.5 ms); a network round trip in a datacenter is ~10–100x faster than a cross-continent one.</li>
+<li>Avoid chatty designs: 20 sequential DB calls at 2 ms each is 40 ms before any work.</li>
+<li>Disk seeks are expensive; SSDs made random reads cheap, but sequential IO still wins.</li>
+<li>Cross-region calls are expensive; keep synchronous paths inside one region, replicate asynchronously.</li>
+<li>Compress before sending over the network; it is cheap compared with transfer time.</li>
+<li>The speed of light sets a hard floor: ~5 µs per km one way in fibre, so ~100 ms round trip for ~10,000 km each way.</li>
+</ul>
+<h2>4. Availability Numbers</h2>
+<p>Availability is covered fully in &quot;Functional vs Non-Functional Requirements&quot;. The quick reference:</p>
+<table>
+<thead>
+<tr>
+<th>Availability</th>
+<th>Downtime per year</th>
+<th>Downtime per month (30 days)</th>
+<th>Downtime per day</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>99% (two nines)</td>
+<td>~3.65 days</td>
+<td>~7.2 hours</td>
+<td>~14.4 min</td>
+</tr>
+<tr>
+<td>99.9% (three nines)</td>
+<td>~8.76 hours</td>
+<td>~43.2 min</td>
+<td>~1.44 min</td>
+</tr>
+<tr>
+<td>99.99% (four nines)</td>
+<td>~52.6 min</td>
+<td>~4.32 min</td>
+<td>~8.6 s</td>
+</tr>
+<tr>
+<td>99.999% (five nines)</td>
+<td>~5.26 min</td>
+<td>~25.9 s</td>
+<td>~0.86 s</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Downtime/year = (1 - availability) x 365 x 24 h
+99.9%:  0.001  x 8,760 h = 8.76 h
+99.99%: 0.0001 x 8,760 h = 0.876 h = 52.56 min
+</code></pre>
+<p>Cloud services publish SLAs (often 99.9%–99.99% for a single region deployment, higher with zone or region redundancy); check current docs for exact figures.</p>
+<h2>5. The Standard Formulas</h2>
+<pre><code class="language-mermaid">graph LR
+    DAU[&quot;DAU x actions/day&quot;] --&gt; RPD[&quot;Requests/day&quot;]
+    RPD --&gt; AVG[&quot;Average QPS = / 86,400&quot;]
+    AVG --&gt; PEAK[&quot;Peak QPS = x2 to x5&quot;]
+    PEAK --&gt; SRV[&quot;Servers&quot;]
+    RPD --&gt; STO[&quot;Storage/day = writes x size&quot;]
+    STO --&gt; TOT[&quot;Total = x365 x years x replicas&quot;]
+    PEAK --&gt; BW[&quot;Bandwidth = QPS x payload&quot;]
+    STO --&gt; CACHE[&quot;Cache = 20% of hot data&quot;]
+</code></pre>
+<h3>5.1 Traffic: DAU to QPS</h3>
+<pre><code class="language-text">Requests/day   = DAU x actions per user per day
+Average QPS    = Requests/day / 86,400
+Peak QPS       = Average QPS x peak factor (2x to 5x; higher for spiky events)
+Read QPS       = Write QPS x read:write ratio
+</code></pre>
+<p>Peak factors depend on the domain: consumer apps see evening peaks (2–3x), B2B and insurance see business-hours concentration plus month-end spikes, ticketing and flash sales can be 10–100x.</p>
+<p><strong>Business-hours shortcut:</strong> if most traffic arrives in an 8–10 hour window, divide by that window, not by 86,400.</p>
+<h3>5.2 Storage</h3>
+<pre><code class="language-text">Storage/day    = new items/day x size per item
+Storage/year   = Storage/day x 365
+Total          = Storage/year x years retained x replication factor
+                 (+ indexes and overhead, often +20-50% for databases)
+</code></pre>
+<p>Replication factor: 3 is typical for distributed databases. Managed object stores replicate internally (e.g. Azure LRS keeps 3 copies in one datacenter; GRS adds 3 more in a paired region); you are billed for logical bytes at the chosen redundancy tier.</p>
+<h3>5.3 Bandwidth</h3>
+<pre><code class="language-text">Ingress (bytes/s) = write QPS x average request size
+Egress  (bytes/s) = read QPS x average response size
+Bits/s = bytes/s x 8   (network links are quoted in bits: 1 Gbps = 125 MB/s)
+</code></pre>
+<h3>5.4 Cache memory (80/20 rule)</h3>
+<p>Traffic is skewed: roughly 20% of items receive 80% of reads. Cache that hot 20%.</p>
+<pre><code class="language-text">Cache memory ~ 0.2 x (items read per day, or distinct hot items) x item size
+</code></pre>
+<p>This is an upper bound when reads repeat the same items; the distinct hot set is often smaller. Add overhead for keys and data structures (Redis can add tens of bytes per key).</p>
+<h3>5.5 Number of servers</h3>
+<pre><code class="language-text">Servers = Peak QPS / QPS per server, then add headroom (target ~50-70% utilisation)
+          and at least N+1 (or N+2) for failures and deployments
+</code></pre>
+<p>Rough per-instance capacity (highly workload dependent, measure yours):</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Rough capacity per instance</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Stateless API server (simple JSON, DB-backed)</td>
+<td>~500–5,000 req/s</td>
+</tr>
+<tr>
+<td>Redis (single node, simple GET/SET)</td>
+<td>~50,000–100,000+ ops/s</td>
+</tr>
+<tr>
+<td>Relational DB primary (indexed point lookups)</td>
+<td>~thousands to tens of thousands of simple queries/s</td>
+</tr>
+<tr>
+<td>Relational DB writes (with durable commit)</td>
+<td>~hundreds to a few thousand transactions/s, depending on hardware</td>
+</tr>
+<tr>
+<td>Kafka / Event Hubs partition</td>
+<td>~MBs/s per partition; scale by partitions</td>
+</tr>
+</tbody></table>
+<h2>6. Worked Example 1: A Twitter-Like Service</h2>
+<p><strong>Assumptions</strong></p>
+<ul>
+<li>300M monthly active users, 150M daily active users (DAU).</li>
+<li>Each DAU posts 2 tweets/day on average.</li>
+<li>Each DAU opens their timeline 10 times/day; each load returns 20 tweets.</li>
+<li>Tweet text + metadata: ~500 bytes.</li>
+<li>10% of tweets include one image of ~500 KB (after compression).</li>
+<li>Retain everything for 5 years. Peak factor 2x.</li>
+</ul>
+<p><strong>Traffic</strong></p>
+<pre><code class="language-text">Tweets/day       = 150M x 2                = 300M tweets/day
+Write QPS (avg)  = 300,000,000 / 86,400    ~ 3,472/s     ~ 3.5K/s
+Write QPS (peak) = 3,472 x 2               ~ 6,944/s     ~ 7K/s
+
+Timeline loads/day = 150M x 10             = 1.5B/day
+Read QPS (avg)     = 1,500,000,000 / 86,400 ~ 17,361/s   ~ 17K/s
+Read QPS (peak)    = 17,361 x 2            ~ 34,722/s    ~ 35K/s
+
+Read:write (requests) ~ 17,361 / 3,472 = 5:1
+Read:write (tweets)   = 1.5B loads x 20 tweets = 30B tweet reads/day vs 300M writes = 100:1
+</code></pre>
+<p><strong>Storage</strong></p>
+<pre><code class="language-text">Text/day   = 300M x 500 B              = 150 GB/day
+Text/year  = 150 GB x 365              = 54,750 GB ~ 54.75 TB/year
+Text 5y    = 54.75 TB x 5              ~ 274 TB
+x3 replicas                            ~ 821 TB   (~0.8 PB of database storage)
+
+Images/day = 300M x 10% = 30M images x 500 KB = 15,000,000 MB = 15 TB/day
+Images/yr  = 15 TB x 365               = 5,475 TB ~ 5.5 PB/year (logical, in object storage)
+Images 5y  = 5.475 PB x 5              ~ 27.4 PB
+</code></pre>
+<p><strong>Bandwidth</strong></p>
+<pre><code class="language-text">Ingress (images) = 15 TB/day / 86,400 s     ~ 173.6 MB/s ~ 1.4 Gbps
+Egress (text)    = 17,361 loads/s x 20 x 500 B = 173.6 MB/s ~ 1.4 Gbps
+Egress (images)  assume 2 images per timeline load x 500 KB = 1 MB per load
+                 = 17,361 x 1 MB            ~ 17.4 GB/s ~ 139 Gbps average
+</code></pre>
+<p><strong>Cache</strong></p>
+<pre><code class="language-text">Hot tweets: 20% of one day&#39;s tweets = 0.2 x 150 GB = 30 GB  -&gt; fits in a small Redis cluster
+Precomputed timelines: 150M users x 800 tweet IDs x 8 B = 960 GB -&gt; a sharded Redis cluster
+</code></pre>
+<p><strong>Servers</strong></p>
+<pre><code class="language-text">Peak read QPS 35K; assume 2,000 req/s per API instance at 60% target utilisation
+API instances = 35,000 / (2,000 x 0.6)  ~ 29 -&gt; ~30 instances, plus N+2 for failures/deploys
+</code></pre>
+<p><strong>Conclusions</strong></p>
+<ul>
+<li>Reads dominate at the tweet level (100:1): precompute timelines (fan-out on write) and cache heavily.</li>
+<li>~0.8 PB of replicated text over 5 years: a single database cannot hold it; shard by user or tweet ID.</li>
+<li>Image egress of ~139 Gbps must be served by a CDN, not the origin.</li>
+<li>Images go to object storage; the database only stores the URL.</li>
+</ul>
+<h2>7. Worked Example 2: A Photo-Sharing Service</h2>
+<p><strong>Assumptions</strong></p>
+<ul>
+<li>50M DAU. 10% of DAU upload 1 photo per day.</li>
+<li>Original photo after compression: 2 MB. Three resized variants (thumbnail, small, medium) total 500 KB. So 2.5 MB stored per photo.</li>
+<li>Metadata per photo: 1 KB.</li>
+<li>Each DAU views 50 photos per day, served as the medium variant (~200 KB).</li>
+<li>Peak factor 3x for uploads (events and holidays), 2x for views.</li>
+</ul>
+<p><strong>Traffic</strong></p>
+<pre><code class="language-text">Uploads/day        = 50M x 10%          = 5M photos/day
+Upload QPS (avg)   = 5,000,000 / 86,400 ~ 57.9/s  ~ 58/s
+Upload QPS (peak)  = 58 x 3             ~ 174/s
+
+Views/day          = 50M x 50           = 2.5B views/day
+View QPS (avg)     = 2,500,000,000 / 86,400 ~ 28,935/s ~ 29K/s
+View QPS (peak)    = 28,935 x 2         ~ 57,870/s  ~ 58K/s
+Read:write         = 2.5B / 5M          = 500:1
+</code></pre>
+<p><strong>Storage</strong></p>
+<pre><code class="language-text">Photos/day    = 5M x 2.5 MB          = 12.5M MB = 12.5 TB/day
+Photos/year   = 12.5 TB x 365        = 4,562.5 TB ~ 4.56 PB/year (logical)
+Metadata/day  = 5M x 1 KB            = 5 GB/day
+Metadata/year = 5 GB x 365           = 1,825 GB ~ 1.8 TB/year; x3 replicas ~ 5.5 TB
+</code></pre>
+<p><strong>Bandwidth</strong></p>
+<pre><code class="language-text">Ingress (originals) = 58 uploads/s x 2 MB    = 116 MB/s  ~ 0.93 Gbps average
+Egress (views)      = 28,935/s x 200 KB      = 5,787,000 KB/s ~ 5.8 GB/s ~ 46 Gbps average
+Egress (peak)       = 5.8 GB/s x 2           ~ 11.6 GB/s ~ 93 Gbps
+</code></pre>
+<p><strong>Cache</strong></p>
+<pre><code class="language-text">Hot set: 20% of today&#39;s photos, medium variant only
+         = 0.2 x 5M x 200 KB = 200,000,000 KB = 200 GB   -&gt; belongs in the CDN edge cache
+Metadata hot set: 0.2 x 2.5B views/day is mostly repeats; distinct hot photos ~ 1M x 1 KB = 1 GB in Redis
+</code></pre>
+<p><strong>Conclusions</strong></p>
+<ul>
+<li>500:1 read:write and ~46 Gbps egress: a CDN is mandatory; origin serves mainly cache misses.</li>
+<li>~4.6 PB/year of images: object storage with lifecycle tiering (hot → cool → archive) for old photos.</li>
+<li>Metadata (~1.8 TB/year) fits comfortably in a sharded or even a single large database for the first year or two.</li>
+<li>Resizing is async: upload original, enqueue a job, workers produce variants.</li>
+</ul>
+<h2>8. Worked Example 3: Health Insurance Claims Platform</h2>
+<p><strong>Assumptions</strong></p>
+<ul>
+<li>2M active policies (members), ~400 network hospitals.</li>
+<li>50,000 claims submitted per day.</li>
+<li>Each claim has 3 documents (bills, discharge summary, prescriptions) of 2 MB each.</li>
+<li>Claim record + line items: ~2 KB. Status history and audit events: ~10 events x 500 B = 5 KB. So ~7 KB of database data per claim.</li>
+<li>Policy record with members and coverage: ~5 KB.</li>
+<li>80% of claims arrive during a 10-hour business window. Month-end peak factor 3x on top.</li>
+<li>Status reads: ~10 reads per claim across member app, hospital portal and adjudicators = 500K reads/day.</li>
+<li>Documents and claims must be retained for 7 years (typical regulatory requirement; check local rules).</li>
+</ul>
+<p><strong>Traffic</strong></p>
+<pre><code class="language-text">Claims/day              = 50,000
+Average over 24 h       = 50,000 / 86,400            ~ 0.58 claims/s
+Business-hours rate     = 50,000 x 80% / 36,000 s    = 40,000 / 36,000 ~ 1.11 claims/s
+Peak (month-end x3)     = 1.11 x 3                   ~ 3.3 claims/s
+
+Document uploads/day    = 50,000 x 3                 = 150,000 documents/day
+Peak document uploads   = 3.3 x 3                    ~ 10 documents/s
+
+Status reads/day        = 50,000 x 10                = 500,000/day
+Business-hours rate     = 500,000 x 80% / 36,000     ~ 11.1 reads/s
+Peak                    = 11.1 x 3                   ~ 33 reads/s
+</code></pre>
+<p><strong>Storage</strong></p>
+<pre><code class="language-text">Documents/day   = 150,000 x 2 MB             = 300,000 MB = 300 GB/day
+Documents/year  = 300 GB x 365               = 109,500 GB = 109.5 TB/year
+7-year total    = 109.5 TB x 7               = 766.5 TB (~0.77 PB logical, in Blob Storage)
+
+Claim data/day  = 50,000 x 7 KB              = 350,000 KB = 350 MB/day
+Claim data/year = 350 MB x 365               = 127,750 MB ~ 128 GB/year
+7-year total    = 128 GB x 7                 ~ 894 GB (~0.9 TB) + indexes (~+50%) ~ 1.3 TB
+
+Policies        = 2M x 5 KB                  = 10 GB
+</code></pre>
+<p><strong>Bandwidth</strong></p>
+<pre><code class="language-text">Peak upload ingress = 10 documents/s x 2 MB  = 20 MB/s ~ 160 Mbps
+Average ingress     = 300 GB / 86,400 s      ~ 3.47 MB/s
+Document viewing    : adjudicators open each document ~once -&gt; ~300 GB/day egress ~ 3.47 MB/s average
+API egress (status) : 33 reads/s x 5 KB      = 165 KB/s (negligible)
+</code></pre>
+<p><strong>Cache</strong></p>
+<pre><code class="language-text">All policies:     10 GB -&gt; the entire policy set fits in one Redis instance
+Open claims:      ~50,000/day x ~10 days to settle = 500,000 open claims x 2 KB = 1 GB
+Hospital/reference data: a few MB
+</code></pre>
+<p><strong>Servers</strong></p>
+<pre><code class="language-text">Peak API load ~ 3.3 submissions + 10 uploads + 33 reads ~ 50 req/s
+One API instance can handle this; run 2-3 instances across availability zones for availability.
+</code></pre>
+<p><strong>Conclusions</strong></p>
+<ul>
+<li>This is <strong>not a QPS problem</strong>. Peak load is tens of requests per second; a single Azure SQL database or PostgreSQL instance handles the transactional data for years (~1.3 TB after 7 years including indexes).</li>
+<li>It <strong>is a storage and workflow problem</strong>: ~110 TB/year of documents belongs in Blob Storage (or S3) with lifecycle policies (hot for the first ~90 days, then cool/cold, then archive), immutability (WORM) for compliance, and encryption.</li>
+<li>Uploads should go <strong>directly from the client to Blob Storage</strong> via short-lived SAS / pre-signed URLs, not through the API servers.</li>
+<li>The design focus is correctness (claim state machine, idempotent submission, audit trail), security of health data, integrations, and month-end spikes, which a queue (Azure Service Bus) absorbs.</li>
+<li>See &quot;Design a Health Insurance Claims Platform&quot; for the full design.</li>
+</ul>
+<h2>9. Common Estimation Mistakes</h2>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mixing bits and bytes</td>
+<td>Network = bits (Gbps), storage = bytes (GB); 1 Gbps = 125 MB/s</td>
+</tr>
+<tr>
+<td>Forgetting peak</td>
+<td>Size for peak, not average</td>
+</tr>
+<tr>
+<td>Forgetting replication and indexes</td>
+<td>Multiply DB storage by replicas; add 20–50% for indexes</td>
+</tr>
+<tr>
+<td>Dividing B2B traffic by 24 hours</td>
+<td>Use the business-hours window</td>
+</tr>
+<tr>
+<td>Estimating without a conclusion</td>
+<td>Every number should support or kill a design choice</td>
+</tr>
+<tr>
+<td>Too much precision</td>
+<td>3,472.2 QPS → &quot;~3.5K&quot;</td>
+</tr>
+<tr>
+<td>Counting media in the database</td>
+<td>Media goes to object storage; DB stores references</td>
+</tr>
+<tr>
+<td>Ignoring retention</td>
+<td>Storage = rate x retention period</td>
+</tr>
+</tbody></table>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Estimation exists to drive design decisions, not to be exact.</li>
+<li>Memorise a small set of numbers: seconds per day, powers of ten, latency orders of magnitude, nines.</li>
+<li>Always compute average and peak, and separate reads from writes.</li>
+<li>Storage = items x size x retention x replication (+ index overhead).</li>
+<li>Bandwidth: watch bits vs bytes; large egress means CDN.</li>
+<li>Cache roughly the hot 20%; check whether it fits in one node.</li>
+<li>Server count = peak / per-server capacity, with headroom and N+1.</li>
+<li>Some systems (like claims platforms) are storage- and correctness-bound, not traffic-bound; say so.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">86,400 s/day ~ 10^5      1M/day ~ 12/s      1B/day ~ 12K/s
+1 KB=10^3 B  1 MB=10^6  1 GB=10^9  1 TB=10^12  1 PB=10^15
+1 Gbps = 125 MB/s
+Memory ~100 ns | SSD random 4 KB ~20-100 us | DC round trip ~0.5 ms
+Cross-continent round trip ~100-150 ms | HDD seek ~5-10 ms
+QPS     = DAU x actions / 86,400 ; peak = x2..x5 (B2B: divide by business hours)
+Storage = items/day x size x 365 x years x replicas (+20-50% indexes)
+Egress  = read QPS x response size (x8 for bits)
+Cache   = 0.2 x daily hot data
+Servers = peak QPS / (per-server QPS x 0.6) + N+1
+99.9% = 8.76 h/yr | 99.99% = 52.6 min/yr | 99.999% = 5.26 min/yr
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Convert requests/day to average and peak QPS without a calculator</li>
+<li><input disabled="" type="checkbox"> Recite the latency table orders of magnitude</li>
+<li><input disabled="" type="checkbox"> Compute storage per year including replication and retention</li>
+<li><input disabled="" type="checkbox"> Convert bytes/s to Gbps correctly</li>
+<li><input disabled="" type="checkbox"> Size a cache with the 80/20 rule and decide if it fits in one node</li>
+<li><input disabled="" type="checkbox"> Estimate the number of API servers with headroom</li>
+<li><input disabled="" type="checkbox"> Redo the Twitter-like, photo-sharing and claims examples from memory</li>
+<li><input disabled="" type="checkbox"> State a design conclusion after every estimate</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How many seconds are in a day?</strong> 86,400; use ~10^5 for quick maths.</li>
+<li><strong>1 million requests per day is how many per second?</strong> About 12/s on average.</li>
+<li><strong>How do you get peak QPS?</strong> Multiply average QPS by a peak factor (2–5x), or divide by the busy window for business traffic.</li>
+<li><strong>How do you estimate storage?</strong> Items per day x size x 365 x years retained x replication factor, plus index overhead.</li>
+<li><strong>What is the 80/20 rule in caching?</strong> About 20% of items get 80% of reads, so caching the hot 20% handles most traffic.</li>
+<li><strong>How fast is memory vs a datacenter round trip?</strong> ~100 ns vs ~0.5 ms, about 5,000x.</li>
+<li><strong>What is a cross-continent round trip?</strong> Roughly 80–150 ms; limited by the speed of light in fibre.</li>
+<li><strong>Why convert to bits for bandwidth?</strong> Network capacity is quoted in bits per second; 1 Gbps = 125 MB/s.</li>
+<li><strong>How many API servers for 35K peak QPS?</strong> At ~2K req/s per server and 60% target utilisation, about 30, plus spares.</li>
+<li><strong>Where do photos and documents go?</strong> Object storage (Blob Storage, S3) with a CDN for delivery; the database stores metadata and paths.</li>
+<li><strong>Is the claims platform (50K claims/day) a high-QPS system?</strong> No; peak is tens of requests per second. It is driven by document storage (~110 TB/year), workflow correctness and compliance.</li>
+<li><strong>How much downtime does 99.99% allow per year?</strong> About 52.6 minutes.</li>
+<li><strong>Why is precision not important?</strong> Decisions change at order-of-magnitude boundaries; a 20% error rarely changes the design.</li>
+<li><strong>What is a common mistake with B2B traffic estimates?</strong> Spreading traffic over 24 hours instead of the business-hours window and ignoring month-end peaks.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/how-to-approach-a-system-design-interview/"><small>← Previous</small>How to Approach a System Design Interview</a>
+          <a class="next" href="../../system-design/functional-vs-non-functional-requirements/"><small>Next →</small>Functional vs Non-Functional Requirements</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

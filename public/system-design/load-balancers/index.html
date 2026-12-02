@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Load Balancers · System Design · Exec Recall</title>
+  <meta name="description" content="A load balancer spreads incoming traffic across a pool of servers so no single server is overwhelmed and failed servers are taken out of rotation. This page…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/load-balancers/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Load Balancers · System Design · Exec Recall">
+  <meta property="og:description" content="A load balancer spreads incoming traffic across a pool of servers so no single server is overwhelmed and failed servers are taken out of rotation. This page…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/load-balancers/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Load Balancers · System Design · Exec Recall">
+  <meta name="twitter:description" content="A load balancer spreads incoming traffic across a pool of servers so no single server is overwhelmed and failed servers are taken out of rotation. This page…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Load Balancers","item":"https://execrecall.vercel.app/system-design/load-balancers/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Load Balancers","description":"A load balancer spreads incoming traffic across a pool of servers so no single server is overwhelmed and failed servers are taken out of rotation. This page…","url":"https://execrecall.vercel.app/system-design/load-balancers/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/" class="active"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Load Balancers</span></div>
+          <article class="md" id="md"><h1>Load Balancers</h1>
+<p>A load balancer spreads incoming traffic across a pool of servers so no single server is overwhelmed and failed servers are taken out of rotation. This page covers L4 vs L7, balancing algorithms and when to use each, health checks, sticky sessions, TLS termination, global vs regional balancing, making the load balancer itself highly available, and the Azure and open-source options.</p>
+<h2>1. Why Load Balancers</h2>
+<pre><code class="language-mermaid">graph LR
+    C[&quot;Clients&quot;] --&gt; LB[&quot;Load balancer&quot;]
+    LB --&gt; A1[&quot;App instance 1&quot;]
+    LB --&gt; A2[&quot;App instance 2&quot;]
+    LB --&gt; A3[&quot;App instance 3&quot;]
+</code></pre>
+<p>A load balancer gives you:</p>
+<ul>
+<li><strong>Horizontal scaling</strong>: add instances behind one address (see Scalability: Vertical vs Horizontal).</li>
+<li><strong>High availability</strong>: health checks remove failed instances automatically.</li>
+<li><strong>Zero-downtime deployments</strong>: drain an instance, update it, add it back; blue-green and canary releases by shifting weights.</li>
+<li><strong>A single entry point</strong>: one DNS name and certificate; clients do not need to know about instances.</li>
+<li><strong>Offloading</strong>: TLS termination, compression, request routing, WAF, rate limiting (at L7).</li>
+<li><strong>Decoupling</strong>: instances can come and go (autoscaling, containers) without clients noticing.</li>
+</ul>
+<p>Load balancers appear at several layers: in front of web servers, between services (internal LBs or service mesh sidecars), in front of database read replicas, and globally across regions.</p>
+<h2>2. L4 vs L7 Load Balancing</h2>
+<p><strong>Layer 4 (transport)</strong> balancers see IP addresses and TCP/UDP ports. They forward connections without reading the payload.</p>
+<p><strong>Layer 7 (application)</strong> balancers terminate the connection, parse HTTP (headers, path, cookies, host) and make routing decisions per request.</p>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Layer 4</th>
+<th>Layer 7</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sees</td>
+<td>IP, port, protocol</td>
+<td>HTTP method, path, host, headers, cookies, body</td>
+</tr>
+<tr>
+<td>Unit of balancing</td>
+<td>Connection (flow)</td>
+<td>Request</td>
+</tr>
+<tr>
+<td>Protocols</td>
+<td>Any TCP/UDP (databases, MQTT, gaming, gRPC as opaque TCP)</td>
+<td>HTTP/1.1, HTTP/2, gRPC, WebSockets</td>
+</tr>
+<tr>
+<td>TLS</td>
+<td>Usually passed through</td>
+<td>Usually terminated (can re-encrypt to backends)</td>
+</tr>
+<tr>
+<td>Routing features</td>
+<td>Port-based only</td>
+<td>Path routing (<code>/api</code> vs <code>/images</code>), host-based, header-based, canary by header, rewrites, redirects</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Very high throughput, very low latency, little CPU</td>
+<td>More CPU per request; still very fast</td>
+</tr>
+<tr>
+<td>Extras</td>
+<td>Few</td>
+<td>WAF, caching, compression, auth, rate limiting, retries</td>
+</tr>
+<tr>
+<td>Visibility</td>
+<td>Connection metrics</td>
+<td>Per-request logs, status codes, latency</td>
+</tr>
+<tr>
+<td>Long-lived connections</td>
+<td>One connection pinned to one backend for its life</td>
+<td>HTTP/2 and gRPC multiplexed streams balanced per request</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td>Azure Load Balancer, AWS NLB, HAProxy (TCP mode), LVS, Maglev</td>
+<td>Azure Application Gateway, Front Door, AWS ALB, NGINX, Envoy, YARP, Traefik</td>
+</tr>
+</tbody></table>
+<p><strong>gRPC gotcha:</strong> gRPC uses one long-lived HTTP/2 connection per client. An L4 balancer pins all of a client&#39;s requests to one backend, so load becomes uneven. Use an L7 balancer that understands HTTP/2, or client-side balancing.</p>
+<h2>3. Load Balancing Algorithms</h2>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>How it works</th>
+<th>Use when</th>
+<th>Weakness</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Round robin</strong></td>
+<td>Next server in order: 1, 2, 3, 1, 2, 3</td>
+<td>Identical servers, similar request costs</td>
+<td>Ignores current load; a slow request still gets more work</td>
+</tr>
+<tr>
+<td><strong>Weighted round robin</strong></td>
+<td>Servers with weight 3 get 3x the share of weight 1</td>
+<td>Mixed instance sizes; canary (weight 95/5)</td>
+<td>Static weights, no feedback</td>
+</tr>
+<tr>
+<td><strong>Least connections</strong></td>
+<td>Send to the server with fewest active connections</td>
+<td>Long-lived or variable-length requests (WebSockets, uploads, reports)</td>
+<td>Connection count is a proxy for load, not the real thing</td>
+</tr>
+<tr>
+<td><strong>Weighted least connections</strong></td>
+<td>Least connections divided by weight</td>
+<td>Mixed sizes plus variable requests</td>
+<td>Same as above</td>
+</tr>
+<tr>
+<td><strong>Least response time / least outstanding requests</strong></td>
+<td>Prefer the server with lowest latency or fewest in-flight requests</td>
+<td>Heterogeneous backends, noisy neighbours</td>
+<td>Needs measurement; can herd to a server that just recovered</td>
+</tr>
+<tr>
+<td><strong>Power of two random choices</strong></td>
+<td>Pick two servers at random, send to the less loaded</td>
+<td>Large fleets, many balancers with stale info</td>
+<td>Slightly less optimal than global least-loaded, but avoids herding</td>
+</tr>
+<tr>
+<td><strong>Random</strong></td>
+<td>Uniform random pick</td>
+<td>Many balancers, stateless</td>
+<td>Short-term imbalance</td>
+</tr>
+<tr>
+<td><strong>IP hash (source hash)</strong></td>
+<td>hash(client IP) mod N picks the server</td>
+<td>Simple affinity without cookies, L4</td>
+<td>Users behind one NAT all land on one server; adding a server remaps most clients</td>
+</tr>
+<tr>
+<td><strong>Consistent hashing</strong></td>
+<td>Hash key onto a ring; nearest server clockwise; adding a server moves only ~1/N of keys</td>
+<td>Cache servers, sharded state, affinity that survives scaling (see Consistent Hashing)</td>
+<td>Hot keys still hot; needs virtual nodes for evenness</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Weighted round robin, weights A=3, B=1 (A is a bigger VM)
+Sequence: A A A B A A A B ...  -&gt; A gets 75%, B gets 25%
+
+IP hash remapping problem: hash mod N
+  4 servers -&gt; 5 servers: a key stays put only if hash mod 4 == hash mod 5
+  roughly 1 in 5 keys stay, ~80% move
+Consistent hashing: ~1/5 = 20% of keys move when going from 4 to 5 servers
+</code></pre>
+<p><strong>Rule of thumb:</strong> round robin for stateless, uniform HTTP APIs; least outstanding requests when request cost varies; consistent hashing when the backend holds per-key state (caches, sessions, shards).</p>
+<h2>4. Health Checks</h2>
+<p><strong>Active health checks</strong>: the balancer probes each backend on an interval.</p>
+<pre><code class="language-http">GET /health/ready HTTP/1.1
+Host: claims-api.internal
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{&quot;status&quot;:&quot;Healthy&quot;,&quot;checks&quot;:{&quot;sql&quot;:&quot;Healthy&quot;,&quot;redis&quot;:&quot;Healthy&quot;}}
+</code></pre>
+<p>Typical settings: probe every 5-10 s, mark unhealthy after 2-3 consecutive failures, mark healthy after 2 successes, timeout ~2-5 s.</p>
+<p><strong>Passive health checks (outlier detection)</strong>: the balancer watches real traffic; a backend returning many 5xx responses or timeouts is ejected for a while (Envoy outlier detection, NGINX <code>max_fails</code>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Active</th>
+<th>Passive</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Detects</td>
+<td>Dead or not-ready instances, even with no traffic</td>
+<td>Instances failing real requests</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Extra probe traffic</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Interval × threshold (e.g. 10 s × 3 = 30 s)</td>
+<td>As fast as failures happen</td>
+</tr>
+<tr>
+<td>Risk</td>
+<td>Probe passes while real requests fail</td>
+<td>Needs traffic to notice</td>
+</tr>
+</tbody></table>
+<p><strong>Design the health endpoints carefully</strong> (ASP.NET Core <code>MapHealthChecks</code>):</p>
+<ul>
+<li><strong>Liveness</strong> (<code>/health/live</code>): is the process alive? Do not check dependencies, or a database blip restarts every pod.</li>
+<li><strong>Readiness</strong> (<code>/health/ready</code>): can this instance serve traffic now? Check warm-up and critical dependencies cautiously. If every instance reports &quot;not ready&quot; because the shared DB is down, the LB has nothing to route to; some balancers then fail open and send traffic to all.</li>
+<li><strong>Connection draining</strong> (deregistration delay): when removing an instance, stop new requests but let in-flight ones finish (e.g. 30 s).</li>
+</ul>
+<h2>5. Sticky Sessions and Why to Avoid Them</h2>
+<p><strong>Sticky sessions (session affinity)</strong> send all requests from one client to the same backend, using a cookie set by the balancer (Application Gateway&#39;s <code>ApplicationGatewayAffinity</code>, AWS <code>AWSALB</code>) or IP hash.</p>
+<p>Why people use them: server-side session state in memory, in-process caches, WebSocket or SignalR connections.</p>
+<p>Why to avoid them:</p>
+<ul>
+<li><strong>Uneven load</strong>: heavy users stick to one server; new instances get no existing users after scale-out.</li>
+<li><strong>Lost state on failure</strong>: when the instance dies or is redeployed, the user&#39;s in-memory session is gone.</li>
+<li><strong>Slower scale-in and deploys</strong>: you must drain long sessions.</li>
+<li><strong>Breaks with NAT/IP hash</strong>: an entire office behind one IP lands on one instance.</li>
+</ul>
+<p><strong>Better: stateless services.</strong> Keep session state in a shared store (Redis via <code>AddStackExchangeRedisCache</code> + <code>AddSession</code>, or a database), or in the client (signed JWT / cookies). Use the ASP.NET Core Data Protection key ring in a shared location so cookies decrypt on any instance.</p>
+<pre><code class="language-mermaid">graph LR
+    C[&quot;Client&quot;] --&gt; LB[&quot;Load balancer, no affinity&quot;]
+    LB --&gt; A1[&quot;API 1&quot;]
+    LB --&gt; A2[&quot;API 2&quot;]
+    A1 --&gt; R[&quot;Redis: sessions, cache&quot;]
+    A2 --&gt; R
+</code></pre>
+<p><strong>When stickiness is acceptable:</strong> WebSockets/SignalR (the connection is inherently pinned; use a Redis backplane or Azure SignalR Service so any instance can send to any user), and as a temporary measure for legacy apps.</p>
+<h2>6. SSL/TLS Termination</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>How</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>TLS termination</strong></td>
+<td>LB decrypts, forwards plain HTTP to backends</td>
+<td>Offloads crypto, one place to manage certificates, LB can inspect and route on HTTP</td>
+<td>Traffic inside the network is unencrypted</td>
+</tr>
+<tr>
+<td><strong>TLS re-encryption (bridging)</strong></td>
+<td>LB decrypts, inspects, re-encrypts to backends</td>
+<td>L7 features plus encryption in transit everywhere (zero trust, compliance)</td>
+<td>More CPU, certificates on backends too</td>
+</tr>
+<tr>
+<td><strong>TLS passthrough</strong></td>
+<td>LB forwards encrypted bytes (L4), backend terminates</td>
+<td>End-to-end encryption, LB never sees plaintext</td>
+<td>No L7 routing, no WAF; certificates on every backend</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Keep certificates in a vault (Azure Key Vault integrates with Application Gateway and Front Door) and automate renewal.</li>
+<li>After termination, pass client info via headers: <code>X-Forwarded-For</code>, <code>X-Forwarded-Proto</code>, <code>X-Forwarded-Host</code>. In ASP.NET Core, enable <code>UseForwardedHeaders</code> and configure known proxies so redirects and HTTPS detection work.</li>
+<li>For regulated data (health claims, payments), prefer re-encryption to backends.</li>
+</ul>
+<h2>7. Global vs Regional Load Balancing</h2>
+<p><strong>Regional</strong> balancers distribute traffic across instances and availability zones in one region. <strong>Global</strong> balancers pick a region for each user.</p>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>How it picks a region</th>
+<th>Failover speed</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>DNS-based (GeoDNS)</strong></td>
+<td>DNS answer depends on user location, latency or weights</td>
+<td>Bounded by DNS TTL and client caching (seconds to minutes)</td>
+<td>Works for any protocol; Azure Traffic Manager, Route 53</td>
+</tr>
+<tr>
+<td><strong>Anycast</strong></td>
+<td>Same IP announced from many locations; BGP routes users to the nearest edge</td>
+<td>Fast (routing change)</td>
+<td>Edge proxies then forward to the best origin; Azure Front Door, Cloudflare, AWS Global Accelerator</td>
+</tr>
+<tr>
+<td><strong>Edge L7 proxy</strong></td>
+<td>User connects to the nearest edge PoP over anycast; edge routes HTTP to a healthy origin</td>
+<td>Seconds</td>
+<td>Adds CDN, WAF, TLS at the edge</td>
+</tr>
+</tbody></table>
+<p>Routing policies: <strong>latency/performance</strong>, <strong>geographic</strong> (data residency: EU users must stay in EU), <strong>weighted</strong> (gradual migration, canary region), <strong>priority/failover</strong> (active-passive regions).</p>
+<h2>8. High Availability of the Load Balancer Itself</h2>
+<p>A single load balancer is a single point of failure. Options:</p>
+<ul>
+<li><strong>Active-passive pair with a floating virtual IP</strong>: two LB nodes share a VIP via VRRP (keepalived). If the active node stops sending heartbeats, the passive one takes over the IP. Used with self-managed HAProxy/NGINX.</li>
+<li><strong>Active-active</strong>: several LB nodes behind DNS (multiple A records) or ECMP routing; all serve traffic, losing one reduces capacity.</li>
+<li><strong>Anycast</strong>: many LB nodes in many places announce the same IP; if one site fails, BGP routes to the next nearest.</li>
+<li><strong>Managed cloud load balancers</strong>: Azure Load Balancer, Application Gateway, Front Door and AWS ELBs are distributed services with built-in redundancy; choose zone-redundant SKUs where available.</li>
+</ul>
+<pre><code class="language-mermaid">graph TD
+    VIP[&quot;Virtual IP 10.0.0.10&quot;] --&gt; LB1[&quot;HAProxy active&quot;]
+    VIP -.-&gt;|&quot;on failure&quot;| LB2[&quot;HAProxy passive&quot;]
+    LB1 --&gt; S1[&quot;Server 1&quot;]
+    LB1 --&gt; S2[&quot;Server 2&quot;]
+    LB2 -.-&gt; S1
+    LB2 -.-&gt; S2
+</code></pre>
+<h2>9. Azure Options and Open-Source Load Balancers</h2>
+<p><strong>Azure (check current docs for features, limits and pricing)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Layer</th>
+<th>Scope</th>
+<th>Key features</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Azure Load Balancer</strong></td>
+<td>L4 (TCP/UDP)</td>
+<td>Regional (a cross-region tier exists)</td>
+<td>Very high throughput, low latency, zone-redundant, health probes, HA ports</td>
+<td>VMs and VM scale sets, non-HTTP traffic, internal LBs for databases or services</td>
+</tr>
+<tr>
+<td><strong>Application Gateway</strong></td>
+<td>L7 (HTTP/S)</td>
+<td>Regional</td>
+<td>Path and host routing, TLS termination and re-encryption, WAF, autoscaling, affinity cookies, AKS ingress (Application Gateway for Containers)</td>
+<td>Regional web apps and APIs, WAF in a VNet</td>
+</tr>
+<tr>
+<td><strong>Azure Front Door</strong></td>
+<td>L7 (HTTP/S) at the edge</td>
+<td>Global (anycast)</td>
+<td>Global routing by latency/priority/weight, CDN caching, WAF, TLS at the edge, Private Link to origins</td>
+<td>Global web front door, multi-region active-active or failover, static + dynamic acceleration</td>
+</tr>
+<tr>
+<td><strong>Traffic Manager</strong></td>
+<td>DNS</td>
+<td>Global</td>
+<td>Routing methods: priority, weighted, performance, geographic, multivalue, subnet</td>
+<td>Global failover for any protocol, including non-HTTP; works with on-prem endpoints</td>
+</tr>
+</tbody></table>
+<p>Quick decision: HTTP + global → <strong>Front Door</strong>. HTTP + regional + WAF inside a VNet → <strong>Application Gateway</strong>. Non-HTTP or very high-throughput TCP → <strong>Load Balancer</strong>. Non-HTTP global failover → <strong>Traffic Manager</strong> (or cross-region Load Balancer). They are often combined: Front Door → Application Gateway → AKS.</p>
+<p>AWS equivalents: Network Load Balancer (L4), Application Load Balancer (L7), CloudFront + Global Accelerator (edge), Route 53 (DNS routing).</p>
+<p><strong>Software load balancers and proxies</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Strengths</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>NGINX</strong></td>
+<td>Fast reverse proxy and web server, L7 and L4 (stream), caching, widely used as Kubernetes ingress</td>
+</tr>
+<tr>
+<td><strong>HAProxy</strong></td>
+<td>Very high-performance L4/L7, rich algorithms and health checks, detailed stats</td>
+</tr>
+<tr>
+<td><strong>Envoy</strong></td>
+<td>Modern L7 proxy for service meshes (Istio), dynamic config via xDS APIs, outlier detection, retries, circuit breaking, first-class gRPC/HTTP2</td>
+</tr>
+<tr>
+<td><strong>YARP</strong> (Yet Another Reverse Proxy)</td>
+<td>.NET library from Microsoft for building a reverse proxy or API gateway in ASP.NET Core; configurable routes, clusters, load balancing policies, health checks; easy to extend in C#</td>
+</tr>
+<tr>
+<td><strong>Traefik</strong></td>
+<td>Container-native, auto-discovers services from Kubernetes/Docker labels</td>
+</tr>
+</tbody></table>
+<pre><code class="language-json">{
+  &quot;ReverseProxy&quot;: {
+    &quot;Routes&quot;: {
+      &quot;claims&quot;: { &quot;ClusterId&quot;: &quot;claims&quot;, &quot;Match&quot;: { &quot;Path&quot;: &quot;/api/claims/{**rest}&quot; } }
+    },
+    &quot;Clusters&quot;: {
+      &quot;claims&quot;: {
+        &quot;LoadBalancingPolicy&quot;: &quot;PowerOfTwoChoices&quot;,
+        &quot;HealthCheck&quot;: { &quot;Active&quot;: { &quot;Enabled&quot;: true, &quot;Interval&quot;: &quot;00:00:10&quot;, &quot;Path&quot;: &quot;/health/ready&quot; } },
+        &quot;Destinations&quot;: {
+          &quot;d1&quot;: { &quot;Address&quot;: &quot;http://claims-1:8080/&quot; },
+          &quot;d2&quot;: { &quot;Address&quot;: &quot;http://claims-2:8080/&quot; }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<p>YARP&#39;s built-in policies include <code>PowerOfTwoChoices</code> (default), <code>RoundRobin</code>, <code>LeastRequests</code>, <code>Random</code> and <code>FirstAlphabetical</code>.</p>
+<p><strong>Client-side load balancing</strong> is the alternative to a central balancer for service-to-service calls: the client gets the instance list from service discovery (Kubernetes DNS, Consul, .NET Aspire service discovery) and picks one itself (gRPC client-side balancing). It removes a hop but puts logic in every client.</p>
+<h2>10. Example: Two-Region Setup</h2>
+<p>An active-active web API for a claims platform in two Azure regions.</p>
+<pre><code class="language-mermaid">graph TD
+    U[&quot;Users&quot;] --&gt; FD[&quot;Azure Front Door: anycast, WAF, TLS, CDN&quot;]
+    FD --&gt;|&quot;latency routing&quot;| AG1[&quot;App Gateway: Central India&quot;]
+    FD --&gt;|&quot;latency routing&quot;| AG2[&quot;App Gateway: South India&quot;]
+    AG1 --&gt; K1[&quot;AKS pods: Claims API&quot;]
+    AG2 --&gt; K2[&quot;AKS pods: Claims API&quot;]
+    K1 --&gt; DB1[&quot;Azure SQL primary&quot;]
+    K2 --&gt;|reads| DB2[&quot;Azure SQL geo-secondary&quot;]
+    K2 -.-&gt;|writes| DB1
+    DB1 --&gt;|&quot;async geo-replication&quot;| DB2
+    K1 --&gt; R1[&quot;Redis: region 1&quot;]
+    K2 --&gt; R2[&quot;Redis: region 2&quot;]
+</code></pre>
+<p>Walkthrough:</p>
+<ol>
+<li>DNS resolves the site to Front Door&#39;s anycast IP; the user connects to the nearest edge PoP, where TLS terminates and WAF rules run.</li>
+<li>Static content is served from the edge cache; API calls are routed to the lowest-latency healthy region based on Front Door&#39;s health probes.</li>
+<li>Application Gateway in each region routes <code>/api/claims</code> to the AKS service, re-encrypting TLS, and balances across pods across availability zones.</li>
+<li>Reads can be served from the local database (the geo-secondary is read-only); writes from either region go to the SQL primary through the failover group&#39;s read-write listener, which costs a cross-region round trip for region 2. See Database Replication.</li>
+<li>If region 1 fails, Front Door&#39;s probes mark it unhealthy and send all traffic to region 2; the SQL failover group promotes the secondary.</li>
+</ol>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Load balancers enable horizontal scaling, high availability and zero-downtime deployments behind one address.</li>
+<li>L4 balances connections using IP and port; L7 balances requests using HTTP details and enables path routing, WAF and TLS termination.</li>
+<li>Choose algorithms by workload: round robin for uniform stateless work, least connections/requests for variable work, consistent hashing for per-key state.</li>
+<li>Use active health checks for readiness and passive outlier detection for real-traffic failures; keep liveness free of dependency checks.</li>
+<li>Avoid sticky sessions: externalise state to Redis or tokens so any instance can serve any request.</li>
+<li>TLS can be terminated, re-encrypted or passed through; pass client info with <code>X-Forwarded-*</code> headers.</li>
+<li>Global balancing uses DNS, anycast or edge proxies; regional balancing spreads across instances and zones.</li>
+<li>The load balancer itself must be redundant: active-passive VIP, active-active, anycast or a managed service.</li>
+<li>Azure: Load Balancer (L4 regional), Application Gateway (L7 regional + WAF), Front Door (L7 global edge), Traffic Manager (DNS global).</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">L4: IP + port, connections, fast, any protocol         -&gt; Azure LB, AWS NLB, HAProxy TCP
+L7: HTTP aware, per request, routing, WAF, TLS          -&gt; App Gateway, Front Door, ALB, NGINX, Envoy, YARP
+
+Algorithms
+  round robin          uniform stateless requests
+  weighted RR          mixed VM sizes, canary 95/5
+  least connections    long or variable requests, WebSockets
+  least response time  heterogeneous backends
+  power of two choices large fleets, many LBs
+  IP hash              cheap affinity (NAT problem, remaps on scale)
+  consistent hashing   caches / sharded state (~1/N keys move)
+
+Health: active probes (interval x threshold), passive outlier ejection, draining
+Liveness = process alive; readiness = can take traffic
+Sticky sessions: avoid; store state in Redis or tokens
+TLS: terminate | re-encrypt | passthrough; set X-Forwarded-For/Proto
+Global: DNS (TTL-bound) | anycast | edge proxy
+LB HA: VRRP floating IP, active-active, anycast, managed service
+Azure: Front Door (global HTTP) &gt; App Gateway (regional HTTP) &gt; AKS; LB for L4; TM for DNS
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain L4 vs L7 and give an example product of each</li>
+<li><input disabled="" type="checkbox"> Pick an algorithm for stateless APIs, WebSockets, and a cache cluster</li>
+<li><input disabled="" type="checkbox"> Design liveness and readiness endpoints and explain the difference</li>
+<li><input disabled="" type="checkbox"> Explain why sticky sessions hurt scaling and how to remove them</li>
+<li><input disabled="" type="checkbox"> Compare TLS termination, re-encryption and passthrough</li>
+<li><input disabled="" type="checkbox"> Explain DNS-based vs anycast global load balancing and failover speed</li>
+<li><input disabled="" type="checkbox"> Describe how to make the load balancer itself highly available</li>
+<li><input disabled="" type="checkbox"> Choose between Azure Load Balancer, Application Gateway, Front Door and Traffic Manager</li>
+<li><input disabled="" type="checkbox"> Draw a two-region active-active setup with health-based failover</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What does a load balancer do?</strong> Distributes traffic across healthy backends, enabling scale-out, failover and zero-downtime deploys behind one address.</li>
+<li><strong>L4 vs L7?</strong> L4 routes connections by IP/port without reading payloads; L7 parses HTTP and routes each request by path, host or headers.</li>
+<li><strong>Why might gRPC load be uneven behind an L4 balancer?</strong> gRPC multiplexes many requests over one long-lived HTTP/2 connection, which L4 pins to a single backend.</li>
+<li><strong>When use least connections over round robin?</strong> When request durations vary widely, e.g. WebSockets, uploads or report generation.</li>
+<li><strong>Why consistent hashing instead of hash mod N?</strong> Adding or removing a server moves only about 1/N of keys instead of most of them, preserving cache locality.</li>
+<li><strong>Active vs passive health checks?</strong> Active probes a health endpoint on an interval; passive ejects backends that fail real requests.</li>
+<li><strong>Liveness vs readiness?</strong> Liveness says the process should be restarted if it fails; readiness says whether to send traffic right now.</li>
+<li><strong>Why avoid sticky sessions?</strong> They cause uneven load, lose state when an instance dies, and slow scaling and deployments.</li>
+<li><strong>How do you make an app stateless?</strong> Store sessions and caches in Redis or a database, use tokens for identity, and share Data Protection keys.</li>
+<li><strong>What is TLS termination?</strong> The load balancer decrypts HTTPS and forwards to backends, optionally re-encrypting; this enables L7 inspection and central certificate management.</li>
+<li><strong>How does the backend know the client&#39;s real IP?</strong> From <code>X-Forwarded-For</code> (or PROXY protocol at L4), trusted only from known proxies.</li>
+<li><strong>DNS vs anycast global load balancing?</strong> DNS picks a region per resolution and fails over within TTL and client cache limits; anycast routes to the nearest site at the network level and fails over faster.</li>
+<li><strong>How is a load balancer made highly available?</strong> Redundant nodes with a floating IP (VRRP), active-active nodes, anycast, or a managed zone-redundant service.</li>
+<li><strong>Front Door vs Application Gateway?</strong> Front Door is a global edge L7 service with CDN and anycast; Application Gateway is a regional L7 balancer with WAF inside your VNet. They are often used together.</li>
+<li><strong>What is YARP?</strong> A Microsoft .NET reverse proxy library for building gateways and load balancers in ASP.NET Core with configurable routes, clusters and policies.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/latency-throughput-and-performance/"><small>← Previous</small>Latency, Throughput &amp; Performance</a>
+          <a class="next" href="../../system-design/caching/"><small>Next →</small>Caching</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

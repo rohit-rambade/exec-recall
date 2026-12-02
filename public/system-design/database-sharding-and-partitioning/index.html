@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Database Sharding &amp; Partitioning · System Design · Exec Recall</title>
+  <meta name="description" content="When one database server can no longer hold the data or absorb the writes, you split the data. This page covers vertical vs horizontal partitioning, the main…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/database-sharding-and-partitioning/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Database Sharding &amp; Partitioning · System Design · Exec Recall">
+  <meta property="og:description" content="When one database server can no longer hold the data or absorb the writes, you split the data. This page covers vertical vs horizontal partitioning, the main…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/database-sharding-and-partitioning/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Database Sharding &amp; Partitioning · System Design · Exec Recall">
+  <meta name="twitter:description" content="When one database server can no longer hold the data or absorb the writes, you split the data. This page covers vertical vs horizontal partitioning, the main…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Database Sharding & Partitioning","item":"https://execrecall.vercel.app/system-design/database-sharding-and-partitioning/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Database Sharding & Partitioning","description":"When one database server can no longer hold the data or absorb the writes, you split the data. This page covers vertical vs horizontal partitioning, the main…","url":"https://execrecall.vercel.app/system-design/database-sharding-and-partitioning/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/" class="active"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Database Sharding &amp; Partitioning</span></div>
+          <article class="md" id="md"><h1>Database Sharding &amp; Partitioning</h1>
+<p>When one database server can no longer hold the data or absorb the writes, you split the data. This page covers vertical vs horizontal partitioning, the main sharding strategies, choosing a shard key, hot partitions, cross-shard queries, resharding, global indexes, unique IDs, SQL Server partitioning vs sharding, Azure SQL and Cosmos DB options, and when not to shard at all.</p>
+<h2>1. Partitioning vs Sharding: The Vocabulary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Partitioning</strong></td>
+<td>Splitting a table (or dataset) into smaller pieces. Can happen <em>inside one server</em></td>
+</tr>
+<tr>
+<td><strong>Vertical partitioning</strong></td>
+<td>Splitting by <strong>columns</strong> (or by feature/table): different columns or tables live in different places</td>
+</tr>
+<tr>
+<td><strong>Horizontal partitioning</strong></td>
+<td>Splitting by <strong>rows</strong>: each piece has the same schema but a subset of rows</td>
+</tr>
+<tr>
+<td><strong>Sharding</strong></td>
+<td>Horizontal partitioning <strong>across multiple servers</strong>; each server (shard) owns a subset of rows</td>
+</tr>
+<tr>
+<td><strong>Shard key / partition key</strong></td>
+<td>The column(s) whose value decides which shard a row lives on</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">graph TD
+    T[&quot;Claims table: 1 billion rows&quot;]
+    T --&gt; V[&quot;Vertical: split columns&quot;]
+    T --&gt; H[&quot;Horizontal: split rows&quot;]
+    V --&gt; V1[&quot;Claims core: id, status, amount&quot;]
+    V --&gt; V2[&quot;Claims documents: id, notes, blobs&quot;]
+    H --&gt; H1[&quot;Shard 1: rows A&quot;]
+    H --&gt; H2[&quot;Shard 2: rows B&quot;]
+    H --&gt; H3[&quot;Shard 3: rows C&quot;]
+</code></pre>
+<p><strong>Vertical partitioning</strong> examples:</p>
+<ul>
+<li>Move large, rarely read columns (<code>Notes NVARCHAR(MAX)</code>, scanned document bytes) into a side table so the hot table stays narrow and more rows fit per page.</li>
+<li>Split by feature: claims in one database, users/identity in another, audit logs in a third. This is what &quot;database per service&quot; in microservices effectively does (see Microservices vs Monolith).</li>
+</ul>
+<p>Vertical partitioning is limited: once a single table (claims) is too big or too write-heavy for one server, only horizontal partitioning helps.</p>
+<p><strong>Why shard?</strong></p>
+<ul>
+<li><strong>Storage</strong>: data outgrows the biggest affordable disk/instance.</li>
+<li><strong>Write throughput</strong>: replicas scale reads (see Database Replication) but every write still goes to one primary. Sharding spreads writes.</li>
+<li><strong>Locality / compliance</strong>: keep EU data in the EU.</li>
+<li><strong>Blast radius</strong>: one shard failing affects only its slice of users.</li>
+</ul>
+<h2>2. Sharding Strategies</h2>
+<h3>2.1 Range-based sharding</h3>
+<p>Each shard owns a contiguous range of the key.</p>
+<pre><code class="language-mermaid">graph LR
+    R[&quot;Router&quot;] --&gt;|&quot;ClaimDate 2024&quot;| S1[&quot;Shard 1&quot;]
+    R --&gt;|&quot;ClaimDate 2025&quot;| S2[&quot;Shard 2&quot;]
+    R --&gt;|&quot;ClaimDate 2026&quot;| S3[&quot;Shard 3&quot;]
+</code></pre>
+<ul>
+<li>Range scans are cheap (<code>WHERE ClaimDate BETWEEN ...</code> hits one or two shards).</li>
+<li>Easy to reason about and to add a new range.</li>
+<li><strong>Risk:</strong> monotonically increasing keys (dates, identity columns) send <strong>all new writes to the last shard</strong>, creating a hot spot.</li>
+</ul>
+<h3>2.2 Hash-based sharding</h3>
+<p><code>shard = hash(key) % N</code>. Spreads keys evenly regardless of their natural order.</p>
+<pre><code class="language-mermaid">graph LR
+    K[&quot;PolicyId&quot;] --&gt; HF[&quot;hash(PolicyId) mod 4&quot;]
+    HF --&gt; S0[&quot;Shard 0&quot;]
+    HF --&gt; S1[&quot;Shard 1&quot;]
+    HF --&gt; S2[&quot;Shard 2&quot;]
+    HF --&gt; S3[&quot;Shard 3&quot;]
+</code></pre>
+<ul>
+<li>Even distribution of data and load (if the key has high cardinality).</li>
+<li>Range queries become scatter-gather: adjacent keys live on different shards.</li>
+<li><strong>Changing N moves almost every key</strong> with plain modulo. Consistent hashing fixes that (see Consistent Hashing).</li>
+</ul>
+<h3>2.3 Directory / lookup-based sharding</h3>
+<p>A lookup service maps each key (or key range, or tenant) to a shard.</p>
+<pre><code class="language-mermaid">graph LR
+    App[&quot;App&quot;] --&gt; D[&quot;Shard map: tenant to shard&quot;]
+    D --&gt; App
+    App --&gt; S1[&quot;Shard 1: tenants A, B&quot;]
+    App --&gt; S2[&quot;Shard 2: tenant C (large)&quot;]
+</code></pre>
+<ul>
+<li>Maximum flexibility: move one tenant to its own shard without touching others.</li>
+<li>The directory is an extra hop and a critical dependency. Cache it aggressively and make it highly available.</li>
+<li>Common in <strong>multi-tenant SaaS</strong> (one shard per big customer, many small customers packed together).</li>
+</ul>
+<h3>2.4 Geo-based sharding</h3>
+<p>Route by region: Indian patients&#39; claims in an India region, EU in an EU region.</p>
+<ul>
+<li>Low latency for local users; satisfies data residency rules.</li>
+<li>Uneven: regions differ in size. Users who move or travel need special handling.</li>
+<li>Often combined with another strategy inside each region.</li>
+</ul>
+<h3>2.5 Trade-offs</h3>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Distribution</th>
+<th>Range queries</th>
+<th>Adding shards</th>
+<th>Extra components</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Range</td>
+<td>Uneven, hot tail risk</td>
+<td>Excellent</td>
+<td>Easy (split a range)</td>
+<td>Range map</td>
+<td>Time series with careful key design, ordered scans</td>
+</tr>
+<tr>
+<td>Hash (modulo)</td>
+<td>Even</td>
+<td>Poor (scatter)</td>
+<td>Painful (most keys move)</td>
+<td>None</td>
+<td>Uniform key-value lookups, fixed shard count</td>
+</tr>
+<tr>
+<td>Hash (consistent)</td>
+<td>Even with virtual nodes</td>
+<td>Poor</td>
+<td>~1/N of keys move</td>
+<td>Ring metadata</td>
+<td>Elastic clusters, caches, Dynamo-style stores</td>
+</tr>
+<tr>
+<td>Directory</td>
+<td>Whatever you choose</td>
+<td>Depends</td>
+<td>Very flexible</td>
+<td>Lookup service</td>
+<td>Multi-tenant SaaS, uneven tenants</td>
+</tr>
+<tr>
+<td>Geo</td>
+<td>By population</td>
+<td>Within region</td>
+<td>Per region</td>
+<td>Geo routing</td>
+<td>Residency, latency</td>
+</tr>
+</tbody></table>
+<h2>3. Choosing a Shard Key</h2>
+<p>The shard key is the most important and the hardest-to-change decision. Judge candidates on:</p>
+<ol>
+<li><strong>Cardinality</strong>: many distinct values, so data can be split finely. <code>Status</code> (5 values) is useless; <code>PolicyId</code> (millions) is good.</li>
+<li><strong>Even distribution</strong>: no single value holds a big share of rows or traffic.</li>
+<li><strong>Query patterns</strong>: the most frequent queries should include the shard key so they hit <strong>one</strong> shard.</li>
+<li><strong>Growth pattern</strong>: avoid keys where all new writes go to one place (monotonic dates/IDs with range sharding).</li>
+<li><strong>Transactions</strong>: rows updated together should share a shard key so the transaction stays local.</li>
+</ol>
+<h3>Example: sharding a claims table</h3>
+<table>
+<thead>
+<tr>
+<th>Candidate key</th>
+<th>Cardinality</th>
+<th>Distribution</th>
+<th>Query fit</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ClaimId</code></td>
+<td>Very high</td>
+<td>Even (hashed)</td>
+<td>Great for &quot;get claim 1007&quot;; bad for &quot;all claims of policy POL-1001&quot; (scatter)</td>
+<td>Fine for pure lookups, poor for lists</td>
+</tr>
+<tr>
+<td><code>PolicyId</code></td>
+<td>High</td>
+<td>Mostly even; a family floater policy has a handful of claims, nothing huge</td>
+<td>&quot;All claims for my policy&quot; and claim submission hit one shard; claim + policy + members co-located</td>
+<td><strong>Usually the best choice</strong> for a member-facing claims system</td>
+</tr>
+<tr>
+<td><code>HospitalId</code></td>
+<td>Medium (thousands)</td>
+<td>Skewed: a big city hospital has 100x the claims of a clinic</td>
+<td>Great for the hospital portal (&quot;my pending claims&quot;); terrible hot partitions</td>
+<td>Risky; use only with sub-partitioning</td>
+</tr>
+<tr>
+<td><code>ClaimDate</code> (range)</td>
+<td>High</td>
+<td>All of today&#39;s writes hit one shard</td>
+<td>Good for reports by month</td>
+<td>Bad as the primary key for an OLTP system; fine for archive/analytics partitions</td>
+</tr>
+<tr>
+<td><code>PatientId</code></td>
+<td>High</td>
+<td>Even</td>
+<td>Good for patient history</td>
+<td>Reasonable, but claims are owned by a policy, so <code>PolicyId</code> fits transactions better</td>
+</tr>
+</tbody></table>
+<p>Typical answer: <strong>shard by <code>PolicyId</code> (hashed)</strong>, and serve the hospital portal&#39;s &quot;claims by hospital&quot; view from a <strong>secondary index or a read model</strong> (search index, see Search Systems, or a CQRS projection, see Event-Driven Architecture, CQRS &amp; Event Sourcing).</p>
+<p><strong>Compound keys</strong> help: <code>HospitalId + month</code> splits a big hospital across many partitions while keeping each month&#39;s queries local.</p>
+<h2>4. Hot Partitions and the Celebrity Problem</h2>
+<p>A <strong>hot partition</strong> is one shard receiving far more traffic than others, so it saturates while the rest idle. Causes:</p>
+<ul>
+<li>Skewed data: one tenant/hospital/user is huge.</li>
+<li>Skewed access: a celebrity&#39;s post, a viral product, a flash sale item.</li>
+<li>Monotonic keys with range sharding: everyone writes &quot;now&quot;.</li>
+</ul>
+<p><strong>Fixes:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Fix</th>
+<th>How</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Better key</td>
+<td>Hash instead of range, or add a high-cardinality component</td>
+<td>Migration</td>
+</tr>
+<tr>
+<td>Key salting / suffixing</td>
+<td>Write to <code>celebrityId#0..9</code> (10 sub-keys), read all 10 and merge</td>
+<td>Reads become fan-out</td>
+</tr>
+<tr>
+<td>Dedicated shard</td>
+<td>Directory maps the whale tenant to its own shard</td>
+<td>Operational work</td>
+</tr>
+<tr>
+<td>Caching</td>
+<td>Put hot reads in Redis/CDN in front (see Caching)</td>
+<td>Staleness</td>
+</tr>
+<tr>
+<td>Write buffering</td>
+<td>Queue and batch counter updates (likes, views)</td>
+<td>Delay</td>
+</tr>
+<tr>
+<td>Split the hot range</td>
+<td>Range stores (Bigtable, CockroachDB, Spanner) split automatically</td>
+<td>Needs supporting DB</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Salting example: hospital H-1 produces 40% of claim writes.
+  Partition key = &quot;H-1#&quot; + (ClaimId % 8)   -&gt; 8 sub-partitions
+  Each sub-partition gets 40% / 8 = 5% of writes
+  Query &quot;all pending claims at H-1&quot; = 8 parallel queries, merged in the app
+</code></pre>
+<h2>5. Cross-Shard Queries and Joins</h2>
+<p>Queries that include the shard key are routed to one shard. Queries that don&#39;t must go to <strong>all shards</strong>: <strong>scatter-gather</strong>.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant R as Query router
+    participant S1 as Shard 1
+    participant S2 as Shard 2
+    participant S3 as Shard 3
+    C-&gt;&gt;R: top 20 pending claims by amount
+    par fan out
+        R-&gt;&gt;S1: top 20 pending
+        R-&gt;&gt;S2: top 20 pending
+        R-&gt;&gt;S3: top 20 pending
+    end
+    S1--&gt;&gt;R: 20 rows
+    S2--&gt;&gt;R: 20 rows
+    S3--&gt;&gt;R: 20 rows
+    R--&gt;&gt;C: merge, sort, take 20
+</code></pre>
+<p>Costs of scatter-gather:</p>
+<ul>
+<li>Latency = the <strong>slowest</strong> shard (tail latency grows with shard count).</li>
+<li>Load: every shard does work for every such query.</li>
+<li>Pagination and sorting get complicated (each shard must return <code>offset + limit</code> rows; deep pages are expensive).</li>
+</ul>
+<p><strong>Joins across shards</strong> are worse. Options:</p>
+<ul>
+<li><strong>Co-locate</strong> related data with the same shard key (claims and claim line items both keyed by <code>PolicyId</code>).</li>
+<li><strong>Replicate small reference tables</strong> (hospitals, procedure codes) to every shard.</li>
+<li><strong>Denormalise</strong>: store <code>HospitalName</code> on the claim row.</li>
+<li><strong>Application-side join</strong>: fetch from both, join in code (fine for small result sets).</li>
+<li><strong>Separate read store</strong>: stream changes into a data warehouse or search index for cross-cutting queries.</li>
+</ul>
+<p><strong>Cross-shard transactions</strong> need two-phase commit or a saga (see Distributed Transactions: Saga &amp; Outbox). Design the key so most transactions stay on one shard.</p>
+<h2>6. Resharding and Rebalancing</h2>
+<p>Eventually a shard gets too big or you need more shards. Moving data while serving traffic is the hard part.</p>
+<p><strong>Why <code>hash % N</code> hurts:</strong></p>
+<pre><code class="language-text">Going from N = 4 to N = 5 shards with hash % N:
+  A key stays put only if hash % 4 == hash % 5.
+  Over a cycle of lcm(4, 5) = 20 hash values, that holds for 0,1,2,3 -&gt; 4 of 20.
+  So ~80% of keys move. (In general ~ 1 - 1/(N+1) of keys move.)
+With consistent hashing, only ~1/5 = 20% move (the share the new node takes).
+</code></pre>
+<p><strong>Techniques:</strong></p>
+<ul>
+<li><strong>Consistent hashing</strong> with virtual nodes: adding a node takes small slices from many nodes (see Consistent Hashing).</li>
+<li><strong>Fixed number of logical shards (virtual shards)</strong>: create, say, 1,024 logical partitions up front and map them to a few physical servers. Rebalancing = moving whole logical partitions to a new server and updating the map. Keys never change logical partition. Used by Elasticsearch (fixed primary shards), Couchbase (vBuckets), Redis Cluster (16,384 hash slots).</li>
+<li><strong>Split on demand</strong>: range-based stores split a range when it grows (Bigtable, HBase, CockroachDB, Spanner, MongoDB chunks).</li>
+</ul>
+<pre><code class="language-mermaid">graph LR
+    subgraph Logical[&quot;1024 logical partitions&quot;]
+        P1[&quot;p0 to p511&quot;]
+        P2[&quot;p512 to p1023&quot;]
+    end
+    P1 --&gt; DB1[&quot;Server A&quot;]
+    P2 --&gt; DB2[&quot;Server B&quot;]
+    P2 -.-&gt;|&quot;move p768 to p1023&quot;| DB3[&quot;Server C (new)&quot;]
+</code></pre>
+<p><strong>Online migration steps</strong> (simplified): copy data for the moving partition in the background, then stream ongoing changes (CDC), briefly block or dual-write the moving range, flip the routing map, verify, then delete the old copy.</p>
+<h2>7. Secondary Indexes in a Sharded Database</h2>
+<p>Primary-key lookups route to one shard. What about <code>WHERE HospitalId = 42</code> when you sharded by <code>PolicyId</code>?</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How it works</th>
+<th>Writes</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Local index</strong> (document-partitioned)</td>
+<td>Each shard indexes its own rows</td>
+<td>Cheap, same shard, same transaction</td>
+<td>Scatter-gather to all shards</td>
+</tr>
+<tr>
+<td><strong>Global index</strong> (term-partitioned)</td>
+<td>A separate index, itself sharded by the indexed value (<code>HospitalId</code>)</td>
+<td>Write touches another shard; usually updated <strong>asynchronously</strong></td>
+<td>One index shard, then fetch rows</td>
+</tr>
+</tbody></table>
+<p>Examples: Cassandra and MongoDB secondary indexes are local; DynamoDB Global Secondary Indexes are global and eventually consistent; Cosmos DB indexes within each partition and fans out queries without the partition key. More in Indexing &amp; Storage Engines.</p>
+<h2>8. Unique IDs Across Shards</h2>
+<p>An <code>IDENTITY</code> column only guarantees uniqueness inside one database. Options:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UUID/GUID v4</td>
+<td>No coordination</td>
+<td>16 bytes, random so B-tree inserts fragment</td>
+</tr>
+<tr>
+<td>UUID v7 / sequential GUID</td>
+<td>Time-ordered, no coordination</td>
+<td>Still 16 bytes</td>
+</tr>
+<tr>
+<td>Snowflake-style 64-bit ID</td>
+<td>Time-ordered, compact, shard/worker bits inside</td>
+<td>Needs worker ID assignment and clock care</td>
+</tr>
+<tr>
+<td>Per-shard ranges (shard 1 uses 1..1e9)</td>
+<td>Simple</td>
+<td>Manual capacity planning</td>
+</tr>
+<tr>
+<td>Central ticket server / sequence</td>
+<td>Simple, dense</td>
+<td>Bottleneck and SPOF unless batched (hand out blocks of 1,000)</td>
+</tr>
+<tr>
+<td>Embed shard ID in key (<code>03-000123</code>)</td>
+<td>Routing info in the ID itself</td>
+<td>Ties key to topology</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Snowflake layout (64 bits):
+  1 bit sign | 41 bits ms timestamp | 10 bits worker | 12 bits sequence
+  41 bits of ms  ~ 2^41 / (1000*3600*24*365) ~ 69.7 years
+  12 bits seq    = 4,096 IDs per ms per worker ~ 4 million per second per worker
+  10 bits worker = 1,024 workers
+</code></pre>
+<h2>9. SQL Server Table Partitioning vs Sharding</h2>
+<p>SQL Server <strong>table partitioning</strong> splits one table into partitions inside <strong>one database on one server</strong>, using a partition function and scheme.</p>
+<pre><code class="language-sql">CREATE PARTITION FUNCTION pfClaimYear (date)
+    AS RANGE RIGHT FOR VALUES (&#39;2024-01-01&#39;, &#39;2025-01-01&#39;, &#39;2026-01-01&#39;);
+
+CREATE PARTITION SCHEME psClaimYear
+    AS PARTITION pfClaimYear ALL TO ([PRIMARY]);
+
+CREATE TABLE dbo.ClaimArchive (
+    ClaimId   bigint       NOT NULL,
+    ClaimDate date         NOT NULL,
+    Amount    decimal(12,2) NOT NULL,
+    CONSTRAINT PK_ClaimArchive PRIMARY KEY (ClaimId, ClaimDate)
+) ON psClaimYear (ClaimDate);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Table partitioning</th>
+<th>Sharding</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Servers</td>
+<td>One</td>
+<td>Many</td>
+</tr>
+<tr>
+<td>Scales CPU/RAM/write throughput</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Main benefits</td>
+<td>Partition elimination, fast archiving (<code>SWITCH</code>), per-partition index maintenance</td>
+<td>Capacity and write scale-out</td>
+</tr>
+<tr>
+<td>Transactions and joins</td>
+<td>Normal</td>
+<td>Cross-shard is hard</td>
+</tr>
+<tr>
+<td>App changes</td>
+<td>None</td>
+<td>Routing logic or a sharding layer</td>
+</tr>
+</tbody></table>
+<p>Use partitioning for <strong>manageability of large tables</strong> (sliding window of years). Use sharding when <strong>one server is not enough</strong>. The &quot;Indexes&quot; page in the SQL section covers how partitioned indexes are aligned.</p>
+<h2>10. Managed Options on Azure (and Equivalents)</h2>
+<p>Check current docs for limits; they change often.</p>
+<ul>
+<li><strong>Azure SQL Database Hyperscale</strong>: a single database with storage scaled out (up to around 100 TB at the time of writing) and read replicas. Often removes the need to shard for storage, though writes still go through one primary compute node.</li>
+<li><strong>Azure SQL elastic pools</strong>: many databases sharing a pool of compute; good for <strong>database-per-tenant</strong> sharding. The Elastic Database client library provides a <strong>shard map manager</strong> (directory-based routing) for .NET.</li>
+<li><strong>Azure Cosmos DB</strong>: you choose a <strong>partition key</strong> per container; Cosmos hashes it to physical partitions and splits them automatically. Each logical partition (all items with one key value) has a size cap (20 GB at the time of writing) and each physical partition has a throughput ceiling, so a high-cardinality key such as <code>/policyId</code> matters. Hierarchical partition keys (e.g. <code>/tenantId</code> then <code>/policyId</code>) help with big tenants.</li>
+<li><strong>Equivalents</strong>: PostgreSQL with Citus, Vitess for MySQL, MongoDB sharded clusters, Cassandra/DynamoDB (partitioning built in), CockroachDB/Spanner/YugabyteDB (automatic range splitting with distributed SQL).</li>
+</ul>
+<pre><code class="language-mermaid">graph TD
+    App[&quot;Claims API&quot;] --&gt; SMM[&quot;Shard map manager&quot;]
+    SMM --&gt; P[&quot;Elastic pool&quot;]
+    P --&gt; T1[&quot;DB tenant: Insurer A&quot;]
+    P --&gt; T2[&quot;DB tenant: Insurer B&quot;]
+    App --&gt; BIG[&quot;Dedicated DB: Insurer C (large)&quot;]
+</code></pre>
+<h2>11. When NOT to Shard</h2>
+<p>Sharding is a one-way door that adds permanent complexity. Exhaust these first:</p>
+<ol>
+<li><strong>Optimise queries and indexes</strong> (see &quot;Query Performance &amp; Execution Plans&quot; and &quot;Indexes&quot; in the SQL section).</li>
+<li><strong>Scale up</strong>: a large modern server handles tens of thousands of transactions per second and many TB.</li>
+<li><strong>Read replicas</strong> for read-heavy load (see Database Replication).</li>
+<li><strong>Caching</strong> (see Caching).</li>
+<li><strong>Archive old data</strong>: move closed claims older than N years to cheaper storage or a partitioned archive table.</li>
+<li><strong>Vertical partitioning / split by service</strong>: different databases for different domains.</li>
+<li><strong>Managed scale-out storage</strong> (Hyperscale, Aurora) before application-level sharding.</li>
+</ol>
+<pre><code class="language-text">Do we need to shard the claims table?
+  10 million claims/year, ~2 KB per row incl. indexes
+  10e6 * 2 KB = 20 GB/year -&gt; 10 years = 200 GB    -&gt; one server is fine
+  Peak writes: 10e6 / (365 * 86,400) ~ 0.32/s avg; x 10 peak ~ 3/s -&gt; trivial
+Conclusion: no sharding; index well, add a read replica for reports.
+</code></pre>
+<p>Shard when data size, write throughput, or residency genuinely require it, and design the key around your top queries.</p>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Partitioning splits data; sharding is horizontal partitioning across servers.</li>
+<li>Replication scales reads; sharding scales writes and storage. Real systems use both (each shard is replicated).</li>
+<li>The shard key decides everything: distribution, which queries are cheap, and which transactions stay local.</li>
+<li>Range sharding is good for scans but creates hot tails with monotonic keys; hash sharding distributes evenly but kills range queries.</li>
+<li>Queries without the shard key become scatter-gather, which costs latency and load on every shard.</li>
+<li>Plan for resharding from day one: logical/virtual shards or consistent hashing.</li>
+<li>Use global IDs (Snowflake, UUID v7) rather than per-database identity columns.</li>
+<li>Do not shard until simpler options are exhausted.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Vertical partition  = split columns/tables     Horizontal = split rows
+Sharding            = horizontal across servers
+Range   -&gt; good scans, hot tail risk
+Hash    -&gt; even spread, scatter for ranges, hash % N moves ~all keys on resize
+Directory -&gt; flexible, extra lookup hop       Geo -&gt; residency + latency
+Good shard key: high cardinality, even load, in most queries, non-monotonic
+Hot key fixes: salt (key#0..9), dedicated shard, cache, batch writes
+Cross-shard: co-locate, replicate reference data, denormalise, read model
+Rebalance: fixed logical partitions (e.g. 1024) mapped to servers
+IDs: Snowflake = 41 ts + 10 worker + 12 seq
+Before sharding: index, scale up, replicas, cache, archive, Hyperscale
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain vertical vs horizontal partitioning with an example</li>
+<li><input disabled="" type="checkbox"> Compare range, hash, directory and geo sharding in a table</li>
+<li><input disabled="" type="checkbox"> Pick and justify a shard key for a claims table</li>
+<li><input disabled="" type="checkbox"> Describe a hot partition and two ways to fix it</li>
+<li><input disabled="" type="checkbox"> Draw a scatter-gather query and explain its costs</li>
+<li><input disabled="" type="checkbox"> Calculate how many keys move with <code>hash % N</code> when N changes</li>
+<li><input disabled="" type="checkbox"> Explain logical (virtual) shards for rebalancing</li>
+<li><input disabled="" type="checkbox"> Compare local vs global secondary indexes</li>
+<li><input disabled="" type="checkbox"> Explain SQL Server table partitioning vs sharding</li>
+<li><input disabled="" type="checkbox"> List what to try before sharding</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the difference between partitioning and sharding?</strong> Partitioning splits data into pieces (possibly on one server); sharding is horizontal partitioning where each piece lives on a different server.</li>
+<li><strong>Vertical vs horizontal partitioning?</strong> Vertical splits columns or tables; horizontal splits rows with the same schema.</li>
+<li><strong>Why shard instead of adding replicas?</strong> Replicas only scale reads; every write still hits one primary. Sharding spreads writes and storage.</li>
+<li><strong>What makes a good shard key?</strong> High cardinality, even distribution of data and traffic, present in most queries, and not monotonically increasing.</li>
+<li><strong>Range vs hash sharding?</strong> Range keeps order (fast range scans) but risks hot spots; hash spreads load evenly but range queries hit all shards.</li>
+<li><strong>What is a hot partition and how do you fix it?</strong> One shard gets disproportionate traffic. Fix with a better key, salting, a dedicated shard, caching, or batching writes.</li>
+<li><strong>How do you query data without the shard key?</strong> Scatter-gather to all shards, a global secondary index, or a separate read model such as a search index.</li>
+<li><strong>How do you join across shards?</strong> Avoid it: co-locate related data, replicate small reference tables, denormalise, or join in the application.</li>
+<li><strong>Why is <code>hash % N</code> bad for resizing?</strong> Changing N remaps most keys (about 80% going from 4 to 5), forcing a massive data move.</li>
+<li><strong>What are virtual shards?</strong> Many fixed logical partitions mapped to fewer physical servers; rebalancing moves whole logical partitions and updates a map.</li>
+<li><strong>How do you generate unique IDs across shards?</strong> UUIDs (v7 for ordering), Snowflake-style IDs, per-shard ranges, or a batched ticket server.</li>
+<li><strong>Local vs global secondary index?</strong> Local is per shard (cheap writes, scatter reads); global is partitioned by the indexed value (one-shard reads, cross-shard often async writes).</li>
+<li><strong>Is SQL Server table partitioning the same as sharding?</strong> No. It splits a table within one server for manageability and partition elimination; it does not add capacity.</li>
+<li><strong>How would you shard a multi-tenant SaaS database?</strong> Directory-based: small tenants share databases (e.g. elastic pool), large tenants get dedicated shards, with a shard map for routing.</li>
+<li><strong>When should you not shard?</strong> When indexing, scaling up, replicas, caching, archiving or managed scale-out storage can meet the need; sharding adds permanent complexity.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/database-replication/"><small>← Previous</small>Database Replication</a>
+          <a class="next" href="../../system-design/consistent-hashing/"><small>Next →</small>Consistent Hashing</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

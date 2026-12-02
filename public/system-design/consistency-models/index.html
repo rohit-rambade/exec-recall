@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consistency Models · System Design · Exec Recall</title>
+  <meta name="description" content="A consistency model is the contract a data store gives you about what a read can return after writes, especially when data is replicated. This page covers…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/consistency-models/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Consistency Models · System Design · Exec Recall">
+  <meta property="og:description" content="A consistency model is the contract a data store gives you about what a read can return after writes, especially when data is replicated. This page covers…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/consistency-models/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Consistency Models · System Design · Exec Recall">
+  <meta name="twitter:description" content="A consistency model is the contract a data store gives you about what a read can return after writes, especially when data is replicated. This page covers…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Consistency Models","item":"https://execrecall.vercel.app/system-design/consistency-models/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Consistency Models","description":"A consistency model is the contract a data store gives you about what a read can return after writes, especially when data is replicated. This page covers…","url":"https://execrecall.vercel.app/system-design/consistency-models/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/" class="active"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Consistency Models</span></div>
+          <article class="md" id="md"><h1>Consistency Models</h1>
+<p>A consistency model is the contract a data store gives you about what a read can return after writes, especially when data is replicated. This page covers strong (linearizable), sequential, causal and eventual consistency with timelines, session guarantees, quorum reads and writes, conflict resolution, Cosmos DB&#39;s five levels as a concrete example, and how to pick a model per feature.</p>
+<h2>1. Why Consistency Models Exist</h2>
+<p>With one database on one machine, a read after a write sees that write. Once data is <strong>replicated</strong> (see Database Replication) or <strong>partitioned</strong> (see Database Sharding &amp; Partitioning), copies can disagree for a while. A consistency model answers: <em>&quot;If client A writes x = 2, when and where will client B see 2 instead of 1?&quot;</em></p>
+<ul>
+<li>Stronger models are easier to program against but cost <strong>latency</strong> (coordination between replicas) and <strong>availability</strong> during partitions (see CAP Theorem &amp; PACELC).</li>
+<li>Weaker models are faster and stay available, but the application must tolerate stale or out-of-order reads.</li>
+</ul>
+<pre><code class="language-mermaid">graph LR
+    S[&quot;Strong / Linearizable&quot;] --&gt; Q[&quot;Sequential&quot;]
+    Q --&gt; C[&quot;Causal&quot;]
+    C --&gt; SS[&quot;Session guarantees&quot;]
+    SS --&gt; E[&quot;Eventual&quot;]
+</code></pre>
+<p>Left is strongest (most coordination, highest latency); right is weakest (least coordination, lowest latency). Every model on the left also satisfies the ones to its right.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Promise in one line</th>
+<th>Typical cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Strong (linearizable)</td>
+<td>Every read sees the latest completed write, as if there were one copy</td>
+<td>Cross-replica coordination on every write and read; unavailable under partition</td>
+</tr>
+<tr>
+<td>Sequential</td>
+<td>All clients see operations in the same order, consistent with each client&#39;s program order, but not necessarily real-time order</td>
+<td>Global ordering, still expensive</td>
+</tr>
+<tr>
+<td>Causal</td>
+<td>Operations that are causally related are seen in the same order by everyone; concurrent ones may differ</td>
+<td>Track dependencies (vector clocks, session tokens)</td>
+</tr>
+<tr>
+<td>Eventual</td>
+<td>If writes stop, all replicas converge eventually; no ordering promise in between</td>
+<td>Cheapest, always available</td>
+</tr>
+</tbody></table>
+<h2>2. Strong Consistency (Linearizability)</h2>
+<p><strong>Linearizability</strong> means the system behaves as if there is a single copy of the data and every operation takes effect atomically at some instant between its start and its end. Once a write completes, every later read (in real time) returns it or something newer.</p>
+<pre><code class="language-text">Time  ------------------------------------------------------------&gt;
+Client A:  [ write x=2 ........ ok ]
+Client B:                              [ read x -&gt; 2 ]   (must see 2)
+Client C:          [ read x -&gt; 1 or 2 ]                  (overlaps the write: either is fine)
+Client D:                                    [ read x -&gt; 2 ]   (once anyone saw 2, nobody may see 1 again)
+</code></pre>
+<p>The key rule is the last line: once <strong>any</strong> reader has observed the new value, no later reader may observe the old one. That is what rules out &quot;flip-flopping&quot; between replicas.</p>
+<p><strong>How it is built:</strong> a single leader that serves reads and writes, consensus protocols (Raft, Paxos) for writes and reads, or quorum reads with extra steps. Examples: etcd, ZooKeeper (writes), Spanner, a single SQL Server primary when reading from the primary, Cosmos DB &quot;Strong&quot;.</p>
+<p><strong>When you need it:</strong> uniqueness (one username, one seat), leader election and locks (see Distributed Coordination), account balances and anything where acting on stale data causes money or safety errors.</p>
+<h2>3. Sequential Consistency</h2>
+<p>All clients agree on <strong>one total order</strong> of operations, and each client&#39;s own operations appear in the order it issued them. Unlike linearizability, that order does not have to match wall-clock time.</p>
+<pre><code class="language-text">Real time:   A writes x=1, then later B writes x=2
+
+Allowed under sequential (not under linearizable):
+  every reader sees x=2 first and then x=1   -&gt; one agreed order, just not real-time order
+
+Not allowed under sequential:
+  reader P sees 1 then 2, reader Q sees 2 then 1   -&gt; two different orders
+</code></pre>
+<p>In practice sequential consistency matters mostly for CPU memory models and theory; distributed databases usually offer linearizable, causal or eventual. Know the definition for interviews: <strong>&quot;same order for everyone, program order respected, real time not required.&quot;</strong></p>
+<h2>4. Causal Consistency</h2>
+<p>If operation B <strong>depends on</strong> operation A (B&#39;s author had seen A, or they are from the same client in order), every client sees A before B. Operations with no causal relation (&quot;concurrent&quot;) can be seen in different orders by different clients.</p>
+<pre><code class="language-text">Alice:  posts &quot;I lost my wallet&quot;            (W1)
+Bob:    reads W1, replies &quot;Found it!&quot;       (W2 depends on W1)
+Carol:  posts &quot;Lunch at 1?&quot;                 (W3 concurrent with both)
+
+Causal guarantee:  nobody sees &quot;Found it!&quot; without first seeing &quot;I lost my wallet&quot;.
+Allowed:           Dave sees W3 before W1; Erin sees W3 after W2.
+</code></pre>
+<p>Causal consistency is the strongest model that remains available during a network partition, which makes it attractive for geo-distributed systems: comment threads, chat replies, collaborative documents. It needs dependency tracking: vector clocks, version vectors, or session tokens that carry &quot;I have seen up to version N&quot;.</p>
+<h2>5. Eventual Consistency</h2>
+<p>If no new writes arrive, all replicas <strong>eventually</strong> return the same value. There is no bound on how long &quot;eventually&quot; is and no ordering promise in between.</p>
+<pre><code class="language-text">Time  ----------------------------------------------------------&gt;
+Replica 1:  x=1 | write x=2 applied
+Replica 2:  x=1 ............................ | x=2 applied (async)
+Client B reads replica 2 here -&gt; 1 (stale, allowed)
+Client B reads replica 1 then replica 2 -&gt; 2 then 1 (goes back in time, allowed!)
+</code></pre>
+<p>The second read sequence is the real problem with plain eventual consistency: a user refreshes and sees <strong>older</strong> data than a moment ago. Session guarantees (next section) fix that for a single user without paying for global strong consistency.</p>
+<p>Typical uses: DNS, CDN caches (see Content Delivery Networks (CDN)), like counts, view counts, social feeds, search indexes (see Search Systems), read replicas with async replication.</p>
+<h2>6. Session Guarantees (Client-Centric Consistency)</h2>
+<p>Session guarantees describe what <strong>one client</strong> observes across its own requests. They are cheap to implement (a token or sticky routing) and remove most user-visible weirdness.</p>
+<table>
+<thead>
+<tr>
+<th>Guarantee</th>
+<th>Promise</th>
+<th>Bug it prevents</th>
+<th>Typical implementation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Read-your-writes</strong></td>
+<td>After you write, your reads see that write</td>
+<td>You update your profile name, refresh, and see the old name</td>
+<td>Read from leader for a short window after a write; or pass the write&#39;s version/LSN and read only from a replica that has caught up</td>
+</tr>
+<tr>
+<td><strong>Monotonic reads</strong></td>
+<td>You never see older data than you already saw</td>
+<td>Comment appears, then disappears on refresh</td>
+<td>Pin the user to one replica (hash user id), or track the highest version seen</td>
+</tr>
+<tr>
+<td><strong>Monotonic writes</strong></td>
+<td>Your writes are applied in the order you issued them</td>
+<td>&quot;Set address&quot; then &quot;Set address again&quot; applied in reverse</td>
+<td>Single leader per key, or sequence numbers per client</td>
+</tr>
+<tr>
+<td><strong>Writes-follow-reads</strong></td>
+<td>A write you make after reading X is ordered after X everywhere</td>
+<td>A reply that appears before the post it answers</td>
+<td>Carry the read version with the write (causal dependency)</td>
+</tr>
+</tbody></table>
+<p>Together the four session guarantees give you <strong>causal consistency within a session</strong>.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as User
+    participant API
+    participant L as Leader
+    participant R as Replica
+    U-&gt;&gt;API: PUT /profile name=Asha
+    API-&gt;&gt;L: UPDATE (returns LSN 900)
+    API--&gt;&gt;U: 200 OK, session token lsn=900
+    U-&gt;&gt;API: GET /profile (token lsn=900)
+    API-&gt;&gt;R: replica at LSN 870? behind
+    API-&gt;&gt;L: read from leader instead
+    L--&gt;&gt;API: name=Asha
+    API--&gt;&gt;U: Asha (read-your-writes kept)
+</code></pre>
+<h2>7. Quorum Reads and Writes (N, W, R)</h2>
+<p>Leaderless and some leader-based stores use <strong>quorums</strong> to tune consistency per request.</p>
+<ul>
+<li><strong>N</strong> = number of replicas for a key</li>
+<li><strong>W</strong> = replicas that must acknowledge a write before it is &quot;successful&quot;</li>
+<li><strong>R</strong> = replicas that must answer a read</li>
+</ul>
+<p>If <strong>W + R &gt; N</strong>, every read set overlaps every write set in at least one replica, so a read contacts at least one replica that has the latest acknowledged write (use version numbers or timestamps to pick the newest).</p>
+<pre><code class="language-text">N = 3 replicas: A, B, C
+
+W = 2, R = 2   -&gt; W + R = 4 &gt; 3   overlap guaranteed
+  write v2 acked by A, B         (C still has v1)
+  read asks B, C -&gt; B returns v2, C returns v1 -&gt; pick newest = v2
+
+W = 1, R = 1   -&gt; W + R = 2 &lt;= 3  no overlap guarantee
+  write v2 acked by A only
+  read asks C -&gt; v1 (stale)
+
+W = 3, R = 1   -&gt; 4 &gt; 3  fast reads, but a write fails if any replica is down
+W = 1, R = 3   -&gt; 4 &gt; 3  fast writes, slow reads, reads fail if any replica is down
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting (N = 3)</th>
+<th>Read latency</th>
+<th>Write latency</th>
+<th>Tolerates down replicas for writes / reads</th>
+<th>Consistency</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W=2, R=2</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>1 / 1</td>
+<td>Overlapping quorums</td>
+</tr>
+<tr>
+<td>W=3, R=1</td>
+<td>Fast</td>
+<td>Slow</td>
+<td>0 / 2</td>
+<td>Overlapping</td>
+</tr>
+<tr>
+<td>W=1, R=3</td>
+<td>Slow</td>
+<td>Fast</td>
+<td>2 / 0</td>
+<td>Overlapping</td>
+</tr>
+<tr>
+<td>W=1, R=1</td>
+<td>Fast</td>
+<td>Fast</td>
+<td>2 / 2</td>
+<td>Eventual</td>
+</tr>
+</tbody></table>
+<p><strong>Caveats (good interview points):</strong></p>
+<ul>
+<li>W + R &gt; N is <strong>not</strong> full linearizability. Concurrent writes, sloppy quorums (writes accepted by non-home nodes during failures), and a write that failed on some replicas but succeeded on others can still produce surprising reads.</li>
+<li>Cassandra exposes this as <code>ONE</code>, <code>QUORUM</code>, <code>ALL</code>, <code>LOCAL_QUORUM</code> (quorum inside one data centre to avoid cross-region latency). With replication factor 3, <code>QUORUM</code> = 2.</li>
+<li>Majority quorum = floor(N/2) + 1. With N = 5, majority = 3; W = R = 3 tolerates 2 failures.</li>
+</ul>
+<h2>8. Conflict Resolution</h2>
+<p>When two replicas accept writes to the same key concurrently (multi-leader or leaderless), they must converge on one result.</p>
+<p><strong>Last-write-wins (LWW)</strong></p>
+<p>Each write carries a timestamp; the highest wins. Simple, used widely (Cassandra default, Cosmos DB default for multi-region writes using <code>_ts</code> or a custom property).</p>
+<pre><code class="language-text">Replica EU: set name=&quot;Asha K&quot;   at 10:00:00.120
+Replica US: set name=&quot;Asha Kumar&quot; at 10:00:00.118
+Result after sync: &quot;Asha K&quot; (later timestamp) -&gt; the US write is silently lost
+</code></pre>
+<p>Problems: clock skew between machines decides the winner, and concurrent updates are <strong>lost silently</strong>. Fine for caches, presence, &quot;last seen&quot;; bad for counters and carts.</p>
+<p><strong>Vector clocks / version vectors</strong></p>
+<p>Each replica keeps a counter; a value carries a vector like <code>{EU:3, US:2}</code>. Comparing vectors tells you whether one write <strong>happened before</strong> another or whether they are <strong>concurrent</strong>.</p>
+<pre><code class="language-text">v1 = {EU:1, US:0}
+v2 = {EU:2, US:0}   v2 descends from v1 -&gt; keep v2
+v3 = {EU:1, US:1}   v2 vs v3: neither dominates -&gt; concurrent -&gt; keep both &quot;siblings&quot;
+Application (or user) merges siblings, e.g. union of cart items -&gt; {EU:2, US:1}
+</code></pre>
+<p>Amazon&#39;s Dynamo paper used this for the shopping cart: never lose an &quot;add to cart&quot;, accept that a deleted item might reappear.</p>
+<p><strong>CRDTs (Conflict-free Replicated Data Types)</strong></p>
+<p>Data types designed so that merging is automatic, commutative and idempotent, so replicas always converge without coordination:</p>
+<ul>
+<li><strong>G-Counter / PN-Counter</strong>: per-replica counters summed (likes, views)</li>
+<li><strong>G-Set / OR-Set</strong>: sets with add and remove that merge cleanly (tags, cart items)</li>
+<li><strong>LWW-Register</strong>: a register resolved by timestamp</li>
+<li><strong>Sequence CRDTs</strong> (RGA, Yjs, Automerge): collaborative text editing</li>
+</ul>
+<p>Redis Enterprise active-active and Riak use CRDTs; collaborative editors use them on the client.</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Loses data?</th>
+<th>Complexity</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Last-write-wins</td>
+<td>Yes, silently</td>
+<td>Low</td>
+<td>Caches, status flags, &quot;last seen&quot;, profile fields where latest wins</td>
+</tr>
+<tr>
+<td>Vector clocks + app merge</td>
+<td>No, but app must merge</td>
+<td>Medium to high</td>
+<td>Carts, documents with custom merge</td>
+</tr>
+<tr>
+<td>CRDTs</td>
+<td>No (by design)</td>
+<td>Medium; limited data types</td>
+<td>Counters, sets, collaborative editing</td>
+</tr>
+<tr>
+<td>Avoid conflicts (single leader per key)</td>
+<td>N/A</td>
+<td>Low</td>
+<td>Most business data: route each key&#39;s writes to one home region</td>
+</tr>
+</tbody></table>
+<p>The simplest fix is usually to <strong>avoid conflicts</strong>: give each record a home region or a single leader so concurrent writes to the same key cannot happen.</p>
+<h2>9. Concrete Example: Cosmos DB&#39;s Five Consistency Levels</h2>
+<p>Azure Cosmos DB exposes five levels on a spectrum, set per account with the option to relax per request. Behaviour details and guarantees vary with single-region vs multi-region writes, so check current docs.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What a reader gets (roughly)</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Strong</strong></td>
+<td>Linearizable: always the latest committed write</td>
+<td>Financial balances, uniqueness. Higher write latency in multi-region; not available with multi-region writes</td>
+</tr>
+<tr>
+<td><strong>Bounded staleness</strong></td>
+<td>Reads lag writes by at most K versions or T time; consistent prefix beyond that</td>
+<td>Near-real-time dashboards, stock levels where &quot;a few seconds old&quot; is acceptable but must be bounded</td>
+</tr>
+<tr>
+<td><strong>Session</strong> (default)</td>
+<td>Read-your-writes, monotonic reads/writes, writes-follow-reads within a session token; eventual for others</td>
+<td>Most user-facing apps: the user always sees their own changes</td>
+</tr>
+<tr>
+<td><strong>Consistent prefix</strong></td>
+<td>Never see writes out of order (no gaps), but may be stale</td>
+<td>Feeds, timelines, event logs</td>
+</tr>
+<tr>
+<td><strong>Eventual</strong></td>
+<td>No ordering guarantee, converges eventually</td>
+<td>Like counts, telemetry, non-critical counters</td>
+</tr>
+</tbody></table>
+<p>In the .NET SDK, the session token flows automatically when you reuse one <code>CosmosClient</code>; across services you pass it yourself:</p>
+<pre><code class="language-csharp">// Service A: write and capture the session token
+var response = await container.UpsertItemAsync(claim, new PartitionKey(claim.PolicyId));
+string sessionToken = response.Headers.Session;
+
+// Service B: read with the same token to get read-your-writes across services
+var options = new ItemRequestOptions { SessionToken = sessionToken };
+var read = await container.ReadItemAsync&lt;Claim&gt;(claim.Id, new PartitionKey(claim.PolicyId), options);
+</code></pre>
+<p>Other products: DynamoDB offers eventually consistent (default) or strongly consistent reads per request; Cassandra uses tunable quorums; MongoDB uses read/write concerns (<code>majority</code>) and causal sessions; SQL Server/Azure SQL is strongly consistent on the primary and eventually consistent on async replicas.</p>
+<h2>10. Choosing a Model per Feature</h2>
+<p>Consistency is a <strong>per-feature</strong> decision, not a per-system one. Ask: <em>&quot;What goes wrong if a user sees data that is N seconds old, or out of order?&quot;</em></p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Model</th>
+<th>Why</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Account balance / wallet debit</td>
+<td><strong>Strong</strong></td>
+<td>Stale read allows double spend or overdraft</td>
+<td>Single SQL primary with transactions; or Cosmos Strong; idempotency keys on writes</td>
+</tr>
+<tr>
+<td>Likes / view counter</td>
+<td><strong>Eventual</strong></td>
+<td>Off by a few for seconds is harmless</td>
+<td>Redis <code>INCR</code> or CRDT counter, batch-flush to DB; read from cache or replica</td>
+</tr>
+<tr>
+<td>Insurance claim status</td>
+<td><strong>Read-your-writes</strong> for the submitter, <strong>strong</strong> for the adjudication step</td>
+<td>The submitter must see &quot;Submitted&quot; immediately; two adjusters must not approve the same claim twice</td>
+<td>Session token or read-from-primary after write; optimistic concurrency (<code>rowversion</code> / ETag) on status transitions</td>
+</tr>
+<tr>
+<td>Profile display name</td>
+<td><strong>Session / eventual</strong></td>
+<td>Others seeing the old name for a few seconds is fine; the owner must see the new one</td>
+<td>Write to leader, read-your-writes for owner, replicas/caches for everyone else</td>
+</tr>
+<tr>
+<td>Username / email uniqueness</td>
+<td><strong>Strong</strong></td>
+<td>Two users must not claim the same name</td>
+<td>Unique index on the primary, or a linearizable store</td>
+</tr>
+<tr>
+<td>Comments and replies</td>
+<td><strong>Causal</strong></td>
+<td>A reply must never appear before its parent</td>
+<td>Consistent prefix / causal sessions; order by parent id</td>
+</tr>
+<tr>
+<td>Product catalogue / prices on listing page</td>
+<td><strong>Eventual (bounded)</strong></td>
+<td>Seconds-old price on browse is fine</td>
+<td>CDN/cache with TTL; <strong>re-check price at checkout with strong read</strong></td>
+</tr>
+<tr>
+<td>Inventory at checkout</td>
+<td><strong>Strong</strong> (or reservations)</td>
+<td>Overselling</td>
+<td>Conditional decrement on primary, or reservation with TTL</td>
+</tr>
+</tbody></table>
+<p>A common pattern: <strong>eventual on the browse path, strong on the commit path.</strong> Show cached data while browsing; validate against the source of truth when money or legal state changes.</p>
+<h2>11. Consistency in Practice with .NET and SQL</h2>
+<ul>
+<li><strong>Read from primary after write.</strong> In ASP.NET Core, set a short-lived flag (cookie or claim) after a write and route that user&#39;s reads to the primary for a few seconds.</li>
+<li><strong>Optimistic concurrency.</strong> EF Core <code>[Timestamp] byte[] RowVersion</code> makes an <code>UPDATE ... WHERE RowVersion = @old</code> fail with <code>DbUpdateConcurrencyException</code> if someone else changed the row: linearizable conditional writes on one row without locks. HTTP equivalent: <code>ETag</code> + <code>If-Match</code>.</li>
+<li><strong>Isolation levels are a different axis.</strong> Isolation (see Isolation Levels, Locking &amp; Deadlocks in the SQL section) is about concurrent transactions on one database; consistency models here are about replicas. A database can be serializable on the primary and still serve stale data from an async replica.</li>
+<li><strong>Caches are replicas too.</strong> A Redis cache in front of SQL is an eventually consistent copy (see Caching); apply the same questions about staleness and read-your-writes.</li>
+</ul>
+<pre><code class="language-mermaid">graph LR
+    W[&quot;Write path: API&quot;] --&gt; P[&quot;SQL primary (strong)&quot;]
+    P --&gt;|async| R1[&quot;Read replica (eventual)&quot;]
+    P --&gt;|invalidate| C[&quot;Redis cache (eventual)&quot;]
+    Rd[&quot;Read path: API&quot;] --&gt; C
+    C --&gt;|miss| R1
+    Rd --&gt;|&quot;just wrote? read primary&quot;| P
+</code></pre>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Consistency models define what reads may return when data is replicated; stronger models cost latency and availability.</li>
+<li>Linearizable = behaves like one copy with real-time order; once anyone sees a new value, nobody sees the old one.</li>
+<li>Sequential = one global order respecting each client&#39;s program order, but not real time.</li>
+<li>Causal = causally related operations seen in the same order everywhere; strongest model that stays available under partition.</li>
+<li>Eventual = replicas converge if writes stop; reads can be stale and can go backwards.</li>
+<li>Session guarantees (read-your-writes, monotonic reads, monotonic writes, writes-follow-reads) fix most user-visible anomalies cheaply.</li>
+<li>Quorums: W + R &gt; N gives overlapping read and write sets; it is not by itself full linearizability.</li>
+<li>Conflicts: last-write-wins loses data silently; vector clocks detect concurrency; CRDTs merge automatically; avoiding conflicts (single leader per key) is usually best.</li>
+<li>Choose consistency per feature: strong for money and uniqueness, eventual for counters and feeds, session for user-owned data.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Strong (linearizable)  one copy illusion, real-time order      -&gt; balances, uniqueness, locks
+Sequential             same order for all, not real time        -&gt; mostly theory / CPU memory
+Causal                 cause before effect for everyone         -&gt; comments, chat replies
+Session                read-your-writes + monotonic per client  -&gt; most user-facing apps (Cosmos default)
+Consistent prefix      no gaps/out-of-order, may be stale       -&gt; feeds, logs
+Eventual               converges eventually                     -&gt; likes, views, DNS, CDN
+
+Quorum: N replicas, W write acks, R read replies
+  W + R &gt; N   -&gt; overlap (latest acked write is visible to reads)
+  majority    -&gt; floor(N/2) + 1   (N=3 -&gt; 2, N=5 -&gt; 3)
+  W=N,R=1 fast reads; W=1,R=N fast writes
+
+Conflicts: LWW (simple, lossy) | vector clocks (detect) | CRDTs (auto-merge) | avoid (home leader)
+Rule: eventual on browse path, strong on commit path.
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Define linearizable, sequential, causal and eventual consistency with a timeline each</li>
+<li><input disabled="" type="checkbox"> Explain the four session guarantees and the bug each prevents</li>
+<li><input disabled="" type="checkbox"> Compute whether a given N, W, R overlaps and how many failures it tolerates</li>
+<li><input disabled="" type="checkbox"> Explain why W + R &gt; N is not full linearizability</li>
+<li><input disabled="" type="checkbox"> Compare last-write-wins, vector clocks and CRDTs</li>
+<li><input disabled="" type="checkbox"> Name Cosmos DB&#39;s five consistency levels in order and a use for each</li>
+<li><input disabled="" type="checkbox"> Implement read-your-writes after a write (leader read or session token)</li>
+<li><input disabled="" type="checkbox"> Pick a consistency model for balances, likes, claim status and profile name and justify it</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a consistency model?</strong> The contract describing which values reads may return in a replicated or concurrent system.</li>
+<li><strong>Linearizability vs serializability?</strong> Linearizability is about single-object operations respecting real-time order across replicas; serializability is about transactions behaving as if run one at a time. Strict serializability is both.</li>
+<li><strong>Linearizable vs sequential consistency?</strong> Both give one global order; linearizable also requires that order to respect real time.</li>
+<li><strong>What is causal consistency?</strong> Operations that depend on each other are seen in the same order by everyone; concurrent operations may be seen in any order.</li>
+<li><strong>What is eventual consistency&#39;s main anomaly?</strong> Stale reads, including going backwards in time when reads hit different replicas.</li>
+<li><strong>How do you give read-your-writes on top of async replicas?</strong> Read from the leader for a short window after a write, or pass the write&#39;s version (LSN, session token) and only read from replicas caught up to it.</li>
+<li><strong>What are monotonic reads and how do you implement them?</strong> A user never sees older data than before; pin the user to one replica or track the highest version seen.</li>
+<li><strong>N = 3, W = 2, R = 2: consistent?</strong> Yes, W + R = 4 &gt; 3, so every read overlaps the latest acknowledged write; tolerates one replica down for both reads and writes.</li>
+<li><strong>Why is last-write-wins risky?</strong> Clock skew chooses the winner and concurrent updates are silently discarded.</li>
+<li><strong>What do vector clocks give you?</strong> They detect whether two versions are ordered or concurrent, so concurrent ones can be merged instead of lost.</li>
+<li><strong>What is a CRDT?</strong> A data type whose merge is commutative, associative and idempotent, so replicas converge without coordination, e.g. a G-Counter.</li>
+<li><strong>Name Cosmos DB&#39;s consistency levels.</strong> Strong, bounded staleness, session, consistent prefix, eventual; session is the default.</li>
+<li><strong>Which consistency for a likes counter?</strong> Eventual; use a counter in Redis or a CRDT and flush periodically.</li>
+<li><strong>Which consistency for a bank balance?</strong> Strong on the write and the check, usually a single primary with transactions plus idempotency keys.</li>
+<li><strong>Can you mix consistency levels in one system?</strong> Yes, and you should: eventual for browse and analytics, session for user-owned data, strong for money, inventory and uniqueness.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/cap-theorem-and-pacelc/"><small>← Previous</small>CAP Theorem &amp; PACELC</a>
+          <a class="next" href="../../system-design/latency-throughput-and-performance/"><small>Next →</small>Latency, Throughput &amp; Performance</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

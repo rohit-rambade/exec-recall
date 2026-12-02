@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design a Notification System · System Design · Exec Recall</title>
+  <meta name="description" content="A notification system delivers messages to users over email, SMS, mobile push and in-app channels, on behalf of many internal services. This case study uses a…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/design-a-notification-system/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Design a Notification System · System Design · Exec Recall">
+  <meta property="og:description" content="A notification system delivers messages to users over email, SMS, mobile push and in-app channels, on behalf of many internal services. This case study uses a…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/design-a-notification-system/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Design a Notification System · System Design · Exec Recall">
+  <meta name="twitter:description" content="A notification system delivers messages to users over email, SMS, mobile push and in-app channels, on behalf of many internal services. This case study uses a…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Design a Notification System","item":"https://execrecall.vercel.app/system-design/design-a-notification-system/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Design a Notification System","description":"A notification system delivers messages to users over email, SMS, mobile push and in-app channels, on behalf of many internal services. This case study uses a…","url":"https://execrecall.vercel.app/system-design/design-a-notification-system/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/" class="active"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Design a Notification System</span></div>
+          <article class="md" id="md"><h1>Design a Notification System</h1>
+<p>A notification system delivers messages to users over email, SMS, mobile push and in-app channels, on behalf of many internal services. This case study uses a health insurance claims platform as the running example: when a claim moves from Submitted to Under Review to Approved or Rejected, the policyholder and the hospital should be told, on the right channels, exactly once, without spamming them.</p>
+<h2>1. Requirements</h2>
+<p><strong>Functional</strong></p>
+<ul>
+<li>Internal services send notification requests: &quot;claim 1007 approved for user 42&quot;.</li>
+<li>Channels: <strong>email, SMS, push (iOS/Android), in-app</strong> (bell icon inbox).</li>
+<li><strong>Templates</strong> with variables and localisation (English, Hindi, Marathi...).</li>
+<li><strong>User preferences</strong>: per channel and per category (claim updates, payments, marketing), quiet hours, opt-outs and unsubscribe links.</li>
+<li><strong>Priority</strong>: OTPs and claim decisions are urgent; newsletters are not.</li>
+<li><strong>Scheduling</strong> (send at 9 am local time) and <strong>batching/digests</strong> (one daily summary instead of 20 emails).</li>
+<li><strong>Delivery tracking</strong>: queued, sent, delivered, opened, failed, bounced.</li>
+<li>Retries, deduplication, per-user rate limits.</li>
+</ul>
+<p><strong>Non-functional</strong></p>
+<ul>
+<li>At-least-once delivery from our side with <strong>effective deduplication</strong> so users rarely see duplicates.</li>
+<li>Urgent notifications delivered within seconds; bulk can take minutes to hours.</li>
+<li>Highly available ingestion: producers must never block on providers.</li>
+<li>Provider-agnostic: swap or fail over between email/SMS providers.</li>
+<li>Compliance: honour opt-outs (legally required for marketing in many places), keep PII out of logs, retention limits.</li>
+</ul>
+<p><strong>Clarifying questions</strong></p>
+<ul>
+<li>Transactional only, or marketing too? (both, with different priorities and rules)</li>
+<li>Do we need guaranteed exactly-once? (impossible end to end with external providers; aim for idempotent at-least-once)</li>
+<li>Are notifications triggered by events (claim status changed) or explicit API calls? (both)</li>
+<li>Do we need delivery receipts and analytics? (yes)</li>
+</ul>
+<h2>2. Capacity Estimation</h2>
+<pre><code class="language-text">Users and events
+  registered users                         = 10M
+  claims per day                           = 200K
+  status changes per claim (lifetime)      = ~5   -&gt; 1M claim events/day
+  channels per claim event (avg)           = 2    -&gt; 2M transactional notifications/day
+  OTP / payment / reminders                = 1M/day
+  marketing + digests                      = 10M/day (one per user, batched)
+  total                                    = ~13M notifications/day
+
+Throughput
+  average = 13,000,000 / 86,400 ~ 150 /s
+  marketing burst: 10M in a 2-hour window = 10,000,000 / 7,200 ~ 1,390 /s
+  transactional peak (x5 average of 3M/day): 3,000,000 / 86,400 x 5 ~ 174 /s
+  design target: ~2,000 /s sustained into the pipeline
+
+Storage (notification log / status)
+  ~1 KB per notification record (ids, channel, template, status history, no full body)
+  13M x 1 KB = 13 GB/day -&gt; 13 x 365 ~ 4.7 TB/year
+  keep 90 days hot (~1.2 TB), archive the rest to blob storage
+
+In-app inbox
+  10M users x 50 recent items x 500 B = 250 GB
+</code></pre>
+<p>Takeaway: volume is moderate; the hard parts are <strong>reliability, deduplication, preferences, priorities and provider limits</strong>.</p>
+<h2>3. API Design</h2>
+<pre><code class="language-http">POST /api/v1/notifications
+Authorization: Bearer &lt;service token&gt;
+Idempotency-Key: claim-1007-status-approved-v3
+Content-Type: application/json
+
+{
+  &quot;userId&quot;: &quot;42&quot;,
+  &quot;category&quot;: &quot;claim_updates&quot;,
+  &quot;template&quot;: &quot;claim_status_changed&quot;,
+  &quot;priority&quot;: &quot;high&quot;,
+  &quot;data&quot;: { &quot;claimId&quot;: &quot;1007&quot;, &quot;status&quot;: &quot;Approved&quot;, &quot;amount&quot;: &quot;45000&quot;, &quot;currency&quot;: &quot;INR&quot; },
+  &quot;channels&quot;: [&quot;push&quot;, &quot;email&quot;, &quot;in_app&quot;],
+  &quot;sendAt&quot;: null
+}
+
+202 Accepted
+{ &quot;notificationId&quot;: &quot;ntf_01JDX8K3...&quot;, &quot;status&quot;: &quot;queued&quot; }
+</code></pre>
+<pre><code class="language-http">GET  /api/v1/notifications/ntf_01JDX8K3...          -&gt; status per channel
+GET  /api/v1/users/42/inbox?cursor=...&amp;limit=20      -&gt; in-app inbox
+POST /api/v1/users/42/inbox/read                     { &quot;ids&quot;: [&quot;ntf_...&quot;] }
+PUT  /api/v1/users/42/preferences                    { &quot;claim_updates&quot;: { &quot;sms&quot;: false, &quot;email&quot;: true } }
+POST /webhooks/providers/sendgrid                    -&gt; delivery events from providers
+</code></pre>
+<p><code>202 Accepted</code> because sending is asynchronous. The <code>Idempotency-Key</code> lets producers retry safely.</p>
+<h2>4. Data Model</h2>
+<pre><code class="language-sql">CREATE TABLE notification (
+    notification_id   VARCHAR(32)  PRIMARY KEY,      -- ULID, time-ordered
+    idempotency_key   VARCHAR(128) NOT NULL UNIQUE,
+    user_id           BIGINT       NOT NULL,
+    category          VARCHAR(32)  NOT NULL,
+    template_id       VARCHAR(64)  NOT NULL,
+    priority          SMALLINT     NOT NULL,
+    payload_json      TEXT         NOT NULL,         -- template variables (minimal PII)
+    send_at           TIMESTAMP    NULL,
+    created_at        TIMESTAMP    NOT NULL
+);
+
+CREATE TABLE delivery (
+    notification_id   VARCHAR(32)  NOT NULL,
+    channel           VARCHAR(16)  NOT NULL,         -- email | sms | push | in_app
+    status            VARCHAR(16)  NOT NULL,         -- queued, sent, delivered, opened, failed, bounced, suppressed
+    provider          VARCHAR(32)  NULL,
+    provider_msg_id   VARCHAR(128) NULL,
+    attempts          INT          NOT NULL DEFAULT 0,
+    last_error        VARCHAR(512) NULL,
+    updated_at        TIMESTAMP    NOT NULL,
+    PRIMARY KEY (notification_id, channel)
+);
+
+CREATE TABLE user_preference (
+    user_id    BIGINT      NOT NULL,
+    category   VARCHAR(32) NOT NULL,
+    channel    VARCHAR(16) NOT NULL,
+    enabled    BOOLEAN     NOT NULL,
+    PRIMARY KEY (user_id, category, channel)
+);
+
+CREATE TABLE device_token (
+    user_id    BIGINT       NOT NULL,
+    token      VARCHAR(512) NOT NULL,
+    platform   VARCHAR(8)   NOT NULL,                -- ios | android | web
+    last_seen  TIMESTAMP    NOT NULL,
+    PRIMARY KEY (user_id, token)
+);
+</code></pre>
+<p>Templates are versioned documents:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;claim_status_changed&quot;,
+  &quot;version&quot;: 4,
+  &quot;locales&quot;: {
+    &quot;en&quot;: { &quot;push&quot;: { &quot;title&quot;: &quot;Claim {{claimId}} {{status}}&quot;, &quot;body&quot;: &quot;Tap to view details.&quot; },
+            &quot;email&quot;: { &quot;subject&quot;: &quot;Your claim {{claimId}} is {{status}}&quot;, &quot;htmlRef&quot;: &quot;blob://templates/claim_status_v4_en.html&quot; },
+            &quot;sms&quot;: &quot;Claim {{claimId}} is {{status}}. Details in the app.&quot; }
+  }
+}
+</code></pre>
+<p>Keep PHI out of SMS and push text (lock screens are visible to others): say &quot;Claim 1007 approved&quot;, not the diagnosis.</p>
+<p>The <strong>in-app inbox</strong> is a per-user, time-ordered list: a wide-column or document store (Cosmos DB partitioned by <code>userId</code>, Cassandra keyed by <code>(user_id, created_at)</code>), with an unread counter in Redis.</p>
+<h2>5. High-Level Design</h2>
+<pre><code class="language-mermaid">graph LR
+    CS[&quot;Claims service&quot;] --&gt;|&quot;ClaimStatusChanged event&quot;| Bus[&quot;Event bus&quot;]
+    Other[&quot;Other services&quot;] --&gt; API[&quot;Notification API&quot;]
+    Bus --&gt; API
+    API --&gt; Dedup[(&quot;Idempotency store&quot;)]
+    API --&gt; Pref[&quot;Preference + template service&quot;]
+    API --&gt; Sched[&quot;Scheduler / digest&quot;]
+    API --&gt; QH[&quot;High priority queues&quot;]
+    API --&gt; QL[&quot;Low priority queues&quot;]
+    Sched --&gt; QL
+    QH --&gt; EW[&quot;Email workers&quot;]
+    QH --&gt; SW[&quot;SMS workers&quot;]
+    QH --&gt; PW[&quot;Push workers&quot;]
+    QH --&gt; IW[&quot;In-app workers&quot;]
+    QL --&gt; EW
+    EW --&gt; EP[&quot;Email provider&quot;]
+    SW --&gt; SP[&quot;SMS gateway&quot;]
+    PW --&gt; PP[&quot;FCM / APNs&quot;]
+    IW --&gt; Inbox[(&quot;Inbox store&quot;)]
+    EP --&gt;|&quot;webhooks&quot;| Track[&quot;Tracking service&quot;]
+    Track --&gt; Log[(&quot;Delivery log&quot;)]
+</code></pre>
+<p><strong>Flow for a claim decision:</strong></p>
+<ol>
+<li>Claims service commits the status change and writes a <code>ClaimStatusChanged</code> event via the <strong>outbox pattern</strong> (see Distributed Transactions: Saga &amp; Outbox) to Service Bus / Kafka.</li>
+<li>Notification API (or a consumer) builds a notification with idempotency key <code>claim-1007-status-Approved</code>. Duplicate → return the existing id.</li>
+<li>It loads <strong>user preferences</strong> (cached) and drops disabled channels (recorded as <code>suppressed</code>), checks quiet hours and per-user rate limits.</li>
+<li>Renders templates per channel and locale (or defers rendering to workers).</li>
+<li>Enqueues one message <strong>per channel</strong> onto that channel&#39;s queue at the right priority, or hands it to the scheduler if <code>sendAt</code> is in the future or it belongs in a digest.</li>
+<li>Channel workers call providers, record <code>sent</code> with the provider message id, retry transient failures, and dead-letter permanent ones.</li>
+<li>Providers call back with delivered/bounced/opened; the tracking service updates the delivery log.</li>
+</ol>
+<h2>6. Deep Dives</h2>
+<h3>6.1 Priority queues per channel</h3>
+<ul>
+<li>Separate queues per <strong>channel</strong> isolate failures: an SMS provider outage must not block emails.</li>
+<li>Separate queues per <strong>priority</strong> (high: OTP, claim decisions; normal: reminders; low: marketing/digests) stop a 10M newsletter from delaying an OTP.</li>
+<li>Workers poll high priority first or have dedicated worker pools per priority (simpler and more predictable than strict priority polling).</li>
+<li>Azure: Service Bus queues per channel/priority (sessions or partitions as needed); AWS: SQS queues; Kafka: topics per channel with separate consumer groups. Kafka has no per-message priority, so use separate topics.</li>
+<li>Workers respect <strong>provider throughput limits</strong> (per-second send limits on email/SMS accounts) with a token bucket per provider account.</li>
+</ul>
+<h3>6.2 Third-party providers and failover</h3>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Example providers (check current offerings and limits)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Email</td>
+<td>Azure Communication Services Email, SendGrid, Amazon SES, Mailgun</td>
+<td>SPF, DKIM, DMARC on your domain; manage bounces and complaints; dedicated IPs warm-up for volume</td>
+</tr>
+<tr>
+<td>SMS</td>
+<td>Azure Communication Services SMS, Twilio, Amazon SNS, local SMS gateways</td>
+<td>Country rules vary (in India, DLT registration of sender ids and templates for commercial SMS); cost per message; delivery receipts may be delayed or missing</td>
+</tr>
+<tr>
+<td>Push</td>
+<td>Firebase Cloud Messaging (Android, web, also iOS via APNs), Apple Push Notification service, Azure Notification Hubs as an abstraction</td>
+<td>Device tokens expire; remove tokens on &quot;unregistered&quot; responses; payload size limits</td>
+</tr>
+<tr>
+<td>In-app</td>
+<td>Your own store + real-time push over WebSocket/SignalR when online</td>
+<td>Source of truth for the inbox</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Wrap each provider behind an interface (<code>IEmailSender</code>) so you can route by country, cost or health.</li>
+<li><strong>Failover</strong>: if provider A errors or times out above a threshold (circuit breaker), route to provider B. Beware duplicates: a timeout does not mean the first provider did not send.</li>
+<li>Store the <code>provider_msg_id</code> to correlate webhooks.</li>
+</ul>
+<h3>6.3 Retries, dead letters, deduplication and idempotency</h3>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant Q as Channel queue
+    participant W as Email worker
+    participant D as Delivery log
+    participant P as Email provider
+    Q-&gt;&gt;W: Message (notificationId, channel)
+    W-&gt;&gt;D: Already sent for this id and channel?
+    D--&gt;&gt;W: No
+    W-&gt;&gt;P: Send (with idempotency or custom id header if supported)
+    P--&gt;&gt;W: 202 Accepted, provider id
+    W-&gt;&gt;D: status = sent, provider id
+    W-&gt;&gt;Q: Complete message
+    Note over W,Q: Transient error: abandon, retry with backoff. Permanent error or max attempts: dead-letter
+</code></pre>
+<ul>
+<li><strong>Deduplication layers</strong>: (1) producer idempotency key → unique constraint on <code>notification.idempotency_key</code>; (2) worker checks <code>delivery(notification_id, channel)</code> before sending, because queues are at-least-once; (3) provider idempotency where offered.</li>
+<li>Narrow window remains: worker sends, crashes before recording <code>sent</code>, message is redelivered. Mark <code>sending</code> with a timestamp before calling the provider; on redelivery within a short window, check the provider&#39;s API (or accept a rare duplicate for non-critical channels).</li>
+<li><strong>Retry policy</strong>: exponential backoff with jitter for 5xx, timeouts and 429 from providers; no retry for 4xx validation errors, invalid numbers, hard bounces, unregistered push tokens.</li>
+<li><strong>Dead-letter queue</strong> after N attempts; dashboards and alerts on DLQ depth; a replay tool after fixes.</li>
+<li><strong>Time-to-live</strong>: an OTP older than 5 minutes is useless; drop expired messages instead of retrying forever.</li>
+</ul>
+<pre><code class="language-csharp">public async Task HandleAsync(ChannelMessage msg, CancellationToken ct)
+{
+    // claim the (notification, channel) pair; returns false if already sent or in progress
+    if (!await deliveries.TryMarkSendingAsync(msg.NotificationId, msg.Channel, ct)) return;
+
+    if (msg.ExpiresAt &lt; DateTimeOffset.UtcNow)
+    {
+        await deliveries.SetStatusAsync(msg.NotificationId, msg.Channel, &quot;expired&quot;, ct);
+        return;
+    }
+
+    var result = await emailSender.SendAsync(msg, ct);          // throws on transient errors -&gt; broker retries
+    await deliveries.SetSentAsync(msg.NotificationId, msg.Channel, result.ProviderMessageId, ct);
+}
+</code></pre>
+<h3>6.4 Preferences, rate limiting per user, scheduling and digests</h3>
+<ul>
+<li><strong>Preference check</strong> happens before enqueueing (cheap) and again at send time for long-delayed messages (the user may have opted out since).</li>
+<li>Mandatory transactional categories (OTP, legally required notices) may ignore marketing opt-outs; marketing must honour them and include unsubscribe links (List-Unsubscribe headers for email).</li>
+<li><strong>Per-user rate limits</strong>: e.g. at most 3 push notifications per hour per user except high priority; excess goes to the digest or is dropped. Implement with a Redis counter per <code>user:channel</code>.</li>
+<li><strong>Quiet hours</strong> in the user&#39;s time zone: non-urgent messages are delayed until morning.</li>
+<li><strong>Scheduler</strong>: store scheduled notifications in a table indexed by <code>send_at</code>; a scheduler polls due items (<code>WHERE send_at &lt;= now</code>) in partitions and enqueues them; or use broker scheduled delivery (Service Bus scheduled messages, SQS delay up to a limit).</li>
+<li><strong>Digests</strong>: low-priority items for a user go into a digest buffer (<code>digest:{userId}</code> list); a daily job renders one email per user (&quot;3 updates on your claims this week&quot;).</li>
+</ul>
+<h3>6.5 Tracking delivery status</h3>
+<ul>
+<li>States: <code>queued → sending → sent → delivered → opened/clicked</code>, or <code>failed / bounced / suppressed / expired</code>.</li>
+<li>Providers report via <strong>webhooks</strong>: verify signatures, process idempotently (same event may arrive twice), handle out-of-order events (do not move <code>delivered</code> back to <code>sent</code>).</li>
+<li>Push &quot;delivered&quot; is often unknown; in-app &quot;read&quot; is tracked by our own API.</li>
+<li>Feed status events to analytics (Event Hubs/Kafka) for delivery rate per provider and template; hard bounces and complaints update a <strong>suppression list</strong> so we stop sending to bad addresses.</li>
+</ul>
+<h2>7. Scaling &amp; Bottlenecks</h2>
+<ul>
+<li><strong>Ingestion</strong>: stateless API instances behind a load balancer; the event bus absorbs bursts.</li>
+<li><strong>Workers</strong>: scale per channel queue depth (KEDA on AKS, Container Apps scale rules, Azure Functions). The real ceiling is usually <strong>provider rate limits</strong>, not our compute; spread across provider accounts or providers.</li>
+<li><strong>Marketing blasts</strong>: generate fan-out in batches (segments of 10K users) rather than one giant job; throttle enqueue rate so transactional traffic keeps priority.</li>
+<li><strong>Preference lookups</strong>: cache in Redis or in-process with short TTL; batch-load for bulk sends.</li>
+<li><strong>Delivery log</strong>: partition by notification id or time; TTL old data; archive to blob storage.</li>
+<li><strong>Inbox</strong>: partition by user; cap stored items per user; unread count in Redis.</li>
+<li><strong>Multi-region</strong>: run workers in each region with region-local queues; keep preferences replicated; avoid double sends during failover by keeping the idempotency store authoritative.</li>
+</ul>
+<h2>8. Trade-offs &amp; Alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Option A</th>
+<th>Option B</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trigger</td>
+<td>Producers call API</td>
+<td>Notification service subscribes to domain events</td>
+<td>Events decouple producers; API gives explicit control. Support both</td>
+</tr>
+<tr>
+<td>Rendering</td>
+<td>At ingestion</td>
+<td>In channel worker</td>
+<td>Worker rendering picks up template fixes; ingestion rendering simplifies workers</td>
+</tr>
+<tr>
+<td>Queues</td>
+<td>One queue for all</td>
+<td>Per channel and priority</td>
+<td>Per channel and priority isolates failures and delays</td>
+</tr>
+<tr>
+<td>Delivery semantics</td>
+<td>At-most-once (no retries)</td>
+<td>At-least-once + dedup</td>
+<td>At-least-once + idempotency for anything important</td>
+</tr>
+<tr>
+<td>Provider</td>
+<td>Single</td>
+<td>Multiple with routing</td>
+<td>Multiple for resilience and cost; more integration work</td>
+</tr>
+<tr>
+<td>Build vs buy</td>
+<td>Own pipeline</td>
+<td>Managed (Azure Notification Hubs, SNS, Braze, OneSignal)</td>
+<td>Buy for push fan-out; keep preferences and audit in-house</td>
+</tr>
+<tr>
+<td>Scheduling</td>
+<td>Broker delayed messages</td>
+<td>Scheduler table + poller</td>
+<td>Table handles long delays, cancellation and digests</td>
+</tr>
+</tbody></table>
+<h2>9. How to Present This in an Interview</h2>
+<pre><code class="language-text">0-5 min    Requirements: 4 channels, templates, preferences, priority, scheduling, tracking; claim example
+5-9 min    Estimation: ~13M/day, ~150/s avg, ~1.4K/s marketing burst, ~4.7 TB/year log
+9-14 min   API: POST /notifications (202, Idempotency-Key), inbox, preferences, provider webhooks
+14-22 min  Diagram: event bus -&gt; notification API -&gt; per channel/priority queues -&gt; workers -&gt; providers
+22-37 min  Deep dives: dedup and idempotency, retries/DLQ, priority isolation, preferences + digests
+37-42 min  Scaling: provider limits, marketing fan-out, tracking webhooks
+42-45 min  Trade-offs and monitoring (DLQ depth, delivery rate per provider, latency for OTP)
+</code></pre>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Accept requests asynchronously (202) and fan out to per-channel, per-priority queues.</li>
+<li>Exactly-once is not possible with external providers; use idempotency keys, a delivery log check and provider idempotency where available.</li>
+<li>Preferences and opt-outs are checked before enqueue and again at send time.</li>
+<li>Retries with backoff for transient errors, no retries for permanent ones, DLQ with alerts and replay, TTL for time-sensitive messages.</li>
+<li>Providers are behind interfaces with circuit breakers and failover; their rate limits are the real bottleneck.</li>
+<li>Keep PHI out of SMS and push text; link back to the authenticated app.</li>
+<li>Track delivery via signed, idempotent webhooks and maintain a suppression list.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Ingest      POST /notifications -&gt; 202, Idempotency-Key, or consume domain events (outbox)
+Pipeline    dedup -&gt; preferences/quiet hours/user limits -&gt; render -&gt; queue[channel][priority]
+Workers     check delivery log -&gt; mark sending -&gt; provider -&gt; mark sent -&gt; complete
+Retries     backoff + jitter on 5xx/429/timeout; none on 4xx/hard bounce; DLQ after N
+Providers   email: ACS/SendGrid/SES; SMS: ACS/Twilio/local; push: FCM/APNs/Notification Hubs
+Schedule    send_at table + poller; digests buffered per user, sent by daily job
+Tracking    webhooks -&gt; status log; bounces -&gt; suppression list; monotonic status updates
+Privacy     no PHI on lock screens; minimal PII in logs; retention limits
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> List channels, categories and priorities</li>
+<li><input disabled="" type="checkbox"> Estimate daily volume, peak rate and storage</li>
+<li><input disabled="" type="checkbox"> Define the notification API with idempotency</li>
+<li><input disabled="" type="checkbox"> Draw per-channel, per-priority queues and workers</li>
+<li><input disabled="" type="checkbox"> Explain dedup across producer, queue and provider</li>
+<li><input disabled="" type="checkbox"> Define retry, DLQ and TTL rules</li>
+<li><input disabled="" type="checkbox"> Show where preferences, quiet hours and per-user limits apply</li>
+<li><input disabled="" type="checkbox"> Describe scheduling and digests</li>
+<li><input disabled="" type="checkbox"> Describe delivery tracking with webhooks</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How do you avoid sending the same claim update twice?</strong> Idempotency key derived from the event (claim id + status + version), unique constraint, and a per-channel delivery check in workers.</li>
+<li><strong>Why separate queues per channel?</strong> Failures and throughput limits differ by provider; isolation stops an SMS outage from delaying email and push.</li>
+<li><strong>How do you make OTPs fast during a marketing blast?</strong> Separate high-priority queues and worker pools, throttled marketing enqueue, and provider capacity reserved for transactional traffic.</li>
+<li><strong>What if the email provider is down?</strong> Circuit breaker opens, messages stay queued or route to a secondary provider; alert; replay from DLQ after recovery.</li>
+<li><strong>How do you handle a user who opted out after a message was queued?</strong> Re-check preferences at send time and mark the delivery as suppressed.</li>
+<li><strong>How do you implement digests?</strong> Low-priority items go into a per-user buffer; a scheduled job aggregates and sends one message per user, then clears the buffer.</li>
+<li><strong>How do you track delivery?</strong> Store provider message ids, receive signed webhooks, update status idempotently and monotonically, and publish events for analytics.</li>
+<li><strong>How do you manage push device tokens?</strong> Store per user and platform, update on app start, delete when FCM/APNs report them invalid or unregistered.</li>
+<li><strong>Where do templates live?</strong> Versioned in a template store with per-locale, per-channel variants; workers render with variables and fall back to a default locale.</li>
+<li><strong>How do you rate limit per user?</strong> Redis counters per user and channel with category exceptions; excess goes to digest or is dropped for low-priority messages.</li>
+<li><strong>What should a claim-status SMS contain?</strong> Claim id and status only, no medical details, with a link into the authenticated app.</li>
+<li><strong>How do you scale to 10x?</strong> Add worker instances per queue, more provider accounts or providers, partition the delivery log, and batch marketing fan-out.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/design-a-rate-limiter/"><small>← Previous</small>Design a Rate Limiter</a>
+          <a class="next" href="../../system-design/design-a-chat-system/"><small>Next →</small>Design a Chat System</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

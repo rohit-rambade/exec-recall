@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resilience Patterns · System Design · Exec Recall</title>
+  <meta name="description" content="In a distributed system something is always failing: a pod restarting, a slow database, a dropped packet, a partner API timing out. Resilience patterns stop…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/resilience-patterns/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Resilience Patterns · System Design · Exec Recall">
+  <meta property="og:description" content="In a distributed system something is always failing: a pod restarting, a slow database, a dropped packet, a partner API timing out. Resilience patterns stop…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/resilience-patterns/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Resilience Patterns · System Design · Exec Recall">
+  <meta name="twitter:description" content="In a distributed system something is always failing: a pod restarting, a slow database, a dropped packet, a partner API timing out. Resilience patterns stop…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Resilience Patterns","item":"https://execrecall.vercel.app/system-design/resilience-patterns/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Resilience Patterns","description":"In a distributed system something is always failing: a pod restarting, a slow database, a dropped packet, a partner API timing out. Resilience patterns stop…","url":"https://execrecall.vercel.app/system-design/resilience-patterns/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/" class="active"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Resilience Patterns</span></div>
+          <article class="md" id="md"><h1>Resilience Patterns</h1>
+<p>In a distributed system something is always failing: a pod restarting, a slow database, a dropped packet, a partner API timing out. Resilience patterns stop one failure from spreading into a full outage. This page covers timeouts and timeout budgets, retries with backoff and jitter, retry storms, circuit breakers, bulkheads, fallbacks, load shedding and back-pressure, health checks, idempotency, the .NET resilience libraries and an introduction to chaos testing.</p>
+<h2>1. Failure Is Normal</h2>
+<p>At scale, rare events become constant events.</p>
+<pre><code class="language-text">One server with 99.9% monthly uptime is down ~43 minutes/month (0.1% x 30 days x 1,440 min = 43.2 min).
+A request that calls 10 services in series, each 99.9% available:
+  0.999^10 = ~0.990 -&gt; ~1% of requests fail (about 7.2 hours/month of equivalent downtime)
+1,000 servers, each failing once every 3 years (~1,095 days):
+  1,000 / 1,095 = ~0.9 server failures per day
+</code></pre>
+<p>The dangerous failures are usually <strong>slow</strong>, not dead. A dead dependency fails fast; a slow one ties up threads, connections and memory in every caller until they fall over too. That is a <strong>cascading failure</strong>.</p>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Users&quot;] --&gt; GW[&quot;API gateway&quot;]
+    GW --&gt; Claims[&quot;Claims service&quot;]
+    Claims --&gt; Policy[&quot;Policy service&quot;]
+    Policy --&gt; DB[(&quot;Policy DB: slow queries&quot;)]
+    DB -.-&gt;|&quot;3s responses&quot;| Policy
+    Policy -.-&gt;|&quot;threads exhausted&quot;| Claims
+    Claims -.-&gt;|&quot;connection pool full&quot;| GW
+    GW -.-&gt;|&quot;timeouts, 5xx&quot;| U
+</code></pre>
+<p>One slow query in the Policy database exhausts Policy&#39;s threads, then Claims&#39; outbound connections, then the gateway&#39;s request slots. Every pattern on this page breaks a link in that chain.</p>
+<h2>2. Timeouts and Timeout Budgets</h2>
+<p><strong>Every network call needs a timeout.</strong> Many clients default to very long or infinite timeouts (<code>HttpClient</code> defaults to 100 seconds). Without a timeout, a slow dependency holds resources forever.</p>
+<p>Setting timeouts:</p>
+<ul>
+<li>Base them on measured latency: slightly above the dependency&#39;s p99 (for example p99 = 300 ms, timeout = 500 ms to 1 s).</li>
+<li>Use separate <strong>connect</strong> timeouts (short, around 1 to 3 s) and <strong>request</strong> timeouts.</li>
+<li>Distinguish <strong>per-attempt</strong> timeout from <strong>total</strong> timeout (all retries included).</li>
+</ul>
+<p><strong>Timeout budgets across hops.</strong> Each hop must use a smaller timeout than its caller, otherwise the caller gives up while downstream work continues pointlessly.</p>
+<pre><code class="language-mermaid">graph LR
+    C[&quot;Client: 3s&quot;] --&gt; GW[&quot;Gateway: 2.5s&quot;]
+    GW --&gt; A[&quot;Claims service: 2s&quot;]
+    A --&gt; B[&quot;Policy service: 800ms&quot;]
+    A --&gt; F[&quot;Fraud check: 800ms&quot;]
+    B --&gt; DB[(&quot;DB: 300ms&quot;)]
+</code></pre>
+<pre><code class="language-text">Client budget 3,000 ms
+  Gateway overhead ~50 ms           -&gt; Claims gets &lt;= 2,500 ms, sets its own total at 2,000 ms
+  Claims: Policy (800) and Fraud (800) in parallel -&gt; 800 ms, + own work ~200 ms = 1,000 ms
+  Leaves ~1,000 ms headroom for one retry of the slowest call
+Rule: downstream timeout x (attempts) + own work &lt; caller&#39;s timeout
+</code></pre>
+<p><strong>Deadline propagation:</strong> pass the remaining time downstream (gRPC does this natively with deadlines; for HTTP, pass a header or use a <code>CancellationToken</code> linked to the request) so services stop work the caller has already abandoned.</p>
+<h2>3. Retries with Exponential Backoff and Jitter</h2>
+<p>Many failures are <strong>transient</strong>: a connection reset, a pod being replaced, a <code>503</code> during a deployment, a <code>429</code>. Retrying often succeeds. Retrying blindly can make things worse.</p>
+<p><strong>What to retry</strong></p>
+<table>
+<thead>
+<tr>
+<th>Retry</th>
+<th>Don&#39;t retry</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Connection failures, timeouts (if the operation is idempotent)</td>
+<td><code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>422</code>: retrying won&#39;t fix them</td>
+</tr>
+<tr>
+<td><code>408</code>, <code>429</code> (after <code>Retry-After</code>), <code>502</code>, <code>503</code>, <code>504</code></td>
+<td><code>500</code> from a bug that will fail the same way (retry at most once)</td>
+</tr>
+<tr>
+<td>Optimistic concurrency conflicts (re-read, then retry)</td>
+<td>Non-idempotent operations without an idempotency key</td>
+</tr>
+</tbody></table>
+<p><strong>Exponential backoff</strong> doubles the wait after each failure. <strong>Jitter</strong> randomises it so thousands of clients don&#39;t retry at the same instant.</p>
+<pre><code class="language-text">base = 200 ms, multiplier = 2, cap = 5,000 ms, max 5 retries
+attempt n waits: min(cap, base x 2^(n-1))
+
+Retry   Backoff (no jitter)   Full jitter = random(0, backoff)
+1       200 ms                0 - 200 ms
+2       400 ms                0 - 400 ms
+3       800 ms                0 - 800 ms
+4       1,600 ms              0 - 1,600 ms
+5       3,200 ms              0 - 3,200 ms
+Total worst-case wait: 200 + 400 + 800 + 1,600 + 3,200 = 6,200 ms
+Expected wait with full jitter: half of that = 3,100 ms
+(A 6th retry would be min(5,000, 6,400) = 5,000 ms because of the cap.)
+</code></pre>
+<pre><code class="language-csharp">static TimeSpan BackoffWithFullJitter(int retry, TimeSpan baseDelay, TimeSpan cap)
+{
+    var exp = baseDelay.TotalMilliseconds * Math.Pow(2, retry - 1);
+    var ceiling = Math.Min(cap.TotalMilliseconds, exp);
+    return TimeSpan.FromMilliseconds(Random.Shared.NextDouble() * ceiling);
+}
+</code></pre>
+<p>Without jitter, every client that failed at 10:00:00.000 retries at exactly 10:00:00.200, then 10:00:00.600, producing synchronised spikes (&quot;thundering herd&quot;) that keep the dependency down.</p>
+<h2>4. Retry Storms</h2>
+<p>Retries multiply load exactly when the dependency is weakest.</p>
+<pre><code class="language-mermaid">graph LR
+    GW[&quot;Gateway: 3 attempts&quot;] --&gt; A[&quot;Service A: 3 attempts&quot;]
+    A --&gt; B[&quot;Service B: 3 attempts&quot;]
+    B --&gt; DB[(&quot;Database: struggling&quot;)]
+</code></pre>
+<pre><code class="language-text">Each layer makes 1 call + 2 retries = 3 attempts.
+One user request when the DB is failing:
+  gateway 3 x service A 3 x service B 3 = 27 calls to the database
+With 4 attempts per layer: 4^3 = 64x amplification.
+</code></pre>
+<p><strong>Mitigations</strong></p>
+<ul>
+<li><strong>Retry at one layer only</strong>, usually closest to the failure or at the edge, not at every hop.</li>
+<li><strong>Retry budgets:</strong> allow retries to be at most, say, 10 to 20 percent of normal traffic; above that, stop retrying (gRPC retry throttling and Envoy retry budgets work this way).</li>
+<li><strong>Circuit breakers</strong> (Section 5) stop retries entirely once a dependency is clearly down.</li>
+<li><strong>Respect <code>Retry-After</code></strong> and don&#39;t retry <code>429</code>/<code>503</code> faster than the server asks.</li>
+<li><strong>Cap total time</strong> with a total timeout, not just attempts.</li>
+</ul>
+<h2>5. Circuit Breaker</h2>
+<p>A circuit breaker wraps calls to a dependency and <strong>stops calling it</strong> when it is failing, giving it time to recover and letting callers fail fast instead of waiting on timeouts.</p>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; Closed
+    Closed --&gt; Open: failure rate over threshold
+    Open --&gt; HalfOpen: break duration elapsed
+    HalfOpen --&gt; Closed: trial calls succeed
+    HalfOpen --&gt; Open: trial call fails
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Closed</strong></td>
+<td>Calls pass through; failures are counted over a sampling window (for example 50% failures over at least 20 calls in 30 s)</td>
+</tr>
+<tr>
+<td><strong>Open</strong></td>
+<td>Calls fail immediately (<code>BrokenCircuitException</code>) without touching the dependency, for a break duration (for example 30 s)</td>
+</tr>
+<tr>
+<td><strong>Half-open</strong></td>
+<td>A limited number of trial calls pass; success closes the circuit, failure opens it again</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">public sealed class SimpleCircuitBreaker(int failureThreshold, TimeSpan breakDuration)
+{
+    private enum State { Closed, Open, HalfOpen }
+    private State _state = State.Closed;
+    private int _failures;
+    private DateTime _openedAt;
+    private readonly object _gate = new();
+
+    public async Task&lt;T&gt; ExecuteAsync&lt;T&gt;(Func&lt;Task&lt;T&gt;&gt; action)
+    {
+        lock (_gate)
+        {
+            if (_state == State.Open)
+            {
+                if (DateTime.UtcNow - _openedAt &lt; breakDuration)
+                    throw new InvalidOperationException(&quot;Circuit open: failing fast&quot;);
+                _state = State.HalfOpen;                       // allow a trial call
+            }
+        }
+
+        try
+        {
+            var result = await action();
+            lock (_gate) { _failures = 0; _state = State.Closed; }
+            return result;
+        }
+        catch
+        {
+            lock (_gate)
+            {
+                _failures++;
+                if (_state == State.HalfOpen || _failures &gt;= failureThreshold)
+                {
+                    _state = State.Open;
+                    _openedAt = DateTime.UtcNow;
+                }
+            }
+            throw;
+        }
+    }
+}
+</code></pre>
+<p>This sketch counts consecutive failures and lets several concurrent trial calls through in half-open; production libraries (Polly) use failure ratios over a time window and allow exactly the configured trial calls. Use one breaker <strong>per dependency</strong> (or per dependency endpoint), not one global breaker. Expose breaker state in metrics: an open circuit is an important signal.</p>
+<h2>6. Bulkheads</h2>
+<p>Named after ship compartments: a leak in one compartment doesn&#39;t sink the ship. Isolate resources so one failing dependency can only exhaust <strong>its own</strong> pool.</p>
+<pre><code class="language-mermaid">graph TD
+    Svc[&quot;Claims service&quot;] --&gt; P1[&quot;Pool: Policy calls, max 20 concurrent&quot;]
+    Svc --&gt; P2[&quot;Pool: Fraud calls, max 10 concurrent&quot;]
+    Svc --&gt; P3[&quot;Pool: Document OCR, max 5 concurrent&quot;]
+    P1 --&gt; Policy[&quot;Policy service&quot;]
+    P2 --&gt; Fraud[&quot;Fraud service&quot;]
+    P3 --&gt; OCR[&quot;OCR provider: slow&quot;]
+</code></pre>
+<p>If OCR becomes slow, only 5 concurrent operations wait on it; requests for policy lookups still have their own 20 slots.</p>
+<p>Forms of bulkhead:</p>
+<ul>
+<li><strong>Concurrency limits per dependency</strong> (a semaphore, Polly&#39;s concurrency limiter, separate <code>HttpClient</code> connection limits).</li>
+<li><strong>Separate thread pools or worker queues</strong> per workload (interactive vs batch).</li>
+<li><strong>Separate deployments</strong> for critical and non-critical paths (checkout pods vs recommendation pods).</li>
+<li><strong>Per-tenant isolation:</strong> large tenants on dedicated queues, partitions or even cells, so a noisy neighbour can&#39;t affect others.</li>
+<li><strong>Cell-based architecture:</strong> the whole stack is replicated into independent cells, each serving a subset of customers, limiting blast radius.</li>
+</ul>
+<pre><code class="language-csharp">private static readonly SemaphoreSlim OcrBulkhead = new(5);
+
+public async Task&lt;OcrResult?&gt; TryOcrAsync(Stream doc, CancellationToken ct)
+{
+    if (!await OcrBulkhead.WaitAsync(TimeSpan.FromMilliseconds(100), ct))
+        return null;                                    // bulkhead full: shed or queue for later
+    try { return await _ocrClient.ProcessAsync(doc, ct); }
+    finally { OcrBulkhead.Release(); }
+}
+</code></pre>
+<h2>7. Fallbacks and Graceful Degradation</h2>
+<p>When a dependency fails, return something useful instead of an error.</p>
+<table>
+<thead>
+<tr>
+<th>Fallback</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cached / stale data</td>
+<td>Serve the last known hospital list from cache when the directory API is down</td>
+</tr>
+<tr>
+<td>Default value</td>
+<td>Recommendations unavailable: show &quot;popular items&quot;</td>
+</tr>
+<tr>
+<td>Reduced functionality</td>
+<td>Claim submission works, but fraud scoring is queued for later and the claim goes to manual review</td>
+</tr>
+<tr>
+<td>Queue and process later</td>
+<td>Accept the request (<code>202</code>) and process when the dependency recovers</td>
+</tr>
+<tr>
+<td>Feature flag off</td>
+<td>Disable a non-critical feature under load (search suggestions, live chat widget)</td>
+</tr>
+<tr>
+<td>Fail closed</td>
+<td>Payment authorisation failed: don&#39;t approve the payment. Some operations must not degrade</td>
+</tr>
+</tbody></table>
+<p>Design questions: Which features are <strong>critical</strong> (claim submission, payment) and which are <strong>optional</strong> (recommendations, analytics)? What is safe to show stale? Graceful degradation should be designed and tested, not improvised during an incident.</p>
+<h2>8. Load Shedding and Back-Pressure</h2>
+<p><strong>Load shedding</strong> rejects excess work early and cheaply so the system can serve the rest well. A server at 150 percent load that tries to serve everyone serves nobody: every request times out.</p>
+<ul>
+<li>Reject when queue length, concurrency, or latency exceeds a threshold, with <code>503</code> + <code>Retry-After</code>.</li>
+<li><strong>Prioritise:</strong> health checks and critical paths (payments, logins) first; drop analytics, prefetches and batch jobs first.</li>
+<li><strong>Drop stale work:</strong> if a request has waited in a queue longer than the client&#39;s timeout, discard it; nobody is waiting for the answer.</li>
+<li>Prefer LIFO or adaptive queues under overload so recent requests (whose clients are still waiting) are served.</li>
+</ul>
+<p><strong>Back-pressure</strong> pushes the overload signal back to the producer so it slows down instead of overwhelming the consumer.</p>
+<pre><code class="language-mermaid">graph LR
+    P[&quot;Producer&quot;] --&gt;|&quot;write&quot;| Q[&quot;Bounded queue: capacity 1,000&quot;]
+    Q --&gt;|&quot;read at own pace&quot;| C[&quot;Consumer&quot;]
+    Q -.-&gt;|&quot;full: block, reject or slow producer&quot;| P
+</code></pre>
+<p>Examples: bounded <code>Channel&lt;T&gt;</code> in .NET (<code>BoundedChannelFullMode.Wait</code>), TCP flow control, Kafka consumers pulling at their own pace, reactive streams, returning <code>429</code>/<code>503</code> to callers. An <strong>unbounded</strong> queue is not back-pressure; it just converts overload into memory exhaustion and huge latency.</p>
+<h2>9. Health Checks and Self-Healing</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Question</th>
+<th>Failure action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Liveness</strong></td>
+<td>Is the process alive and not deadlocked?</td>
+<td>Restart the container</td>
+</tr>
+<tr>
+<td><strong>Readiness</strong></td>
+<td>Can it serve traffic now (warmed up, dependencies reachable)?</td>
+<td>Remove from the load balancer until ready</td>
+</tr>
+<tr>
+<td><strong>Startup</strong></td>
+<td>Has it finished starting (slow migrations, cache warm-up)?</td>
+<td>Delay liveness checks until done</td>
+</tr>
+</tbody></table>
+<p>Rules:</p>
+<ul>
+<li><strong>Liveness must not check dependencies.</strong> If the database is down and liveness fails, Kubernetes restarts every pod, which fixes nothing and adds a restart storm.</li>
+<li>Readiness can include critical dependencies, but beware all instances going unready at once (nothing serves even degraded responses).</li>
+<li>Keep health endpoints cheap and unauthenticated (or on an internal port).</li>
+</ul>
+<p><strong>Self-healing</strong> platforms act on these signals: Kubernetes/AKS restarts failed containers and replaces nodes, Azure Container Apps and App Service restart unhealthy instances, autoscalers add capacity, and load balancers eject failing backends (outlier detection). The &quot;Health Checks &amp; Observability&quot; page in the Web API section shows <code>AddHealthChecks()</code> and <code>MapHealthChecks()</code>.</p>
+<h2>10. Idempotency: The Prerequisite for Retries</h2>
+<p>Retries, at-least-once message delivery and client double-clicks all mean <strong>the same operation can arrive more than once</strong>. Retrying is only safe if processing twice has the same effect as processing once.</p>
+<ul>
+<li><code>GET</code>, <code>PUT</code>, <code>DELETE</code> are idempotent by design; <code>POST</code> needs an <strong>idempotency key</strong> (see &quot;API Design for Scale&quot;).</li>
+<li>Message consumers should deduplicate by message ID (the inbox pattern in &quot;Distributed Transactions: Saga &amp; Outbox&quot;).</li>
+<li>Prefer <strong>set</strong> operations over <strong>increment</strong> operations: <code>SET status = &#39;Approved&#39;</code> is idempotent; <code>balance = balance - 100</code> is not unless guarded by a unique operation ID.</li>
+<li>A timeout does <strong>not</strong> mean the operation failed. The server may have committed. Without idempotency, a retry after a timeout causes duplicates.</li>
+</ul>
+<h2>11. Resilience in .NET: Polly and Microsoft.Extensions.Http.Resilience</h2>
+<p><strong>Polly</strong> (v8) builds resilience pipelines from strategies: retry, circuit breaker, timeout, rate limiter, concurrency limiter, fallback and hedging. <strong>Microsoft.Extensions.Http.Resilience</strong> integrates Polly with <code>IHttpClientFactory</code>.</p>
+<pre><code class="language-csharp">builder.Services.AddHttpClient&lt;PolicyClient&gt;(c =&gt; c.BaseAddress = new(&quot;https://policy-service&quot;))
+    .AddStandardResilienceHandler();   // rate limiter, total timeout, retry, circuit breaker, attempt timeout
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddHttpClient&lt;FraudClient&gt;()
+    .AddResilienceHandler(&quot;fraud&quot;, pipeline =&gt;
+    {
+        pipeline.AddTimeout(TimeSpan.FromSeconds(2));                       // total
+        pipeline.AddRetry(new HttpRetryStrategyOptions
+        {
+            MaxRetryAttempts = 3,
+            BackoffType = DelayBackoffType.Exponential,
+            UseJitter = true,
+            Delay = TimeSpan.FromMilliseconds(200)
+        });
+        pipeline.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+        {
+            FailureRatio = 0.5,
+            MinimumThroughput = 20,
+            SamplingDuration = TimeSpan.FromSeconds(30),
+            BreakDuration = TimeSpan.FromSeconds(15)
+        });
+        pipeline.AddTimeout(TimeSpan.FromMilliseconds(600));                // per attempt
+    });
+</code></pre>
+<p>Order matters: the outer strategy wraps the inner ones. A typical order is total timeout, then retry, then circuit breaker, then per-attempt timeout, so each retry gets its own attempt timeout and the breaker sees each attempt. The standard handler&#39;s default values (attempts, timeouts, thresholds) change between versions, so check the current docs. <strong>Hedging</strong> (<code>AddStandardHedgingHandler</code>) sends a second request to another endpoint if the first is slow, trading extra load for lower tail latency. The &quot;Calling Other APIs&quot; page in the Web API section covers <code>IHttpClientFactory</code> and these handlers in detail.</p>
+<p>Other ecosystems: Resilience4j (Java), Envoy/Istio/Linkerd service-mesh retries, timeouts and outlier detection (moves resilience out of code into infrastructure; avoid double retries in both mesh and code).</p>
+<h2>12. Chaos Testing (Introduction)</h2>
+<p>You only know your resilience patterns work when failures actually happen. <strong>Chaos engineering</strong> injects failures deliberately in a controlled way.</p>
+<ul>
+<li>Start with a hypothesis: &quot;If the Fraud service returns 503 for 5 minutes, claim submission still succeeds and claims go to manual review.&quot;</li>
+<li>Inject: kill pods, add latency, drop packets, fail a dependency, exhaust CPU.</li>
+<li>Limit the blast radius (one service, a small percentage of traffic, staging first) and have an abort switch.</li>
+<li>Tools: Azure Chaos Studio, AWS Fault Injection Service, Chaos Mesh / LitmusChaos for Kubernetes, Gremlin, and Polly&#39;s chaos strategies (Simmy) for in-code fault injection.</li>
+</ul>
+<p>&quot;Observability &amp; Reliability&quot; covers chaos engineering as part of a reliability practice (game days, SLOs).</p>
+<h2>13. Failure to Pattern Map</h2>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Patterns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Transient network blip, pod restart</td>
+<td>Retry with exponential backoff and jitter (idempotent operations only)</td>
+</tr>
+<tr>
+<td>Dependency slow</td>
+<td>Timeouts, timeout budgets, bulkheads, hedging</td>
+</tr>
+<tr>
+<td>Dependency down for minutes</td>
+<td>Circuit breaker + fallback / graceful degradation</td>
+</tr>
+<tr>
+<td>Retries amplifying an outage</td>
+<td>Retry at one layer, retry budgets, circuit breaker, respect <code>Retry-After</code></td>
+</tr>
+<tr>
+<td>Traffic spike beyond capacity</td>
+<td>Load shedding, rate limiting, autoscaling, queue-based load levelling</td>
+</tr>
+<tr>
+<td>Fast producer, slow consumer</td>
+<td>Back-pressure, bounded queues</td>
+</tr>
+<tr>
+<td>One tenant or workload starving others</td>
+<td>Bulkheads, per-tenant quotas, cell-based architecture</td>
+</tr>
+<tr>
+<td>Duplicate requests or messages</td>
+<td>Idempotency keys, inbox deduplication</td>
+</tr>
+<tr>
+<td>Crashed or deadlocked instance</td>
+<td>Liveness/readiness probes, self-healing orchestration</td>
+</tr>
+<tr>
+<td>Zone or region failure</td>
+<td>Multi-zone deployment, failover, disaster recovery (see &quot;Observability &amp; Reliability&quot;)</td>
+</tr>
+<tr>
+<td>Unknown unknowns</td>
+<td>Chaos testing, game days</td>
+</tr>
+</tbody></table>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Slow dependencies are more dangerous than dead ones; they cause cascading failures.</li>
+<li>Every remote call needs a timeout; downstream timeouts must fit inside the caller&#39;s budget.</li>
+<li>Retry only transient failures, only idempotent operations, with exponential backoff and jitter, at one layer.</li>
+<li>Circuit breakers fail fast when a dependency is down and probe for recovery in half-open state.</li>
+<li>Bulkheads cap the resources one dependency or tenant can consume.</li>
+<li>Design fallbacks deliberately: know what is critical and what can degrade.</li>
+<li>Shed load early and cheaply; use bounded queues for back-pressure.</li>
+<li>Liveness checks must not depend on external dependencies.</li>
+<li>In .NET, use Polly v8 / <code>Microsoft.Extensions.Http.Resilience</code> with <code>IHttpClientFactory</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Timeout     : every call; ~p99 x 1.5-3; per-attempt + total; propagate deadlines
+Retry       : transient only (timeouts, 408/429/502/503/504); idempotent only
+Backoff     : min(cap, base x 2^(n-1)), full jitter = random(0, that); respect Retry-After
+Storms      : retries multiply per layer (3 layers x 3 attempts = 27x); retry in one place
+Breaker     : Closed -&gt; Open (failure ratio) -&gt; Half-open (trial) -&gt; Closed/Open
+Bulkhead    : separate pools/semaphores/queues per dependency, tenant or workload
+Fallback    : cache, default, degrade, queue for later; fail closed for money
+Shedding    : 503 + Retry-After when overloaded; prioritise critical; drop stale work
+Probes      : liveness = process only; readiness = can serve; startup = slow boot
+.NET        : AddStandardResilienceHandler(); order total timeout &gt; retry &gt; breaker &gt; attempt timeout
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Draw a cascading failure and say which patterns break each link</li>
+<li><input disabled="" type="checkbox"> Compute a timeout budget across three hops</li>
+<li><input disabled="" type="checkbox"> Compute an exponential backoff schedule with a cap and explain jitter</li>
+<li><input disabled="" type="checkbox"> Calculate retry amplification across layers</li>
+<li><input disabled="" type="checkbox"> Draw the circuit breaker state machine and describe each state</li>
+<li><input disabled="" type="checkbox"> Explain bulkheads with a concrete example</li>
+<li><input disabled="" type="checkbox"> Choose fallbacks for critical vs optional features</li>
+<li><input disabled="" type="checkbox"> Explain liveness vs readiness and why liveness must not check the database</li>
+<li><input disabled="" type="checkbox"> Configure a Polly pipeline in the right order</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a cascading failure?</strong> A failure (often slowness) in one component exhausts resources in its callers, which then fail their callers, spreading across the system.</li>
+<li><strong>How do you choose a timeout value?</strong> From measured latency, slightly above the dependency&#39;s p99, and small enough to fit within the caller&#39;s own timeout budget.</li>
+<li><strong>Why add jitter to backoff?</strong> To spread retries out so many clients don&#39;t retry simultaneously and create synchronised load spikes.</li>
+<li><strong>Which errors should you retry?</strong> Transient ones: timeouts, connection errors, 408, 429, 502, 503, 504, and only for idempotent operations.</li>
+<li><strong>What is a retry storm?</strong> Retries at multiple layers multiplying load on a failing dependency (for example 3 x 3 x 3 = 27 calls per user request).</li>
+<li><strong>Explain the circuit breaker states.</strong> Closed passes calls and counts failures; Open fails fast for a period; Half-open lets trial calls test recovery and then closes or reopens.</li>
+<li><strong>What is a bulkhead?</strong> Isolating resources (connection pools, concurrency limits, queues, deployments) per dependency or workload so one failure can&#39;t exhaust everything.</li>
+<li><strong>What is graceful degradation?</strong> Continuing to serve core functionality with reduced features or stale data when a dependency fails.</li>
+<li><strong>Load shedding vs rate limiting?</strong> Rate limiting enforces per-caller quotas; load shedding drops work based on the system&#39;s own overload regardless of caller.</li>
+<li><strong>What is back-pressure?</strong> Signalling producers to slow down when consumers are saturated, typically with bounded queues.</li>
+<li><strong>Why must liveness probes not check the database?</strong> A database outage would make every pod fail liveness and get restarted, which fixes nothing and adds load.</li>
+<li><strong>Why is idempotency a prerequisite for retries?</strong> A timed-out request may have succeeded; retrying a non-idempotent operation could duplicate its effect.</li>
+<li><strong>What does hedging do?</strong> Sends a duplicate request after a delay (or to another replica) and uses whichever responds first, reducing tail latency at the cost of extra load.</li>
+<li><strong>In what order do you compose Polly strategies?</strong> Typically total timeout outermost, then retry, then circuit breaker, then per-attempt timeout innermost.</li>
+<li><strong>What is chaos engineering?</strong> Deliberately injecting failures in a controlled way to verify that resilience mechanisms work as expected.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/rate-limiting-and-throttling/"><small>← Previous</small>Rate Limiting &amp; Throttling</a>
+          <a class="next" href="../../system-design/distributed-transactions-saga-and-outbox/"><small>Next →</small>Distributed Transactions: Saga &amp; Outbox</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAP Theorem &amp; PACELC · System Design · Exec Recall</title>
+  <meta name="description" content="The CAP theorem says that when a network partition splits a replicated system, each part must choose between staying consistent and staying available. PACELC…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/cap-theorem-and-pacelc/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="CAP Theorem &amp; PACELC · System Design · Exec Recall">
+  <meta property="og:description" content="The CAP theorem says that when a network partition splits a replicated system, each part must choose between staying consistent and staying available. PACELC…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/cap-theorem-and-pacelc/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="CAP Theorem &amp; PACELC · System Design · Exec Recall">
+  <meta name="twitter:description" content="The CAP theorem says that when a network partition splits a replicated system, each part must choose between staying consistent and staying available. PACELC…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"CAP Theorem & PACELC","item":"https://execrecall.vercel.app/system-design/cap-theorem-and-pacelc/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CAP Theorem & PACELC","description":"The CAP theorem says that when a network partition splits a replicated system, each part must choose between staying consistent and staying available. PACELC…","url":"https://execrecall.vercel.app/system-design/cap-theorem-and-pacelc/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/" class="active"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>CAP Theorem &amp; PACELC</span></div>
+          <article class="md" id="md"><h1>CAP Theorem &amp; PACELC</h1>
+<p>The CAP theorem says that when a network partition splits a replicated system, each part must choose between staying consistent and staying available. PACELC extends it: even without a partition, you trade latency against consistency. This page explains CAP with a two-node scenario, why &quot;pick two of three&quot; is misleading, CP vs AP examples, PACELC, where real databases sit, and how to discuss all of this in an interview.</p>
+<h2>1. The Three Properties</h2>
+<table>
+<thead>
+<tr>
+<th>Letter</th>
+<th>Property</th>
+<th>Precise meaning in CAP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>C</strong></td>
+<td>Consistency</td>
+<td>Every read returns the most recent write or an error. This is <strong>linearizability</strong>: the system behaves as if there is one copy of the data. Not the &quot;C&quot; in ACID.</td>
+</tr>
+<tr>
+<td><strong>A</strong></td>
+<td>Availability</td>
+<td>Every request to a non-failed node receives a non-error response, without guarantee that it reflects the latest write.</td>
+</tr>
+<tr>
+<td><strong>P</strong></td>
+<td>Partition tolerance</td>
+<td>The system keeps operating even if the network drops or delays messages between nodes.</td>
+</tr>
+</tbody></table>
+<p><strong>CAP (Brewer&#39;s conjecture 2000, proved by Gilbert and Lynch 2002):</strong> a distributed data store cannot guarantee all three at once. In the presence of a network partition, it must give up either consistency or availability.</p>
+<p>Note the strict definitions. CAP &quot;availability&quot; means <em>every</em> non-failed node answers, which is stronger than an SLA percentage. CAP &quot;consistency&quot; means linearizability, which is stronger than many things databases call consistent. These strict definitions are part of why CAP is often misapplied.</p>
+<h2>2. A Two-Node Partition Scenario</h2>
+<p>Two replicas of a claim record, N1 in Zone 1 and N2 in Zone 2. Normally a write to one is replicated to the other.</p>
+<pre><code class="language-mermaid">graph LR
+    C1[&quot;Client 1: adjudicator&quot;] --&gt; N1[(&quot;Node N1: claim 1007 = Pending&quot;)]
+    C2[&quot;Client 2: hospital portal&quot;] --&gt; N2[(&quot;Node N2: claim 1007 = Pending&quot;)]
+    N1 -.-|&quot;partition: replication link down&quot;| N2
+</code></pre>
+<p>Now the network between N1 and N2 breaks. Client 1 approves claim 1007 on N1.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C1 as Client 1
+    participant N1 as Node N1
+    participant N2 as Node N2
+    participant C2 as Client 2
+    C1-&gt;&gt;N1: Write: claim 1007 = Approved
+    N1--xN2: Replicate (fails: partition)
+    C2-&gt;&gt;N2: Read claim 1007
+    Note over N2: N2 cannot know whether a newer write exists
+</code></pre>
+<p>N2 has exactly two options:</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>What N2 does</th>
+<th>Result</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Stay consistent</td>
+<td>Refuse the read (error or timeout) because it can&#39;t confirm it has the latest value</td>
+<td>Client 2 gets an error; no stale data is ever shown</td>
+<td><strong>CP</strong></td>
+</tr>
+<tr>
+<td>Stay available</td>
+<td>Answer with what it has: &quot;Pending&quot;</td>
+<td>Client 2 gets a response, but it is stale</td>
+<td><strong>AP</strong></td>
+</tr>
+</tbody></table>
+<p>The same applies to writes. If Client 2 tries to reject the claim on N2 during the partition:</p>
+<ul>
+<li><strong>CP:</strong> N2 refuses the write (only the side holding a majority/leader accepts writes).</li>
+<li><strong>AP:</strong> N2 accepts it. Now N1 says Approved, N2 says Rejected. When the partition heals, the system must <strong>reconcile</strong> the conflict (last-writer-wins, merge, application logic, or ask a human).</li>
+</ul>
+<p>There is no third option that keeps both. That is the whole theorem.</p>
+<h2>3. Why &quot;Pick Two&quot; Is Misleading</h2>
+<p>The popular summary &quot;pick two of C, A and P&quot; suggests three equal options: CA, CP, AP. It is wrong in practice.</p>
+<ul>
+<li><strong>Partitions are not optional.</strong> In any system spread across machines, networks drop packets, switches fail, zones lose connectivity, GC pauses look like dead nodes. You cannot choose to not have partitions.</li>
+<li><strong>So P is a given, and the real choice is:</strong> <em>when</em> a partition happens, do you sacrifice C or A?</li>
+<li><strong>&quot;CA&quot; only exists without a network</strong>, i.e. a single node. A single-node database is &quot;consistent and available&quot; until the node dies, at which point it is neither. It isn&#39;t a distributed system design choice.</li>
+<li><strong>The choice applies only during a partition.</strong> When the network is healthy, a well-designed system can be both consistent and available. CAP says nothing about normal operation (that is what PACELC adds).</li>
+<li><strong>It is not system-wide.</strong> One system can make different choices for different data or operations: CP for payments, AP for the product catalogue.</li>
+<li><strong>It is not binary in practice.</strong> Real systems offer degrees: bounded staleness, read-your-writes, quorum settings tuned per request (see &quot;Consistency Models&quot;).</li>
+<li><strong>Latency is ignored.</strong> A system that answers in 30 seconds is technically &quot;available&quot; in CAP terms but useless. In practice a timeout is how a partition shows up.</li>
+</ul>
+<p>Better phrasing for interviews: <strong>&quot;During a network partition, a replicated system must choose between consistency and availability. Outside partitions, it chooses between latency and consistency.&quot;</strong></p>
+<h2>4. CP vs AP: Examples</h2>
+<h3>4.1 Comparison</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CP (consistency over availability)</th>
+<th>AP (availability over consistency)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>During a partition</td>
+<td>Minority side rejects requests (errors, timeouts)</td>
+<td>All sides keep serving, possibly stale or conflicting</td>
+</tr>
+<tr>
+<td>After the partition</td>
+<td>Nothing to reconcile</td>
+<td>Must reconcile divergent writes</td>
+</tr>
+<tr>
+<td>Typical mechanisms</td>
+<td>Single leader, consensus (Raft/Paxos), quorum writes and reads, synchronous replication</td>
+<td>Multi-leader or leaderless replication, async replication, sloppy quorums, hinted handoff</td>
+</tr>
+<tr>
+<td>Conflict resolution</td>
+<td>Not needed</td>
+<td>Last-writer-wins, version vectors, CRDTs, application merge</td>
+</tr>
+<tr>
+<td>User experience in a partition</td>
+<td>&quot;Service unavailable, try again&quot;</td>
+<td>Works, but data may be out of date or later corrected</td>
+</tr>
+<tr>
+<td>Fits</td>
+<td>Money, inventory counts that must not oversell, unique constraints, legal state</td>
+<td>Carts, feeds, likes, presence, telemetry, caches, DNS</td>
+</tr>
+</tbody></table>
+<h3>4.2 Bank balance: CP</h3>
+<p>A customer has 1,000 in their account and tries to withdraw 800 at two ATMs on opposite sides of a partition.</p>
+<ul>
+<li><strong>AP</strong> would let both withdrawals succeed: balance −600. Unacceptable.</li>
+<li><strong>CP</strong> lets only the side that can reach the authoritative ledger (leader/majority) process the withdrawal; the other ATM shows &quot;service temporarily unavailable&quot;.</li>
+</ul>
+<p>Real banks also use compensating business rules (offline limits, overdraft fees), which shows that even &quot;CP&quot; businesses blend in some availability with bounded risk.</p>
+<h3>4.3 Shopping cart: AP</h3>
+<p>Amazon&#39;s Dynamo paper is the classic example. Rejecting &quot;add to cart&quot; loses revenue; a slightly wrong cart is cheap to fix.</p>
+<ul>
+<li>During a partition, both replicas accept adds and removes.</li>
+<li>On heal, carts are <strong>merged</strong> (union of items). The known side effect: a deleted item may reappear, which users tolerate.</li>
+<li>The checkout step, where money and inventory are involved, then applies stronger checks.</li>
+</ul>
+<h3>4.4 Health insurance claims: mixed, per operation</h3>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Choice</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approve claim / set payable amount</td>
+<td><strong>CP</strong></td>
+<td>Two adjudicators must not approve and reject the same claim on different sides of a partition; payment must not go out twice</td>
+</tr>
+<tr>
+<td>Release payment to finance</td>
+<td><strong>CP</strong> + idempotency</td>
+<td>Money; exactly-once effect required</td>
+</tr>
+<tr>
+<td>Accept a new claim submission and documents</td>
+<td><strong>AP-leaning</strong></td>
+<td>Better to accept the submission (store it durably with an idempotency key) and validate later than to turn a hospital away; duplicates are detected by key</td>
+</tr>
+<tr>
+<td>Show claim status to member</td>
+<td><strong>AP</strong></td>
+<td>Slightly stale status (&quot;Under review&quot; for a few more seconds) is acceptable; showing an error is worse</td>
+</tr>
+<tr>
+<td>Policy coverage check during submission</td>
+<td>CP or bounded-stale read</td>
+<td>Coverage rarely changes; a cached value is acceptable but final adjudication re-checks against the source of truth</td>
+</tr>
+<tr>
+<td>Notifications, dashboards, analytics</td>
+<td><strong>AP</strong></td>
+<td>Eventual is fine</td>
+</tr>
+</tbody></table>
+<p>This per-operation reasoning is exactly what interviewers want to hear.</p>
+<h2>5. PACELC</h2>
+<p>CAP only describes behaviour during a partition, which is rare. Daniel Abadi&#39;s <strong>PACELC</strong> (2010, published 2012) covers the common case too:</p>
+<pre><code class="language-text">if there is a Partition (P):
+    choose Availability (A) or Consistency (C)
+Else (E), during normal operation:
+    choose Latency (L) or Consistency (C)
+</code></pre>
+<pre><code class="language-mermaid">graph TD
+    Q{&quot;Network partition?&quot;} --&gt;|Yes| PAC{&quot;Availability or Consistency?&quot;}
+    Q --&gt;|No| ELC{&quot;Latency or Consistency?&quot;}
+    PAC --&gt; PA[&quot;PA: keep serving, maybe stale&quot;]
+    PAC --&gt; PC[&quot;PC: reject minority side&quot;]
+    ELC --&gt; EL[&quot;EL: answer from nearest replica now&quot;]
+    ELC --&gt; EC[&quot;EC: wait for replicas or leader, slower&quot;]
+</code></pre>
+<p><strong>Why &quot;else latency&quot;?</strong> Strong consistency across replicas requires coordination: a write waits for acknowledgements from other replicas (synchronous replication, quorum), and a read may need to contact the leader or a quorum. Across zones that adds milliseconds; across regions it adds tens to hundreds of milliseconds per operation. Answering from the local replica immediately is fast but may be stale.</p>
+<pre><code class="language-text">Example: leader in West Europe, user in Southeast Asia, ~160 ms RTT between regions (approximate)
+EC read  : go to leader or quorum      -&gt; +~160 ms per read
+EL read  : read local replica          -&gt; ~1-5 ms, possibly a few seconds stale
+EC write : synchronous to remote region -&gt; +~160 ms per write
+EL write : ack locally, replicate async -&gt; fast, but may be lost or conflict if region fails
+</code></pre>
+<p><strong>Common combinations</strong></p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Meaning</th>
+<th>Typical systems</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PA/EL</td>
+<td>Available in partitions, low latency normally; consistency relaxed both times</td>
+<td>Dynamo-style stores, Cassandra and DynamoDB with default settings, Cosmos DB with eventual/session/consistent prefix</td>
+</tr>
+<tr>
+<td>PC/EC</td>
+<td>Consistent always; pay with availability during partitions and latency normally</td>
+<td>Spanner, CockroachDB, single-leader relational DBs with synchronous replication, Cosmos DB Strong, etcd/ZooKeeper</td>
+</tr>
+<tr>
+<td>PA/EC</td>
+<td>Available in partitions but consistent normally</td>
+<td>Some configurations of MongoDB are often cited here (classification depends on settings)</td>
+</tr>
+<tr>
+<td>PC/EL</td>
+<td>Consistent during partitions but low latency (weaker) normally</td>
+<td>Rare; some systems (e.g. certain PNUTS modes in the original paper)</td>
+</tr>
+</tbody></table>
+<h2>6. Where Real Databases Sit</h2>
+<p>Most modern databases are <strong>configurable</strong>, so classify a configuration, not a product. Treat the table as a guide and check current documentation; features change.</p>
+<table>
+<thead>
+<tr>
+<th>Database</th>
+<th>Default behaviour</th>
+<th>Knobs that move it</th>
+<th>Rough classification</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>SQL Server / Azure SQL</strong></td>
+<td>Single primary; reads and writes on the primary are strongly consistent</td>
+<td>Availability groups with synchronous commit (Business Critical / zone-redundant) keep a sync replica; readable secondaries and geo-replicas are asynchronous and can lag; failover to an async geo-replica can lose recent writes</td>
+<td>Primary-only access: PC/EC. Reading from async secondaries or geo-replicas: EL for those reads</td>
+</tr>
+<tr>
+<td><strong>PostgreSQL</strong></td>
+<td>Single primary</td>
+<td>Synchronous standby (<code>synchronous_commit</code>), async read replicas</td>
+<td>Similar to SQL Server</td>
+</tr>
+<tr>
+<td><strong>Azure Cosmos DB</strong></td>
+<td><strong>Session</strong> consistency (read-your-writes within a session)</td>
+<td>Five levels per account (overridable per request to weaker): Strong, Bounded staleness, Session, Consistent prefix, Eventual. Strong is not available with multi-region writes; Strong and Bounded staleness cost more RU for reads and add cross-region write latency</td>
+<td>Strong: PC/EC. Bounded staleness: close to EC with a staleness bound. Session/Consistent prefix/Eventual: PA/EL</td>
+</tr>
+<tr>
+<td><strong>Apache Cassandra</strong></td>
+<td>Leaderless, tunable per query</td>
+<td>Consistency level per read/write: ONE, QUORUM, LOCAL_QUORUM, ALL. With <code>R + W &gt; N</code> (e.g. QUORUM writes and reads, N = 3), reads see the latest acknowledged write (still not full linearizability without lightweight transactions)</td>
+<td>Defaults and ONE: PA/EL. QUORUM/ALL: more C, less A and higher latency</td>
+</tr>
+<tr>
+<td><strong>MongoDB</strong></td>
+<td>Single primary per replica set; on partition, a primary without a majority steps down</td>
+<td><code>writeConcern: majority</code>, <code>readConcern: majority/linearizable</code>, read preference (primary vs secondaries)</td>
+<td>Primary reads with majority concerns: behaves CP. Secondary reads: stale, EL</td>
+</tr>
+<tr>
+<td><strong>Amazon DynamoDB</strong></td>
+<td>Eventually consistent reads by default</td>
+<td>Strongly consistent reads (single region, higher cost); transactions; global tables are multi-active with last-writer-wins conflict resolution by default (newer multi-region strong consistency options exist; check current docs)</td>
+<td>Default: PA/EL. Strong reads: EC within a region</td>
+</tr>
+<tr>
+<td><strong>Redis (replicated)</strong></td>
+<td>Async replication; failover can lose acknowledged writes</td>
+<td><code>WAIT</code> for replicas reduces but does not eliminate loss</td>
+<td>Not a strongly consistent store; treat as AP cache</td>
+</tr>
+<tr>
+<td><strong>Google Spanner / CockroachDB</strong></td>
+<td>Consensus (Paxos/Raft) per range; externally consistent / serialisable</td>
+<td>Follower or stale reads for lower latency</td>
+<td>PC/EC by default</td>
+</tr>
+<tr>
+<td><strong>etcd / ZooKeeper / Consul</strong></td>
+<td>Consensus; minority side can&#39;t serve linearizable reads or writes</td>
+<td>Some allow stale reads from followers</td>
+<td>CP; used for coordination exactly because of this</td>
+</tr>
+</tbody></table>
+<p><strong>Cosmos DB consistency levels in one line each</strong></p>
+<pre><code class="language-text">Strong            : linearizable; reads always see the latest committed write
+Bounded staleness : reads lag by at most K versions or T seconds
+Session           : within a session: read-your-writes, monotonic reads/writes (default)
+Consistent prefix : never see writes out of order, but may be behind
+Eventual          : no ordering guarantee; replicas converge eventually
+</code></pre>
+<p>Details of each level and the anomalies they allow are in &quot;Consistency Models&quot;.</p>
+<h2>7. Designing With CAP and PACELC in Mind</h2>
+<p><strong>Decide per data type and operation</strong>, not per system:</p>
+<pre><code class="language-text">Claims platform
+  Claim decision, payments, policy limits used  -&gt; PC/EC  (single-leader SQL, transactions)
+  Claim status for members, notifications      -&gt; PA/EL  (cache, replicas, Cosmos DB session)
+  Document storage                              -&gt; durable write in one region, async geo-copy
+  Audit log                                     -&gt; append-only, durable; ordering per claim
+</code></pre>
+<p><strong>Patterns that soften the trade-off</strong></p>
+<ul>
+<li><strong>Read-your-writes</strong>: route a user&#39;s reads to the primary (or wait for their session token) right after they write; everyone else reads replicas.</li>
+<li><strong>Strong where it matters, cache everywhere else</strong>: keep the source of truth CP and serve reads from caches or replicas with short TTLs.</li>
+<li><strong>Idempotency keys + accept now, validate later</strong>: accept writes during trouble, process exactly once later.</li>
+<li><strong>Partition data so most operations stay within one partition/region</strong>: home each policy&#39;s data in one region; cross-region only for DR.</li>
+<li><strong>Conflict-free designs</strong>: append-only events, commutative operations (counters as CRDTs), per-entity single writer.</li>
+<li><strong>Escrow / reservations</strong>: split a limited resource (inventory, spending limit) into per-region allowances that each region can spend without coordination.</li>
+<li><strong>Fencing tokens and quorums</strong> to avoid split-brain writers (see &quot;Distributed Coordination&quot;).</li>
+</ul>
+<p><strong>Multi-region choices</strong></p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>C vs A</th>
+<th>Latency</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Single write region, async replicas elsewhere</td>
+<td>Writes CP-ish in region; remote reads stale</td>
+<td>Fast local reads; remote writes slow</td>
+<td>Most common; failover may lose last seconds of writes (RPO &gt; 0)</td>
+</tr>
+<tr>
+<td>Single write region, synchronous replica in another region</td>
+<td>Strong; zero RPO</td>
+<td>Every write pays cross-region RTT</td>
+<td>Use for small, critical data</td>
+</tr>
+<tr>
+<td>Multi-region writes (active-active)</td>
+<td>AP; conflicts must be resolved</td>
+<td>Fast local writes everywhere</td>
+<td>Needs conflict strategy; can&#39;t use Strong in Cosmos DB</td>
+</tr>
+<tr>
+<td>Consensus across 3+ regions (Spanner-style)</td>
+<td>Strong; majority side stays available</td>
+<td>Writes pay quorum RTT</td>
+<td>Highest cost and complexity</td>
+</tr>
+</tbody></table>
+<h2>8. How to Discuss CAP in an Interview</h2>
+<p><strong>Do</strong></p>
+<ul>
+<li>Say partitions are inevitable, so the real choice is C or A during a partition, and latency vs consistency otherwise (PACELC).</li>
+<li>Make the choice <strong>per operation</strong>, tied to business impact: &quot;Approving claims is CP; showing status is AP.&quot;</li>
+<li>Describe what users see in each mode: an error message vs a stale value.</li>
+<li>Name the mechanism: &quot;single leader with synchronous replica&quot;, &quot;quorum reads and writes&quot;, &quot;Cosmos DB with session consistency&quot;.</li>
+<li>Explain conflict resolution if you choose AP.</li>
+<li>Connect to latency numbers: &quot;Strong consistency across regions adds ~100+ ms per write.&quot;</li>
+</ul>
+<p><strong>Don&#39;t</strong></p>
+<ul>
+<li>Say &quot;we&#39;ll pick CA&quot;.</li>
+<li>Call a whole product &quot;CP&quot; or &quot;AP&quot; without mentioning configuration.</li>
+<li>Confuse CAP consistency (linearizability) with ACID consistency (constraints/invariants).</li>
+<li>Treat CAP as the only consideration; durability, latency and cost matter as much.</li>
+</ul>
+<p><strong>Sample answer</strong></p>
+<pre><code class="language-text">&quot;Our claims database is replicated across availability zones with synchronous commit, so
+within the region we get strong consistency and zero data loss for acknowledged writes.
+If a zone is partitioned away, the side without a majority stops accepting writes: we
+choose consistency over availability for adjudication and payments, because a double
+payment is far worse than a few minutes of &#39;please retry&#39;. For member-facing status we
+read from replicas and a cache with a short TTL, accepting a few seconds of staleness for
+lower latency and higher availability. Cross-region, we replicate asynchronously for DR
+and accept an RPO of a few seconds, documented in the SLA.&quot;
+</code></pre>
+<h2>9. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>CAP: during a network partition, a replicated system must give up consistency (linearizability) or availability.</li>
+<li>Partitions are not optional in distributed systems; &quot;CA&quot; is only a single-node system.</li>
+<li>The choice applies during partitions only and can differ per operation.</li>
+<li>PACELC adds: else, choose between latency and consistency, which matters every day.</li>
+<li>CP systems reject requests on the minority side; AP systems serve and later reconcile.</li>
+<li>Most databases are configurable; classify configurations (Cosmos DB levels, Cassandra consistency levels, read preferences).</li>
+<li>Money, uniqueness and legal state lean CP; carts, feeds, status and telemetry lean AP.</li>
+<li>Soften trade-offs with read-your-writes, caching, idempotency, partitioning by home region and conflict-free designs.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">C = linearizable (latest write or error) ; A = every live node answers ; P = survives message loss
+Partition happens -&gt; choose C (reject) or A (serve stale / accept conflicting)
+PACELC: if P then A or C ; Else L or C
+PA/EL : Cassandra default, DynamoDB default, Cosmos DB session/eventual
+PC/EC : Spanner, CockroachDB, etcd/ZooKeeper, Cosmos DB Strong, single-primary SQL w/ sync replica
+Cosmos DB: Strong &gt; Bounded staleness &gt; Session (default) &gt; Consistent prefix &gt; Eventual
+Cassandra: R + W &gt; N -&gt; reads see latest acknowledged write (e.g. QUORUM/QUORUM with N=3)
+CP for: balances, payments, approvals, unique usernames, inventory decrement
+AP for: carts, feeds, likes, presence, status display, metrics
+Never say &quot;CA&quot; for a distributed system.
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Define C, A and P precisely as CAP uses them</li>
+<li><input disabled="" type="checkbox"> Walk through the two-node partition scenario and both possible outcomes</li>
+<li><input disabled="" type="checkbox"> Explain why &quot;pick two&quot; is misleading</li>
+<li><input disabled="" type="checkbox"> Give CP and AP examples and justify them by business impact</li>
+<li><input disabled="" type="checkbox"> Explain PACELC and why the &quot;else&quot; branch matters more day to day</li>
+<li><input disabled="" type="checkbox"> Place SQL Server/Azure SQL, Cosmos DB, Cassandra, MongoDB and DynamoDB configurations on PACELC</li>
+<li><input disabled="" type="checkbox"> List the five Cosmos DB consistency levels in order</li>
+<li><input disabled="" type="checkbox"> Explain <code>R + W &gt; N</code> for quorum systems</li>
+<li><input disabled="" type="checkbox"> Give a per-operation consistency plan for the claims platform</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What does the CAP theorem state?</strong> In the presence of a network partition, a distributed data store must choose between consistency (linearizability) and availability.</li>
+<li><strong>Why can&#39;t you choose CA?</strong> Partitions happen in any networked system; CA only describes a single node, which is unavailable when it fails.</li>
+<li><strong>What does consistency mean in CAP?</strong> Every read returns the most recent write or an error (linearizability), not ACID&#39;s constraint consistency.</li>
+<li><strong>What does a CP system do during a partition?</strong> Nodes that cannot confirm the latest state (usually the minority side) reject reads or writes.</li>
+<li><strong>What does an AP system do during a partition?</strong> Every node keeps answering, possibly with stale data, and divergent writes are reconciled afterwards.</li>
+<li><strong>Give a CP example.</strong> A bank account balance or payment ledger: better to refuse than to allow double spending.</li>
+<li><strong>Give an AP example.</strong> A shopping cart or social feed: serving slightly stale or merged data is better than an error.</li>
+<li><strong>What is PACELC?</strong> If partitioned, choose availability or consistency; else, choose latency or consistency.</li>
+<li><strong>Why does strong consistency cost latency without partitions?</strong> Writes and reads must coordinate with other replicas or a leader, adding network round trips, especially across regions.</li>
+<li><strong>What is Cosmos DB&#39;s default consistency level?</strong> Session: read-your-writes and monotonic reads within a session.</li>
+<li><strong>Can Cosmos DB use Strong consistency with multi-region writes?</strong> No; Strong requires a single write region.</li>
+<li><strong>How does Cassandra provide stronger consistency?</strong> Use QUORUM (or higher) for reads and writes so that R + W &gt; N.</li>
+<li><strong>Is MongoDB CP or AP?</strong> It depends on configuration: primary reads with majority read/write concerns behave CP; reading from secondaries gives stale, AP-like reads.</li>
+<li><strong>How would you apply CAP to a claims platform?</strong> CP for approvals and payments; AP for status display, notifications and analytics; accept submissions with idempotency keys.</li>
+<li><strong>How do you reduce the pain of choosing CP?</strong> Keep critical data small and partitioned, cache reads, use read-your-writes routing, and degrade gracefully with clear retry messages.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/networking-basics-for-system-design/"><small>← Previous</small>Networking Basics for System Design</a>
+          <a class="next" href="../../system-design/consistency-models/"><small>Next →</small>Consistency Models</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

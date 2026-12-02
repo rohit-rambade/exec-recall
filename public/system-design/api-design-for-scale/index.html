@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Design for Scale · System Design · Exec Recall</title>
+  <meta name="description" content="An API is a contract that outlives the code behind it, so the decisions you make about its shape decide how far the system can scale and change. This page…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/api-design-for-scale/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="API Design for Scale · System Design · Exec Recall">
+  <meta property="og:description" content="An API is a contract that outlives the code behind it, so the decisions you make about its shape decide how far the system can scale and change. This page…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/api-design-for-scale/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="API Design for Scale · System Design · Exec Recall">
+  <meta name="twitter:description" content="An API is a contract that outlives the code behind it, so the decisions you make about its shape decide how far the system can scale and change. This page…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"API Design for Scale","item":"https://execrecall.vercel.app/system-design/api-design-for-scale/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"API Design for Scale","description":"An API is a contract that outlives the code behind it, so the decisions you make about its shape decide how far the system can scale and change. This page…","url":"https://execrecall.vercel.app/system-design/api-design-for-scale/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/" class="active"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>API Design for Scale</span></div>
+          <article class="md" id="md"><h1>API Design for Scale</h1>
+<p>An API is a contract that outlives the code behind it, so the decisions you make about its shape decide how far the system can scale and change. This page covers choosing REST, gRPC or GraphQL, resource modelling, pagination at scale, idempotency keys, versioning, API gateways and the BFF pattern, long-running operations, bulk endpoints, payload size and the rules for staying backwards compatible.</p>
+<h2>1. REST vs gRPC vs GraphQL</h2>
+<p>Most systems use more than one style: REST at the public edge, gRPC between internal services, and sometimes GraphQL for a rich front end.</p>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>REST (JSON over HTTP)</th>
+<th>gRPC (Protobuf over HTTP/2)</th>
+<th>GraphQL</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Contract</td>
+<td>OpenAPI (optional, often drifts)</td>
+<td><code>.proto</code> file, strongly typed, code-generated</td>
+<td>Schema (SDL), strongly typed</td>
+</tr>
+<tr>
+<td>Payload</td>
+<td>JSON text, human-readable</td>
+<td>Binary Protobuf, small and fast to parse</td>
+<td>JSON, shaped by the client query</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>HTTP/1.1 or HTTP/2</td>
+<td>HTTP/2 required (streams, multiplexing)</td>
+<td>Usually HTTP POST to one endpoint</td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td>Not native (SSE, WebSockets bolt-ons)</td>
+<td>Unary, server, client and bidirectional streaming</td>
+<td>Subscriptions (usually WebSockets)</td>
+</tr>
+<tr>
+<td>Caching</td>
+<td>Excellent: HTTP caches, CDNs, ETags</td>
+<td>Poor: POST-like, no HTTP caching</td>
+<td>Hard: one URL, varied queries (persisted queries help)</td>
+</tr>
+<tr>
+<td>Over/under-fetching</td>
+<td>Common (fixed resource shapes)</td>
+<td>Fixed messages</td>
+<td>Client asks for exactly the fields it needs</td>
+</tr>
+<tr>
+<td>Browser support</td>
+<td>Native</td>
+<td>Needs gRPC-Web proxy</td>
+<td>Native</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Public APIs, CRUD, cacheable reads</td>
+<td>Internal service-to-service, low latency, polyglot</td>
+<td>Aggregating many sources for varied UIs</td>
+</tr>
+<tr>
+<td>Main risks</td>
+<td>Chatty clients, versioning drift</td>
+<td>Debuggability, load balancing of long-lived HTTP/2 connections</td>
+<td>Expensive queries (need depth/cost limits), N+1 resolvers</td>
+</tr>
+</tbody></table>
+<p><strong>Rule of thumb for interviews:</strong> &quot;REST for public and partner APIs because it is cacheable and universally understood; gRPC internally where latency and strong contracts matter; GraphQL only if many clients need different shapes of the same data.&quot; See the &quot;gRPC Services&quot; and &quot;GraphQL with Hot Chocolate&quot; pages in the Web API section for implementation detail.</p>
+<h2>2. Resource Modelling</h2>
+<p>Good resource design makes an API predictable, cacheable and easy to evolve.</p>
+<ul>
+<li><strong>Nouns, not verbs.</strong> <code>POST /claims</code>, not <code>POST /createClaim</code>. Actions that don&#39;t fit CRUD become sub-resources or state transitions: <code>POST /claims/1007/approval</code>.</li>
+<li><strong>Plural collections, stable IDs.</strong> <code>/claims/{claimId}</code>. Prefer opaque IDs (<code>clm_01HZX...</code>) over sequential integers on public APIs so they are not guessable and you can change the generator later.</li>
+<li><strong>Shallow nesting.</strong> <code>/policies/POL-1001/claims</code> is fine; <code>/members/7/policies/POL-1001/claims/1007/documents/3</code> is not. After one level, address the child directly: <code>/documents/3</code>.</li>
+<li><strong>Use HTTP semantics.</strong> <code>GET</code> safe and cacheable, <code>PUT</code>/<code>DELETE</code> idempotent, <code>POST</code> neither (unless you add idempotency keys, Section 5), <code>PATCH</code> for partial updates.</li>
+<li><strong>Model state machines explicitly.</strong> A claim moves <code>Submitted -&gt; UnderReview -&gt; Approved -&gt; Settled</code>. Expose transitions as actions that validate the current state, not a free-form <code>PATCH { &quot;status&quot;: &quot;Settled&quot; }</code>.</li>
+<li><strong>Design for the client&#39;s use case, not the table.</strong> One endpoint returning a claim with its line items avoids three round trips; the database shape is an implementation detail.</li>
+</ul>
+<pre><code class="language-http">GET /v1/claims/clm_01HZX4 HTTP/1.1
+Accept: application/json
+
+HTTP/1.1 200 OK
+ETag: &quot;c-42&quot;
+Content-Type: application/json
+
+{
+  &quot;id&quot;: &quot;clm_01HZX4&quot;,
+  &quot;policyId&quot;: &quot;POL-1001&quot;,
+  &quot;status&quot;: &quot;UnderReview&quot;,
+  &quot;amount&quot;: { &quot;value&quot;: 1250.00, &quot;currency&quot;: &quot;INR&quot; },
+  &quot;submittedAt&quot;: &quot;2026-11-30T09:15:00Z&quot;,
+  &quot;links&quot;: { &quot;approve&quot;: &quot;/v1/claims/clm_01HZX4/approval&quot; }
+}
+</code></pre>
+<p>Money as a value plus currency (or minor units as an integer), timestamps in UTC ISO 8601, and enums as strings are small choices that prevent large bugs.</p>
+<h2>3. Pagination at Scale</h2>
+<p>Any endpoint that returns a list must be paginated from day one. Adding pagination later is a breaking change.</p>
+<h3>Offset pagination</h3>
+<pre><code class="language-http">GET /v1/claims?offset=40000&amp;limit=20
+</code></pre>
+<pre><code class="language-sql">SELECT * FROM Claims ORDER BY SubmittedAt DESC, ClaimId DESC
+OFFSET 40000 ROWS FETCH NEXT 20 ROWS ONLY;
+</code></pre>
+<p>The database still reads and discards the first 40,000 rows, so deep pages get slower. Rows inserted while the user pages cause duplicates or skipped items. It is fine for admin screens with small data and &quot;jump to page 7&quot; UIs.</p>
+<h3>Cursor (keyset) pagination</h3>
+<p>The cursor encodes the sort key of the last item seen. The next query seeks directly to it using an index.</p>
+<pre><code class="language-sql">-- cursor decodes to (SubmittedAt = &#39;2026-11-30T09:15:00Z&#39;, ClaimId = 1007)
+SELECT TOP (20) * FROM Claims
+WHERE SubmittedAt &lt; @lastSubmittedAt
+   OR (SubmittedAt = @lastSubmittedAt AND ClaimId &lt; @lastClaimId)
+ORDER BY SubmittedAt DESC, ClaimId DESC;
+</code></pre>
+<pre><code class="language-json">{
+  &quot;items&quot;: [ &quot;...20 claims...&quot; ],
+  &quot;nextCursor&quot;: &quot;eyJzIjoiMjAyNi0xMS0zMFQwOToxNTowMFoiLCJpZCI6MTAwN30&quot;,
+  &quot;hasMore&quot;: true
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Offset</th>
+<th>Cursor (keyset)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cost of page N</td>
+<td>O(offset + limit), grows with depth</td>
+<td>O(log n + limit) with an index on the sort key</td>
+</tr>
+<tr>
+<td>Stable under inserts</td>
+<td>No (duplicates/skips)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Jump to arbitrary page</td>
+<td>Yes</td>
+<td>No (next/previous only)</td>
+</tr>
+<tr>
+<td>Total count</td>
+<td>Easy but expensive (<code>COUNT(*)</code>)</td>
+<td>Usually omitted or approximated</td>
+</tr>
+<tr>
+<td>Works across shards</td>
+<td>Painful</td>
+<td>Natural (cursor per shard, or a global sort key)</td>
+</tr>
+</tbody></table>
+<p>Rules: always include a unique tie-breaker (the ID) in the sort; make cursors opaque (Base64 of JSON, optionally signed) so clients don&#39;t build them; cap <code>limit</code> on the server (for example max 100). The &quot;Filtering, Sorting &amp; Pagination&quot; page in the Web API section shows the ASP.NET Core implementation.</p>
+<h2>4. Filtering, Sorting and Partial Responses</h2>
+<pre><code class="language-http">GET /v1/claims?status=UnderReview&amp;policyId=POL-1001&amp;submittedAfter=2026-11-01&amp;sort=-submittedAt&amp;fields=id,status,amount
+</code></pre>
+<ul>
+<li><strong>Allow-list filters and sort fields.</strong> Each one must be backed by an index (see &quot;Indexing &amp; Storage Engines&quot;), otherwise a single query can scan the table.</li>
+<li><strong>Partial responses</strong> (<code>fields=</code>) cut payload size for mobile clients. GraphQL makes this the default; in REST it is opt-in.</li>
+<li><strong>Expansion</strong> (<code>expand=lineItems</code>) lets clients fetch related data in one call without making it the default.</li>
+<li><strong>Search is a different system.</strong> Full-text and faceted queries belong in a search index (&quot;Search Systems&quot;), not in ever-more-complex SQL filters.</li>
+</ul>
+<h2>5. Idempotency Keys for POST</h2>
+<p>Networks fail after the server has done the work but before the client sees the response. The client retries, and without protection you create two claims or charge a card twice. <code>GET</code>, <code>PUT</code> and <code>DELETE</code> are idempotent by definition; <code>POST</code> is not, so you make it idempotent with a client-generated key.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant API as API
+    participant R as Redis
+    participant DB as Database
+    C-&gt;&gt;API: POST /claims, Idempotency-Key: k1
+    API-&gt;&gt;R: SET idem:k1 &quot;in-progress&quot; NX EX 86400
+    R--&gt;&gt;API: OK (first time)
+    API-&gt;&gt;DB: insert claim
+    API-&gt;&gt;R: SET idem:k1 {201, body}
+    API--xC: response lost
+    C-&gt;&gt;API: retry POST /claims, Idempotency-Key: k1
+    API-&gt;&gt;R: GET idem:k1
+    R--&gt;&gt;API: stored 201 + body
+    API--&gt;&gt;C: 201 (same body, no new claim)
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Key is a client-generated UUID per logical operation, sent in an <code>Idempotency-Key</code> header.</li>
+<li>Store the key with a hash of the request body. Same key with a different body returns <code>422</code> (or <code>409</code>): the client has a bug.</li>
+<li>If the first request is still running, return <code>409 Conflict</code> (or wait briefly) instead of running it twice.</li>
+<li>Keep keys for a bounded window (24 hours is common) using a TTL.</li>
+<li>Scope keys per client/tenant so one caller cannot replay another&#39;s result.</li>
+<li>The strongest form stores the key in the <strong>same database transaction</strong> as the business write (a unique index on <code>IdempotencyKey</code>). Redis is fast but is a separate store, so there is a tiny window where the DB commit succeeds and the Redis write fails.</li>
+</ul>
+<p><strong>C# middleware sketch (Redis)</strong></p>
+<pre><code class="language-csharp">public sealed class IdempotencyMiddleware(RequestDelegate next, IConnectionMultiplexer redis)
+{
+    private static readonly TimeSpan Ttl = TimeSpan.FromHours(24);
+
+    public async Task InvokeAsync(HttpContext ctx)
+    {
+        if (!HttpMethods.IsPost(ctx.Request.Method) ||
+            !ctx.Request.Headers.TryGetValue(&quot;Idempotency-Key&quot;, out var key))
+        {
+            await next(ctx);
+            return;
+        }
+
+        var tenant = ctx.User.FindFirst(&quot;tenant_id&quot;)?.Value ?? &quot;anon&quot;;
+        var redisKey = $&quot;idem:{tenant}:{key}&quot;;
+        var db = redis.GetDatabase();
+
+        ctx.Request.EnableBuffering();
+        var bodyHash = Convert.ToHexString(await SHA256.HashDataAsync(ctx.Request.Body));
+        ctx.Request.Body.Position = 0;
+
+        // Claim the key atomically. Only the first request wins.
+        var claimed = await db.StringSetAsync(redisKey,
+            JsonSerializer.Serialize(new StoredResult(&quot;in-progress&quot;, bodyHash, 0, null)),
+            Ttl, When.NotExists);
+
+        if (!claimed)
+        {
+            var existing = JsonSerializer.Deserialize&lt;StoredResult&gt;((string)(await db.StringGetAsync(redisKey))!)!;
+            if (existing.BodyHash != bodyHash) { ctx.Response.StatusCode = 422; return; }
+            if (existing.State == &quot;in-progress&quot;) { ctx.Response.StatusCode = 409; return; }
+
+            ctx.Response.StatusCode = existing.StatusCode;       // replay the stored response
+            ctx.Response.ContentType = &quot;application/json&quot;;
+            ctx.Response.Headers[&quot;Idempotent-Replayed&quot;] = &quot;true&quot;;
+            await ctx.Response.WriteAsync(existing.Body ?? &quot;&quot;);
+            return;
+        }
+
+        // Capture the response so we can store it.
+        var original = ctx.Response.Body;
+        using var buffer = new MemoryStream();
+        ctx.Response.Body = buffer;
+        try
+        {
+            await next(ctx);
+            buffer.Position = 0;
+            var body = await new StreamReader(buffer).ReadToEndAsync();
+
+            if (ctx.Response.StatusCode &lt; 500)                   // don&#39;t cache server errors: allow retry
+                await db.StringSetAsync(redisKey, JsonSerializer.Serialize(
+                    new StoredResult(&quot;done&quot;, bodyHash, ctx.Response.StatusCode, body)), Ttl);
+            else
+                await db.KeyDeleteAsync(redisKey);
+
+            buffer.Position = 0;
+            await buffer.CopyToAsync(original);
+        }
+        catch
+        {
+            await db.KeyDeleteAsync(redisKey);                   // release so the client can retry
+            throw;
+        }
+        finally { ctx.Response.Body = original; }
+    }
+
+    private sealed record StoredResult(string State, string BodyHash, int StatusCode, string? Body);
+}
+</code></pre>
+<p>This is a sketch: production code also stores response headers (such as <code>Location</code>), limits body size, and handles the in-progress entry outliving a crashed instance (a shorter TTL for the in-progress state).</p>
+<h2>6. Versioning Strategies</h2>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Example</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>URL path</td>
+<td><code>/v1/claims</code></td>
+<td>Obvious, easy routing and caching, easy to test in a browser</td>
+<td>Version is part of the resource URL</td>
+</tr>
+<tr>
+<td>Query string</td>
+<td><code>/claims?api-version=2026-11-01</code></td>
+<td>Easy to add; Azure uses date-based versions this way</td>
+<td>Easy to forget; caches must include the query</td>
+</tr>
+<tr>
+<td>Header</td>
+<td><code>Api-Version: 2</code></td>
+<td>Clean URLs</td>
+<td>Invisible, harder to test and cache (<code>Vary</code>)</td>
+</tr>
+<tr>
+<td>Media type</td>
+<td><code>Accept: application/vnd.acme.claim.v2+json</code></td>
+<td>Per-representation versioning, purist REST</td>
+<td>Complex for clients and tooling</td>
+</tr>
+</tbody></table>
+<p>Practical guidance:</p>
+<ul>
+<li><strong>Avoid breaking changes so you rarely need a new version.</strong> Additive changes (new optional fields, new endpoints) don&#39;t need one.</li>
+<li>When you must break, run v1 and v2 side by side, publish a deprecation date, send <code>Deprecation</code> and <code>Sunset</code> headers, and measure who still calls v1 before removing it.</li>
+<li>Version the <strong>contract</strong>, not each service deployment. Internal gRPC services evolve the <code>.proto</code> compatibly instead (never reuse field numbers).</li>
+</ul>
+<p>The &quot;API Versioning&quot; page in the Web API section covers <code>Asp.Versioning</code> setup.</p>
+<h2>7. API Gateway and Backend for Frontend (BFF)</h2>
+<p>An <strong>API gateway</strong> is the single entry point in front of many services. It handles cross-cutting concerns so each service does not reimplement them.</p>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Routing</td>
+<td><code>/claims/*</code> to Claims service, <code>/policies/*</code> to Policy service; canary and blue-green splits</td>
+</tr>
+<tr>
+<td>Authentication</td>
+<td>Validates JWTs/API keys once at the edge, forwards identity claims</td>
+</tr>
+<tr>
+<td>Rate limiting and quotas</td>
+<td>Per API key, per tenant (see &quot;Rate Limiting &amp; Throttling&quot;)</td>
+</tr>
+<tr>
+<td>TLS termination</td>
+<td>Offloads certificates from services</td>
+</tr>
+<tr>
+<td>Aggregation</td>
+<td>Calls several services and merges responses for one client request</td>
+</tr>
+<tr>
+<td>Transformation</td>
+<td>Header/payload rewriting, protocol translation (REST to gRPC)</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>Access logs, metrics, trace ID injection</td>
+</tr>
+<tr>
+<td>Caching and compression</td>
+<td>Response caching for public GETs, gzip/Brotli</td>
+</tr>
+</tbody></table>
+<p>Options: Azure API Management, Azure Application Gateway (L7 load balancing plus WAF, not a full gateway), YARP (a .NET reverse proxy library), Kong, AWS API Gateway, Envoy, NGINX.</p>
+<p><strong>Gateway pitfalls:</strong> it becomes a bottleneck and single point of failure if not scaled horizontally, and it becomes a &quot;smart pipe&quot; monolith if business logic leaks into it. Keep business rules in services.</p>
+<p>A <strong>BFF</strong> is a gateway per client type. The mobile app, the web portal and partner integrations need different shapes and different auth flows, so each gets its own thin backend owned by that front-end team.</p>
+<pre><code class="language-mermaid">graph LR
+    Mobile[&quot;Mobile app&quot;] --&gt; BFFM[&quot;Mobile BFF&quot;]
+    Web[&quot;Web portal&quot;] --&gt; BFFW[&quot;Web BFF&quot;]
+    Partner[&quot;Partner systems&quot;] --&gt; GW[&quot;Public API gateway&quot;]
+    BFFM --&gt; Claims[&quot;Claims service&quot;]
+    BFFM --&gt; Policy[&quot;Policy service&quot;]
+    BFFW --&gt; Claims
+    BFFW --&gt; Policy
+    BFFW --&gt; Docs[&quot;Document service&quot;]
+    GW --&gt; Claims
+    GW --&gt; Policy
+</code></pre>
+<p>The Web BFF can also hold the session cookie and exchange it for tokens, keeping access tokens out of the browser (a common security pattern for SPAs).</p>
+<h2>8. Long-Running Operations</h2>
+<p>Never hold an HTTP request open for work that takes more than a few seconds (OCR of claim documents, report generation, bulk imports). Timeouts at the load balancer, gateway and client will cut it off, and the caller will retry.</p>
+<p><strong>Pattern: 202 Accepted + status endpoint</strong></p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant API as API
+    participant Q as Queue
+    participant W as Worker
+    C-&gt;&gt;API: POST /v1/claims/clm_1/assessments
+    API-&gt;&gt;Q: enqueue job op_9
+    API--&gt;&gt;C: 202 Accepted, Location: /v1/operations/op_9
+    W-&gt;&gt;Q: dequeue op_9
+    W-&gt;&gt;W: process (minutes)
+    C-&gt;&gt;API: GET /v1/operations/op_9
+    API--&gt;&gt;C: 200 status=running, Retry-After: 5
+    W-&gt;&gt;API: mark op_9 succeeded
+    C-&gt;&gt;API: GET /v1/operations/op_9
+    API--&gt;&gt;C: 200 status=succeeded, resultUrl
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 202 Accepted
+Location: /v1/operations/op_9
+Retry-After: 5
+
+{ &quot;id&quot;: &quot;op_9&quot;, &quot;status&quot;: &quot;queued&quot;, &quot;createdAt&quot;: &quot;2026-12-02T10:00:00Z&quot; }
+</code></pre>
+<p><strong>Webhooks</strong> remove polling: the client registers a callback URL and the server POSTs when the job finishes. Webhook rules: sign payloads (HMAC with a shared secret) so receivers can verify them, include an event ID so receivers can deduplicate, retry with backoff on failure, and still offer the status endpoint as a fallback because webhooks get lost.</p>
+<p>Other options: Server-Sent Events or WebSockets/SignalR for live progress in a UI.</p>
+<h2>9. Bulk Endpoints</h2>
+<p>One request per item does not scale for partners uploading 10,000 claims.</p>
+<pre><code class="language-text">10,000 items, one request each, 50 ms round trip, sequential:
+  10,000 x 50 ms = 500,000 ms = 500 s (over 8 minutes)
+Batches of 500 items:
+  10,000 / 500 = 20 requests; 20 x (50 ms + ~200 ms processing) = 5,000 ms = 5 s
+</code></pre>
+<p>Design rules:</p>
+<ul>
+<li>Cap the batch size (for example 500 items or 5 MB) and reject larger batches with <code>413</code>.</li>
+<li>Return <strong>per-item results</strong>; a batch is rarely all-or-nothing.</li>
+<li>Make large batches asynchronous (Section 8) and accept a file upload to blob storage plus a job ID for very large imports.</li>
+<li>Use an idempotency key per batch, or per item.</li>
+</ul>
+<pre><code class="language-json">{
+  &quot;results&quot;: [
+    { &quot;index&quot;: 0, &quot;status&quot;: 201, &quot;id&quot;: &quot;clm_01&quot; },
+    { &quot;index&quot;: 1, &quot;status&quot;: 422, &quot;error&quot;: { &quot;code&quot;: &quot;POLICY_EXPIRED&quot;, &quot;message&quot;: &quot;Policy POL-2002 expired on 2026-10-01&quot; } }
+  ]
+}
+</code></pre>
+<p>HTTP has <code>207 Multi-Status</code> for this; many APIs simply return <code>200</code> with per-item statuses. Be consistent and document it.</p>
+<h2>10. Compression and Payload Size</h2>
+<ul>
+<li><strong>Compress responses</strong> with Brotli or gzip (<code>Accept-Encoding</code>). JSON typically compresses by 70 to 90 percent. Skip tiny responses (CPU cost exceeds the saving) and already-compressed content (images, video).</li>
+<li><strong>Beware compression over TLS with secrets in the body</strong> (BREACH-style attacks); avoid compressing responses that mix secrets with attacker-controlled input.</li>
+<li><strong>Set request size limits</strong> at the gateway and server; reject oversized uploads early.</li>
+<li><strong>Don&#39;t send files through the API.</strong> Issue a pre-signed URL (SAS token on Azure Blob Storage, presigned URL on S3) and let the client upload directly (see &quot;Blob &amp; Object Storage&quot;).</li>
+<li><strong>Trim payloads:</strong> partial responses, pagination, no null-padding, short but clear field names. For internal high-volume calls, Protobuf can be 3 to 10 times smaller than JSON (varies by data).</li>
+</ul>
+<pre><code class="language-text">A list endpoint returns 100 items x 2 KB = 200 KB uncompressed.
+At 1,000 requests/s that is 200 KB x 1,000 = 200,000 KB/s = ~200 MB/s = ~1.6 Gbit/s egress.
+With 80% compression: 40 KB per response, ~40 MB/s = ~320 Mbit/s.
+</code></pre>
+<h2>11. Backwards Compatibility Rules</h2>
+<p>Clients you don&#39;t control (mobile apps that never update, partner integrations) will call your API for years.</p>
+<p><strong>Safe (non-breaking) changes</strong></p>
+<ul>
+<li>Adding a new endpoint.</li>
+<li>Adding an optional request field or query parameter with a sensible default.</li>
+<li>Adding a response field (clients must ignore unknown fields: the &quot;tolerant reader&quot; rule).</li>
+<li>Adding a new value to an enum <strong>only if</strong> clients were told to handle unknown values.</li>
+<li>Relaxing validation (accepting more).</li>
+</ul>
+<p><strong>Breaking changes (need a new version or a migration plan)</strong></p>
+<ul>
+<li>Removing or renaming a field, endpoint or query parameter.</li>
+<li>Changing a field&#39;s type or format (<code>&quot;amount&quot;: 1250</code> to <code>&quot;amount&quot;: &quot;1250.00&quot;</code>).</li>
+<li>Making an optional field required, or tightening validation.</li>
+<li>Changing default behaviour, sort order, or pagination semantics.</li>
+<li>Changing error codes clients branch on.</li>
+<li>Changing the meaning of a field without changing its name (the worst kind: it silently corrupts data).</li>
+</ul>
+<p>Use <strong>contract tests</strong> (consumer-driven contracts such as Pact, or OpenAPI diff tools in CI) to catch breaking changes before release.</p>
+<h2>12. Errors and Consistency Across the API</h2>
+<ul>
+<li>Use one error format everywhere: RFC 9457 Problem Details (<code>application/problem+json</code>) with a stable machine-readable <code>code</code>.</li>
+<li>Return the right status: <code>400</code> malformed, <code>401</code> unauthenticated, <code>403</code> forbidden, <code>404</code> not found, <code>409</code> conflict/state, <code>412</code> ETag mismatch, <code>422</code> validation, <code>429</code> rate limited, <code>503</code> overloaded (with <code>Retry-After</code>).</li>
+<li>Use <strong>ETags and <code>If-Match</code></strong> for optimistic concurrency on updates, so two adjusters editing the same claim don&#39;t overwrite each other.</li>
+<li>Include a correlation/trace ID in every response so support can find the request in logs (see &quot;Observability &amp; Reliability&quot;).</li>
+</ul>
+<pre><code class="language-json">{
+  &quot;type&quot;: &quot;https://api.example.com/errors/policy-expired&quot;,
+  &quot;title&quot;: &quot;Policy has expired&quot;,
+  &quot;status&quot;: 422,
+  &quot;code&quot;: &quot;POLICY_EXPIRED&quot;,
+  &quot;traceId&quot;: &quot;00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01&quot;
+}
+</code></pre>
+<p><strong>Related Web API pages:</strong> &quot;Controllers &amp; Routing&quot;, &quot;Returning Responses &amp; Status Codes&quot;, &quot;Error Handling&quot;, &quot;Filtering, Sorting &amp; Pagination&quot;, &quot;API Versioning&quot;, &quot;Rate Limiting&quot;, &quot;Caching&quot;, &quot;gRPC Services&quot;, &quot;GraphQL with Hot Chocolate&quot;, &quot;Performance&quot;.</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>REST at the edge (cacheable, universal), gRPC internally (fast, typed), GraphQL for client-shaped aggregation.</li>
+<li>Model resources around client use cases and explicit state transitions, not database tables.</li>
+<li>Paginate every list from day one; prefer cursor (keyset) pagination for large or changing data.</li>
+<li>Make <code>POST</code> safe to retry with idempotency keys; store the result and replay it.</li>
+<li>Most changes should be additive; a new version is a last resort with a deprecation plan.</li>
+<li>Gateways own cross-cutting concerns (auth, rate limits, routing); keep business logic in services.</li>
+<li>Long work returns <code>202 Accepted</code> with a status URL; webhooks are an optimisation, not a replacement.</li>
+<li>Bulk endpoints return per-item results and have size caps.</li>
+<li>Files go to blob storage via pre-signed URLs, not through the API.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Style        : public = REST, internal = gRPC, varied UIs = GraphQL (+ cost limits)
+Lists        : cursor = base64(lastSortKey, lastId); max limit 100; index the sort
+Retry safety : GET/PUT/DELETE idempotent; POST + Idempotency-Key (24h TTL, body hash)
+Versioning   : additive changes free; breaking -&gt; /v2 + Deprecation/Sunset headers
+Gateway      : routing, authN, rate limit, TLS, aggregation; no business rules
+BFF          : one thin backend per client type, owned by that front-end team
+Long jobs    : 202 + Location: /operations/{id} + Retry-After; webhooks signed (HMAC)
+Bulk         : cap size, per-item results, async for large, idempotency per batch
+Payload      : Brotli/gzip, fields=, pre-signed URLs for files, request size limits
+Errors       : Problem Details + stable code + traceId; 409/412/422/429/503 used precisely
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Compare REST, gRPC and GraphQL and pick one for a given scenario</li>
+<li><input disabled="" type="checkbox"> Explain why offset pagination degrades and write a keyset query</li>
+<li><input disabled="" type="checkbox"> Describe the idempotency key flow including the in-progress and mismatched-body cases</li>
+<li><input disabled="" type="checkbox"> List safe vs breaking API changes</li>
+<li><input disabled="" type="checkbox"> Name five API gateway responsibilities and two gateway pitfalls</li>
+<li><input disabled="" type="checkbox"> Draw the BFF pattern and explain when it is worth it</li>
+<li><input disabled="" type="checkbox"> Design a 202 Accepted + status endpoint flow</li>
+<li><input disabled="" type="checkbox"> Design a bulk endpoint response with per-item errors</li>
+<li><input disabled="" type="checkbox"> Explain pre-signed URLs for uploads</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>When would you choose gRPC over REST?</strong> For internal service-to-service calls needing low latency, streaming and strongly typed contracts across languages; REST stays at the public edge.</li>
+<li><strong>What is wrong with offset pagination at scale?</strong> The database scans and discards all skipped rows, so deep pages are slow, and concurrent inserts cause duplicates or gaps.</li>
+<li><strong>How does cursor pagination work?</strong> The cursor encodes the last row&#39;s sort key plus ID; the next query uses <code>WHERE (key, id) &lt; (last)</code> with an index, so each page costs the same.</li>
+<li><strong>How do you make POST idempotent?</strong> Client sends an <code>Idempotency-Key</code>; the server atomically records it, processes once, stores the response, and replays it for retries with the same key.</li>
+<li><strong>What if the same idempotency key arrives with a different body?</strong> Reject it (422 or 409); it is a client bug, not a retry.</li>
+<li><strong>Which versioning strategy do you prefer?</strong> URL path versioning for public APIs because it is explicit and cache-friendly, combined with avoiding breaking changes so versions are rare.</li>
+<li><strong>Name some breaking changes.</strong> Removing/renaming fields, changing types, making a field required, changing defaults or error codes.</li>
+<li><strong>What does an API gateway do?</strong> Routing, authentication, rate limiting, TLS termination, aggregation, transformation and observability at a single entry point.</li>
+<li><strong>What is a BFF?</strong> A backend per client type (mobile, web) that shapes data and auth for that client, owned by the front-end team.</li>
+<li><strong>How do you handle a request that takes five minutes?</strong> Return <code>202 Accepted</code> with a status URL, process in a background worker from a queue, and optionally notify by webhook.</li>
+<li><strong>How do you secure webhooks?</strong> HMAC-sign payloads, include timestamps to block replays, use HTTPS, and include event IDs so receivers can deduplicate.</li>
+<li><strong>How would you design a bulk create endpoint?</strong> Cap the batch size, validate per item, return per-item statuses, go async for large batches, and use idempotency keys.</li>
+<li><strong>How do you reduce payload size?</strong> Compression, partial responses, pagination, Protobuf internally, and pre-signed URLs for files.</li>
+<li><strong>What is the tolerant reader principle?</strong> Clients ignore unknown fields and handle unknown enum values, so servers can add fields without breaking them.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/microservices-vs-monolith/"><small>← Previous</small>Microservices vs Monolith</a>
+          <a class="next" href="../../system-design/rate-limiting-and-throttling/"><small>Next →</small>Rate Limiting &amp; Throttling</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

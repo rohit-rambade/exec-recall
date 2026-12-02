@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security in System Design · System Design · Exec Recall</title>
+  <meta name="description" content="Security is a design property, not a feature bolted on at the end. This page covers threat modelling with STRIDE, authentication at scale (OAuth 2.0, OpenID…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/security-in-system-design/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Security in System Design · System Design · Exec Recall">
+  <meta property="og:description" content="Security is a design property, not a feature bolted on at the end. This page covers threat modelling with STRIDE, authentication at scale (OAuth 2.0, OpenID…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/security-in-system-design/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Security in System Design · System Design · Exec Recall">
+  <meta name="twitter:description" content="Security is a design property, not a feature bolted on at the end. This page covers threat modelling with STRIDE, authentication at scale (OAuth 2.0, OpenID…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Security in System Design","item":"https://execrecall.vercel.app/system-design/security-in-system-design/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Security in System Design","description":"Security is a design property, not a feature bolted on at the end. This page covers threat modelling with STRIDE, authentication at scale (OAuth 2.0, OpenID…","url":"https://execrecall.vercel.app/system-design/security-in-system-design/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/" class="active"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Security in System Design</span></div>
+          <article class="md" id="md"><h1>Security in System Design</h1>
+<p>Security is a design property, not a feature bolted on at the end. This page covers threat modelling with STRIDE, authentication at scale (OAuth 2.0, OpenID Connect, tokens vs sessions, SSO), authorization models, service-to-service auth, encryption, key and secrets management, OWASP risks at the architecture level, DDoS and WAF, multi-tenancy isolation, audit logging, handling health data (PII/PHI) and zero-trust principles.</p>
+<h2>1. Threat Modelling Basics (STRIDE)</h2>
+<p>Threat modelling asks four questions: <strong>What are we building? What can go wrong? What are we going to do about it? Did we do a good job?</strong> Draw a data-flow diagram, mark <strong>trust boundaries</strong> (internet to gateway, gateway to services, services to database, your system to third parties), then walk each element through STRIDE.</p>
+<table>
+<thead>
+<tr>
+<th>Letter</th>
+<th>Threat</th>
+<th>Property violated</th>
+<th>Example</th>
+<th>Typical mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S</strong></td>
+<td>Spoofing</td>
+<td>Authentication</td>
+<td>Attacker replays a stolen token</td>
+<td>Strong auth, short-lived tokens, MFA, mTLS</td>
+</tr>
+<tr>
+<td><strong>T</strong></td>
+<td>Tampering</td>
+<td>Integrity</td>
+<td>Claim amount modified in transit or in a queue message</td>
+<td>TLS, signatures, hashes, DB permissions</td>
+</tr>
+<tr>
+<td><strong>R</strong></td>
+<td>Repudiation</td>
+<td>Non-repudiation</td>
+<td>User denies approving a claim</td>
+<td>Tamper-evident audit logs with user identity</td>
+</tr>
+<tr>
+<td><strong>I</strong></td>
+<td>Information disclosure</td>
+<td>Confidentiality</td>
+<td>Patient records exposed via an over-broad API</td>
+<td>Authorization checks, encryption, data minimisation</td>
+</tr>
+<tr>
+<td><strong>D</strong></td>
+<td>Denial of service</td>
+<td>Availability</td>
+<td>Flood of requests on login endpoint</td>
+<td>Rate limiting, WAF, autoscaling, DDoS protection</td>
+</tr>
+<tr>
+<td><strong>E</strong></td>
+<td>Elevation of privilege</td>
+<td>Authorization</td>
+<td>Hospital user calls an admin endpoint</td>
+<td>Least privilege, server-side role checks</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">graph LR
+    User[&quot;Browser / mobile&quot;] --&gt;|&quot;trust boundary: internet&quot;| GW[&quot;API gateway + WAF&quot;]
+    GW --&gt; Claims[&quot;Claims service&quot;]
+    Claims --&gt; DB[(&quot;Claims DB&quot;)]
+    Claims --&gt;|&quot;trust boundary: third party&quot;| Pay[&quot;Payment provider&quot;]
+    Claims --&gt; Bus[&quot;Message bus&quot;]
+</code></pre>
+<p>Every arrow crossing a boundary needs: who is calling (authN), are they allowed (authZ), is the channel protected (TLS), is the input validated, and is it logged.</p>
+<h2>2. Authentication at Scale</h2>
+<h3>2.1 OAuth 2.0 and OpenID Connect</h3>
+<ul>
+<li><strong>OAuth 2.0</strong> is an <strong>authorization delegation</strong> framework: a client gets an <strong>access token</strong> to call an API on behalf of a user (or itself).</li>
+<li><strong>OpenID Connect (OIDC)</strong> sits on top of OAuth 2.0 and adds <strong>authentication</strong>: an <strong>ID token</strong> (a JWT) that tells the client who the user is.</li>
+<li>The <strong>identity provider (IdP)</strong> / authorization server issues tokens: Microsoft Entra ID (formerly Azure AD), Entra External ID / Azure AD B2C for customers, Auth0, Okta, Keycloak, Amazon Cognito.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Flow</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Authorization Code + PKCE</strong></td>
+<td>Web apps, SPAs, mobile apps (the default for anything with a user)</td>
+</tr>
+<tr>
+<td><strong>Client Credentials</strong></td>
+<td>Service-to-service, daemons, no user</td>
+</tr>
+<tr>
+<td><strong>Device Code</strong></td>
+<td>TVs, CLIs without a browser</td>
+</tr>
+<tr>
+<td><strong>On-Behalf-Of / Token Exchange</strong></td>
+<td>API calling a downstream API while preserving the user identity</td>
+</tr>
+<tr>
+<td>Implicit, Resource Owner Password</td>
+<td>Legacy; avoid</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as User browser
+    participant App as Web app (client)
+    participant IdP as Identity provider
+    participant API as Claims API
+    U-&gt;&gt;App: Open app
+    App-&gt;&gt;U: Redirect to IdP with code_challenge
+    U-&gt;&gt;IdP: Login + MFA
+    IdP-&gt;&gt;U: Redirect back with authorization code
+    U-&gt;&gt;App: Deliver code
+    App-&gt;&gt;IdP: Exchange code + code_verifier
+    IdP-&gt;&gt;App: ID token + access token + refresh token
+    App-&gt;&gt;API: GET /claims with Bearer access token
+    API-&gt;&gt;API: Validate signature, issuer, audience, expiry, scopes
+    API-&gt;&gt;App: 200 OK
+</code></pre>
+<p><strong>What the API validates on every request:</strong> signature (using the IdP&#39;s published keys from the JWKS endpoint, cached), <code>iss</code>, <code>aud</code>, <code>exp</code>/<code>nbf</code>, and the required scope or role. Validation is local and stateless, which is why JWTs scale.</p>
+<p><strong>PKCE</strong> (Proof Key for Code Exchange) binds the code to the client that started the flow, so a stolen authorization code is useless without the verifier.</p>
+<h3>2.2 Tokens vs Sessions</h3>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Server-side session (cookie with session id)</th>
+<th>Self-contained token (JWT)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>State</td>
+<td>Stored in a session store (Redis, DB)</td>
+<td>In the token itself</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>Lookup per request</td>
+<td>Signature check, no lookup</td>
+</tr>
+<tr>
+<td>Revocation</td>
+<td>Delete the session: instant</td>
+<td>Hard; wait for expiry, or keep a deny-list</td>
+</tr>
+<tr>
+<td>Scaling</td>
+<td>Needs a shared store across instances</td>
+<td>Any instance can validate</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>Small cookie</td>
+<td>Larger header (claims)</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Browser apps on your own domain</td>
+<td>APIs, mobile, service-to-service</td>
+</tr>
+</tbody></table>
+<p>Common pattern: <strong>short-lived access tokens (5–60 minutes) + refresh tokens</strong> (rotated, revocable). For SPAs, the <strong>Backend-for-Frontend (BFF)</strong> pattern keeps tokens on the server and gives the browser an <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code> cookie, which avoids storing tokens in <code>localStorage</code> where XSS can read them.</p>
+<h3>2.3 Single Sign-On (SSO)</h3>
+<p>SSO lets a user log in once at the IdP and get into many apps. The IdP keeps its own session cookie; each app still does its own OIDC (or SAML for older enterprise apps) flow, but the user is not prompted again. Federation lets the IdP trust another IdP (for example, a hospital&#39;s corporate Entra ID tenant logging into your provider portal). Sign-out needs care: front-channel or back-channel logout to clear all app sessions.</p>
+<h2>3. Authorization Models</h2>
+<p>Authentication answers &quot;who are you&quot;; authorization answers &quot;what may you do on this resource&quot;. Always enforce authorization <strong>on the server, per request, per resource</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>How it decides</th>
+<th>Strengths</th>
+<th>Weaknesses</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>RBAC</strong> (role-based)</td>
+<td>User has roles, roles have permissions</td>
+<td>Simple, auditable</td>
+<td>Role explosion when rules depend on data</td>
+<td><code>ClaimsAdjuster</code> can approve claims</td>
+</tr>
+<tr>
+<td><strong>ABAC</strong> (attribute-based)</td>
+<td>Policy over attributes of user, resource, action, environment</td>
+<td>Fine-grained, context-aware</td>
+<td>Harder to reason about and test</td>
+<td>Adjuster may approve if <code>claim.amount &lt; user.approvalLimit</code> and <code>claim.region == user.region</code></td>
+</tr>
+<tr>
+<td><strong>ReBAC</strong> (relationship-based)</td>
+<td>Graph of relationships (owner, member, parent)</td>
+<td>Natural for sharing, hierarchies</td>
+<td>Needs a graph store and check service</td>
+<td>User can view a claim if they are a member of the hospital that filed it</td>
+</tr>
+</tbody></table>
+<ul>
+<li>RBAC for coarse checks, ABAC or ReBAC for resource-level checks is a common mix.</li>
+<li>ReBAC at scale: Google Zanzibar style systems (OpenFGA, SpiceDB, Authzed). Policy engines for ABAC: Open Policy Agent (OPA), Cedar, ASP.NET Core policy-based authorization.</li>
+<li><strong>Broken object-level authorization (BOLA/IDOR)</strong> is the top API risk: <code>GET /claims/1007</code> must check that the caller can see claim 1007, not just that they are logged in.</li>
+<li>Put the tenant id and resource ownership into every query (<code>WHERE tenant_id = @tenant AND claim_id = @id</code>).</li>
+</ul>
+<h2>4. Service-to-Service Authentication</h2>
+<p>Internal traffic is not automatically trusted (see zero trust). Options:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>How</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>mTLS</strong></td>
+<td>Both sides present certificates; identity = certificate subject</td>
+<td>Usually automated by a service mesh (Istio, Linkerd) with short-lived certs (SPIFFE IDs)</td>
+</tr>
+<tr>
+<td><strong>OAuth client credentials</strong></td>
+<td>Service gets a token from the IdP for an audience</td>
+<td>Works across networks and clouds; app-level scopes</td>
+</tr>
+<tr>
+<td><strong>Managed identities</strong> (Azure) / IAM roles (AWS) / workload identity (GCP, Kubernetes)</td>
+<td>Platform issues tokens to the workload; no secret to store</td>
+<td>Best option when available</td>
+</tr>
+<tr>
+<td>API keys / shared secrets</td>
+<td>Static secret in a header</td>
+<td>Easy but leaks, hard to rotate; last resort</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// .NET: no connection-string secret; the managed identity gets a token for Key Vault / SQL / Storage
+var credential = new DefaultAzureCredential();   // managed identity in Azure, developer login locally
+var secrets = new SecretClient(new Uri(&quot;https://claims-kv.vault.azure.net/&quot;), credential);
+var blobs   = new BlobServiceClient(new Uri(&quot;https://claimsdocs.blob.core.windows.net/&quot;), credential);
+</code></pre>
+<h2>5. Encryption in Transit and at Rest</h2>
+<p><strong>In transit</strong></p>
+<ul>
+<li>TLS 1.2+ (prefer 1.3) everywhere, including internal hops and database connections. HSTS on public sites.</li>
+<li>TLS terminates at the edge (Front Door, Application Gateway, ALB); re-encrypt to the backend when data is sensitive.</li>
+<li>Certificates managed and auto-renewed (Key Vault certificates, cert-manager, ACM).</li>
+</ul>
+<p><strong>At rest</strong></p>
+<ul>
+<li>Platform encryption of disks, databases and blobs is on by default in major clouds (service-managed keys).</li>
+<li><strong>Customer-managed keys (CMK)</strong> when compliance needs you to control and revoke the key.</li>
+<li><strong>Transparent Data Encryption (TDE)</strong> encrypts database files; it does not protect against someone who can query the DB.</li>
+<li><strong>Column / field-level encryption</strong> (Always Encrypted in SQL Server/Azure SQL, client-side encryption) for the most sensitive fields so even DBAs cannot read plaintext.</li>
+<li><strong>Envelope encryption</strong>: data encrypted with a data encryption key (DEK); the DEK is encrypted with a key encryption key (KEK) that never leaves the KMS/HSM. Rotating the KEK only re-wraps DEKs, not all data.</li>
+</ul>
+<pre><code class="language-mermaid">graph LR
+    Data[&quot;Plaintext record&quot;] --&gt;|&quot;encrypt with DEK&quot;| Cipher[&quot;Ciphertext&quot;]
+    DEK[&quot;Data key (DEK)&quot;] --&gt;|&quot;wrap with KEK in KMS&quot;| WDEK[&quot;Wrapped DEK stored with data&quot;]
+    KMS[&quot;Key Vault / KMS / HSM holds KEK&quot;] --&gt; WDEK
+</code></pre>
+<h2>6. Key Management and Secrets Handling</h2>
+<p><strong>Key management services:</strong> Azure Key Vault (and Managed HSM), AWS KMS, Google Cloud KMS, HashiCorp Vault.</p>
+<ul>
+<li>Keys are generated and used inside the service; apps call <code>encrypt</code>/<code>decrypt</code>/<code>sign</code>/<code>wrap</code> rather than holding raw keys.</li>
+<li>Rotate keys on a schedule; keep old versions to decrypt old data.</li>
+<li>Separate keys per environment and, for high isolation, per tenant.</li>
+<li>Access via identity (RBAC on the vault), logged.</li>
+</ul>
+<p><strong>Secrets (connection strings, API keys, certificates):</strong></p>
+<ul>
+<li>Never in source control, container images or plain environment variables in manifests. Scan repos (GitHub secret scanning, gitleaks).</li>
+<li>Prefer <strong>no secret at all</strong> (managed identity, workload identity federation).</li>
+<li>Otherwise fetch from Key Vault / Secrets Manager at startup or via a CSI driver in Kubernetes; cache and refresh.</li>
+<li>Short-lived, rotated credentials (dynamic DB credentials in Vault).</li>
+<li>Least privilege per secret; alert on unusual access.</li>
+</ul>
+<h2>7. Input Validation and OWASP Risks at the Architecture Level</h2>
+<p>OWASP publishes the Top 10 (web) and API Security Top 10; categories shift between editions, so check the current list. Architecture-level responses:</p>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Architecture response</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Broken access control / BOLA</td>
+<td>Central authorization policies; object-level checks in every handler; tenant filters in data access layer</td>
+</tr>
+<tr>
+<td>Injection (SQL, command, LDAP)</td>
+<td>Parameterised queries / ORMs; never build queries from strings; validate at the boundary</td>
+</tr>
+<tr>
+<td>Cryptographic failures</td>
+<td>TLS everywhere, managed keys, no home-made crypto, no sensitive data in URLs or logs</td>
+</tr>
+<tr>
+<td>Security misconfiguration</td>
+<td>Infrastructure as code, policy (Azure Policy, OPA Gatekeeper), hardened defaults, no public storage</td>
+</tr>
+<tr>
+<td>Vulnerable components</td>
+<td>Dependency scanning (Dependabot), SBOM, base image patching</td>
+</tr>
+<tr>
+<td>Authentication failures</td>
+<td>Delegate to an IdP, MFA, lockout, rate-limit login</td>
+</tr>
+<tr>
+<td>SSRF</td>
+<td>Egress allow-lists, block metadata endpoints, validate outbound URLs</td>
+</tr>
+<tr>
+<td>Unrestricted resource consumption</td>
+<td>Rate limits, request size limits, pagination caps, timeouts</td>
+</tr>
+<tr>
+<td>Mass assignment / excessive data exposure</td>
+<td>Explicit DTOs in and out; never bind entities directly</td>
+</tr>
+<tr>
+<td>Insufficient logging</td>
+<td>Structured security events into a SIEM</td>
+</tr>
+</tbody></table>
+<p><strong>Validation rules:</strong> validate on the server at every trust boundary (schema, type, length, range, allow-lists), encode on output, treat file uploads as hostile (size limits, type checks, malware scanning, store in blob storage not the web root, serve from a separate domain).</p>
+<h2>8. DDoS Protection and WAF</h2>
+<pre><code class="language-mermaid">graph LR
+    Client[&quot;Clients&quot;] --&gt; Edge[&quot;Edge: CDN + DDoS protection&quot;]
+    Edge --&gt; WAF[&quot;WAF rules + bot protection&quot;]
+    WAF --&gt; RL[&quot;Gateway rate limiting&quot;]
+    RL --&gt; App[&quot;App services&quot;]
+</code></pre>
+<ul>
+<li><strong>Volumetric (L3/L4) attacks</strong>: absorbed by the cloud provider&#39;s network (Azure DDoS Protection, AWS Shield, Cloudflare). Anycast edges spread the load.</li>
+<li><strong>Application (L7) attacks</strong>: HTTP floods, credential stuffing, scraping. Mitigate with a <strong>WAF</strong> (Azure Front Door / Application Gateway WAF, AWS WAF, Cloudflare) using managed OWASP rule sets, custom rules, geo filtering and bot management.</li>
+<li><strong>Rate limiting</strong> per IP, user and API key at the gateway (see Rate Limiting &amp; Throttling and Design a Rate Limiter).</li>
+<li><strong>Design for it</strong>: cache aggressively at the CDN, make expensive endpoints require auth, use queues to absorb bursts, autoscale with a cost ceiling, and keep origin IPs private (only accept traffic from the edge).</li>
+</ul>
+<h2>9. Multi-Tenancy Isolation</h2>
+<p>SaaS systems serve many customers (tenants) from shared infrastructure. The key question: how strong must the walls between tenants be?</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Shared DB, tenant column</th>
+<th>Schema per tenant</th>
+<th>Database per tenant</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Isolation</td>
+<td>Logical only (a bug can leak data)</td>
+<td>Better; per-schema permissions</td>
+<td>Strong; separate DB and backups</td>
+</tr>
+<tr>
+<td>Cost per tenant</td>
+<td>Lowest</td>
+<td>Medium</td>
+<td>Highest</td>
+</tr>
+<tr>
+<td>Number of tenants supported</td>
+<td>Very high</td>
+<td>Hundreds to thousands</td>
+<td>Tens to thousands (with elastic pools)</td>
+</tr>
+<tr>
+<td>Per-tenant restore / export</td>
+<td>Hard</td>
+<td>Medium</td>
+<td>Easy</td>
+</tr>
+<tr>
+<td>Noisy neighbour</td>
+<td>High risk</td>
+<td>Medium</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>Schema migrations</td>
+<td>One migration</td>
+<td>One per schema</td>
+<td>One per DB (needs tooling)</td>
+</tr>
+<tr>
+<td>Per-tenant encryption keys</td>
+<td>Hard</td>
+<td>Possible</td>
+<td>Easy (CMK per DB)</td>
+</tr>
+<tr>
+<td>Typical fit</td>
+<td>Many small tenants, self-service SaaS</td>
+<td>Mid-size B2B</td>
+<td>Regulated or large enterprise tenants</td>
+</tr>
+</tbody></table>
+<ul>
+<li><strong>Shared DB safeguards</strong>: tenant id on every table and in every index; enforce with <strong>row-level security</strong> (SQL Server/Azure SQL, PostgreSQL RLS) or EF Core global query filters; tenant id comes from the token, never from the request body.</li>
+<li><strong>Hybrid</strong>: pool small tenants, give large or regulated tenants a dedicated database (or a dedicated deployment stamp).</li>
+<li>Isolation also applies to caches (prefix keys with tenant), queues, blob containers, search indexes and logs.</li>
+</ul>
+<pre><code class="language-sql">-- PostgreSQL row-level security
+ALTER TABLE claims ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON claims
+    USING (tenant_id = current_setting(&#39;app.tenant_id&#39;)::uuid);
+</code></pre>
+<h2>10. Audit Logging</h2>
+<p>Audit logs answer &quot;who did what, to which resource, when, from where, and was it allowed&quot;.</p>
+<ul>
+<li>Record: actor (user or service id), tenant, action, resource id, timestamp (UTC), source IP / client, outcome, correlation id. For sensitive changes, before/after values (masked).</li>
+<li><strong>Separate from application logs</strong>: different retention, stricter access, append-only or immutable storage (immutable Blob Storage policies, S3 Object Lock, write-once tables).</li>
+<li>Make it tamper-evident (hash chaining or signed batches) when non-repudiation matters.</li>
+<li>Write asynchronously via a queue so audit does not slow requests, but use the outbox pattern so audit events are not lost.</li>
+<li>Log reads of sensitive data too (who viewed this patient&#39;s record), not only writes.</li>
+<li>Never log secrets, tokens or full PII in plain text.</li>
+</ul>
+<h2>11. PII and PHI: Health Data Considerations</h2>
+<p>Health insurance claims contain <strong>PII</strong> (name, phone, address, government ids) and <strong>PHI</strong> (diagnoses, treatments, hospital records). Regulations vary by country and change over time; examples include <strong>India&#39;s Digital Personal Data Protection (DPDP) Act, 2023</strong> and the <strong>US HIPAA</strong> rules. Get legal and compliance input; the points below are engineering practices, not legal advice.</p>
+<ul>
+<li><strong>Data minimisation</strong>: collect only what the use case needs; do not copy PHI into analytics, logs or caches by default.</li>
+<li><strong>Purpose limitation and consent</strong>: record why data was collected and the consent given; honour withdrawal and erasure requests where the law requires it.</li>
+<li><strong>Masking and tokenisation</strong>: show <code>XXXX-XXXX-1234</code>; replace identifiers with tokens in downstream systems; pseudonymise for analytics.</li>
+<li><strong>Classification</strong>: tag columns and blobs (public, internal, confidential, PHI) and drive controls from the tags (Microsoft Purview, Macie).</li>
+<li><strong>Field-level encryption</strong> for the most sensitive fields; strict access to decryption keys.</li>
+<li><strong>Retention and deletion</strong>: defined retention per data type; deletion must reach replicas, backups (by expiry) and search indexes.</li>
+<li><strong>Data residency</strong>: keep data in required regions; watch cross-border replication and third-party processors.</li>
+<li><strong>Breach readiness</strong>: know where PHI lives, detect anomalies, have a notification process (timelines are set by regulation).</li>
+<li><strong>Least privilege + access reviews</strong> for staff; break-glass access logged and reviewed.</li>
+</ul>
+<h2>12. Zero-Trust Principles</h2>
+<p>&quot;Never trust, always verify.&quot; The network location (inside the VNet) is not proof of trust.</p>
+<ol>
+<li><strong>Verify explicitly</strong>: authenticate and authorize every request using identity, device and context.</li>
+<li><strong>Least privilege</strong>: just-in-time and just-enough access; scoped tokens; short lifetimes.</li>
+<li><strong>Assume breach</strong>: segment networks, encrypt internally, limit blast radius, monitor continuously.</li>
+</ol>
+<p>In practice: private endpoints for PaaS databases and storage, no public management ports, mTLS or token auth between services, conditional access and MFA for admins, workload identities instead of secrets, and continuous logging into a SIEM (Microsoft Sentinel, Splunk).</p>
+<pre><code class="language-mermaid">graph TD
+    Req[&quot;Every request&quot;] --&gt; Id[&quot;Identity verified (user + workload)&quot;]
+    Id --&gt; Ctx[&quot;Context checked (device, location, risk)&quot;]
+    Ctx --&gt; Pol[&quot;Policy decision (least privilege)&quot;]
+    Pol --&gt; Res[&quot;Resource access, encrypted and logged&quot;]
+</code></pre>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Threat model early with STRIDE across trust boundaries; revisit when the design changes.</li>
+<li>OAuth 2.0 is delegation; OIDC adds identity. Use Authorization Code + PKCE for users and client credentials or managed identities for services.</li>
+<li>JWTs scale because validation is local; pay for it with harder revocation, so keep them short-lived.</li>
+<li>Authorization is per resource, on the server, every time; BOLA is the most common API flaw.</li>
+<li>Prefer identity-based access (managed identities) over secrets; when secrets exist, keep them in a vault and rotate.</li>
+<li>Encrypt in transit everywhere and at rest by default; add field-level encryption and CMK for regulated data.</li>
+<li>Choose a tenancy isolation level per tenant tier; enforce tenant filters in the data layer, not in each query by hand.</li>
+<li>Audit logs are separate, immutable, and include reads of sensitive data.</li>
+<li>For health data: minimise, mask, classify, encrypt, restrict, and know your retention and residency obligations.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">STRIDE: Spoofing, Tampering, Repudiation, Info disclosure, DoS, Elevation of privilege
+User login        -&gt; OIDC Authorization Code + PKCE, MFA, IdP (Entra ID, Auth0, Keycloak)
+Service to service-&gt; managed identity / workload identity &gt; client credentials &gt; mTLS mesh &gt; API keys
+Tokens            -&gt; access 5-60 min, refresh rotated, validate iss/aud/exp/signature/scope
+SPA               -&gt; BFF + HttpOnly Secure SameSite cookie, no tokens in localStorage
+AuthZ             -&gt; RBAC coarse, ABAC/ReBAC fine-grained, check object ownership every time
+Encryption        -&gt; TLS 1.2+ everywhere, at-rest default, envelope encryption, CMK if required
+Secrets           -&gt; Key Vault / Secrets Manager, never in git or images, rotate, prefer none
+Edge              -&gt; DDoS protection + WAF + rate limiting + private origin
+Tenancy           -&gt; shared+RLS (cheap) | schema per tenant | DB per tenant (strong)
+Audit             -&gt; who/what/when/where/outcome, immutable store, include sensitive reads
+PHI               -&gt; minimise, mask, tokenise, classify, residency, retention, breach plan
+Zero trust        -&gt; verify explicitly, least privilege, assume breach
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Draw a data-flow diagram with trust boundaries and apply STRIDE</li>
+<li><input disabled="" type="checkbox"> Explain the Authorization Code + PKCE flow step by step</li>
+<li><input disabled="" type="checkbox"> Compare sessions and JWTs, including revocation</li>
+<li><input disabled="" type="checkbox"> Choose between RBAC, ABAC and ReBAC for a given rule</li>
+<li><input disabled="" type="checkbox"> Describe service-to-service auth without stored secrets</li>
+<li><input disabled="" type="checkbox"> Explain envelope encryption and key rotation</li>
+<li><input disabled="" type="checkbox"> Pick a multi-tenancy isolation level and justify it</li>
+<li><input disabled="" type="checkbox"> List what an audit log entry must contain and where it is stored</li>
+<li><input disabled="" type="checkbox"> Describe controls for PII/PHI in a claims system</li>
+<li><input disabled="" type="checkbox"> State the three zero-trust principles</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>OAuth 2.0 vs OpenID Connect?</strong> OAuth 2.0 delegates authorization via access tokens; OIDC adds an ID token and user info so the client knows who logged in.</li>
+<li><strong>Why PKCE?</strong> It binds the authorization code to the client that started the flow, so an intercepted code cannot be exchanged by an attacker. Recommended for all clients, required for public ones.</li>
+<li><strong>How do you revoke a JWT?</strong> You mostly cannot; keep access tokens short-lived, revoke the refresh token, and for urgent cases keep a deny-list of token ids checked at the gateway.</li>
+<li><strong>Where should a SPA keep tokens?</strong> Ideally not in the browser: use a BFF that holds tokens server-side and issues an HttpOnly cookie.</li>
+<li><strong>RBAC vs ABAC?</strong> RBAC grants permissions by role and is simple; ABAC evaluates attributes of user, resource and context for fine-grained rules like approval limits.</li>
+<li><strong>What is BOLA/IDOR?</strong> Accessing another user&#39;s object by changing an id in the request because the server only checked authentication. Fix with object-level authorization checks.</li>
+<li><strong>How do services authenticate to each other?</strong> Managed/workload identities issuing tokens, OAuth client credentials, or mTLS via a service mesh; avoid static API keys.</li>
+<li><strong>What is envelope encryption?</strong> Data is encrypted with a data key, and the data key is encrypted by a master key held in a KMS/HSM; rotation re-wraps data keys only.</li>
+<li><strong>TDE vs Always Encrypted?</strong> TDE encrypts files at rest but anyone with query access sees plaintext; Always Encrypted keeps columns encrypted end to end with keys the DB engine never sees.</li>
+<li><strong>How do you protect against DDoS?</strong> Provider DDoS protection at the edge, WAF for L7, rate limiting, caching at the CDN, autoscaling, and hiding the origin.</li>
+<li><strong>Shared database vs database per tenant?</strong> Shared is cheapest and scales to many tenants but has weaker isolation; per-tenant databases give strong isolation, easy restore and per-tenant keys at higher cost.</li>
+<li><strong>How do you enforce tenant isolation in a shared database?</strong> Tenant id from the token, row-level security or global query filters, tenant-prefixed cache keys, and tests that try cross-tenant access.</li>
+<li><strong>What goes in an audit log?</strong> Actor, tenant, action, resource, time, source, outcome and correlation id, stored immutably and separately from app logs.</li>
+<li><strong>What extra care does health data need?</strong> Minimisation, masking, field-level encryption, strict access with reviews, retention and residency rules, and compliance with laws such as DPDP or HIPAA.</li>
+<li><strong>What is zero trust?</strong> A model where no request is trusted by network location: verify identity and context every time, grant least privilege, and assume breach.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/observability-and-reliability/"><small>← Previous</small>Observability &amp; Reliability</a>
+          <a class="next" href="../../system-design/design-a-url-shortener/"><small>Next →</small>Design a URL Shortener</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

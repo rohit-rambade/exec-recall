@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design a News Feed · System Design · Exec Recall</title>
+  <meta name="description" content="This case study designs the home timeline of a social product (Facebook, X/Twitter, LinkedIn, Instagram): users post, follow others, and open a feed showing…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/design-a-news-feed/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Design a News Feed · System Design · Exec Recall">
+  <meta property="og:description" content="This case study designs the home timeline of a social product (Facebook, X/Twitter, LinkedIn, Instagram): users post, follow others, and open a feed showing…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/design-a-news-feed/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Design a News Feed · System Design · Exec Recall">
+  <meta name="twitter:description" content="This case study designs the home timeline of a social product (Facebook, X/Twitter, LinkedIn, Instagram): users post, follow others, and open a feed showing…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Design a News Feed","item":"https://execrecall.vercel.app/system-design/design-a-news-feed/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Design a News Feed","description":"This case study designs the home timeline of a social product (Facebook, X/Twitter, LinkedIn, Instagram): users post, follow others, and open a feed showing…","url":"https://execrecall.vercel.app/system-design/design-a-news-feed/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/" class="active"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Design a News Feed</span></div>
+          <article class="md" id="md"><h1>Design a News Feed</h1>
+<p>This case study designs the home timeline of a social product (Facebook, X/Twitter, LinkedIn, Instagram): users post, follow others, and open a feed showing recent and relevant posts from the people they follow. The central decision is <strong>when to build each user&#39;s feed</strong>: at write time (fan-out on write), at read time (fan-out on read), or a hybrid that handles celebrities differently.</p>
+<h2>1. Requirements</h2>
+<p><strong>Functional</strong></p>
+<ul>
+<li>Create a post (text, images, video, links).</li>
+<li>Follow / unfollow users.</li>
+<li><strong>Home timeline</strong>: posts from followed users, newest or ranked first, paginated (infinite scroll).</li>
+<li>User timeline (a single user&#39;s posts).</li>
+<li>Like and comment; show counts.</li>
+</ul>
+<p><strong>Non-functional</strong></p>
+<ul>
+<li>Feed load fast: p99 under ~300 ms for the first page.</li>
+<li>Highly available; reads matter more than perfect freshness.</li>
+<li><strong>Eventual consistency</strong> is acceptable: a new post may take a few seconds to appear in followers&#39; feeds. The author should see their own post immediately (read-your-writes).</li>
+<li>Read-heavy: feed reads vastly outnumber posts.</li>
+<li>Handle extreme skew: some accounts have tens of millions of followers.</li>
+</ul>
+<p><strong>Clarifying questions</strong></p>
+<ul>
+<li>Chronological or ranked feed? (start chronological, then add ranking)</li>
+<li>Max followings per user? (e.g. 5,000) Max followers? (unbounded: celebrities)</li>
+<li>How far back does the feed go? (recent few hundred posts; older content via user timelines/search)</li>
+<li>Are ads, recommendations from non-followed accounts, or stories in scope? (no)</li>
+</ul>
+<h2>2. Capacity Estimation</h2>
+<pre><code class="language-text">Users and activity
+  DAU                                  = 200M
+  feed opens per user per day          = 10       -&gt; 2B feed reads/day
+  feed read QPS = 2,000,000,000 / 86,400 ~ 23,150 /s, peak (x3) ~ 70,000 /s
+
+Posts
+  posts per day                        = 50M
+  post QPS = 50,000,000 / 86,400 ~ 579 /s, peak ~ 1,750 /s
+
+Fan-out on write cost
+  average followers                    = 200
+  timeline inserts/day = 50M x 200     = 10B
+  insert rate = 10,000,000,000 / 86,400 ~ 115,700 /s (peak ~350,000 /s)
+
+Celebrity problem
+  one account with 50M followers posts once -&gt; 50M timeline inserts
+  at 1M inserts/s of fan-out capacity -&gt; 50 s just for that one post
+
+Feed cache (Redis sorted sets of post ids)
+  entries per user kept                = 500
+  bytes per entry (id + score + overhead) ~ 40 B
+  200M x 500 x 40 B = 4,000,000,000,000 B = 4 TB
+  trim to 200 entries -&gt; 200M x 200 x 40 B = 1.6 TB
+  cache only users active in last ~7 days; rebuild others on demand
+
+Post storage
+  post metadata + text ~ 1 KB
+  50M x 1 KB = 50 GB/day -&gt; 50 x 365 ~ 18 TB/year
+  media: 20% of posts x 500 KB avg = 10M x 500 KB = 5 TB/day in blob storage
+
+Likes
+  likes/day = 2B -&gt; ~23,150 /s avg, hot posts receive thousands per second
+</code></pre>
+<p>Takeaway: feeds are read ~40x more than posts are written (2B vs 50M), so precomputing feeds pays off, except for accounts whose fan-out is enormous.</p>
+<h2>3. API Design</h2>
+<pre><code class="language-http">POST /api/v1/posts
+Authorization: Bearer &lt;token&gt;
+Idempotency-Key: 1b9d6bcd-...
+{ &quot;text&quot;: &quot;Claim approved in 2 days, impressed!&quot;, &quot;mediaIds&quot;: [&quot;med_88&quot;], &quot;visibility&quot;: &quot;public&quot; }
+
+201 Created
+{ &quot;postId&quot;: &quot;p_7340912854120448&quot;, &quot;createdAt&quot;: &quot;2026-12-02T09:00:00Z&quot; }
+</code></pre>
+<pre><code class="language-http">GET /api/v1/feed?limit=20&amp;cursor=eyJzY29yZSI6MTczMzEzMDAwMCwiaWQiOiJwXzczNDA5In0
+
+200 OK
+{
+  &quot;items&quot;: [
+    { &quot;postId&quot;: &quot;p_7340912854120448&quot;, &quot;author&quot;: { &quot;id&quot;: &quot;u_17&quot;, &quot;name&quot;: &quot;Asha&quot; },
+      &quot;text&quot;: &quot;...&quot;, &quot;media&quot;: [{ &quot;url&quot;: &quot;https://cdn.example.com/...&quot; }],
+      &quot;likeCount&quot;: 1204, &quot;commentCount&quot;: 33, &quot;likedByMe&quot;: true, &quot;createdAt&quot;: &quot;...&quot; }
+  ],
+  &quot;nextCursor&quot;: &quot;eyJzY29yZSI6MTczMzEyOTk0MCwiaWQiOiJwXzczNDAxIn0&quot;
+}
+</code></pre>
+<pre><code class="language-http">POST   /api/v1/users/u_17/follow
+DELETE /api/v1/users/u_17/follow
+GET    /api/v1/users/u_17/posts?cursor=...
+PUT    /api/v1/posts/p_734.../like
+DELETE /api/v1/posts/p_734.../like
+</code></pre>
+<p><strong>Cursor pagination</strong>: the cursor encodes the last seen <code>(score, postId)</code>. Offset pagination (<code>page=5</code>) breaks when new posts are inserted at the top (duplicates and skipped items) and gets slower with depth.</p>
+<h2>4. Data Model</h2>
+<pre><code class="language-sql">CREATE TABLE users   (user_id BIGINT PRIMARY KEY, name VARCHAR(100), follower_count BIGINT, ...);
+
+CREATE TABLE posts (
+    post_id     BIGINT PRIMARY KEY,        -- Snowflake-style: time-ordered, sortable
+    author_id   BIGINT NOT NULL,
+    text        VARCHAR(5000),
+    media_ids   VARCHAR(500),
+    created_at  TIMESTAMP NOT NULL,
+    deleted     BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX ix_posts_author ON posts (author_id, post_id DESC);   -- user timeline
+
+CREATE TABLE follows (
+    follower_id  BIGINT NOT NULL,
+    followee_id  BIGINT NOT NULL,
+    created_at   TIMESTAMP NOT NULL,
+    PRIMARY KEY (follower_id, followee_id)
+);
+-- reverse lookup &quot;who follows X&quot; for fan-out: separate table partitioned by followee
+CREATE TABLE followers (followee_id BIGINT, follower_id BIGINT, PRIMARY KEY (followee_id, follower_id));
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Store</th>
+<th>Partition key</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Posts</td>
+<td>Wide-column / sharded SQL / Cosmos DB</td>
+<td><code>post_id</code> (point reads); author index for user timelines</td>
+</tr>
+<tr>
+<td>Follow graph</td>
+<td>Sharded SQL, wide-column or graph store</td>
+<td><code>follower_id</code> (following list) and <code>followee_id</code> (followers list) as two tables</td>
+</tr>
+<tr>
+<td>Home timelines</td>
+<td>Redis sorted sets (+ optional durable copy in Cassandra)</td>
+<td><code>user_id</code></td>
+</tr>
+<tr>
+<td>Counters</td>
+<td>Redis + periodic flush to DB</td>
+<td><code>post_id</code></td>
+</tr>
+<tr>
+<td>Media</td>
+<td>Blob Storage / S3 + CDN</td>
+<td>object key</td>
+</tr>
+</tbody></table>
+<p>Post ids are <strong>Snowflake-style 64-bit ids</strong> (timestamp + worker + sequence), so sorting by id is sorting by time, and the id is a good sorted-set score.</p>
+<h2>5. High-Level Design</h2>
+<pre><code class="language-mermaid">graph LR
+    C[&quot;Clients&quot;] --&gt; GW[&quot;API gateway&quot;]
+    GW --&gt; PS[&quot;Post service&quot;]
+    GW --&gt; FS[&quot;Feed service&quot;]
+    GW --&gt; GS[&quot;Graph service&quot;]
+    PS --&gt; PDB[(&quot;Post store&quot;)]
+    PS --&gt; Q[&quot;Post created events&quot;]
+    Q --&gt; FO[&quot;Fan-out workers&quot;]
+    FO --&gt; GS
+    FO --&gt; FC[(&quot;Feed cache: Redis sorted sets&quot;)]
+    FS --&gt; FC
+    FS --&gt; PC[(&quot;Post cache&quot;)]
+    PC --&gt; PDB
+    FS --&gt; Rank[&quot;Ranking service&quot;]
+    C --&gt; CDN[&quot;CDN for media&quot;]
+    CDN --&gt; Blob[(&quot;Blob storage&quot;)]
+</code></pre>
+<p><strong>Write path:</strong> client creates a post → post service stores it (and media references) → publishes <code>PostCreated</code> to Kafka / Event Hubs / Service Bus → fan-out workers fetch the author&#39;s followers in batches and <code>ZADD</code> the post id into each follower&#39;s feed sorted set (unless the author is a celebrity; see hybrid).</p>
+<p><strong>Read path:</strong> client asks for the feed → feed service reads the top N post ids from the user&#39;s sorted set → merges in celebrity posts pulled at read time → hydrates ids into full posts via the post cache (multi-get) and author/user cache → applies ranking and filters (deleted posts, blocked users) → returns a page with a cursor.</p>
+<h2>6. Deep Dives</h2>
+<h3>6.1 Fan-out on write vs fan-out on read</h3>
+<pre><code class="language-mermaid">graph TD
+    subgraph Push[&quot;Fan-out on write (push)&quot;]
+        P1[&quot;Author posts&quot;] --&gt; W1[&quot;Write post id into every follower feed&quot;]
+        W1 --&gt; R1[&quot;Reader: read own precomputed feed&quot;]
+    end
+    subgraph Pull[&quot;Fan-out on read (pull)&quot;]
+        P2[&quot;Author posts&quot;] --&gt; W2[&quot;Store once&quot;]
+        R2[&quot;Reader: fetch recent posts of all followees and merge&quot;] --&gt; W2
+    end
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Fan-out on write (push)</th>
+<th>Fan-out on read (pull)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Post cost</td>
+<td>O(followers) writes</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Read cost</td>
+<td>O(1): read one sorted set</td>
+<td>O(followings): query and merge many timelines</td>
+</tr>
+<tr>
+<td>Read latency</td>
+<td>Very low</td>
+<td>Higher; worse for users following thousands</td>
+</tr>
+<tr>
+<td>Freshness</td>
+<td>Delay while fan-out runs</td>
+<td>Always fresh</td>
+</tr>
+<tr>
+<td>Wasted work</td>
+<td>Writes to feeds of inactive users</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Celebrity post</td>
+<td>50M writes, slow and expensive</td>
+<td>Cheap</td>
+</tr>
+<tr>
+<td>Fits</td>
+<td>Normal users, read-heavy systems</td>
+<td>Celebrities, inactive readers</td>
+</tr>
+</tbody></table>
+<p>Numbers: with push, the average post costs 200 writes (10B/day total, ~116K/s). With pull, each feed open must read up to 5,000 followees&#39; recent posts; at ~70K feed reads/s peak that is far more work than push. Since reads dominate, <strong>push for most authors</strong>.</p>
+<h3>6.2 Hybrid: solving the celebrity problem</h3>
+<ul>
+<li>Mark accounts above a threshold (e.g. 100K–1M followers) as <strong>celebrities</strong>. Their posts are <strong>not</strong> fanned out.</li>
+<li>At read time, the feed service fetches recent posts from the celebrities the user follows (a user typically follows only a handful) from a <strong>per-author timeline cache</strong> (<code>author:{id}:posts</code> sorted set, very hot, replicated), and merges them with the precomputed feed.</li>
+<li>Optionally fan out celebrity posts only to <strong>active</strong> followers (online in the last day) in the background, at low priority.</li>
+<li>Skip fan-out to inactive users (not logged in for 30 days); rebuild their feed with pull when they return.</li>
+</ul>
+<pre><code class="language-text">Read for user U:
+  ids_push  = ZREVRANGEBYSCORE feed:U (cursor) LIMIT 0 50
+  ids_celeb = for each celebrity C followed by U (say 5):
+                ZREVRANGEBYSCORE author:C:posts (cursor) LIMIT 0 20
+  merge by score (post id / time or rank), take 20, hydrate, return
+</code></pre>
+<h3>6.3 Feed cache in Redis (sorted sets)</h3>
+<ul>
+<li>Key <code>feed:{userId}</code>, member = post id, score = post id (time-ordered) or a precomputed rank score.</li>
+<li>Fan-out: <code>ZADD feed:U &lt;score&gt; &lt;postId&gt;</code> then <code>ZREMRANGEBYRANK feed:U 0 -501</code> to keep the newest 500. Pipeline these for batches of followers.</li>
+<li>Read page: <code>ZREVRANGEBYSCORE feed:U (&lt;cursorScore&gt; -inf LIMIT 0 20</code>.</li>
+<li>Store <strong>ids only</strong>, not post bodies; hydrate from the post cache. Edits and deletes then only touch one place, and memory stays small.</li>
+<li><strong>Cold start / eviction</strong>: if <code>feed:U</code> is missing, rebuild by pull (recent posts of followees), write it back, and return.</li>
+<li><strong>Unfollow</strong>: remove that author&#39;s posts from the feed lazily (filter at read) or with a background cleanup.</li>
+<li><strong>Durability</strong>: Redis is a cache; the source of truth is posts + follow graph. A Cassandra/Cosmos DB copy of timelines speeds up rebuilds at large scale.</li>
+<li>Azure: Azure Cache for Redis (Enterprise tier for large clusters; check current tiers and limits); elsewhere Redis Cluster, ElastiCache, or Memcached for the post cache.</li>
+</ul>
+<pre><code class="language-csharp">public async Task FanOutAsync(long postId, long authorId, CancellationToken ct)
+{
+    var db = redis.GetDatabase();
+    await foreach (var batch in graph.GetFollowerBatchesAsync(authorId, batchSize: 1000, ct))
+    {
+        var tasks = new List&lt;Task&gt;();
+        foreach (var followerId in batch.Where(activity.IsRecentlyActive))
+        {
+            var key = $&quot;feed:{followerId}&quot;;
+            tasks.Add(db.SortedSetAddAsync(key, postId, postId));
+            tasks.Add(db.SortedSetRemoveRangeByRankAsync(key, 0, -501));   // keep newest 500
+        }
+        await Task.WhenAll(tasks);   // StackExchange.Redis pipelines these commands
+    }
+}
+</code></pre>
+<h3>6.4 Ranking basics</h3>
+<ul>
+<li>Chronological is simple and predictable; ranked feeds increase engagement.</li>
+<li>Two-stage approach: <strong>candidate generation</strong> (the few hundred ids from the feed cache + celebrity posts) then <strong>ranking</strong> (score each candidate) and <strong>re-ranking</strong> (diversity: not 5 posts from the same author in a row, remove seen posts).</li>
+<li>Simple scoring: <code>score = affinity(viewer, author) x weight(post type) x decay(age)</code>, e.g. decay <code>1 / (1 + hours)^1.5</code>, plus engagement signals (likes, comments in the first hour).</li>
+<li>Production systems use ML models over many features; ranking runs at read time on a small candidate set, so it stays fast (tens of ms).</li>
+<li>With ranking, the cursor must capture the ranked snapshot (e.g. a feed session id with the ranked list cached for a few minutes) so pages stay consistent.</li>
+</ul>
+<h3>6.5 Counters at scale (likes)</h3>
+<ul>
+<li>Writing <code>UPDATE posts SET like_count = like_count + 1</code> for a viral post makes one row a hot spot.</li>
+<li>Store <strong>who liked</strong> in a <code>likes (post_id, user_id)</code> table (needed for &quot;likedByMe&quot; and unlike, and idempotent: liking twice is one row).</li>
+<li>Keep <strong>counts</strong> in Redis (<code>INCR likes:{postId}</code>) and flush to the DB periodically, or aggregate like events from a stream in small windows.</li>
+<li>For extremely hot keys, <strong>shard the counter</strong>: <code>likes:{postId}:{0..15}</code>, increment a random shard, sum on read (and cache the sum for a second).</li>
+<li>Display counts are approximate and eventually consistent; nobody notices 1,204 vs 1,207.</li>
+</ul>
+<h2>7. Scaling &amp; Bottlenecks</h2>
+<ul>
+<li><strong>Sharding user and post data</strong>: posts by <code>post_id</code> (hash) for even distribution; user timelines need <code>author_id</code> access, so keep an author index or a separate <code>author_posts (author_id, post_id)</code> table partitioned by author. Follow graph stored twice, partitioned by follower and by followee.</li>
+<li><strong>Fan-out workers</strong>: partition the post-created stream; scale workers horizontally; prioritise fan-out for active users; rate-limit celebrity background fan-out.</li>
+<li><strong>Feed cache</strong>: Redis Cluster sharded by user id; ~1.6–4 TB means dozens of shards; replicas for read throughput and failover.</li>
+<li><strong>Post cache</strong>: very high hit ratio because recent posts are read by many users; multi-get hydration (<code>MGET</code>) in one round trip per page.</li>
+<li><strong>Media</strong>: uploaded directly to blob storage with pre-signed URLs, processed asynchronously (resize, transcode, scan), served through a CDN; feeds contain only CDN URLs.</li>
+<li><strong>Consistency expectations</strong>: eventual for followers (seconds), read-your-writes for the author (insert own post into own feed synchronously, or merge it client-side). Deletes: remove from post store immediately and filter at hydration; feed entries for deleted posts are skipped.</li>
+<li><strong>Multi-region</strong>: serve reads from the nearest region; replicate posts and graph asynchronously; run fan-out per region for local users.</li>
+</ul>
+<h2>8. Trade-offs &amp; Alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Option A</th>
+<th>Option B</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Feed construction</td>
+<td>Push (fan-out on write)</td>
+<td>Pull (fan-out on read)</td>
+<td>Hybrid: push for normal authors, pull for celebrities</td>
+</tr>
+<tr>
+<td>Feed contents in cache</td>
+<td>Post ids</td>
+<td>Full posts</td>
+<td>Ids, hydrate from post cache</td>
+</tr>
+<tr>
+<td>Ordering</td>
+<td>Chronological</td>
+<td>Ranked</td>
+<td>Start chronological; ranked with candidate + rank stages</td>
+</tr>
+<tr>
+<td>Pagination</td>
+<td>Offset</td>
+<td>Cursor (score + id)</td>
+<td>Cursor</td>
+</tr>
+<tr>
+<td>Inactive users</td>
+<td>Fan out to everyone</td>
+<td>Skip, rebuild on return</td>
+<td>Skip</td>
+</tr>
+<tr>
+<td>Like counts</td>
+<td>Exact DB row updates</td>
+<td>Redis counters + async flush, sharded for hot posts</td>
+<td>Redis + async</td>
+</tr>
+<tr>
+<td>Graph store</td>
+<td>Sharded SQL / wide-column</td>
+<td>Graph database</td>
+<td>Sharded tables; graph DB only for complex traversals (friend-of-friend)</td>
+</tr>
+</tbody></table>
+<h2>9. How to Present This in an Interview</h2>
+<pre><code class="language-text">0-5 min    Requirements: post, follow, home timeline, likes; eventual consistency; celebrity skew
+5-10 min   Estimation: 2B feed reads/day (~23K/s), 50M posts/day, 10B fan-out inserts/day, 1.6-4 TB cache
+10-14 min  API: POST /posts, GET /feed with cursor, follow, like
+14-22 min  Diagram: post service -&gt; events -&gt; fan-out workers -&gt; Redis feeds; feed service hydrates + ranks
+22-37 min  Deep dives: push vs pull with numbers, hybrid for celebrities, Redis sorted sets, ranking, counters
+37-42 min  Scaling: sharding posts/graph/feeds, inactive users, media via CDN, consistency
+42-45 min  Trade-offs table and metrics (feed latency, fan-out lag, cache hit ratio)
+</code></pre>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Reads dominate, so precompute feeds with fan-out on write for most authors.</li>
+<li>Celebrities break push (millions of writes per post); pull their posts at read time and merge.</li>
+<li>Keep only post ids in Redis sorted sets, trimmed to a few hundred; hydrate from a post cache.</li>
+<li>Skip fan-out to inactive users and rebuild their feeds on demand.</li>
+<li>Use cursor pagination with <code>(score, id)</code>; never offsets.</li>
+<li>Ranking is a read-time step over a small candidate set.</li>
+<li>Like counts live in Redis (sharded for hot posts) and are flushed asynchronously; the likes table keeps who liked.</li>
+<li>Eventual consistency for followers, read-your-writes for the author.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Reads       2B/day ~23K/s (peak ~70K/s); posts 50M/day ~580/s
+Fan-out     avg 200 followers -&gt; 10B inserts/day ~116K/s; celeb 50M followers = 50M writes/post
+Hybrid      push if followers &lt; threshold (~100K-1M), else pull + merge at read
+Cache       feed:{user} ZSET (score=postId/rank), keep 200-500, ids only; 1.6-4 TB
+Read        ZREVRANGEBYSCORE + celeb merge -&gt; MGET posts -&gt; rank -&gt; cursor
+Cursor      base64(score, postId)
+Counters    INCR in Redis, shard hot keys, async flush; likes(post_id,user_id) for idempotency
+Sharding    posts by post_id, author_posts by author_id, follows by follower and by followee
+Media       pre-signed upload -&gt; blob -&gt; async processing -&gt; CDN URLs in feed
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Estimate feed reads, posts, fan-out inserts and cache size</li>
+<li><input disabled="" type="checkbox"> Compare fan-out on write vs read with numbers</li>
+<li><input disabled="" type="checkbox"> Explain the hybrid approach and the celebrity threshold</li>
+<li><input disabled="" type="checkbox"> Design Redis sorted-set feeds, trimming and rebuild</li>
+<li><input disabled="" type="checkbox"> Implement cursor pagination</li>
+<li><input disabled="" type="checkbox"> Describe basic ranking with candidate generation</li>
+<li><input disabled="" type="checkbox"> Scale like counters for viral posts</li>
+<li><input disabled="" type="checkbox"> Shard posts, graph and feeds</li>
+<li><input disabled="" type="checkbox"> State consistency expectations, including read-your-writes for authors</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not compute every feed at read time?</strong> A user following thousands of accounts needs thousands of reads and a merge per feed open; at tens of thousands of reads per second this is too slow and expensive.</li>
+<li><strong>Why not fan out everything on write?</strong> A celebrity post would trigger tens of millions of writes, delaying all feeds and wasting work on inactive followers.</li>
+<li><strong>What is the celebrity threshold?</strong> A tunable follower count (often around 100K to 1M) above which posts are pulled at read time.</li>
+<li><strong>Why store only ids in the feed cache?</strong> Smaller memory, and edits, deletes and count updates affect a single post cache entry rather than millions of feeds.</li>
+<li><strong>How do you handle a deleted post?</strong> Mark deleted in the post store and evict the post cache; feed reads filter missing or deleted posts during hydration.</li>
+<li><strong>How do you show the author their own post immediately?</strong> Write it to their own feed synchronously (or merge client-side) before asynchronous fan-out to followers.</li>
+<li><strong>Why cursor pagination?</strong> New posts arriving at the top shift offsets, causing duplicates and gaps; a <code>(score, id)</code> cursor is stable and efficient.</li>
+<li><strong>How do you handle unfollow?</strong> Remove the followee from the graph and filter their posts at read time, with optional background cleanup of the feed set.</li>
+<li><strong>How do you count likes on a viral post?</strong> Redis counters sharded across several keys, summed on read and flushed to the database asynchronously; the likes table enforces one like per user.</li>
+<li><strong>How does ranking change the design?</strong> Feed cache provides candidates; a ranking service scores them at read time; the ranked list is cached briefly so pagination stays consistent.</li>
+<li><strong>What if Redis loses a user&#39;s feed?</strong> Rebuild from the follow graph and recent posts (pull), then repopulate the cache.</li>
+<li><strong>How do you shard the follow graph?</strong> Store edges twice: partitioned by follower (who do I follow) and by followee (who follows me, used by fan-out).</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/design-a-chat-system/"><small>← Previous</small>Design a Chat System</a>
+          <a class="next" href="../../system-design/design-a-file-storage-service/"><small>Next →</small>Design a File Storage Service</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

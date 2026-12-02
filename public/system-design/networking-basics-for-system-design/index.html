@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Networking Basics for System Design · System Design · Exec Recall</title>
+  <meta name="description" content="Every distributed design rests on the network, and most latency, failure and scaling surprises come from it. This page covers what happens when you type a URL…">
+  <link rel="canonical" href="https://execrecall.vercel.app/system-design/networking-basics-for-system-design/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Networking Basics for System Design · System Design · Exec Recall">
+  <meta property="og:description" content="Every distributed design rests on the network, and most latency, failure and scaling surprises come from it. This page covers what happens when you type a URL…">
+  <meta property="og:url" content="https://execrecall.vercel.app/system-design/networking-basics-for-system-design/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Networking Basics for System Design · System Design · Exec Recall">
+  <meta name="twitter:description" content="Every distributed design rests on the network, and most latency, failure and scaling surprises come from it. This page covers what happens when you type a URL…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Design","item":"https://execrecall.vercel.app/system-design/"},{"@type":"ListItem","position":3,"name":"Networking Basics for System Design","item":"https://execrecall.vercel.app/system-design/networking-basics-for-system-design/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Networking Basics for System Design","description":"Every distributed design rests on the network, and most latency, failure and scaling surprises come from it. This page covers what happens when you type a URL…","url":"https://execrecall.vercel.app/system-design/networking-basics-for-system-design/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab active" href="../../system-design/">System Design</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SD</span><span><h3>System Design</h3></span></div>
+      <ul class="side-list"><li><a href="../../system-design/introduction-to-system-design/"><span>Introduction to System Design</span></a></li><li><a href="../../system-design/how-to-approach-a-system-design-interview/"><span>How to Approach a System Design Interview</span></a></li><li><a href="../../system-design/back-of-the-envelope-estimation/"><span>Back-of-the-Envelope Estimation</span></a></li><li><a href="../../system-design/functional-vs-non-functional-requirements/"><span>Functional vs Non-Functional Requirements</span></a></li><li><a href="../../system-design/scalability-vertical-vs-horizontal/"><span>Scalability: Vertical vs Horizontal</span></a></li><li><a href="../../system-design/networking-basics-for-system-design/" class="active"><span>Networking Basics for System Design</span></a></li><li><a href="../../system-design/cap-theorem-and-pacelc/"><span>CAP Theorem &amp; PACELC</span></a></li><li><a href="../../system-design/consistency-models/"><span>Consistency Models</span></a></li><li><a href="../../system-design/latency-throughput-and-performance/"><span>Latency, Throughput &amp; Performance</span></a></li><li><a href="../../system-design/load-balancers/"><span>Load Balancers</span></a></li><li><a href="../../system-design/caching/"><span>Caching</span></a></li><li><a href="../../system-design/content-delivery-networks-cdn/"><span>Content Delivery Networks (CDN)</span></a></li><li><a href="../../system-design/databases-sql-vs-nosql/"><span>Databases: SQL vs NoSQL</span></a></li><li><a href="../../system-design/database-replication/"><span>Database Replication</span></a></li><li><a href="../../system-design/database-sharding-and-partitioning/"><span>Database Sharding &amp; Partitioning</span></a></li><li><a href="../../system-design/consistent-hashing/"><span>Consistent Hashing</span></a></li><li><a href="../../system-design/indexing-and-storage-engines/"><span>Indexing &amp; Storage Engines</span></a></li><li><a href="../../system-design/message-queues-and-event-streaming/"><span>Message Queues &amp; Event Streaming</span></a></li><li><a href="../../system-design/blob-and-object-storage/"><span>Blob &amp; Object Storage</span></a></li><li><a href="../../system-design/search-systems/"><span>Search Systems</span></a></li><li><a href="../../system-design/microservices-vs-monolith/"><span>Microservices vs Monolith</span></a></li><li><a href="../../system-design/api-design-for-scale/"><span>API Design for Scale</span></a></li><li><a href="../../system-design/rate-limiting-and-throttling/"><span>Rate Limiting &amp; Throttling</span></a></li><li><a href="../../system-design/resilience-patterns/"><span>Resilience Patterns</span></a></li><li><a href="../../system-design/distributed-transactions-saga-and-outbox/"><span>Distributed Transactions: Saga &amp; Outbox</span></a></li><li><a href="../../system-design/event-driven-architecture-cqrs-and-event-sourcing/"><span>Event-Driven Architecture, CQRS &amp; Event Sourcing</span></a></li><li><a href="../../system-design/distributed-coordination/"><span>Distributed Coordination</span></a></li><li><a href="../../system-design/observability-and-reliability/"><span>Observability &amp; Reliability</span></a></li><li><a href="../../system-design/security-in-system-design/"><span>Security in System Design</span></a></li><li><a href="../../system-design/design-a-url-shortener/"><span>Design a URL Shortener</span></a></li><li><a href="../../system-design/design-a-rate-limiter/"><span>Design a Rate Limiter</span></a></li><li><a href="../../system-design/design-a-notification-system/"><span>Design a Notification System</span></a></li><li><a href="../../system-design/design-a-chat-system/"><span>Design a Chat System</span></a></li><li><a href="../../system-design/design-a-news-feed/"><span>Design a News Feed</span></a></li><li><a href="../../system-design/design-a-file-storage-service/"><span>Design a File Storage Service</span></a></li><li><a href="../../system-design/design-a-video-streaming-platform/"><span>Design a Video Streaming Platform</span></a></li><li><a href="../../system-design/design-a-ride-sharing-service/"><span>Design a Ride-Sharing Service</span></a></li><li><a href="../../system-design/design-an-e-commerce-checkout-and-payment-system/"><span>Design an E-commerce Checkout &amp; Payment System</span></a></li><li><a href="../../system-design/design-a-health-insurance-claims-platform/"><span>Design a Health Insurance Claims Platform</span></a></li><li><a href="../../system-design/system-design-interview-questions-and-practice/"><span>System Design Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../system-design/">System Design</a><span>/</span><span>Networking Basics for System Design</span></div>
+          <article class="md" id="md"><h1>Networking Basics for System Design</h1>
+<p>Every distributed design rests on the network, and most latency, failure and scaling surprises come from it. This page covers what happens when you type a URL, DNS, TCP vs UDP, HTTP/1.1 vs HTTP/2 vs HTTP/3, TLS, keep-alive and connection pooling, WebSockets vs SSE vs long polling, forward and reverse proxies, IP/ports/NAT, bandwidth vs latency, and network partitions.</p>
+<h2>1. What Happens When You Type a URL</h2>
+<p>Typing <code>https://claims.example.com/api/claims/1007</code> triggers this chain:</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant B as Browser
+    participant R as DNS resolver
+    participant A as Authoritative DNS
+    participant E as Edge / load balancer
+    participant S as App server
+    B-&gt;&gt;R: Resolve claims.example.com
+    R-&gt;&gt;A: Query (if not cached)
+    A--&gt;&gt;R: A record 203.0.113.10, TTL 300
+    R--&gt;&gt;B: 203.0.113.10
+    B-&gt;&gt;E: TCP SYN
+    E--&gt;&gt;B: SYN-ACK
+    B-&gt;&gt;E: ACK
+    B-&gt;&gt;E: TLS ClientHello
+    E--&gt;&gt;B: ServerHello, certificate, key share
+    B-&gt;&gt;E: Finished, then HTTP GET /api/claims/1007
+    E-&gt;&gt;S: Forward request (new or pooled connection)
+    S--&gt;&gt;E: 200 OK JSON
+    E--&gt;&gt;B: 200 OK JSON
+</code></pre>
+<p><strong>Step by step</strong></p>
+<ol>
+<li><strong>URL parsing</strong>: scheme <code>https</code> (default port 443), host, path.</li>
+<li><strong>DNS lookup</strong>: browser cache → OS cache → configured recursive resolver (ISP, 1.1.1.1, 8.8.8.8, corporate DNS) → if not cached, root → TLD (<code>.com</code>) → authoritative nameserver for <code>example.com</code>.</li>
+<li><strong>TCP connection</strong>: three-way handshake (SYN, SYN-ACK, ACK): 1 round trip.</li>
+<li><strong>TLS handshake</strong>: TLS 1.3 takes 1 round trip (0-RTT on resumption, with replay caveats); TLS 1.2 takes 2.</li>
+<li><strong>HTTP request/response</strong>: 1 round trip plus server processing time.</li>
+<li><strong>Behind the edge</strong>: CDN or load balancer terminates TLS, routes to an app server, which may call caches, databases and other services.</li>
+<li><strong>Rendering</strong>: browser parses HTML, fetches CSS/JS/images (often from a CDN), runs scripts.</li>
+</ol>
+<pre><code class="language-text">Cost of a fresh HTTPS request on HTTP/1.1 or HTTP/2 over TCP with TLS 1.3, 100 ms RTT:
+  DNS (uncached)   ~ 1 RTT or more   ~ 100 ms (often much less if the resolver is close/cached)
+  TCP handshake    1 RTT             = 100 ms
+  TLS 1.3          1 RTT             = 100 ms
+  HTTP request     1 RTT             = 100 ms  + server time
+  Total            ~ 300-400 ms before the first byte of the response
+With a reused connection: 1 RTT (100 ms) + server time.
+</code></pre>
+<p>This is why connection reuse, CDNs (shorter RTT to the edge) and HTTP/3 (fewer handshake round trips) matter so much.</p>
+<h2>2. DNS</h2>
+<p>DNS maps names to IP addresses (and other records). It is a hierarchical, heavily cached, distributed database.</p>
+<h3>2.1 Record types</h3>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Purpose</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>Name → IPv4 address</td>
+<td><code>api.example.com → 203.0.113.10</code></td>
+</tr>
+<tr>
+<td>AAAA</td>
+<td>Name → IPv6 address</td>
+<td><code>api.example.com → 2001:db8::10</code></td>
+</tr>
+<tr>
+<td>CNAME</td>
+<td>Alias to another name</td>
+<td><code>www.example.com → example.azurefd.net</code></td>
+</tr>
+<tr>
+<td>ALIAS / ANAME / alias record</td>
+<td>CNAME-like at the zone apex (provider feature)</td>
+<td><code>example.com → Front Door endpoint</code></td>
+</tr>
+<tr>
+<td>MX</td>
+<td>Mail servers for the domain</td>
+<td><code>example.com → mail.example.com (priority 10)</code></td>
+</tr>
+<tr>
+<td>TXT</td>
+<td>Arbitrary text: domain verification, SPF, DKIM, DMARC</td>
+<td><code>v=spf1 include:...</code></td>
+</tr>
+<tr>
+<td>NS</td>
+<td>Authoritative nameservers for the zone</td>
+<td><code>ns1-01.azure-dns.com</code></td>
+</tr>
+<tr>
+<td>SOA</td>
+<td>Zone metadata (serial, refresh, negative-cache TTL)</td>
+<td></td>
+</tr>
+<tr>
+<td>SRV</td>
+<td>Service location (host + port)</td>
+<td><code>_sip._tcp.example.com</code></td>
+</tr>
+<tr>
+<td>CAA</td>
+<td>Which CAs may issue certificates</td>
+<td><code>0 issue &quot;digicert.com&quot;</code></td>
+</tr>
+<tr>
+<td>PTR</td>
+<td>Reverse lookup: IP → name</td>
+<td></td>
+</tr>
+</tbody></table>
+<h3>2.2 TTL</h3>
+<p>Each record has a TTL (seconds) telling resolvers how long to cache it.</p>
+<table>
+<thead>
+<tr>
+<th>TTL</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Short (30–60 s)</td>
+<td>Fast failover and migrations</td>
+<td>More DNS queries, slightly more latency</td>
+</tr>
+<tr>
+<td>Long (hours)</td>
+<td>Fewer queries, resilient to DNS outages</td>
+<td>Changes propagate slowly; clients keep hitting old IPs</td>
+</tr>
+</tbody></table>
+<p>Before a planned migration, lower the TTL a day ahead, switch, then raise it again. Some clients and resolvers ignore TTLs or cache longer, so never rely on DNS alone for instant failover.</p>
+<h3>2.3 DNS-based traffic management</h3>
+<ul>
+<li><strong>Round-robin DNS</strong>: multiple A records; crude load distribution, no health awareness by itself.</li>
+<li><strong>GeoDNS / latency-based routing</strong>: return the IP of the nearest or fastest region.</li>
+<li><strong>Weighted routing</strong>: send 10% to the new version or region.</li>
+<li><strong>Failover routing</strong>: health-checked primary, secondary on failure.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Azure DNS</td>
+<td>Authoritative DNS hosting</td>
+<td>Alias records for apex domains, private DNS zones for VNets</td>
+</tr>
+<tr>
+<td>Azure Traffic Manager</td>
+<td>DNS-based global routing (priority, weighted, performance, geographic)</td>
+<td>Client connects directly to the chosen endpoint; failover speed bounded by TTL</td>
+</tr>
+<tr>
+<td>Azure Front Door</td>
+<td>Anycast global layer-7 entry point + CDN + WAF</td>
+<td>Not DNS-based routing; fast failover because clients always connect to the edge</td>
+</tr>
+<tr>
+<td>AWS Route 53</td>
+<td>Authoritative DNS with routing policies and health checks</td>
+<td></td>
+</tr>
+<tr>
+<td>Cloudflare DNS</td>
+<td>Authoritative DNS, often combined with its proxy/CDN</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Anycast</strong>: the same IP address is announced from many locations; network routing delivers packets to the nearest one. Used by CDNs, Front Door, public DNS resolvers.</p>
+<h2>3. TCP vs UDP</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>TCP</th>
+<th>UDP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Connection</td>
+<td>Connection-oriented (handshake)</td>
+<td>Connectionless</td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>Guaranteed delivery, retransmission</td>
+<td>Best effort; packets may be lost</td>
+</tr>
+<tr>
+<td>Ordering</td>
+<td>In-order byte stream</td>
+<td>No ordering</td>
+</tr>
+<tr>
+<td>Flow / congestion control</td>
+<td>Yes</td>
+<td>No (application must handle)</td>
+</tr>
+<tr>
+<td>Header overhead</td>
+<td>20+ bytes</td>
+<td>8 bytes</td>
+</tr>
+<tr>
+<td>Head-of-line blocking</td>
+<td>Yes: a lost packet stalls everything behind it</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>Higher (handshake, retransmits)</td>
+<td>Lower</td>
+</tr>
+<tr>
+<td>Used by</td>
+<td>HTTP/1.1, HTTP/2, databases, SSH, most APIs</td>
+<td>DNS, video/voice calls, online games, QUIC (HTTP/3), metrics (StatsD)</td>
+</tr>
+</tbody></table>
+<p><strong>When UDP makes sense:</strong> real-time media where late data is useless (a video frame from 300 ms ago), high-volume telemetry where losing a few points is fine, and protocols like QUIC that build their own reliability on top of UDP for speed and flexibility.</p>
+<p><strong>TCP details worth knowing</strong></p>
+<ul>
+<li><strong>Slow start</strong>: new connections start with a small congestion window and ramp up; short-lived connections never reach full speed. Another reason to reuse connections.</li>
+<li><strong>TIME_WAIT</strong>: the side that closes keeps the socket for a while; opening and closing many connections can exhaust ephemeral ports (classic <code>new HttpClient()</code> per request problem in .NET).</li>
+<li><strong>Nagle&#39;s algorithm / delayed ACK</strong>: can add latency for small writes; often disabled (<code>TCP_NODELAY</code>) for request/response protocols.</li>
+</ul>
+<h2>4. HTTP/1.1 vs HTTP/2 vs HTTP/3</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>HTTP/1.1</th>
+<th>HTTP/2</th>
+<th>HTTP/3</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Transport</td>
+<td>TCP</td>
+<td>TCP</td>
+<td>QUIC over UDP</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>Text</td>
+<td>Binary frames</td>
+<td>Binary frames</td>
+</tr>
+<tr>
+<td>Multiplexing</td>
+<td>No: one request at a time per connection (pipelining unused in practice)</td>
+<td>Yes: many streams on one connection</td>
+<td>Yes: independent streams</td>
+</tr>
+<tr>
+<td>Head-of-line blocking</td>
+<td>At HTTP level (per connection)</td>
+<td>Removed at HTTP level, still at TCP level (one lost packet stalls all streams)</td>
+<td>Removed: loss on one stream doesn&#39;t block others</td>
+</tr>
+<tr>
+<td>Browser connections per origin</td>
+<td>~6 parallel connections</td>
+<td>1 connection usually enough</td>
+<td>1 connection</td>
+</tr>
+<tr>
+<td>Header compression</td>
+<td>None</td>
+<td>HPACK</td>
+<td>QPACK</td>
+</tr>
+<tr>
+<td>Server push</td>
+<td>No</td>
+<td>Specified but deprecated/removed by major browsers</td>
+<td>Not used in practice</td>
+</tr>
+<tr>
+<td>Handshake cost (new connection)</td>
+<td>TCP + TLS (2–3 RTT with TLS 1.2, 2 with TLS 1.3)</td>
+<td>Same as 1.1</td>
+<td>1 RTT (TLS 1.3 built in); 0-RTT on resumption</td>
+</tr>
+<tr>
+<td>Connection migration</td>
+<td>No</td>
+<td>No</td>
+<td>Yes: connection survives network change (Wi-Fi → mobile) via connection IDs</td>
+</tr>
+<tr>
+<td>Encryption</td>
+<td>Optional</td>
+<td>Effectively required by browsers</td>
+<td>Always (TLS 1.3 built in)</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Legacy, simple clients, internal tools</td>
+<td>Default for modern web and APIs; gRPC requires HTTP/2</td>
+<td>Mobile and high-latency/lossy networks; supported by major CDNs and browsers</td>
+</tr>
+</tbody></table>
+<p><strong>System design implications</strong></p>
+<ul>
+<li>HTTP/2 makes domain sharding and sprite-sheet tricks unnecessary; one connection carries everything.</li>
+<li>gRPC runs over HTTP/2 and is a strong choice for internal service-to-service calls (binary Protobuf, streaming, strong contracts).</li>
+<li>HTTP/3 helps most on lossy or mobile networks; it is usually enabled at the CDN/edge (Front Door, Cloudflare, CloudFront) rather than on your origin.</li>
+<li>Kestrel supports HTTP/1.1, HTTP/2 and HTTP/3 (HTTP/3 depends on OS support for QUIC; check current docs).</li>
+</ul>
+<h2>5. TLS: Handshake and Termination</h2>
+<p>TLS provides encryption, integrity and server authentication (and optionally client authentication with mTLS).</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C-&gt;&gt;S: ClientHello: TLS versions, cipher suites, key share
+    S--&gt;&gt;C: ServerHello: chosen cipher, key share, certificate, Finished
+    Note over C: Verify certificate chain and hostname, derive keys
+    C-&gt;&gt;S: Finished + first encrypted HTTP request
+    S--&gt;&gt;C: Encrypted HTTP response
+</code></pre>
+<p>TLS 1.3: 1 round trip for a new session; resumption can send data in the first flight (0-RTT), but 0-RTT data can be replayed, so only use it for idempotent requests. TLS 1.2 needs 2 round trips. Disable TLS 1.0/1.1.</p>
+<h3>TLS termination options</h3>
+<pre><code class="language-mermaid">graph LR
+    C[&quot;Client&quot;] --&gt;|HTTPS| E[&quot;Edge: Front Door / CDN&quot;]
+    E --&gt;|HTTPS re-encrypted| G[&quot;Application Gateway&quot;]
+    G --&gt;|HTTPS or HTTP inside VNet| A[&quot;App instances&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Where TLS ends</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Termination at LB/edge</td>
+<td>LB decrypts, forwards plain HTTP</td>
+<td>Offloads CPU, central cert management, L7 routing and WAF can inspect traffic</td>
+<td>Traffic inside the network is unencrypted</td>
+</tr>
+<tr>
+<td>Re-encryption (TLS bridging)</td>
+<td>LB decrypts, inspects, re-encrypts to backend</td>
+<td>L7 features + encryption in transit everywhere</td>
+<td>More CPU, backend certs to manage</td>
+</tr>
+<tr>
+<td>Passthrough (L4)</td>
+<td>Backend terminates</td>
+<td>End-to-end encryption, LB never sees plaintext</td>
+<td>No L7 routing, WAF or header inspection at LB</td>
+</tr>
+<tr>
+<td>mTLS between services</td>
+<td>Both sides present certificates</td>
+<td>Strong service identity (zero trust); service meshes automate it</td>
+<td>Cert rotation and tooling complexity</td>
+</tr>
+</tbody></table>
+<p>For regulated data (health records, payments), prefer encryption in transit end to end: terminate at the edge for WAF/routing, re-encrypt to the backend. Store certificates in Key Vault (or a certificate manager) and automate rotation.</p>
+<h2>6. Keep-Alive and Connection Pooling</h2>
+<p>Opening a connection costs at least 1 RTT for TCP plus 1–2 for TLS, plus TCP slow start. Reusing connections removes that cost from every request after the first.</p>
+<ul>
+<li><strong>HTTP keep-alive</strong> (persistent connections): default in HTTP/1.1; HTTP/2 and HTTP/3 use one long-lived multiplexed connection.</li>
+<li><strong>Connection pooling</strong>: clients keep a pool of open connections to each destination and reuse them.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Pool</th>
+<th>.NET example</th>
+<th>Key setting</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Outbound HTTP</td>
+<td><code>IHttpClientFactory</code> / <code>SocketsHttpHandler</code></td>
+<td><code>PooledConnectionLifetime</code> (e.g. 2–5 min) so DNS changes are picked up</td>
+</tr>
+<tr>
+<td>SQL Server</td>
+<td>ADO.NET / <code>SqlClient</code> pooling (on by default)</td>
+<td><code>Max Pool Size</code> (default 100 per connection string per process)</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>Npgsql pooling; PgBouncer server-side</td>
+<td>Pool size vs <code>max_connections</code></td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>One shared <code>ConnectionMultiplexer</code> per app</td>
+<td>Never create per request</td>
+</tr>
+<tr>
+<td>Service Bus / Event Hubs</td>
+<td>Reuse client and sender objects</td>
+<td>Clients are designed to be long-lived singletons</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Good: shared, pooled, DNS-aware outbound HTTP
+builder.Services.AddHttpClient(&quot;hospitals&quot;, c =&gt; c.BaseAddress = new Uri(&quot;https://hospitals.example.com&quot;))
+    .ConfigurePrimaryHttpMessageHandler(() =&gt; new SocketsHttpHandler
+    {
+        PooledConnectionLifetime = TimeSpan.FromMinutes(2),   // recycle to respect DNS changes
+        MaxConnectionsPerServer = 100
+    });
+
+// Bad: new HttpClient per request -&gt; new TCP + TLS each time, sockets pile up in TIME_WAIT
+</code></pre>
+<p><strong>Capacity check:</strong> <code>instances x pool size per instance</code> must stay below the server&#39;s connection limit. 40 API pods x 100 SQL connections = 4,000 potential connections. Use smaller pools, a connection proxy (PgBouncer), or fewer, larger instances.</p>
+<p><strong>Idle timeouts:</strong> load balancers and NAT gateways drop idle connections (often after a few minutes). Configure client keep-alive pings or a pool idle timeout shorter than the infrastructure timeout to avoid &quot;connection reset&quot; errors.</p>
+<h2>7. Real-Time Communication: WebSockets vs SSE vs Long Polling</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Short polling</th>
+<th>Long polling</th>
+<th>Server-Sent Events (SSE)</th>
+<th>WebSockets</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Direction</td>
+<td>Client pulls</td>
+<td>Client pulls; server holds request until data or timeout</td>
+<td>Server → client only</td>
+<td>Full duplex</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>Repeated HTTP requests</td>
+<td>Repeated HTTP requests</td>
+<td>One long-lived HTTP response (<code>text/event-stream</code>)</td>
+<td>HTTP Upgrade, then WebSocket frames over TCP</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>Up to the poll interval</td>
+<td>Near real time</td>
+<td>Near real time</td>
+<td>Near real time</td>
+</tr>
+<tr>
+<td>Overhead</td>
+<td>High (many empty responses)</td>
+<td>Medium (reconnect after each message)</td>
+<td>Low</td>
+<td>Lowest per message</td>
+</tr>
+<tr>
+<td>Auto-reconnect</td>
+<td>N/A</td>
+<td>Manual</td>
+<td>Built into browser <code>EventSource</code> (with <code>Last-Event-ID</code>)</td>
+<td>Manual</td>
+</tr>
+<tr>
+<td>Proxy/firewall friendliness</td>
+<td>Excellent</td>
+<td>Good</td>
+<td>Good (plain HTTP)</td>
+<td>Usually fine; some old proxies interfere</td>
+</tr>
+<tr>
+<td>Binary data</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Text only</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Server cost</td>
+<td>Requests</td>
+<td>Held requests</td>
+<td>Open connection per client</td>
+<td>Open connection per client</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Infrequent checks (status every 30 s)</td>
+<td>Fallback when others unavailable</td>
+<td>Notifications, live dashboards, LLM token streaming, claim status updates</td>
+<td>Chat, collaborative editing, games, bidirectional streaming</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client
+    participant S as Server
+    Note over C,S: Long polling
+    C-&gt;&gt;S: GET /updates?since=42
+    S--&gt;&gt;C: held until new data, then 200 with events
+    C-&gt;&gt;S: GET /updates?since=45
+    Note over C,S: WebSocket
+    C-&gt;&gt;S: GET /ws Upgrade: websocket
+    S--&gt;&gt;C: 101 Switching Protocols
+    C-&gt;&gt;S: message
+    S--&gt;&gt;C: message
+    S--&gt;&gt;C: message
+</code></pre>
+<p><strong>Scaling persistent connections</strong></p>
+<ul>
+<li>Each connection holds memory and a socket; plan for connections per server (tens of thousands to hundreds of thousands, depending on runtime and memory).</li>
+<li>Connections are stateful: a message for user X must reach the server holding X&#39;s connection. Use a backplane (Redis pub/sub) or a managed service: <strong>Azure SignalR Service</strong>, <strong>Azure Web PubSub</strong>, AWS API Gateway WebSockets, or a connection registry (user → server) plus pub/sub.</li>
+<li>Load balancers need long idle timeouts and WebSocket support; deployments must drain connections gracefully and clients must reconnect with backoff and jitter.</li>
+<li>ASP.NET Core <strong>SignalR</strong> negotiates WebSockets, then falls back to SSE, then long polling.</li>
+</ul>
+<p>See &quot;Design a Chat System&quot; and &quot;Design a Notification System&quot;.</p>
+<h2>8. Proxies: Forward vs Reverse</h2>
+<pre><code class="language-mermaid">graph LR
+    subgraph FWD[&quot;Forward proxy: acts for clients&quot;]
+        C1[&quot;Client&quot;] --&gt; FP[&quot;Forward proxy&quot;]
+        C2[&quot;Client&quot;] --&gt; FP
+    end
+    FP --&gt; INET[&quot;Internet sites&quot;]
+    U[&quot;Internet users&quot;] --&gt; RP[&quot;Reverse proxy&quot;]
+    subgraph REV[&quot;Reverse proxy: acts for servers&quot;]
+        RP --&gt; S1[&quot;Server 1&quot;]
+        RP --&gt; S2[&quot;Server 2&quot;]
+    end
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Forward proxy</th>
+<th>Reverse proxy</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sits in front of</td>
+<td>Clients</td>
+<td>Servers</td>
+</tr>
+<tr>
+<td>Hides</td>
+<td>Client identity from servers</td>
+<td>Server topology from clients</td>
+</tr>
+<tr>
+<td>Configured by</td>
+<td>Client / client network</td>
+<td>Server owner</td>
+</tr>
+<tr>
+<td>Uses</td>
+<td>Corporate egress control, content filtering, caching outbound, anonymity</td>
+<td>Load balancing, TLS termination, caching, compression, WAF, routing, rate limiting, auth offload</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td>Squid, corporate proxies, Azure Firewall for egress</td>
+<td>NGINX, HAProxy, Envoy, YARP (.NET), Azure Application Gateway, Front Door, API Management, Traefik</td>
+</tr>
+</tbody></table>
+<p>An <strong>API gateway</strong> is a reverse proxy specialised for APIs: routing, authentication, rate limiting, request transformation, API keys, analytics (Azure API Management, Kong, AWS API Gateway). A <strong>service mesh</strong> (Istio, Linkerd) puts a proxy next to every service for mTLS, retries and telemetry.</p>
+<h2>9. IP Addresses, Ports and NAT</h2>
+<p><strong>IP addresses</strong></p>
+<ul>
+<li><strong>IPv4</strong>: 32 bits (~4.3 billion addresses), e.g. <code>203.0.113.10</code>. Exhausted, hence NAT and private ranges.</li>
+<li><strong>IPv6</strong>: 128 bits, e.g. <code>2001:db8::10</code>. Plenty of addresses; increasingly common.</li>
+<li><strong>Private ranges</strong> (not routable on the internet): <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>.</li>
+<li><strong>CIDR</strong>: <code>10.1.0.0/16</code> = 65,536 addresses; <code>/24</code> = 256. Plan VNet and subnet ranges so they don&#39;t overlap with on-premises or peered networks. Azure reserves 5 addresses per subnet.</li>
+</ul>
+<p><strong>Ports</strong></p>
+<ul>
+<li>16-bit numbers (0–65535) identifying a process/socket on a host. Well known: 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS, 1433 SQL Server, 5432 PostgreSQL, 6379/6380 Redis (6380 TLS), 5671/5672 AMQP, 9092 Kafka.</li>
+<li>A TCP connection is identified by the 4-tuple (source IP, source port, destination IP, destination port). Ephemeral source ports are limited, which matters when one host opens huge numbers of outbound connections.</li>
+</ul>
+<p><strong>NAT (Network Address Translation)</strong></p>
+<ul>
+<li>Many private addresses share one or a few public IPs; the NAT device rewrites source IP/port on outbound traffic.</li>
+<li><strong>SNAT port exhaustion</strong>: in the cloud, outbound connections from many instances through a small set of public IPs can run out of ports, causing intermittent connection failures. Mitigate with connection pooling, Azure NAT Gateway (more ports per IP, more IPs), and <strong>private endpoints</strong> so traffic to Azure SQL/Storage/Redis stays on the private network.</li>
+<li>Inbound connections to a NATed host need port forwarding or a load balancer; this is why peer-to-peer apps use STUN/TURN.</li>
+</ul>
+<h2>10. Bandwidth vs Latency</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Bandwidth</th>
+<th>Latency</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Meaning</td>
+<td>How much data per second the link can carry</td>
+<td>How long one bit/packet takes to arrive</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>bits/s (Mbps, Gbps)</td>
+<td>ms (often as RTT)</td>
+</tr>
+<tr>
+<td>Analogy</td>
+<td>Width of the motorway</td>
+<td>Length of the motorway</td>
+</tr>
+<tr>
+<td>Improved by</td>
+<td>Bigger links, compression, CDNs offloading origin</td>
+<td>Moving closer (CDN, regions), fewer round trips, connection reuse</td>
+</tr>
+<tr>
+<td>Matters most for</td>
+<td>Large transfers: video, backups, file uploads</td>
+<td>Small, chatty requests: APIs, page loads, DB calls</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">Transfer time ~ latency (RTTs for handshakes and requests) + size / bandwidth
+
+Small API call, 5 KB over 100 Mbps with 100 ms RTT:
+  size / bandwidth = 5,000 B x 8 / 100,000,000 bit/s = 0.4 ms  -&gt; latency dominates (100+ ms)
+
+Upload 2 GB over 100 Mbps:
+  2,000,000,000 x 8 / 100,000,000 = 160 s                      -&gt; bandwidth dominates
+</code></pre>
+<p><strong>Bandwidth-delay product</strong> = bandwidth x RTT = data &quot;in flight&quot; needed to fill the pipe. 1 Gbps x 100 ms = 100 Mbit = 12.5 MB. TCP windows must be large enough or a long-distance link is never fully used; this is why cross-region bulk transfer tools use parallel streams.</p>
+<p><strong>Design consequences</strong></p>
+<ul>
+<li>Latency-bound: reduce round trips (batch, aggregate, GraphQL/BFF, HTTP/2, connection reuse), move compute and data closer to users.</li>
+<li>Bandwidth-bound: compress, use efficient formats (Protobuf, Brotli), resize images, CDN, upload directly to object storage in chunks with resume.</li>
+</ul>
+<h2>11. Network Partitions and Failures</h2>
+<p>The network is unreliable. The <strong>fallacies of distributed computing</strong> (the network is reliable, latency is zero, bandwidth is infinite, the network is secure, topology doesn&#39;t change, there is one administrator, transport cost is zero, the network is homogeneous) are all false.</p>
+<p><strong>Failure modes</strong></p>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>What you see</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Packet loss</td>
+<td>Retransmissions, latency spikes</td>
+</tr>
+<tr>
+<td>Timeout</td>
+<td>Unknown outcome: did the request execute or not?</td>
+</tr>
+<tr>
+<td>Partition</td>
+<td>Nodes alive but unable to talk to each other</td>
+</tr>
+<tr>
+<td>Partial / asymmetric partition</td>
+<td>A can reach B, B can&#39;t reach A; or only some nodes are cut off</td>
+</tr>
+<tr>
+<td>Slow network / grey failure</td>
+<td>Not down, just very slow, which is often worse than down</td>
+</tr>
+<tr>
+<td>DNS failure</td>
+<td>Nothing resolves; everything looks down</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">graph LR
+    subgraph Z1[&quot;Zone 1&quot;]
+        A[&quot;App A&quot;] --&gt; DB1[(&quot;DB primary&quot;)]
+    end
+    subgraph Z2[&quot;Zone 2&quot;]
+        B[&quot;App B&quot;] --&gt; DB2[(&quot;DB replica&quot;)]
+    end
+    DB1 -.-|link broken| DB2
+</code></pre>
+<p>During a partition, the replica can&#39;t receive updates. Each side must choose: refuse requests (stay consistent) or keep serving possibly stale data (stay available). That choice is the CAP theorem, covered in &quot;CAP Theorem &amp; PACELC&quot;.</p>
+<p><strong>Handling network failures</strong></p>
+<ul>
+<li><strong>Timeouts on every remote call</strong>; never wait forever.</li>
+<li><strong>Retries with exponential backoff and jitter</strong>, only for idempotent operations or with idempotency keys.</li>
+<li><strong>Circuit breakers</strong> to stop hammering a failing dependency (Polly / <code>Microsoft.Extensions.Http.Resilience</code> in .NET). See &quot;Resilience Patterns&quot;.</li>
+<li><strong>Idempotency</strong>: a timeout means &quot;unknown&quot;, so design writes to be safely repeatable.</li>
+<li><strong>Quorums and leader election</strong> to avoid split brain (see &quot;Distributed Coordination&quot;).</li>
+<li><strong>Health checks</strong> that test real dependencies, and multi-zone deployments so a zone-level network problem is survivable.</li>
+</ul>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>A fresh HTTPS request costs several round trips (DNS, TCP, TLS, HTTP); reuse connections and move closer to users.</li>
+<li>DNS is cached by TTL; short TTLs help failover but clients may ignore them. Anycast-based edges fail over faster than DNS.</li>
+<li>TCP gives reliable ordered delivery with head-of-line blocking; UDP is fast and unreliable; QUIC builds reliability on UDP.</li>
+<li>HTTP/2 multiplexes over one TCP connection; HTTP/3 removes TCP head-of-line blocking and handshakes faster.</li>
+<li>Terminate TLS at the edge for routing and WAF; re-encrypt to backends for sensitive data.</li>
+<li>Pool connections and size pools against server limits; never create clients per request.</li>
+<li>SSE for server-to-client streams, WebSockets for bidirectional, long polling as fallback; persistent connections need a backplane to scale.</li>
+<li>Latency dominates small requests; bandwidth dominates large transfers.</li>
+<li>Partitions happen; timeouts, idempotent retries and circuit breakers are mandatory.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">URL -&gt; DNS -&gt; TCP (1 RTT) -&gt; TLS 1.3 (1 RTT) -&gt; HTTP (1 RTT) -&gt; response
+Reused connection = 1 RTT + server time
+DNS: A, AAAA, CNAME, alias (apex), MX, TXT, NS ; lower TTL before migrations
+Traffic Manager = DNS routing ; Front Door = anycast L7 edge + CDN + WAF
+TCP = reliable, ordered, HOL blocking ; UDP = fast, lossy ; QUIC = UDP + TLS 1.3 + streams
+HTTP/1.1 ~6 conns/origin ; HTTP/2 multiplexed, TCP HOL ; HTTP/3 QUIC, no TCP HOL, migration
+TLS: terminate at edge, re-encrypt for sensitive data ; mTLS between services
+Pools: IHttpClientFactory + PooledConnectionLifetime ; one Redis multiplexer ; instances x pool &lt;= DB limit
+Push: polling &lt; long polling &lt; SSE (server-&gt;client) &lt; WebSocket (duplex)
+Forward proxy = for clients ; reverse proxy = for servers (LB, TLS, cache, WAF)
+SNAT exhaustion -&gt; pooling, NAT Gateway, private endpoints
+Time ~ RTTs + size/bandwidth ; 1 Gbps = 125 MB/s
+Partition -&gt; timeouts, retries + backoff + jitter, idempotency, circuit breakers
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain every step from typing a URL to receiving a response, with round-trip costs</li>
+<li><input disabled="" type="checkbox"> Name the main DNS record types and explain TTL trade-offs</li>
+<li><input disabled="" type="checkbox"> Compare DNS-based routing (Traffic Manager) with anycast edge routing (Front Door)</li>
+<li><input disabled="" type="checkbox"> Contrast TCP and UDP and give a use case for each</li>
+<li><input disabled="" type="checkbox"> Explain head-of-line blocking in HTTP/1.1, HTTP/2 and HTTP/3</li>
+<li><input disabled="" type="checkbox"> Describe TLS termination options and when to re-encrypt</li>
+<li><input disabled="" type="checkbox"> Configure HTTP and database connection pooling correctly in .NET</li>
+<li><input disabled="" type="checkbox"> Choose between polling, long polling, SSE and WebSockets for a feature</li>
+<li><input disabled="" type="checkbox"> Explain forward vs reverse proxy and SNAT port exhaustion</li>
+<li><input disabled="" type="checkbox"> Calculate whether a transfer is latency-bound or bandwidth-bound</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What happens when you type a URL?</strong> DNS resolves the host, TCP handshake, TLS handshake, HTTP request through edge/load balancer to an app server, response, then the browser renders and fetches sub-resources.</li>
+<li><strong>What is DNS TTL?</strong> How long resolvers cache a record; short TTLs enable faster changes, long TTLs reduce lookups.</li>
+<li><strong>Why can&#39;t you rely on DNS for instant failover?</strong> Clients and resolvers cache records, sometimes longer than the TTL.</li>
+<li><strong>TCP vs UDP?</strong> TCP is reliable, ordered and connection-oriented; UDP is connectionless and best-effort with lower overhead.</li>
+<li><strong>What does HTTP/2 improve over HTTP/1.1?</strong> Multiplexing many requests on one connection, binary framing and header compression.</li>
+<li><strong>What does HTTP/3 improve over HTTP/2?</strong> Runs on QUIC over UDP, removing TCP head-of-line blocking, with faster handshakes and connection migration.</li>
+<li><strong>What is TLS termination?</strong> Decrypting TLS at a proxy or load balancer so it can route and inspect traffic; optionally re-encrypt to backends.</li>
+<li><strong>Why use connection pooling?</strong> To avoid paying TCP and TLS handshakes and slow start on every request, and to bound connections to servers.</li>
+<li><strong>What is wrong with <code>new HttpClient()</code> per request?</strong> Each creates new connections; sockets pile up in TIME_WAIT and can exhaust ports. Use <code>IHttpClientFactory</code> or a shared handler.</li>
+<li><strong>WebSockets vs SSE?</strong> WebSockets are full duplex and support binary; SSE is server-to-client over plain HTTP with built-in reconnect.</li>
+<li><strong>How do you scale WebSocket servers?</strong> Track which server holds each connection, use a pub/sub backplane or a managed service (Azure SignalR, Web PubSub), and drain connections on deploy.</li>
+<li><strong>Forward vs reverse proxy?</strong> A forward proxy acts for clients reaching the internet; a reverse proxy acts for servers receiving client traffic.</li>
+<li><strong>What is SNAT port exhaustion?</strong> Running out of source ports when many outbound connections share few public IPs; fix with pooling, NAT Gateway and private endpoints.</li>
+<li><strong>Bandwidth vs latency?</strong> Bandwidth is data per second; latency is delay per trip. Small requests are latency-bound, large transfers bandwidth-bound.</li>
+<li><strong>What should a client do when a request times out?</strong> Treat the outcome as unknown; retry with backoff only if the operation is idempotent or uses an idempotency key.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../system-design/scalability-vertical-vs-horizontal/"><small>← Previous</small>Scalability: Vertical vs Horizontal</a>
+          <a class="next" href="../../system-design/cap-theorem-and-pacelc/"><small>Next →</small>CAP Theorem &amp; PACELC</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

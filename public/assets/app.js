@@ -62,7 +62,24 @@
   function renderTabs(activeId) {
     $("#techTabs").innerHTML = SITE.techs.map((t) =>
       `<a class="tech-tab ${t.id === activeId ? "active" : ""}" href="${link(t.id)}">${esc(t.shortTitle || t.title)}</a>`).join("");
+    fitTabs();
   }
+
+  // if the section tabs don't fit, fade the cut-off edge and keep the active tab in view
+  function fitTabs() {
+    const tabs = $("#techTabs");
+    if (!tabs) return;
+    const over = tabs.scrollWidth > tabs.clientWidth + 1;
+    tabs.classList.toggle("overflowing", over);
+    tabs.classList.toggle("at-end", over && tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 2);
+    const act = tabs.querySelector(".active");
+    if (over && act) tabs.scrollLeft = Math.max(0, act.offsetLeft - (tabs.clientWidth - act.offsetWidth) / 2);
+  }
+  addEventListener("resize", () => fitTabs(), { passive: true });
+  $("#techTabs")?.addEventListener("scroll", (e) => {
+    const t = e.currentTarget;
+    t.classList.toggle("at-end", t.scrollLeft + t.clientWidth >= t.scrollWidth - 2);
+  }, { passive: true });
 
   /* ---------- sidebar ---------- */
   function renderSidebar(tech, activeTopic) {
