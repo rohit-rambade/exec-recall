@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>.NET Collections Under the Hood · Data Structures &amp; Algorithms in C# · Exec Recall</title>
+  <meta name="description" content="How the built-in .NET collections are implemented internally and what that means for their performance: List&lt;T&gt;, Dictionary&lt;TKey,TValue&gt;, HashSet&lt;T&gt;, the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/dsa/dotnet-collections-under-the-hood/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content=".NET Collections Under the Hood · Data Structures &amp; Algorithms in C# · Exec Recall">
+  <meta property="og:description" content="How the built-in .NET collections are implemented internally and what that means for their performance: List&lt;T&gt;, Dictionary&lt;TKey,TValue&gt;, HashSet&lt;T&gt;, the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/dsa/dotnet-collections-under-the-hood/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content=".NET Collections Under the Hood · Data Structures &amp; Algorithms in C# · Exec Recall">
+  <meta name="twitter:description" content="How the built-in .NET collections are implemented internally and what that means for their performance: List&lt;T&gt;, Dictionary&lt;TKey,TValue&gt;, HashSet&lt;T&gt;, the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Data Structures & Algorithms in C#","item":"https://execrecall.vercel.app/dsa/"},{"@type":"ListItem","position":3,"name":".NET Collections Under the Hood","item":"https://execrecall.vercel.app/dsa/dotnet-collections-under-the-hood/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":".NET Collections Under the Hood","description":"How the built-in .NET collections are implemented internally and what that means for their performance: List\u003cT>, Dictionary\u003cTKey,TValue>, HashSet\u003cT>, the…","url":"https://execrecall.vercel.app/dsa/dotnet-collections-under-the-hood/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab active" href="../../dsa/">DSA</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">DS</span><span><h3>Data Structures &amp; Algorithms in C#</h3></span></div>
+      <ul class="side-list"><li><a href="../../dsa/introduction-to-dsa/"><span>Introduction to DSA</span></a></li><li><a href="../../dsa/big-o-and-complexity-analysis/"><span>Big-O &amp; Complexity Analysis</span></a></li><li><a href="../../dsa/recursion/"><span>Recursion</span></a></li><li><a href="../../dsa/arrays-in-depth/"><span>Arrays in Depth</span></a></li><li><a href="../../dsa/strings-and-stringbuilder-for-dsa/"><span>Strings &amp; StringBuilder for DSA</span></a></li><li><a href="../../dsa/dotnet-collections-under-the-hood/" class="active"><span>.NET Collections Under the Hood</span></a></li><li><a href="../../dsa/linked-lists/"><span>Linked Lists</span></a></li><li><a href="../../dsa/stacks/"><span>Stacks</span></a></li><li><a href="../../dsa/queues-and-deques/"><span>Queues &amp; Deques</span></a></li><li><a href="../../dsa/hash-tables/"><span>Hash Tables</span></a></li><li><a href="../../dsa/two-pointers/"><span>Two Pointers</span></a></li><li><a href="../../dsa/sliding-window/"><span>Sliding Window</span></a></li><li><a href="../../dsa/prefix-sums-and-difference-arrays/"><span>Prefix Sums &amp; Difference Arrays</span></a></li><li><a href="../../dsa/binary-search/"><span>Binary Search</span></a></li><li><a href="../../dsa/sorting-algorithms-i-simple-sorts/"><span>Sorting Algorithms I: Simple Sorts</span></a></li><li><a href="../../dsa/sorting-algorithms-ii-efficient-sorts/"><span>Sorting Algorithms II: Efficient Sorts</span></a></li><li><a href="../../dsa/bit-manipulation/"><span>Bit Manipulation</span></a></li><li><a href="../../dsa/trees-and-binary-trees/"><span>Trees &amp; Binary Trees</span></a></li><li><a href="../../dsa/tree-traversals/"><span>Tree Traversals</span></a></li><li><a href="../../dsa/binary-search-trees/"><span>Binary Search Trees</span></a></li><li><a href="../../dsa/balanced-trees/"><span>Balanced Trees</span></a></li><li><a href="../../dsa/heaps-and-priority-queues/"><span>Heaps &amp; Priority Queues</span></a></li><li><a href="../../dsa/tries/"><span>Tries</span></a></li><li><a href="../../dsa/advanced-trees-segment-trees-and-fenwick-trees/"><span>Advanced Trees: Segment Trees &amp; Fenwick Trees</span></a></li><li><a href="../../dsa/graphs-basics/"><span>Graphs Basics</span></a></li><li><a href="../../dsa/bfs-and-dfs/"><span>BFS &amp; DFS</span></a></li><li><a href="../../dsa/topological-sort-and-cycle-detection/"><span>Topological Sort &amp; Cycle Detection</span></a></li><li><a href="../../dsa/shortest-paths/"><span>Shortest Paths</span></a></li><li><a href="../../dsa/union-find-and-minimum-spanning-trees/"><span>Union-Find &amp; Minimum Spanning Trees</span></a></li><li><a href="../../dsa/backtracking/"><span>Backtracking</span></a></li><li><a href="../../dsa/greedy-algorithms/"><span>Greedy Algorithms</span></a></li><li><a href="../../dsa/dynamic-programming-i-foundations/"><span>Dynamic Programming I: Foundations</span></a></li><li><a href="../../dsa/dynamic-programming-ii-classic-problems/"><span>Dynamic Programming II: Classic Problems</span></a></li><li><a href="../../dsa/divide-and-conquer/"><span>Divide &amp; Conquer</span></a></li><li><a href="../../dsa/problem-solving-patterns-cheat-sheet/"><span>Problem-Solving Patterns Cheat Sheet</span></a></li><li><a href="../../dsa/capstone-building-a-mini-collections-library/"><span>Capstone: Building a Mini Collections Library</span></a></li><li><a href="../../dsa/dsa-interview-questions-and-practice/"><span>DSA Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../dsa/">Data Structures &amp; Algorithms in C#</a><span>/</span><span>.NET Collections Under the Hood</span></div>
+          <article class="md" id="md"><h1>.NET Collections Under the Hood</h1>
+<p>How the built-in .NET collections are implemented internally and what that means for their performance: <code>List&lt;T&gt;</code>, <code>Dictionary&lt;TKey,TValue&gt;</code>, <code>HashSet&lt;T&gt;</code>, the sorted collections, <code>LinkedList&lt;T&gt;</code>, <code>Queue&lt;T&gt;</code>, <code>Stack&lt;T&gt;</code>, <code>PriorityQueue&lt;TElement,TPriority&gt;</code>, immutable, frozen and concurrent collections, plus a Big-O comparison and a decision table for choosing the right one.</p>
+<h2>1. <code>List&lt;T&gt;</code>: a Dynamic Array</h2>
+<p><strong>Internals:</strong> a <code>T[] _items</code> backing array, an <code>int _size</code> (the <code>Count</code>) and a <code>_version</code> counter (used to detect modification during <code>foreach</code>).</p>
+<pre><code class="language-text">List&lt;int&gt; with Count = 5, Capacity = 8
+_items: [45000 | 120000 | 30000 | 85000 | 250000 |   0   |   0   |   0   ]
+         0       1        2       3       4        unused slots
+_size = 5
+</code></pre>
+<p><strong>Growth:</strong> <code>new List&lt;T&gt;()</code> starts with capacity 0 (shared empty array). The first <code>Add</code> allocates 4; whenever the array is full, capacity <strong>doubles</strong> (4, 8, 16, 32 ...) and existing items are copied. That makes <code>Add</code> amortised O(1) (see Big-O &amp; Complexity Analysis).</p>
+<pre><code class="language-csharp">var list = new List&lt;int&gt;();
+Console.WriteLine(list.Capacity);    // 0
+list.Add(1);
+Console.WriteLine(list.Capacity);    // 4
+for (int i = 0; i &lt; 4; i++) list.Add(i);
+Console.WriteLine(list.Capacity);    // 8
+
+var sized = new List&lt;int&gt;(10_000);   // pre-size: no resizes
+sized.EnsureCapacity(20_000);        // .NET 6+: grow once ahead of a bulk add
+sized.TrimExcess();                  // shrink capacity to Count (if &lt; 90% full)
+</code></pre>
+<p><strong>Key costs</strong></p>
+<ul>
+<li><code>list[i]</code>, <code>Count</code>, <code>Add</code> (amortised), <code>RemoveAt(Count - 1)</code>: O(1).</li>
+<li><code>Insert(i, x)</code>, <code>RemoveAt(i)</code>: O(n - i) because of <code>Array.Copy</code> shifting.</li>
+<li><code>Contains</code>, <code>IndexOf</code>, <code>Remove(x)</code>: O(n) linear scan using <code>EqualityComparer&lt;T&gt;.Default</code>.</li>
+<li><code>Sort</code>: O(n log n) introsort (unstable). <code>BinarySearch</code>: O(log n) on a sorted list.</li>
+<li><code>AddRange(ICollection&lt;T&gt;)</code>: one resize + one copy.</li>
+<li>Modifying the list during <code>foreach</code> throws <code>InvalidOperationException</code> (the version check).</li>
+<li><code>CollectionsMarshal.AsSpan(list)</code> exposes the backing array as a <code>Span&lt;T&gt;</code> (no bounds/version overhead; don&#39;t add or remove while using it).</li>
+</ul>
+<p><strong>Remove-many trick:</strong> removing items one by one in a loop is O(n²); use <code>RemoveAll(predicate)</code> (one O(n) compaction pass).</p>
+<h2>2. <code>Dictionary&lt;TKey,TValue&gt;</code>: Hash Table with Chaining in Arrays</h2>
+<p><strong>Internals:</strong> two arrays instead of node objects.</p>
+<ul>
+<li><code>int[] _buckets</code>: for each bucket, the (1-based) index of the first entry in its chain; 0 means empty.</li>
+<li><code>Entry[] _entries</code>: each <code>Entry</code> is a struct <code>{ uint hashCode; int next; TKey key; TValue value; }</code>. <code>next</code> is the index of the next entry in the same chain (-1 ends it).</li>
+<li><code>_freeList</code> / <code>_freeCount</code>: removed slots are linked into a free list and reused by the next add.</li>
+</ul>
+<pre><code class="language-text">Add 1001, 1008, 1003 with 7 buckets (bucket = hash % 7)
+1001 % 7 = 0, 1008 % 7 = 0, 1003 % 7 = 2
+
+_buckets:  [ 2 | 0 | 3 | 0 | 0 | 0 | 0 ]      (1-based entry index; 0 = empty)
+             b0       b2
+
+_entries:
+index  key   value   next
+0      1001  45000   -1
+1      1008  15000   0     &lt;- newest entry becomes the head of chain b0, points to entry 0
+2      1003  30000   -1
+
+Lookup 1001: hash -&gt; bucket 0 -&gt; entry 1 (1008, no) -&gt; next 0 (1001, yes)
+</code></pre>
+<pre><code class="language-mermaid">graph LR
+    B0[bucket 0] --&gt; E1[entry 1: 1008]
+    E1 --&gt; E0[entry 0: 1001]
+    B2[bucket 2] --&gt; E2[entry 2: 1003]
+</code></pre>
+<p><strong>Lookup steps:</strong> compute <code>comparer.GetHashCode(key)</code>, map to a bucket (<code>hash % buckets.Length</code>, using a fast-modulo multiply on 64-bit), walk the chain comparing stored hash codes first and then calling <code>Equals</code>.</p>
+<p><strong>Resizing:</strong> when <code>count == entries.Length</code>, the size grows to the <strong>next prime ≥ 2 × count</strong> (<code>HashHelpers.ExpandPrime</code>), and every entry is re-bucketed: O(n) once, amortised O(1) per add. Prime sizes spread keys better when hash codes have patterns. Pre-size with <code>new Dictionary&lt;K,V&gt;(capacity)</code> or <code>EnsureCapacity</code>.</p>
+<p><strong>Other details</strong></p>
+<ul>
+<li>Load factor is effectively 1 (as many buckets as entry slots); chains stay short with a good hash.</li>
+<li>Enumeration order is <strong>insertion order only if you never remove</strong>; it is not guaranteed. Use <code>OrderedDictionary&lt;TKey,TValue&gt;</code> (generic, .NET 9+) or a sorted dictionary if you need order.</li>
+<li>String keys: the default comparer starts with a fast non-randomised hash and switches to randomised hashing if a chain gets too long, which protects against hash-flooding attacks.</li>
+<li>Keys must not change their hash while in the dictionary. Mutable keys are a classic bug.</li>
+<li>Custom keys need consistent <code>Equals</code> and <code>GetHashCode</code> (records and tuples generate them for you).</li>
+</ul>
+<pre><code class="language-csharp">var claims = new Dictionary&lt;int, int&gt;(capacity: 7)
+{
+    [1001] = 45000, [1002] = 120000, [1003] = 30000
+};
+
+// One lookup instead of two (ContainsKey + indexer)
+if (claims.TryGetValue(1002, out int amount)) Console.WriteLine(amount);
+
+// Add if missing without double hashing
+claims.TryAdd(1004, 85000);
+
+// Update in place with a ref (no second lookup), .NET 6+
+ref int slot = ref CollectionsMarshal.GetValueRefOrAddDefault(claims, 1005, out bool existed);
+slot += 250000;
+
+// Case-insensitive string keys
+var byHospital = new Dictionary&lt;string, int&gt;(StringComparer.OrdinalIgnoreCase);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Average</th>
+<th>Worst</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Add</code>, <code>TryAdd</code>, <code>[key] = v</code></td>
+<td>O(1) amortised</td>
+<td>O(n) (resize or all collide)</td>
+</tr>
+<tr>
+<td><code>TryGetValue</code>, <code>ContainsKey</code>, <code>[key]</code></td>
+<td>O(1)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>Remove</code></td>
+<td>O(1)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>ContainsValue</code></td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Enumerate</td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+</tbody></table>
+<p>The Hash Tables page builds a hash table from scratch and compares chaining with open addressing.</p>
+<h2>3. <code>HashSet&lt;T&gt;</code></h2>
+<p>Same design as <code>Dictionary</code> (buckets + entries arrays, chaining via <code>next</code>, prime resizing) but entries hold only the value.</p>
+<pre><code class="language-csharp">var ids = new HashSet&lt;int&gt; { 1001, 1002, 1003 };
+bool added = ids.Add(1002);           // false: already present (use this instead of Contains + Add)
+ids.Remove(1001);
+
+var a = new HashSet&lt;int&gt; { 1, 2, 3 };
+var b = new HashSet&lt;int&gt; { 2, 3, 4 };
+a.IntersectWith(b);                   // a = {2, 3}       O(n)
+a.UnionWith(b);                       // a = {2, 3, 4}
+a.ExceptWith([4]);                    // a = {2, 3}
+bool sub = a.IsSubsetOf(b);           // true
+</code></pre>
+<p>Set operations are O(n) or O(n + m). Lookups are O(1) average. No ordering and no index access.</p>
+<h2>4. Sorted Collections: <code>SortedDictionary</code> vs <code>SortedList</code> vs <code>SortedSet</code></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>SortedDictionary&lt;K,V&gt;</code></th>
+<th><code>SortedList&lt;K,V&gt;</code></th>
+<th><code>SortedSet&lt;T&gt;</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Internals</td>
+<td>Red-black tree (wraps a <code>SortedSet</code> of key/value pairs)</td>
+<td>Two parallel sorted arrays: <code>keys[]</code>, <code>values[]</code></td>
+<td>Red-black tree</td>
+</tr>
+<tr>
+<td>Lookup</td>
+<td>O(log n)</td>
+<td>O(log n) binary search</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>Insert / remove</td>
+<td>O(log n)</td>
+<td>O(n) (shift arrays); O(1) amortised if appended in sorted order</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>Index access (<code>Keys[i]</code>)</td>
+<td>No (O(n) via LINQ)</td>
+<td>O(1)</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>Node per item (object overhead)</td>
+<td>Compact arrays</td>
+<td>Node per item</td>
+</tr>
+<tr>
+<td>Min / max</td>
+<td>O(log n) via <code>First()</code> on enumerator</td>
+<td>O(1): <code>Keys[0]</code>, <code>Keys[^1]</code></td>
+<td><code>Min</code>, <code>Max</code> O(log n)</td>
+</tr>
+<tr>
+<td>Range queries</td>
+<td>Not built in</td>
+<td>Binary search over <code>Keys</code></td>
+<td><code>GetViewBetween(lo, hi)</code></td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Many inserts/removes in random order</td>
+<td>Mostly-static or pre-sorted data, low memory</td>
+<td>Ordered unique items, range views</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">var sd = new SortedDictionary&lt;int, int&gt; { [85000] = 1004, [15000] = 1007, [45000] = 1001 };
+foreach (var (amount, id) in sd) Console.WriteLine($&quot;{amount}: {id}&quot;);   // ascending by amount
+
+var sl = new SortedList&lt;int, string&gt;();
+sl.Add(3, &quot;c&quot;); sl.Add(1, &quot;a&quot;); sl.Add(2, &quot;b&quot;);
+string first = sl.Values[0];          // &quot;a&quot;: index access
+int idx = sl.IndexOfKey(2);           // 1
+
+var amounts = new SortedSet&lt;int&gt; { 45000, 120000, 30000, 85000, 250000, 60000, 15000 };
+var mid = amounts.GetViewBetween(40000, 100000);   // {45000, 60000, 85000}
+int smallest = amounts.Min, largest = amounts.Max;
+</code></pre>
+<p>A <strong>red-black tree</strong> is a self-balancing BST that keeps height ≤ 2 log₂(n + 1), so every operation is O(log n). See Balanced Trees.</p>
+<p><strong>Note:</strong> <code>SortedSet&lt;T&gt;</code> and <code>SortedDictionary</code> use the comparer for equality: two items comparing as 0 are duplicates. Add a tie-breaker (e.g. <code>(amount, id)</code>) when sorting by non-unique values.</p>
+<h2>5. <code>LinkedList&lt;T&gt;</code>: Doubly Linked and Circular</h2>
+<p>Each <code>LinkedListNode&lt;T&gt;</code> has <code>Value</code>, <code>Next</code>, <code>Previous</code> and a reference to its owning list. Internally the list keeps only <code>head</code>; the nodes form a <strong>circular</strong> ring (<code>head.prev</code> is the tail), but the public <code>Next</code>/<code>Previous</code> properties return <code>null</code> at the ends.</p>
+<pre><code class="language-mermaid">graph LR
+    H[head 1001] --&gt; N2[1002]
+    N2 --&gt; N3[1003]
+    N3 -. &quot;tail.next = head&quot; .-&gt; H
+</code></pre>
+<pre><code class="language-csharp">var ll = new LinkedList&lt;int&gt;([1001, 1002, 1003]);
+LinkedListNode&lt;int&gt; node = ll.Find(1002)!;      // O(n)
+ll.AddAfter(node, 1004);                        // O(1) given the node
+ll.AddFirst(1000);                              // O(1)
+ll.Remove(node);                                // O(1) given the node
+ll.RemoveLast();                                // O(1)
+int last = ll.Last!.Value;                      // O(1), tail via head.prev
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AddFirst</code>, <code>AddLast</code>, <code>RemoveFirst</code>, <code>RemoveLast</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>AddBefore/AddAfter(node)</code>, <code>Remove(node)</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>Find(value)</code>, <code>Contains</code>, <code>Remove(value)</code></td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Index access</td>
+<td>Not supported (O(n) via LINQ)</td>
+</tr>
+</tbody></table>
+<p><strong>When useful:</strong> O(1) removal when you already hold the node, e.g. an LRU cache (<code>Dictionary&lt;key, LinkedListNode&lt;...&gt;&gt;</code> + <code>LinkedList</code>). Otherwise <code>List&lt;T&gt;</code> usually wins thanks to cache locality and less memory (each node is a separate heap object, ~48 bytes overhead). See Linked Lists.</p>
+<h2>6. <code>Queue&lt;T&gt;</code> and <code>Stack&lt;T&gt;</code></h2>
+<p><strong><code>Stack&lt;T&gt;</code>:</strong> a <code>T[]</code> plus <code>_size</code>. <code>Push</code> writes at <code>_size</code> and grows by doubling; <code>Pop</code> reads <code>_size - 1</code>. LIFO.</p>
+<p><strong><code>Queue&lt;T&gt;</code>:</strong> a <strong>circular buffer</strong>: <code>T[] _array</code>, <code>_head</code>, <code>_tail</code>, <code>_size</code>. Enqueue writes at <code>_tail</code>, dequeue reads at <code>_head</code>; both indices wrap around to 0. When full, it allocates a doubled array and copies the items in order (head first). FIFO.</p>
+<pre><code class="language-text">Queue capacity 4 after: Enqueue 1,2,3,4; Dequeue, Dequeue; Enqueue 5,6
+
+index:   0   1   2   3
+array: [ 5 | 6 | 3 | 4 ]
+              ^tail=2 (next write)
+          head=2 -&gt; Dequeue order: 3, 4, 5, 6
+</code></pre>
+<pre><code class="language-csharp">var stack = new Stack&lt;int&gt;();
+stack.Push(1); stack.Push(2);
+int top = stack.Peek();                     // 2
+if (stack.TryPop(out int popped)) { }       // safe pop
+
+var queue = new Queue&lt;int&gt;();
+queue.Enqueue(1001); queue.Enqueue(1002);
+int front = queue.Dequeue();                // 1001
+bool ok = queue.TryPeek(out int next);      // 1002
+</code></pre>
+<p>All core operations are O(1) (push/enqueue amortised). <code>Contains</code> is O(n). For a double-ended queue there is no built-in <code>Deque&lt;T&gt;</code>; use <code>LinkedList&lt;T&gt;</code> or write a circular buffer (see Queues &amp; Deques).</p>
+<h2>7. <code>PriorityQueue&lt;TElement,TPriority&gt;</code> (.NET 6+)</h2>
+<p><strong>Internals:</strong> an array-backed <strong>quaternary (4-ary) min-heap</strong> of <code>(TElement, TPriority)</code> tuples. Each node has up to 4 children: children of index i are at <code>4i + 1 ... 4i + 4</code>, parent at <code>(i - 1) / 4</code>. A 4-ary heap is shallower than a binary heap (log₄ n levels), which means fewer swaps on enqueue and better cache use.</p>
+<pre><code class="language-csharp">var pq = new PriorityQueue&lt;int, int&gt;();            // element = claim id, priority = amount
+pq.Enqueue(1001, 45000);
+pq.Enqueue(1005, 250000);
+pq.Enqueue(1007, 15000);
+
+int smallestId = pq.Dequeue();                     // 1007 (lowest priority value first)
+pq.TryPeek(out int id, out int amt);               // 1001, 45000
+
+// Max-heap: reverse the comparer
+var maxPq = new PriorityQueue&lt;int, int&gt;(Comparer&lt;int&gt;.Create((a, b) =&gt; b.CompareTo(a)));
+
+// Build from a sequence in O(n) (heapify)
+var built = new PriorityQueue&lt;int, int&gt;([(1001, 45000), (1002, 120000), (1003, 30000)]);
+
+// Push then pop in one step: cheaper than Enqueue + Dequeue
+int popped = pq.EnqueueDequeue(1008, 5000);        // returns 1008 immediately (it is the min)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Enqueue</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>Dequeue</code>, <code>EnqueueDequeue</code>, <code>DequeueEnqueue</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>Peek</code>, <code>TryPeek</code>, <code>Count</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Constructor from items / <code>EnqueueRange</code> on empty queue</td>
+<td>O(n) heapify</td>
+</tr>
+<tr>
+<td><code>Remove(element, ...)</code> (.NET 9+)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>UnorderedItems</code> enumeration</td>
+<td>O(n), heap order not sorted</td>
+</tr>
+</tbody></table>
+<p><strong>Limitations to know</strong></p>
+<ul>
+<li><strong>No decrease-key / update-priority.</strong> For Dijkstra, enqueue a duplicate with the new priority and skip stale entries when dequeued (&quot;lazy deletion&quot;). See Shortest Paths.</li>
+<li><strong>Not stable:</strong> equal priorities come out in no particular order. Use a tuple priority <code>(amount, sequence)</code> for FIFO among ties.</li>
+<li><strong>Enumeration is unordered.</strong> To get sorted output you must dequeue repeatedly.</li>
+<li>Min-heap by default; supply a reversed comparer for max-heap behaviour.</li>
+</ul>
+<p>Heaps &amp; Priority Queues builds one from scratch.</p>
+<h2>8. Immutable, Frozen and Concurrent Collections</h2>
+<h3>Immutable collections (<code>System.Collections.Immutable</code>)</h3>
+<p>Every &quot;modification&quot; returns a new collection that <strong>shares structure</strong> with the old one. Safe to share between threads with no locking; good for snapshots and functional-style code.</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Internals</th>
+<th>Lookup</th>
+<th>Add</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ImmutableArray&lt;T&gt;</code></td>
+<td>Wraps a plain array</td>
+<td>O(1) index</td>
+<td>O(n) (copies)</td>
+</tr>
+<tr>
+<td><code>ImmutableList&lt;T&gt;</code></td>
+<td>AVL tree</td>
+<td>O(log n) index</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>ImmutableDictionary&lt;K,V&gt;</code></td>
+<td>AVL tree of hash buckets</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>ImmutableHashSet&lt;T&gt;</code></td>
+<td>AVL tree of hash buckets</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>ImmutableSortedDictionary</code> / <code>SortedSet</code></td>
+<td>AVL tree</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+</tr>
+</tbody></table>
+<p>Use builders (<code>ImmutableList.CreateBuilder&lt;T&gt;()</code>) for bulk construction. Prefer <code>ImmutableArray&lt;T&gt;</code> for read-mostly data, as it is as fast as an array to read.</p>
+<h3>Frozen collections (.NET 8+)</h3>
+<p><code>FrozenDictionary&lt;TKey,TValue&gt;</code> and <code>FrozenSet&lt;T&gt;</code> (in <code>System.Collections.Frozen</code>) are <strong>built once, read many times</strong>. Creation is slower because it analyses the keys and picks an optimised layout (for example, for strings it may hash only a distinguishing substring or bucket by length). Reads are faster than <code>Dictionary</code>.</p>
+<pre><code class="language-csharp">using System.Collections.Frozen;
+
+FrozenDictionary&lt;int, string&gt; hospitals = new Dictionary&lt;int, string&gt;
+{
+    [1] = &quot;City General&quot;, [2] = &quot;St. Mary&quot;, [3] = &quot;Riverside&quot;
+}.ToFrozenDictionary();
+
+FrozenSet&lt;string&gt; blockedCodes = new[] { &quot;X01&quot;, &quot;X02&quot;, &quot;Z99&quot; }.ToFrozenSet(StringComparer.Ordinal);
+bool blocked = blockedCodes.Contains(&quot;X02&quot;);
+</code></pre>
+<p>Use for configuration, lookup tables and reference data loaded at startup. No add/remove at all.</p>
+<h3>Concurrent collections (<code>System.Collections.Concurrent</code>), briefly</h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Internals</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ConcurrentDictionary&lt;K,V&gt;</code></td>
+<td>Hash table with striped locks; lock-free reads</td>
+<td>Shared caches; <code>GetOrAdd</code>, <code>AddOrUpdate</code></td>
+</tr>
+<tr>
+<td><code>ConcurrentQueue&lt;T&gt;</code></td>
+<td>Lock-free linked segments of arrays</td>
+<td>Producer/consumer FIFO</td>
+</tr>
+<tr>
+<td><code>ConcurrentStack&lt;T&gt;</code></td>
+<td>Lock-free linked list</td>
+<td>LIFO across threads</td>
+</tr>
+<tr>
+<td><code>ConcurrentBag&lt;T&gt;</code></td>
+<td>Thread-local lists with work stealing</td>
+<td>Order doesn&#39;t matter, same thread adds and takes</td>
+</tr>
+<tr>
+<td><code>BlockingCollection&lt;T&gt;</code></td>
+<td>Wraps the above with blocking/bounding</td>
+<td>Classic producer/consumer</td>
+</tr>
+<tr>
+<td><code>Channel&lt;T&gt;</code> (System.Threading.Channels)</td>
+<td>Async queue</td>
+<td>Modern async producer/consumer</td>
+</tr>
+</tbody></table>
+<p>Note <code>GetOrAdd(key, factory)</code> may run the factory more than once under contention; wrap the value in <code>Lazy&lt;T&gt;</code> if that matters. Single-threaded DSA code should never use concurrent collections: they are slower.</p>
+<h2>9. Big-O Comparison Table</h2>
+<p>Average case; n = number of items.</p>
+<table>
+<thead>
+<tr>
+<th>Collection</th>
+<th>Access by index</th>
+<th>Search / lookup</th>
+<th>Insert</th>
+<th>Delete</th>
+<th>Min/Max</th>
+<th>Ordered?</th>
+<th>Memory</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>T[]</code></td>
+<td>O(1)</td>
+<td>O(n), O(log n) sorted</td>
+<td>n/a (fixed)</td>
+<td>n/a</td>
+<td>O(n)</td>
+<td>By index</td>
+<td>Lowest</td>
+</tr>
+<tr>
+<td><code>List&lt;T&gt;</code></td>
+<td>O(1)</td>
+<td>O(n)</td>
+<td>O(1)* end, O(n) middle</td>
+<td>O(1) end, O(n) middle</td>
+<td>O(n)</td>
+<td>By index</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><code>LinkedList&lt;T&gt;</code></td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>O(1) at node/ends</td>
+<td>O(1) at node/ends</td>
+<td>O(n)</td>
+<td>Insertion</td>
+<td>High (nodes)</td>
+</tr>
+<tr>
+<td><code>Stack&lt;T&gt;</code></td>
+<td>n/a</td>
+<td>O(n)</td>
+<td>O(1)* push</td>
+<td>O(1) pop</td>
+<td>n/a</td>
+<td>LIFO</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><code>Queue&lt;T&gt;</code></td>
+<td>n/a</td>
+<td>O(n)</td>
+<td>O(1)* enqueue</td>
+<td>O(1) dequeue</td>
+<td>n/a</td>
+<td>FIFO</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><code>Dictionary&lt;K,V&gt;</code></td>
+<td>n/a</td>
+<td>O(1)</td>
+<td>O(1)*</td>
+<td>O(1)</td>
+<td>O(n)</td>
+<td>No</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td><code>HashSet&lt;T&gt;</code></td>
+<td>n/a</td>
+<td>O(1)</td>
+<td>O(1)*</td>
+<td>O(1)</td>
+<td>O(n)</td>
+<td>No</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td><code>SortedDictionary&lt;K,V&gt;</code></td>
+<td>n/a</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>Sorted keys</td>
+<td>High (nodes)</td>
+</tr>
+<tr>
+<td><code>SortedList&lt;K,V&gt;</code></td>
+<td>O(1)</td>
+<td>O(log n)</td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>O(1)</td>
+<td>Sorted keys</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><code>SortedSet&lt;T&gt;</code></td>
+<td>n/a</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>Sorted</td>
+<td>High (nodes)</td>
+</tr>
+<tr>
+<td><code>PriorityQueue&lt;E,P&gt;</code></td>
+<td>n/a</td>
+<td>O(n)</td>
+<td>O(log n)</td>
+<td>O(log n) min</td>
+<td>O(1) min</td>
+<td>Heap</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><code>FrozenDictionary&lt;K,V&gt;</code></td>
+<td>n/a</td>
+<td>O(1), fastest</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>O(n)</td>
+<td>No</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td><code>ImmutableList&lt;T&gt;</code></td>
+<td>O(log n)</td>
+<td>O(n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>O(n)</td>
+<td>By index</td>
+<td>High</td>
+</tr>
+</tbody></table>
+<p>* amortised; worst case O(n) when the backing array resizes. Hash-based worst case is O(n) with heavy collisions.</p>
+<h2>10. Choosing the Right Collection</h2>
+<table>
+<thead>
+<tr>
+<th>You need...</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fixed-size data, max speed</td>
+<td><code>T[]</code> / <code>Span&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>Growable ordered list, index access</td>
+<td><code>List&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>Fast &quot;have I seen this?&quot;</td>
+<td><code>HashSet&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>Fast key → value lookup</td>
+<td><code>Dictionary&lt;TKey,TValue&gt;</code></td>
+</tr>
+<tr>
+<td>Keys kept sorted, frequent inserts/removes</td>
+<td><code>SortedDictionary&lt;TKey,TValue&gt;</code></td>
+</tr>
+<tr>
+<td>Keys sorted, mostly read, index access, low memory</td>
+<td><code>SortedList&lt;TKey,TValue&gt;</code></td>
+</tr>
+<tr>
+<td>Sorted unique items, range queries, floor/ceiling</td>
+<td><code>SortedSet&lt;T&gt;</code> (<code>GetViewBetween</code>)</td>
+</tr>
+<tr>
+<td>Insertion-ordered dictionary</td>
+<td><code>OrderedDictionary&lt;TKey,TValue&gt;</code> (.NET 9+)</td>
+</tr>
+<tr>
+<td>LIFO (undo, DFS, matching brackets)</td>
+<td><code>Stack&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>FIFO (BFS, job processing)</td>
+<td><code>Queue&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>Always take smallest/largest next (scheduling, Dijkstra, top-K)</td>
+<td><code>PriorityQueue&lt;TElement,TPriority&gt;</code></td>
+</tr>
+<tr>
+<td>O(1) removal given a node, LRU cache</td>
+<td><code>LinkedList&lt;T&gt;</code> + <code>Dictionary</code></td>
+</tr>
+<tr>
+<td>Lookup table built once at startup</td>
+<td><code>FrozenDictionary</code> / <code>FrozenSet</code> (.NET 8+)</td>
+</tr>
+<tr>
+<td>Thread-safe snapshots, no locks</td>
+<td><code>ImmutableArray&lt;T&gt;</code>, <code>ImmutableDictionary</code></td>
+</tr>
+<tr>
+<td>Shared mutable map across threads</td>
+<td><code>ConcurrentDictionary&lt;TKey,TValue&gt;</code></td>
+</tr>
+<tr>
+<td>Count occurrences</td>
+<td><code>Dictionary&lt;T,int&gt;</code> (or <code>int[26]</code> for letters)</td>
+</tr>
+<tr>
+<td>Large set of small non-negative ints / flags</td>
+<td><code>bool[]</code> or <code>BitArray</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">graph TD
+    A[Need key lookup?] --&gt;|Yes| B[Need sorted keys?]
+    A --&gt;|No| C[Need order of processing?]
+    B --&gt;|Yes| D[SortedDictionary or SortedList]
+    B --&gt;|No| E[Dictionary or HashSet]
+    C --&gt;|LIFO| F[Stack]
+    C --&gt;|FIFO| G[Queue]
+    C --&gt;|By priority| H[PriorityQueue]
+    C --&gt;|By index| I[List or array]
+</code></pre>
+<h2>11. Capacity Tips</h2>
+<ul>
+<li><strong>Pre-size</strong> when you know the count: <code>new List&lt;T&gt;(n)</code>, <code>new Dictionary&lt;K,V&gt;(n)</code>, <code>new HashSet&lt;T&gt;(n)</code>, <code>new StringBuilder(n)</code>. Avoids repeated resize-and-copy and reduces garbage.</li>
+<li><code>EnsureCapacity(n)</code> (List, Dictionary, HashSet, Queue, Stack, PriorityQueue in .NET 6+) grows once before a bulk add.</li>
+<li><code>TrimExcess()</code> returns unused capacity after a big removal, if the collection will live long.</li>
+<li>Collection expressions (<code>[1, 2, 3]</code>, <code>[.. a, .. b]</code>) size the target exactly when the count is known.</li>
+<li>Avoid LINQ <code>ToList()</code> in hot loops; reuse a list with <code>Clear()</code> (keeps capacity).</li>
+<li>Large arrays (≥ 85,000 bytes) live on the Large Object Heap; repeated resizing of big lists creates LOH garbage. Consider <code>ArrayPool&lt;T&gt;.Shared.Rent</code> for temporary buffers.</li>
+<li>For struct keys, implement <code>IEquatable&lt;T&gt;</code> (or use a <code>record struct</code>) to avoid boxing in <code>EqualityComparer&lt;T&gt;.Default</code>.</li>
+</ul>
+<pre><code class="language-csharp">var pool = ArrayPool&lt;int&gt;.Shared;
+int[] buffer = pool.Rent(1_000_000);    // may be larger than requested
+try { /* use buffer.AsSpan(0, 1_000_000) */ }
+finally { pool.Return(buffer); }
+</code></pre>
+<h2>12. Practice Problems</h2>
+<h3>1. Pick the collection (Easy)</h3>
+<p>Choose a collection for each scenario. Answers follow.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Scenario</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a</td>
+<td>Check whether each of 1M incoming claim IDs has already been processed</td>
+</tr>
+<tr>
+<td>b</td>
+<td>Process claims strictly in arrival order</td>
+</tr>
+<tr>
+<td>c</td>
+<td>Always process the highest-amount pending claim next while new claims keep arriving</td>
+</tr>
+<tr>
+<td>d</td>
+<td>Show claims grouped by amount bands, need &quot;all claims between 40000 and 100000&quot; quickly as claims are added and removed</td>
+</tr>
+<tr>
+<td>e</td>
+<td>Look up hospital names by code; table loaded once at startup, read millions of times</td>
+</tr>
+<tr>
+<td>f</td>
+<td>Undo stack for a claim-editing form</td>
+</tr>
+<tr>
+<td>g</td>
+<td>Cache of the 1,000 most recently viewed claims, evicting the least recently used</td>
+</tr>
+<tr>
+<td>h</td>
+<td>Count how many claims each hospital submitted</td>
+</tr>
+</tbody></table>
+<p><strong>Answers</strong></p>
+<ul>
+<li>a: <code>HashSet&lt;int&gt;</code>: O(1) <code>Contains</code>/<code>Add</code>.</li>
+<li>b: <code>Queue&lt;Claim&gt;</code>: FIFO, O(1) enqueue/dequeue.</li>
+<li>c: <code>PriorityQueue&lt;Claim, decimal&gt;</code> with a descending comparer (or negate the amount): O(log n) per operation.</li>
+<li>d: <code>SortedSet&lt;(int Amount, int Id)&gt;</code> with <code>GetViewBetween</code>: O(log n) inserts/removes, range views; the <code>Id</code> tie-breaker keeps equal amounts distinct.</li>
+<li>e: <code>FrozenDictionary&lt;string, string&gt;</code> (.NET 8+), or <code>Dictionary</code> on older versions.</li>
+<li>f: <code>Stack&lt;EditAction&gt;</code>: LIFO.</li>
+<li>g: <code>Dictionary&lt;int, LinkedListNode&lt;Claim&gt;&gt;</code> + <code>LinkedList&lt;Claim&gt;</code>: O(1) get, move-to-front and evict-last.</li>
+<li>h: <code>Dictionary&lt;string, int&gt;</code> with <code>CollectionsMarshal.GetValueRefOrAddDefault</code> or <code>TryGetValue</code> + set.</li>
+</ul>
+<h3>2. Group anagrams (Medium)</h3>
+<p>Given a list of words, group together words that are rearrangements of each other.</p>
+<p><strong>Approach:</strong> words are anagrams exactly when their sorted letters are equal, so use the sorted string as a dictionary key. For lowercase words, a count-based key (26 counts) avoids sorting.</p>
+<pre><code class="language-text">[&quot;eat&quot;, &quot;tea&quot;, &quot;tan&quot;, &quot;ate&quot;, &quot;nat&quot;, &quot;bat&quot;]
+word  key
+eat   aet
+tea   aet
+tan   ant
+ate   aet
+nat   ant
+bat   abt
+Groups: [eat, tea, ate], [tan, nat], [bat]
+</code></pre>
+<pre><code class="language-csharp">static List&lt;List&lt;string&gt;&gt; GroupAnagrams(string[] words)
+{
+    var groups = new Dictionary&lt;string, List&lt;string&gt;&gt;(words.Length);
+    foreach (string w in words)
+    {
+        char[] chars = w.ToCharArray();
+        Array.Sort(chars);
+        string key = new(chars);
+
+        ref List&lt;string&gt;? bucket = ref CollectionsMarshal.GetValueRefOrAddDefault(groups, key, out _);
+        bucket ??= [];
+        bucket.Add(w);
+    }
+    return [.. groups.Values];
+}
+</code></pre>
+<p><strong>Complexity:</strong> O(n · k log k) time for n words of length up to k (sorting each), O(n · k) space. With a 26-count key: O(n · k) time.</p>
+<h3>3. Contains duplicate (Easy)</h3>
+<p>Return <code>true</code> if any value appears at least twice.</p>
+<p><strong>Approach:</strong> <code>HashSet&lt;T&gt;.Add</code> returns <code>false</code> when the value already exists, so one pass is enough.</p>
+<pre><code class="language-text">[1001, 1002, 1003, 1001]
+Add 1001 -&gt; true
+Add 1002 -&gt; true
+Add 1003 -&gt; true
+Add 1001 -&gt; false -&gt; duplicate found
+</code></pre>
+<pre><code class="language-csharp">static bool ContainsDuplicate(int[] nums)
+{
+    var seen = new HashSet&lt;int&gt;(nums.Length);
+    foreach (int x in nums)
+        if (!seen.Add(x)) return true;
+    return false;
+}
+</code></pre>
+<p><strong>Complexity:</strong> O(n) time, O(n) space. Alternatives: sort and compare neighbours (O(n log n), O(1) extra space); <code>nums.Length != nums.Distinct().Count()</code> (always O(n) with no early exit). Variant: &quot;duplicate within k indices&quot; uses a sliding window <code>HashSet</code> (see Sliding Window).</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li><code>List&lt;T&gt;</code> is a dynamic array: starts at capacity 4 on first add, doubles when full; middle insert/remove is O(n).</li>
+<li><code>Dictionary</code>/<code>HashSet</code> use a <code>buckets</code> array plus an <code>entries</code> array; collisions are chained through the <code>next</code> index; they resize to the next prime ≥ 2 × count.</li>
+<li>Hash lookups are O(1) average and O(n) worst; keys must have stable, consistent <code>Equals</code>/<code>GetHashCode</code>.</li>
+<li><code>SortedDictionary</code> and <code>SortedSet</code> are red-black trees (O(log n)); <code>SortedList</code> is two sorted arrays (O(n) insert, O(1) index, low memory).</li>
+<li><code>LinkedList&lt;T&gt;</code> is doubly linked and circular internally; O(1) only when you already hold the node.</li>
+<li><code>Queue&lt;T&gt;</code> is a circular buffer; <code>Stack&lt;T&gt;</code> is an array; both are O(1) per operation.</li>
+<li><code>PriorityQueue&lt;TElement,TPriority&gt;</code> is a 4-ary min-heap: no decrease-key, not stable, unordered enumeration.</li>
+<li>Frozen collections (.NET 8+) trade slow creation for the fastest reads; immutable collections share structure for safe snapshots.</li>
+<li>Pre-size collections and use <code>TryGetValue</code>, <code>TryAdd</code> and <code>HashSet.Add</code>&#39;s return value to avoid double lookups.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">var list = new List&lt;int&gt;(n);                    list.EnsureCapacity(m); list.RemoveAll(x =&gt; x &lt; 0);
+var dict = new Dictionary&lt;int, int&gt;(n);         dict.TryGetValue(k, out var v); dict.TryAdd(k, v);
+ref var c = ref CollectionsMarshal.GetValueRefOrAddDefault(dict, k, out _); c++;   // counter
+var set = new HashSet&lt;int&gt;(n);                  if (!set.Add(x)) { /* duplicate */ }
+var sset = new SortedSet&lt;int&gt;(items);           var view = sset.GetViewBetween(lo, hi); int mn = sset.Min;
+var sd = new SortedDictionary&lt;int, string&gt;();   var sl = new SortedList&lt;int, string&gt;();
+var stack = new Stack&lt;int&gt;();                   stack.Push(x); stack.TryPop(out var top);
+var queue = new Queue&lt;int&gt;();                   queue.Enqueue(x); queue.TryDequeue(out var front);
+var minPq = new PriorityQueue&lt;string, int&gt;();   minPq.Enqueue(&quot;a&quot;, 5); minPq.TryDequeue(out var e, out var p);
+var maxPq = new PriorityQueue&lt;string, int&gt;(Comparer&lt;int&gt;.Create((a, b) =&gt; b.CompareTo(a)));
+var lru = new LinkedList&lt;int&gt;();                var node = lru.AddFirst(x); lru.Remove(node); lru.AddFirst(node);
+var frozen = dict.ToFrozenDictionary();         // .NET 8+
+var keys = new HashSet&lt;string&gt;(StringComparer.OrdinalIgnoreCase);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain how <code>List&lt;T&gt;</code> grows and why <code>Add</code> is amortised O(1)</li>
+<li><input disabled="" type="checkbox"> Draw <code>Dictionary</code>&#39;s buckets and entries arrays for three colliding keys</li>
+<li><input disabled="" type="checkbox"> Explain why dictionaries resize to primes and what load factor they use</li>
+<li><input disabled="" type="checkbox"> Compare <code>SortedDictionary</code>, <code>SortedList</code> and <code>SortedSet</code></li>
+<li><input disabled="" type="checkbox"> Explain the circular buffer in <code>Queue&lt;T&gt;</code></li>
+<li><input disabled="" type="checkbox"> Use <code>PriorityQueue</code> as a max-heap and handle missing decrease-key</li>
+<li><input disabled="" type="checkbox"> Know when to use frozen vs immutable vs concurrent collections</li>
+<li><input disabled="" type="checkbox"> Pick the right collection for 8 common scenarios</li>
+<li><input disabled="" type="checkbox"> Avoid double lookups with <code>TryGetValue</code>, <code>TryAdd</code>, <code>GetValueRefOrAddDefault</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How does <code>List&lt;T&gt;</code> grow?</strong> It doubles its backing array&#39;s capacity (starting at 4) and copies items when full.</li>
+<li><strong>What is the complexity of <code>List&lt;T&gt;.Insert(0, x)</code>?</strong> O(n), because every element shifts right.</li>
+<li><strong>How is <code>Dictionary&lt;TKey,TValue&gt;</code> implemented?</strong> A <code>buckets</code> int array pointing into an <code>entries</code> array of structs; collisions form chains through each entry&#39;s <code>next</code> index.</li>
+<li><strong>Why prime-sized buckets?</strong> Primes spread hash codes with regular patterns more evenly across buckets.</li>
+<li><strong>What happens if a key&#39;s hash code changes after insertion?</strong> The entry sits in the wrong bucket and can no longer be found.</li>
+<li><strong>Is <code>Dictionary</code> enumeration ordered?</strong> Not guaranteed; it often looks like insertion order until removals happen. Use <code>OrderedDictionary&lt;TKey,TValue&gt;</code> (.NET 9+) or a sorted collection.</li>
+<li><strong><code>SortedList</code> vs <code>SortedDictionary</code>?</strong> <code>SortedList</code> uses arrays (less memory, index access, O(n) insert); <code>SortedDictionary</code> is a red-black tree (O(log n) insert, more memory).</li>
+<li><strong>What data structure backs <code>SortedSet&lt;T&gt;</code>?</strong> A red-black tree.</li>
+<li><strong>How is <code>Queue&lt;T&gt;</code> implemented?</strong> A circular array buffer with head and tail indices that wrap around, doubling when full.</li>
+<li><strong>What kind of heap is <code>PriorityQueue</code>?</strong> An array-based 4-ary min-heap.</li>
+<li><strong>How do you do Dijkstra without decrease-key?</strong> Enqueue the node again with the new distance and skip entries whose distance is stale when dequeued.</li>
+<li><strong>Is <code>PriorityQueue</code> stable?</strong> No; add a sequence number to the priority for FIFO among ties.</li>
+<li><strong>When should you use <code>FrozenDictionary</code>?</strong> For lookup data built once and read many times; creation is slower, reads are faster.</li>
+<li><strong>Immutable vs frozen collections?</strong> Immutable supports cheap &quot;modified copies&quot; via structural sharing; frozen cannot be modified at all but reads faster.</li>
+<li><strong>When is <code>LinkedList&lt;T&gt;</code> better than <code>List&lt;T&gt;</code>?</strong> When you hold node references and need O(1) insert/remove in the middle, as in an LRU cache.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../dsa/strings-and-stringbuilder-for-dsa/"><small>← Previous</small>Strings &amp; StringBuilder for DSA</a>
+          <a class="next" href="../../dsa/linked-lists/"><small>Next →</small>Linked Lists</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
