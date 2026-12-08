@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scope, Hoisting &amp; the Temporal Dead Zone · JavaScript · Exec Recall</title>
+  <meta name="description" content="How JavaScript decides which variable a name refers to: the four kinds of scope, lexical scoping and the scope chain, hoisting of var, functions, let, const…">
+  <link rel="canonical" href="https://execrecall.vercel.app/javascript/scope-hoisting-and-the-temporal-dead-zone/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Scope, Hoisting &amp; the Temporal Dead Zone · JavaScript · Exec Recall">
+  <meta property="og:description" content="How JavaScript decides which variable a name refers to: the four kinds of scope, lexical scoping and the scope chain, hoisting of var, functions, let, const…">
+  <meta property="og:url" content="https://execrecall.vercel.app/javascript/scope-hoisting-and-the-temporal-dead-zone/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Scope, Hoisting &amp; the Temporal Dead Zone · JavaScript · Exec Recall">
+  <meta name="twitter:description" content="How JavaScript decides which variable a name refers to: the four kinds of scope, lexical scoping and the scope chain, hoisting of var, functions, let, const…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"JavaScript","item":"https://execrecall.vercel.app/javascript/"},{"@type":"ListItem","position":3,"name":"Scope, Hoisting & the Temporal Dead Zone","item":"https://execrecall.vercel.app/javascript/scope-hoisting-and-the-temporal-dead-zone/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Scope, Hoisting & the Temporal Dead Zone","description":"How JavaScript decides which variable a name refers to: the four kinds of scope, lexical scoping and the scope chain, hoisting of var, functions, let, const…","url":"https://execrecall.vercel.app/javascript/scope-hoisting-and-the-temporal-dead-zone/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">JS</span><span><h3>JavaScript</h3></span></div>
+      <ul class="side-list"><li><a href="../../javascript/introduction-to-javascript/"><span>Introduction to JavaScript</span></a></li><li><a href="../../javascript/setup-and-tools/"><span>Setup &amp; Tools</span></a></li><li><a href="../../javascript/variables-types-and-values/"><span>Variables, Types &amp; Values</span></a></li><li><a href="../../javascript/operators-and-type-coercion/"><span>Operators &amp; Type Coercion</span></a></li><li><a href="../../javascript/control-flow-and-loops/"><span>Control Flow &amp; Loops</span></a></li><li><a href="../../javascript/functions/"><span>Functions</span></a></li><li><a href="../../javascript/scope-hoisting-and-the-temporal-dead-zone/" class="active"><span>Scope, Hoisting &amp; the Temporal Dead Zone</span></a></li><li><a href="../../javascript/closures/"><span>Closures</span></a></li><li><a href="../../javascript/strings-and-template-literals/"><span>Strings &amp; Template Literals</span></a></li><li><a href="../../javascript/numbers-math-and-dates/"><span>Numbers, Math &amp; Dates</span></a></li><li><a href="../../javascript/arrays-and-array-methods/"><span>Arrays &amp; Array Methods</span></a></li><li><a href="../../javascript/objects-in-depth/"><span>Objects in Depth</span></a></li><li><a href="../../javascript/maps-sets-weakmap-and-weakset/"><span>Maps, Sets, WeakMap &amp; WeakSet</span></a></li><li><a href="../../javascript/json-and-data-handling/"><span>JSON &amp; Data Handling</span></a></li><li><a href="../../javascript/destructuring-spread-and-rest-in-depth/"><span>Destructuring, Spread &amp; Rest in Depth</span></a></li><li><a href="../../javascript/the-this-keyword/"><span>The this Keyword</span></a></li><li><a href="../../javascript/prototypes-and-inheritance/"><span>Prototypes &amp; Inheritance</span></a></li><li><a href="../../javascript/classes-in-depth/"><span>Classes in Depth</span></a></li><li><a href="../../javascript/functional-programming-in-javascript/"><span>Functional Programming in JavaScript</span></a></li><li><a href="../../javascript/iterators-and-generators/"><span>Iterators &amp; Generators</span></a></li><li><a href="../../javascript/modules/"><span>Modules</span></a></li><li><a href="../../javascript/the-event-loop/"><span>The Event Loop</span></a></li><li><a href="../../javascript/callbacks-and-promises/"><span>Callbacks &amp; Promises</span></a></li><li><a href="../../javascript/async-await/"><span>Async/Await</span></a></li><li><a href="../../javascript/fetch-api-and-working-with-rest-apis/"><span>Fetch API &amp; Working with REST APIs</span></a></li><li><a href="../../javascript/error-handling/"><span>Error Handling</span></a></li><li><a href="../../javascript/the-dom/"><span>The DOM</span></a></li><li><a href="../../javascript/events-in-depth/"><span>Events in Depth</span></a></li><li><a href="../../javascript/forms-and-validation-in-the-browser/"><span>Forms &amp; Validation in the Browser</span></a></li><li><a href="../../javascript/browser-storage-and-apis/"><span>Browser Storage &amp; APIs</span></a></li><li><a href="../../javascript/building-a-vanilla-js-app/"><span>Building a Vanilla JS App</span></a></li><li><a href="../../javascript/memory-management-and-performance/"><span>Memory Management &amp; Performance</span></a></li><li><a href="../../javascript/proxy-reflect-and-metaprogramming/"><span>Proxy, Reflect &amp; Metaprogramming</span></a></li><li><a href="../../javascript/security-in-javascript/"><span>Security in JavaScript</span></a></li><li><a href="../../javascript/nodejs-essentials/"><span>Node.js Essentials</span></a></li><li><a href="../../javascript/tooling-npm-bundlers-and-linting/"><span>Tooling: npm, Bundlers &amp; Linting</span></a></li><li><a href="../../javascript/testing-javascript/"><span>Testing JavaScript</span></a></li><li><a href="../../javascript/javascript-coding-challenges/"><span>JavaScript Coding Challenges</span></a></li><li><a href="../../javascript/javascript-interview-questions-and-practice/"><span>JavaScript Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../javascript/">JavaScript</a><span>/</span><span>Scope, Hoisting &amp; the Temporal Dead Zone</span></div>
+          <article class="md" id="md"><h1>Scope, Hoisting &amp; the Temporal Dead Zone</h1>
+<p>How JavaScript decides which variable a name refers to: the four kinds of scope, lexical scoping and the scope chain, hoisting of <code>var</code>, functions, <code>let</code>, <code>const</code> and <code>class</code>, the temporal dead zone, shadowing, <code>globalThis</code> and accidental globals, the classic <code>var</code>-in-a-loop bug, and execution contexts explained simply.</p>
+<h2>1. The Four Kinds of Scope</h2>
+<p><strong>Scope</strong> is the region of code where a name (variable, function, class) is visible.</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Created by</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Global</strong></td>
+<td>The runtime (one per page / Node process)</td>
+<td>Built-ins (<code>console</code>, <code>Math</code>), classic-script top-level <code>var</code>/functions, and top-level <code>let</code>/<code>const</code> of classic scripts</td>
+</tr>
+<tr>
+<td><strong>Module</strong></td>
+<td>Each ES module file</td>
+<td>Top-level declarations of that file; invisible to other files unless exported</td>
+</tr>
+<tr>
+<td><strong>Function</strong></td>
+<td>Every function call</td>
+<td>Parameters, <code>var</code>, <code>let</code>, <code>const</code> and inner functions declared in the function</td>
+</tr>
+<tr>
+<td><strong>Block</strong></td>
+<td>Any <code>{ }</code>: <code>if</code>, <code>for</code>, <code>while</code>, <code>switch</code>, <code>try</code>, bare blocks</td>
+<td><code>let</code>, <code>const</code>, <code>class</code> (and functions in strict mode); <strong>not</strong> <code>var</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-js">// module scope (main.js with type=&quot;module&quot;)
+const inr = new Intl.NumberFormat(&#39;en-IN&#39;, { style: &#39;currency&#39;, currency: &#39;INR&#39; });
+
+function summarise(claims) {                 // function scope
+  let total = 0;
+  for (const c of claims) {                  // block scope (loop body; c is per-iteration)
+    total += c.amount;
+    if (c.status === &#39;Pending&#39;) {            // block scope
+      const note = `Pending: ${c.id}`;
+      var seen = true;                       // var ignores blocks: function-scoped
+      console.log(note);
+    }
+  }
+  console.log(seen);                         // → true (var leaked out of the if block)
+  // console.log(note);                      // ReferenceError: note is not defined
+  return inr.format(total);
+}
+</code></pre>
+<h2>2. Lexical Scoping and the Scope Chain</h2>
+<p>JavaScript is <strong>lexically</strong> (statically) scoped: a function&#39;s access to variables is decided by <strong>where it is written</strong> in the source, not where it is called from.</p>
+<p>When code uses a name, the engine looks it up in the current scope, then the enclosing scope, and so on outward until the global scope. That path is the <strong>scope chain</strong>. If the name isn&#39;t found, it&#39;s a <code>ReferenceError</code>.</p>
+<pre><code class="language-js">// module scope
+const currency = &#39;INR&#39;;
+
+function report(claims) {
+  // function scope
+  const label = &#39;Approved total&#39;;
+
+  if (claims.length &gt; 0) {
+    // block scope
+    const approvedTotal = claims.reduce((s, c) =&gt; s + (c.approved ?? 0), 0);
+    console.log(`${label}: ${approvedTotal} ${currency}`);
+    // approvedTotal: found in block
+    // label:         not in block → found in function scope
+    // currency:      not in block or function → found in module scope
+    // console:       found in global scope
+  }
+}
+</code></pre>
+<pre><code class="language-mermaid">flowchart BT
+  B[&quot;Block scope: approvedTotal&quot;] --&gt; F[&quot;Function scope report: claims, label&quot;]
+  F --&gt; M[&quot;Module scope: currency, report&quot;]
+  M --&gt; G[&quot;Global scope: console, Math, globalThis&quot;]
+</code></pre>
+<p>Lookup goes <strong>outward only</strong>. Outer scopes cannot see inner variables.</p>
+<p><strong>Lexical, not dynamic</strong></p>
+<pre><code class="language-js">const status = &#39;module&#39;;
+
+function printStatus() {
+  console.log(status);            // looks up where printStatus is WRITTEN
+}
+
+function caller() {
+  const status = &#39;caller&#39;;
+  printStatus();                  // calling from here doesn&#39;t matter
+}
+caller();                         // → module
+</code></pre>
+<p>This is what makes closures work: an inner function keeps access to its lexical scope even after the outer function returns (see Closures). Note that <code>this</code> is the exception: in regular functions it depends on the call site (see The this Keyword).</p>
+<p><strong>Coming from C#:</strong> the same lexical rules as C# blocks and lambdas, except <code>var</code> (function-scoped) and that JS allows shadowing that C# forbids (section 6).</p>
+<h2>3. Hoisting</h2>
+<p>Before any code in a scope runs, the engine scans it and creates bindings for all declarations in that scope. This is called <strong>hoisting</strong>: declarations behave as if they were moved to the top of their scope. What differs is <strong>what the binding is initialised to</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Declaration</th>
+<th>Hoisted to</th>
+<th>Initial value before its line runs</th>
+<th>Access before declaration</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>var x</code></td>
+<td>Top of function (or global/module)</td>
+<td><code>undefined</code></td>
+<td>Returns <code>undefined</code></td>
+</tr>
+<tr>
+<td><code>function f() {}</code></td>
+<td>Top of scope (block-scoped in strict mode)</td>
+<td>The whole function</td>
+<td>Works: can be called</td>
+</tr>
+<tr>
+<td><code>let x</code></td>
+<td>Top of block</td>
+<td>Uninitialised (TDZ)</td>
+<td><code>ReferenceError</code></td>
+</tr>
+<tr>
+<td><code>const x</code></td>
+<td>Top of block</td>
+<td>Uninitialised (TDZ)</td>
+<td><code>ReferenceError</code></td>
+</tr>
+<tr>
+<td><code>class C</code></td>
+<td>Top of block</td>
+<td>Uninitialised (TDZ)</td>
+<td><code>ReferenceError</code></td>
+</tr>
+<tr>
+<td><code>const f = () =&gt; {}</code> / function expression</td>
+<td>Like <code>const</code>/<code>var</code></td>
+<td>TDZ / <code>undefined</code></td>
+<td><code>ReferenceError</code> / <code>TypeError: f is not a function</code></td>
+</tr>
+<tr>
+<td><code>import</code></td>
+<td>Top of module</td>
+<td>Already linked before the module runs</td>
+<td>Works</td>
+</tr>
+</tbody></table>
+<h3><code>var</code>: hoisted and initialised to <code>undefined</code></h3>
+<pre><code class="language-js">console.log(total);   // → undefined   (no error!)
+var total = 605000;
+console.log(total);   // → 605000
+
+// What the engine effectively does:
+// var total;              (creation: total = undefined)
+// console.log(total);
+// total = 605000;         (assignment stays in place)
+</code></pre>
+<h3>Function declarations: hoisted with their body</h3>
+<pre><code class="language-js">console.log(formatId(1002));   // → CLM-1002   (works before the declaration)
+
+function formatId(id) {
+  return `CLM-${id}`;
+}
+</code></pre>
+<p>This is why you can put helper functions at the bottom of a file and call them from the top.</p>
+<h3>Function expressions and arrows: only the variable is hoisted</h3>
+<pre><code class="language-js">// With var: the variable exists but is undefined
+console.log(typeof approve);   // → undefined
+// approve(1002);              // TypeError: approve is not a function
+var approve = function (id) { return id; };
+
+// With const: TDZ
+// reject(1004);               // ReferenceError: Cannot access &#39;reject&#39; before initialization
+const reject = (id) =&gt; id;
+</code></pre>
+<h3><code>let</code>, <code>const</code>, <code>class</code>: hoisted but uninitialised</h3>
+<pre><code class="language-js">// console.log(pending);       // ReferenceError: Cannot access &#39;pending&#39; before initialization
+let pending = 135000;
+
+// new ClaimService();         // ReferenceError: Cannot access &#39;ClaimService&#39; before initialization
+class ClaimService {}
+</code></pre>
+<p><strong>Proof that <code>let</code> is hoisted:</strong> if it weren&#39;t, the inner <code>console.log</code> would find the outer variable.</p>
+<pre><code class="language-js">const status = &#39;outer&#39;;
+{
+  // console.log(status);      // ReferenceError, NOT &#39;outer&#39;
+  const status = &#39;inner&#39;;      // the inner binding exists from the start of the block
+}
+</code></pre>
+<p><strong>Function declarations inside blocks:</strong> in strict mode (modules, classes) they are block-scoped. In sloppy mode, browsers apply legacy rules that make them partly visible outside the block. Avoid declaring functions inside <code>if</code> blocks; use <code>const f = () =&gt; {}</code> instead.</p>
+<h2>4. The Temporal Dead Zone (TDZ)</h2>
+<p>The <strong>TDZ</strong> is the period between entering a scope and the line where a <code>let</code>/<code>const</code>/<code>class</code> is declared. Accessing the binding during that time throws <code>ReferenceError</code>. It is &quot;temporal&quot; because it is about <strong>time</strong> (execution order), not position in the file.</p>
+<pre><code class="language-js">{
+  // TDZ for `rate` starts here
+  // console.log(rate);        // ReferenceError
+  const calc = () =&gt; rate * 2; // fine: defining the function doesn&#39;t read rate
+  // calc();                   // ReferenceError: still in the TDZ
+  const rate = 0.9;            // TDZ ends
+  calc();                      // 1.8: works now, even though calc was written above
+}
+</code></pre>
+<h3><code>typeof</code> doesn&#39;t protect you in the TDZ</h3>
+<pre><code class="language-js">typeof undeclaredName;   // &#39;undefined&#39; (safe for names that don&#39;t exist at all)
+
+{
+  // typeof token;       // ReferenceError: token is in the TDZ
+  let token = &#39;abc&#39;;
+}
+</code></pre>
+<h3>Self-reference</h3>
+<pre><code class="language-js">// let x = x + 1;          // ReferenceError: x is in its TDZ on the right-hand side
+const claim = { id: 1001, self: claim };   // ReferenceError for the same reason
+</code></pre>
+<h3>Default parameters have their own TDZ</h3>
+<p>Parameters are initialised left to right. A default can use <strong>earlier</strong> parameters, not later ones.</p>
+<pre><code class="language-js">function range(start, end = start + 10) {     // OK: start is initialised
+  return [start, end];
+}
+range(5);   // [5, 15]
+
+function broken(a = b, b = 1) {               // b is in the TDZ when a&#39;s default runs
+  return [a, b];
+}
+// broken();         // ReferenceError: Cannot access &#39;b&#39; before initialization
+broken(3);          // [3, 1]: fine, a&#39;s default isn&#39;t evaluated
+
+function selfRef(x = x) {}
+// selfRef();        // ReferenceError: Cannot access &#39;x&#39; before initialization
+</code></pre>
+<h3>Why the TDZ exists</h3>
+<ul>
+<li>Catches bugs: using a variable before it&#39;s set is almost always a mistake; <code>var</code> hides it as <code>undefined</code>.</li>
+<li>Makes <code>const</code> meaningful: a <code>const</code> should never be observed with two different values (<code>undefined</code> then the real one).</li>
+<li>Gives <code>let</code>/<code>const</code> the same &quot;declare before use&quot; feel as C#.</li>
+</ul>
+<h2>5. Execution Contexts: Creation vs Execution Phase</h2>
+<p>An <strong>execution context</strong> is the environment the engine creates to run a piece of code. There is one <strong>global</strong> context (or one per module), and a new <strong>function</strong> context for every function call. They are stacked on the <strong>call stack</strong>.</p>
+<p>Each context is set up in two phases.</p>
+<p><strong>1. Creation phase</strong> (before any line of that code runs)</p>
+<ul>
+<li>Create the scope (an &quot;environment record&quot;) for this code.</li>
+<li>Hoist declarations into it:<ul>
+<li><code>var</code> → <code>undefined</code></li>
+<li>function declarations → the full function</li>
+<li><code>let</code> / <code>const</code> / <code>class</code> → created but <strong>uninitialised</strong> (TDZ)</li>
+<li>parameters → argument values (defaults evaluated in order)</li>
+</ul>
+</li>
+<li>Link to the <strong>outer</strong> scope (where the function was written): this forms the scope chain.</li>
+<li>Determine <code>this</code> (for regular functions, based on how it was called).</li>
+</ul>
+<p><strong>2. Execution phase</strong></p>
+<ul>
+<li>Run the code line by line: assignments happen, <code>let</code>/<code>const</code> become initialised when their line runs, functions are called (each call pushes a new context).</li>
+</ul>
+<p><strong>Walk-through</strong></p>
+<pre><code class="language-js">var label = &#39;Total&#39;;
+const claims = [45000, 120000];
+
+function sum(list) {
+  var result = 0;
+  for (const n of list) result += n;
+  return result;
+}
+
+console.log(label, sum(claims));   // → Total 165000
+</code></pre>
+<pre><code class="language-text">Global creation phase:
+  label  = undefined          (var)
+  claims = &lt;uninitialised&gt;    (const, TDZ)
+  sum    = function sum(...)  (function declaration)
+
+Global execution phase:
+  label  = &#39;Total&#39;
+  claims = [45000, 120000]
+  call sum(claims)  ──► new function context pushed on the call stack
+
+  sum creation phase:
+    list   = [45000, 120000]  (parameter)
+    result = undefined        (var)
+    outer  = global scope     (where sum was written)
+  sum execution phase:
+    result = 0 → 45000 → 165000
+    return 165000  ──► context popped
+
+  console.log(&#39;Total&#39;, 165000)
+</code></pre>
+<pre><code class="language-mermaid">flowchart BT
+  S[&quot;sum() context: list, result&quot;] --&gt; GC[&quot;Global context: label, claims, sum&quot;]
+</code></pre>
+<p><strong>Interview phrasing:</strong> &quot;Hoisting isn&#39;t code moving. During the creation phase of an execution context, the engine registers all declarations in that scope; <code>var</code> is initialised to <code>undefined</code>, function declarations to the function, and <code>let</code>/<code>const</code>/<code>class</code> stay uninitialised until their line runs, which is the TDZ.&quot;</p>
+<h2>6. Shadowing</h2>
+<p>An inner scope can declare a name that already exists in an outer scope. The inner one <strong>shadows</strong> (hides) the outer one inside that scope.</p>
+<pre><code class="language-js">const status = &#39;All&#39;;
+
+function filterClaims(claims, status) {         // parameter shadows module-level status
+  return claims.filter(c =&gt; c.status === status);
+}
+
+for (const c of claims) {
+  const status = c.status.toUpperCase();         // shadows within the loop body
+  console.log(status);
+}
+console.log(status);                             // → All (outer unchanged)
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li><code>let</code>/<code>const</code> can shadow any outer variable.</li>
+<li>You <strong>can&#39;t</strong> redeclare in the <strong>same</strong> scope: <code>let x; let x;</code> is a <code>SyntaxError</code>.</li>
+<li>&quot;Illegal shadowing&quot;: a <code>var</code> inside a block can&#39;t redeclare a <code>let</code> from an enclosing block of the same function, because <code>var</code> hoists to the function scope and would clash.</li>
+</ul>
+<pre><code class="language-js">function f() {
+  let x = 1;
+  {
+    // var x = 2;    // SyntaxError: Identifier &#39;x&#39; has already been declared
+    let x = 2;       // fine: block-scoped shadow
+  }
+}
+</code></pre>
+<p><strong>Coming from C#:</strong> C# forbids a local in a nested block from having the same name as a local in an enclosing scope (CS0136). JS allows it. It&#39;s legal but confusing; ESLint <code>no-shadow</code> warns about it.</p>
+<h2>7. <code>globalThis</code> and Accidental Globals</h2>
+<h3>The global object</h3>
+<table>
+<thead>
+<tr>
+<th>Environment</th>
+<th>Global object name</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Browser (main thread)</td>
+<td><code>window</code> (also <code>self</code>, <code>frames</code>)</td>
+</tr>
+<tr>
+<td>Web Worker</td>
+<td><code>self</code></td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td><code>global</code></td>
+</tr>
+<tr>
+<td>Everywhere (ES2020)</td>
+<td><strong><code>globalThis</code></strong></td>
+</tr>
+</tbody></table>
+<pre><code class="language-js">globalThis.setTimeout === setTimeout;   // true
+globalThis.appConfig = { apiUrl: &#39;https://localhost:7080&#39; };   // explicit global (use sparingly)
+</code></pre>
+<h3>What becomes a property of the global object</h3>
+<p>In a <strong>classic script</strong> (not a module):</p>
+<pre><code class="language-js">var a = 1;              // creates window.a
+function b() {}         // creates window.b
+let c = 3;              // global, but NOT window.c
+const d = 4;            // global, but NOT window.d
+console.log(window.a, window.c);   // → 1 undefined
+</code></pre>
+<p>In an <strong>ES module</strong> none of these are global; they are module-scoped. Node CommonJS files are wrapped in a function, so their top-level variables are module-local too.</p>
+<p>All classic <code>&lt;script&gt;</code> tags on a page share one global scope, so two scripts declaring the same top-level <code>let</code> throw <code>SyntaxError: Identifier &#39;x&#39; has already been declared</code>. That kind of collision is one reason modules exist.</p>
+<h3>Accidental globals</h3>
+<p>In sloppy mode, assigning to an undeclared name <strong>creates a global variable</strong>.</p>
+<pre><code class="language-js">function calculateTotal(claims) {
+  totl = 0;                              // typo: no declaration
+  for (const c of claims) totl += c.amount;
+  return totl;
+}
+calculateTotal([{ amount: 45000 }]);
+console.log(window.totl);                // → 45000 in sloppy mode: leaked global
+</code></pre>
+<p>In <strong>strict mode</strong> (all ES modules and classes, or <code>&#39;use strict&#39;</code>), the same code throws <code>ReferenceError: totl is not defined</code>. Another source of accidental globals: <code>let a = b = 0;</code> declares <code>a</code> but assigns an undeclared <code>b</code>.</p>
+<p><strong>Prevent them:</strong> use modules (strict by default), declare everything with <code>const</code>/<code>let</code>, and enable ESLint <code>no-undef</code>.</p>
+<h2>8. The Classic <code>var</code> in a Loop with <code>setTimeout</code> Bug</h2>
+<pre><code class="language-js">for (var i = 0; i &lt; 3; i++) {
+  setTimeout(() =&gt; console.log(i), 100);
+}
+// → 3
+// → 3
+// → 3
+</code></pre>
+<p><strong>Why:</strong> <code>var i</code> is a <strong>single</strong> function-scoped variable shared by all iterations. The callbacks run after the loop has finished (event loop), and by then <code>i</code> is 3. All three closures reference the same <code>i</code>.</p>
+<h3>Fix 1: <code>let</code> (the modern fix)</h3>
+<pre><code class="language-js">for (let i = 0; i &lt; 3; i++) {
+  setTimeout(() =&gt; console.log(i), 100);
+}
+// → 0
+// → 1
+// → 2
+</code></pre>
+<p><code>let</code> in a <code>for</code> header creates a <strong>fresh binding per iteration</strong> (the engine copies the value into each new iteration&#39;s scope), so each callback closes over its own <code>i</code>.</p>
+<h3>Fix 2: IIFE (pre-ES2015)</h3>
+<pre><code class="language-js">for (var i = 0; i &lt; 3; i++) {
+  (function (j) {
+    setTimeout(() =&gt; console.log(j), 100);   // j is a new variable per call
+  })(i);
+}
+// → 0
+// → 1
+// → 2
+</code></pre>
+<h3>Fix 3: pass the value as an argument</h3>
+<pre><code class="language-js">for (var i = 0; i &lt; 3; i++) {
+  setTimeout((j) =&gt; console.log(j), 100, i);   // extra setTimeout args go to the callback
+}
+// → 0
+// → 1
+// → 2
+</code></pre>
+<h3>Real-world version: event handlers</h3>
+<pre><code class="language-js">const buttons = document.querySelectorAll(&#39;.approve&#39;);   // one per claim row
+const ids = [1002, 1007];
+for (var k = 0; k &lt; ids.length; k++) {
+  buttons[k].addEventListener(&#39;click&#39;, () =&gt; approve(ids[k]));   // BUG: k is 2 → ids[2] undefined
+}
+// Fix: for (let k = 0; ...) or ids.forEach((id, k) =&gt; buttons[k].addEventListener(&#39;click&#39;, () =&gt; approve(id)))
+</code></pre>
+<p><strong>Coming from C#:</strong> C# 5 fixed the same problem for <code>foreach</code> (each iteration gets a fresh variable), but a classic <code>for (int i...)</code> loop capturing <code>i</code> in a lambda still shares one variable. JS <code>let</code> gives a fresh binding even in a classic <code>for</code>.</p>
+<h2>9. Practice</h2>
+<p><strong>1. Predict the output.</strong></p>
+<pre><code class="language-js">console.log(a);
+console.log(typeof b);
+console.log(c());
+var a = 1;
+var b = function () {};
+function c() { return &#39;c&#39;; }
+</code></pre>
+<pre><code class="language-js">// → undefined      (var hoisted as undefined)
+// → undefined      (b is undefined until its assignment line)
+// → c              (function declaration hoisted with its body)
+</code></pre>
+<p><strong>2. TDZ or not?</strong> Which calls throw?</p>
+<pre><code class="language-js">function show() { return limit; }
+// show();                // (A)
+const limit = 100000;
+show();                   // (B)
+</code></pre>
+<pre><code class="language-js">// (A) throws ReferenceError: limit is still in the TDZ when show() reads it.
+// (B) returns 100000: by then limit is initialised. Defining show earlier is fine.
+</code></pre>
+<p><strong>3. Fix the loop.</strong> Make it log the claim ids 1001, 1002, 1003 after one second, without changing <code>var</code> to <code>let</code>.</p>
+<pre><code class="language-js">const ids = [1001, 1002, 1003];
+for (var i = 0; i &lt; ids.length; i++) {
+  setTimeout(() =&gt; console.log(ids[i]), 1000);   // logs undefined three times
+}
+</code></pre>
+<pre><code class="language-js">for (var i = 0; i &lt; ids.length; i++) {
+  ((index) =&gt; setTimeout(() =&gt; console.log(ids[index]), 1000))(i);   // IIFE
+}
+// or: ids.forEach(id =&gt; setTimeout(() =&gt; console.log(id), 1000));
+</code></pre>
+<p><strong>4. Shadowing.</strong> What does this print?</p>
+<pre><code class="language-js">let status = &#39;Pending&#39;;
+function update() {
+  let status = &#39;Approved&#39;;
+  if (true) {
+    let status = &#39;Settled&#39;;
+    console.log(status);
+  }
+  console.log(status);
+}
+update();
+console.log(status);
+</code></pre>
+<pre><code class="language-js">// → Settled
+// → Approved
+// → Pending
+</code></pre>
+<p><strong>5. Default parameter TDZ.</strong> Which call throws, and why?</p>
+<pre><code class="language-js">function fees(amount, rate = defaultRate(amount), extra = rate * 100) {
+  return amount * rate + extra;
+}
+function defaultRate(amount) { return amount &gt; 100000 ? 0.01 : 0.02; }
+fees(45000);
+</code></pre>
+<pre><code class="language-js">// No error: parameters initialise left to right, and defaultRate is a hoisted declaration.
+// rate = 0.02, extra = 2 → 45000 * 0.02 + 2 = 902
+// It WOULD throw if rate&#39;s default referred to extra (still in its TDZ).
+</code></pre>
+<h2>10. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Four scopes: global, module, function, block. <code>var</code> ignores blocks; <code>let</code>/<code>const</code>/<code>class</code> respect them.</li>
+<li>Scoping is lexical: lookup follows where code is written, outward through the scope chain.</li>
+<li>All declarations are hoisted; <code>var</code> starts as <code>undefined</code>, function declarations as the function, <code>let</code>/<code>const</code>/<code>class</code> uninitialised (TDZ).</li>
+<li>The TDZ lasts from the start of the scope until the declaration line executes; it&#39;s about time, not position.</li>
+<li><code>typeof</code> on a TDZ variable throws; on an undeclared name it returns <code>&#39;undefined&#39;</code>.</li>
+<li>Defaults are evaluated left to right; a default can&#39;t use a later parameter.</li>
+<li>Shadowing is legal in JS (unlike C#) but confusing; you can&#39;t redeclare in the same scope.</li>
+<li>Use <code>globalThis</code> for the global object; modules don&#39;t create globals.</li>
+<li>Sloppy-mode assignment to undeclared names creates globals; strict mode throws.</li>
+<li><code>var</code> in a loop is one shared binding; <code>let</code> creates one per iteration.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-js">// Hoisting
+console.log(v);   // undefined          var v = 1;
+f();              // works              function f() {}
+// l;             // ReferenceError     let l = 1;   (TDZ)
+// g();           // TypeError          var g = () =&gt; {};
+// h();           // ReferenceError     const h = () =&gt; {};
+
+// TDZ in defaults
+function ok(a, b = a) {}        // fine
+function bad(a = b, b) {}       // bad() → ReferenceError
+
+// Block scope
+{ let x = 1; var y = 2; }       // x gone, y still visible in the function
+
+// Loops
+for (let i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));   // 0 1 2
+for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));   // 3 3 3
+
+// Global
+globalThis;                     // window / global / self
+&#39;use strict&#39;;                   // undeclared assignment → ReferenceError (default in modules)
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Name the four scopes and what each holds</li>
+<li><input disabled="" type="checkbox"> Draw the scope chain for a nested block inside a function inside a module</li>
+<li><input disabled="" type="checkbox"> Explain lexical vs dynamic scoping with an example</li>
+<li><input disabled="" type="checkbox"> State how <code>var</code>, function declarations and <code>let</code>/<code>const</code>/<code>class</code> are hoisted</li>
+<li><input disabled="" type="checkbox"> Explain the TDZ and show it with <code>typeof</code> and default parameters</li>
+<li><input disabled="" type="checkbox"> Describe the creation and execution phases of an execution context</li>
+<li><input disabled="" type="checkbox"> Explain shadowing and illegal shadowing</li>
+<li><input disabled="" type="checkbox"> Explain why <code>var</code> creates <code>window</code> properties and <code>let</code> doesn&#39;t</li>
+<li><input disabled="" type="checkbox"> Fix the <code>var</code> + <code>setTimeout</code> loop three ways</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is scope?</strong> The region where a name is accessible: global, module, function or block.</li>
+<li><strong>What is lexical scoping?</strong> Variable access is determined by where code is written, not where it&#39;s called.</li>
+<li><strong>What is the scope chain?</strong> The sequence of nested scopes searched outward from the current one to resolve a name.</li>
+<li><strong>What is hoisting?</strong> Declarations are registered at the start of their scope during the creation phase, so they exist before their line runs.</li>
+<li><strong>Are <code>let</code> and <code>const</code> hoisted?</strong> Yes, but they stay uninitialised until their declaration runs; accessing them earlier throws (TDZ).</li>
+<li><strong>What is the temporal dead zone?</strong> The time between entering a scope and executing a <code>let</code>/<code>const</code>/<code>class</code> declaration, during which access throws <code>ReferenceError</code>.</li>
+<li><strong>Function declaration vs expression hoisting?</strong> Declarations are hoisted with their body; expressions only hoist the variable (<code>undefined</code> for <code>var</code>, TDZ for <code>let</code>/<code>const</code>).</li>
+<li><strong>Why does <code>for (var i...)</code> with <code>setTimeout</code> print 3, 3, 3?</strong> One shared function-scoped <code>i</code>; callbacks run after the loop ends when <code>i</code> is 3. <code>let</code> creates a fresh binding per iteration.</li>
+<li><strong>What is an execution context?</strong> The environment for running code (global/module or per function call), with a scope, an outer reference and <code>this</code>, created in a creation phase then run in an execution phase.</li>
+<li><strong>What is shadowing?</strong> An inner-scope declaration hiding an outer variable with the same name.</li>
+<li><strong>What is <code>globalThis</code>?</strong> A standard reference to the global object in every environment (<code>window</code>, <code>global</code>, <code>self</code>).</li>
+<li><strong>How do accidental globals happen?</strong> Assigning to an undeclared variable in sloppy mode; strict mode throws a <code>ReferenceError</code> instead.</li>
+<li><strong>Does <code>typeof</code> on an undeclared variable throw?</strong> No, it returns <code>&#39;undefined&#39;</code>; but <code>typeof</code> on a <code>let</code>/<code>const</code> in its TDZ does throw.</li>
+<li><strong>Can a default parameter refer to another parameter?</strong> Only to earlier ones; later parameters are still in their TDZ.</li>
+<li><strong>Do top-level <code>let</code>/<code>const</code> create <code>window</code> properties?</strong> No; only <code>var</code> and function declarations in classic scripts do. In modules nothing at top level is global.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../javascript/functions/"><small>← Previous</small>Functions</a>
+          <a class="next" href="../../javascript/closures/"><small>Next →</small>Closures</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

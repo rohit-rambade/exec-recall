@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory Management &amp; Performance · JavaScript · Exec Recall</title>
+  <meta name="description" content="How JavaScript frees memory, the usual ways front-end code leaks it and how to find leaks in DevTools, then the performance toolkit: debounce and throttle…">
+  <link rel="canonical" href="https://execrecall.vercel.app/javascript/memory-management-and-performance/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Memory Management &amp; Performance · JavaScript · Exec Recall">
+  <meta property="og:description" content="How JavaScript frees memory, the usual ways front-end code leaks it and how to find leaks in DevTools, then the performance toolkit: debounce and throttle…">
+  <meta property="og:url" content="https://execrecall.vercel.app/javascript/memory-management-and-performance/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Memory Management &amp; Performance · JavaScript · Exec Recall">
+  <meta name="twitter:description" content="How JavaScript frees memory, the usual ways front-end code leaks it and how to find leaks in DevTools, then the performance toolkit: debounce and throttle…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"JavaScript","item":"https://execrecall.vercel.app/javascript/"},{"@type":"ListItem","position":3,"name":"Memory Management & Performance","item":"https://execrecall.vercel.app/javascript/memory-management-and-performance/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Memory Management & Performance","description":"How JavaScript frees memory, the usual ways front-end code leaks it and how to find leaks in DevTools, then the performance toolkit: debounce and throttle…","url":"https://execrecall.vercel.app/javascript/memory-management-and-performance/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">JS</span><span><h3>JavaScript</h3></span></div>
+      <ul class="side-list"><li><a href="../../javascript/introduction-to-javascript/"><span>Introduction to JavaScript</span></a></li><li><a href="../../javascript/setup-and-tools/"><span>Setup &amp; Tools</span></a></li><li><a href="../../javascript/variables-types-and-values/"><span>Variables, Types &amp; Values</span></a></li><li><a href="../../javascript/operators-and-type-coercion/"><span>Operators &amp; Type Coercion</span></a></li><li><a href="../../javascript/control-flow-and-loops/"><span>Control Flow &amp; Loops</span></a></li><li><a href="../../javascript/functions/"><span>Functions</span></a></li><li><a href="../../javascript/scope-hoisting-and-the-temporal-dead-zone/"><span>Scope, Hoisting &amp; the Temporal Dead Zone</span></a></li><li><a href="../../javascript/closures/"><span>Closures</span></a></li><li><a href="../../javascript/strings-and-template-literals/"><span>Strings &amp; Template Literals</span></a></li><li><a href="../../javascript/numbers-math-and-dates/"><span>Numbers, Math &amp; Dates</span></a></li><li><a href="../../javascript/arrays-and-array-methods/"><span>Arrays &amp; Array Methods</span></a></li><li><a href="../../javascript/objects-in-depth/"><span>Objects in Depth</span></a></li><li><a href="../../javascript/maps-sets-weakmap-and-weakset/"><span>Maps, Sets, WeakMap &amp; WeakSet</span></a></li><li><a href="../../javascript/json-and-data-handling/"><span>JSON &amp; Data Handling</span></a></li><li><a href="../../javascript/destructuring-spread-and-rest-in-depth/"><span>Destructuring, Spread &amp; Rest in Depth</span></a></li><li><a href="../../javascript/the-this-keyword/"><span>The this Keyword</span></a></li><li><a href="../../javascript/prototypes-and-inheritance/"><span>Prototypes &amp; Inheritance</span></a></li><li><a href="../../javascript/classes-in-depth/"><span>Classes in Depth</span></a></li><li><a href="../../javascript/functional-programming-in-javascript/"><span>Functional Programming in JavaScript</span></a></li><li><a href="../../javascript/iterators-and-generators/"><span>Iterators &amp; Generators</span></a></li><li><a href="../../javascript/modules/"><span>Modules</span></a></li><li><a href="../../javascript/the-event-loop/"><span>The Event Loop</span></a></li><li><a href="../../javascript/callbacks-and-promises/"><span>Callbacks &amp; Promises</span></a></li><li><a href="../../javascript/async-await/"><span>Async/Await</span></a></li><li><a href="../../javascript/fetch-api-and-working-with-rest-apis/"><span>Fetch API &amp; Working with REST APIs</span></a></li><li><a href="../../javascript/error-handling/"><span>Error Handling</span></a></li><li><a href="../../javascript/the-dom/"><span>The DOM</span></a></li><li><a href="../../javascript/events-in-depth/"><span>Events in Depth</span></a></li><li><a href="../../javascript/forms-and-validation-in-the-browser/"><span>Forms &amp; Validation in the Browser</span></a></li><li><a href="../../javascript/browser-storage-and-apis/"><span>Browser Storage &amp; APIs</span></a></li><li><a href="../../javascript/building-a-vanilla-js-app/"><span>Building a Vanilla JS App</span></a></li><li><a href="../../javascript/memory-management-and-performance/" class="active"><span>Memory Management &amp; Performance</span></a></li><li><a href="../../javascript/proxy-reflect-and-metaprogramming/"><span>Proxy, Reflect &amp; Metaprogramming</span></a></li><li><a href="../../javascript/security-in-javascript/"><span>Security in JavaScript</span></a></li><li><a href="../../javascript/nodejs-essentials/"><span>Node.js Essentials</span></a></li><li><a href="../../javascript/tooling-npm-bundlers-and-linting/"><span>Tooling: npm, Bundlers &amp; Linting</span></a></li><li><a href="../../javascript/testing-javascript/"><span>Testing JavaScript</span></a></li><li><a href="../../javascript/javascript-coding-challenges/"><span>JavaScript Coding Challenges</span></a></li><li><a href="../../javascript/javascript-interview-questions-and-practice/"><span>JavaScript Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../javascript/">JavaScript</a><span>/</span><span>Memory Management &amp; Performance</span></div>
+          <article class="md" id="md"><h1>Memory Management &amp; Performance</h1>
+<p>How JavaScript frees memory, the usual ways front-end code leaks it and how to find leaks in DevTools, then the performance toolkit: debounce and throttle, layout thrashing, <code>requestAnimationFrame</code>, virtual lists, Web Workers, measuring, Core Web Vitals and bundle size.</p>
+<h2>1. How Garbage Collection Works</h2>
+<p>JavaScript has automatic memory management. You allocate by creating values; the engine&#39;s <strong>garbage collector (GC)</strong> frees memory that can no longer be reached. There is no <code>free</code>, <code>delete</code> for objects, or <code>Dispose</code> for memory.</p>
+<p><strong>Reachability</strong></p>
+<p>A value is kept alive if it is reachable from a <strong>root</strong>:</p>
+<ul>
+<li>Global object (<code>window</code>, <code>globalThis</code>) and module-level variables</li>
+<li>The current call stack (local variables and parameters of running functions)</li>
+<li>Closures captured by reachable functions</li>
+<li>Things the browser holds: DOM tree, active timers, event listeners on live targets, pending promises&#39; callbacks, observers</li>
+</ul>
+<pre><code class="language-js">let claim = { id: 1002, history: new Array(1_000_000).fill(0) };
+let alias = claim;      // two references
+claim = null;           // still reachable through alias
+alias = null;           // unreachable now: eligible for collection (at some later time)
+</code></pre>
+<p><code>delete obj.prop</code> removes a property; it does not free memory directly. Memory is freed only when the value becomes unreachable and the GC runs.</p>
+<p><strong>Mark-and-sweep</strong></p>
+<pre><code class="language-mermaid">flowchart LR
+  R[&quot;Roots&quot;] --&gt; A[&quot;claims array&quot;]
+  A --&gt; B[&quot;claim 1002&quot;]
+  A --&gt; C[&quot;claim 1007&quot;]
+  X[&quot;old filter result&quot;] --&gt; Y[&quot;detached rows&quot;]
+</code></pre>
+<ol>
+<li><strong>Mark</strong>: start from roots and mark everything reachable (<code>claims array</code>, <code>claim 1002</code>, <code>claim 1007</code>).</li>
+<li><strong>Sweep</strong>: everything not marked (<code>old filter result</code>, <code>detached rows</code>) is freed.</li>
+</ol>
+<p>Cycles are not a problem: two objects referencing each other but unreachable from roots are both collected. (Old reference-counting collectors in IE leaked on DOM/JS cycles; modern engines don&#39;t.)</p>
+<p><strong>Generational idea</strong></p>
+<p>Most objects die young (temporary arrays from <code>map</code>/<code>filter</code>, event objects). V8 splits the heap:</p>
+<table>
+<thead>
+<tr>
+<th>Space</th>
+<th>Contents</th>
+<th>Collection</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Young generation (nursery)</td>
+<td>New objects</td>
+<td>Frequent, fast &quot;scavenges&quot; (copying survivors out)</td>
+</tr>
+<tr>
+<td>Old generation</td>
+<td>Objects that survived a few scavenges</td>
+<td>Less frequent mark-sweep-compact, mostly incremental and concurrent</td>
+</tr>
+</tbody></table>
+<p>GC work is mostly done in parallel threads or in small increments, but it still costs main-thread time. Allocating huge numbers of short-lived objects in a hot loop (or per animation frame) causes GC pressure and jank.</p>
+<p><strong>Coming from C#</strong>: the .NET GC is also generational (Gen 0/1/2) and tracing. Differences: JS has no way to free memory deterministically (the newer <code>using</code> declarations from Explicit Resource Management dispose <em>resources</em> such as handles, like C# <code>using</code>, not memory; they ship in recent Chromium and Node 24, so check browser support on caniuse / MDN), no <code>GC.Collect()</code>, no finalizers you should rely on (<code>FinalizationRegistry</code> exists but callbacks are not guaranteed), and no value types/structs.</p>
+<h2>2. Common Leaks and Their Fixes</h2>
+<p>A leak in JS = memory that is <strong>still reachable</strong> but no longer needed. The GC can&#39;t help because, from its point of view, you might still use it.</p>
+<p><strong>1. Forgotten event listeners on long-lived targets</strong></p>
+<pre><code class="language-js">// LEAK: each time the claim panel opens, a new resize listener captures the panel + data
+function openPanel(claim) {
+  const panel = buildPanel(claim);
+  window.addEventListener(&#39;resize&#39;, () =&gt; layout(panel, claim));
+}
+
+// FIX: tie listeners to the component&#39;s lifetime with AbortController
+function openPanel(claim) {
+  const panel = buildPanel(claim);
+  const controller = new AbortController();
+  window.addEventListener(&#39;resize&#39;, () =&gt; layout(panel, claim), { signal: controller.signal });
+  return function close() {
+    panel.remove();
+    controller.abort();          // removes every listener registered with this signal
+  };
+}
+</code></pre>
+<p><strong>2. Timers that never stop</strong></p>
+<pre><code class="language-js">// LEAK: polling continues after leaving the dashboard; closure keeps rows alive
+const id = setInterval(() =&gt; refresh(rows), 5000);
+
+// FIX: clear it when done (and don&#39;t start twice)
+let pollId = null;
+function startPolling() {
+  if (pollId !== null) return;
+  pollId = setInterval(refresh, 5000);
+}
+function stopPolling() {
+  clearInterval(pollId);
+  pollId = null;
+}
+document.addEventListener(&#39;visibilitychange&#39;, () =&gt; (document.hidden ? stopPolling() : startPolling()));
+</code></pre>
+<p><strong>3. Closures holding big data</strong></p>
+<pre><code class="language-js">// LEAK-ish: the returned function only needs a count, but captures the whole report
+function makeCounter(report) {           // report: 50 MB of rows
+  return () =&gt; report.rows.length;
+}
+
+// FIX: capture only what you need
+function makeCounter(report) {
+  const count = report.rows.length;
+  return () =&gt; count;                    // report can be collected
+}
+</code></pre>
+<p>Engines can share one closure context between functions created in the same scope, so a big variable used by <em>any</em> inner function can be retained by <em>all</em> of them. Keeping large data out of long-lived closures avoids surprises.</p>
+<p><strong>4. Detached DOM nodes</strong></p>
+<p>A node removed from the document but still referenced from JS (and everything under it) cannot be collected.</p>
+<pre><code class="language-js">// LEAK: cache of rows keeps old table rows alive after re-render
+const rowCache = [];
+function renderRows(claims) {
+  tbody.replaceChildren(...claims.map(c =&gt; {
+    const tr = buildRow(c);
+    rowCache.push(tr);                   // grows forever and holds detached &lt;tr&gt;s
+    return tr;
+  }));
+}
+
+// FIX: don&#39;t keep references, or key them by the live object with WeakMap
+const rowFor = new WeakMap();            // claim object -&gt; &lt;tr&gt;; entry disappears with the claim
+</code></pre>
+<p><strong>5. Growing caches and global Maps</strong></p>
+<pre><code class="language-js">// LEAK: unbounded memo cache keyed by search term
+const cache = new Map();
+async function search(term) {
+  if (!cache.has(term)) cache.set(term, await fetchResults(term));
+  return cache.get(term);
+}
+
+// FIX A: bound it (simple LRU using Map insertion order)
+const MAX = 50;
+function remember(key, value) {
+  cache.delete(key);
+  cache.set(key, value);                         // most recent at the end
+  if (cache.size &gt; MAX) cache.delete(cache.keys().next().value);   // drop the oldest
+}
+
+// FIX B: if the key is an object whose lifetime defines the entry, use WeakMap
+const metadata = new WeakMap();
+metadata.set(claimObject, { lastViewed: Date.now() });   // freed when claimObject is unreachable
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Leak</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Listener on <code>window</code>/<code>document</code>/store</td>
+<td><code>{ signal }</code> + <code>controller.abort()</code>, <code>removeEventListener</code>, <code>{ once: true }</code></td>
+</tr>
+<tr>
+<td><code>setInterval</code>/<code>setTimeout</code> loops</td>
+<td><code>clearInterval</code>/<code>clearTimeout</code> on teardown</td>
+</tr>
+<tr>
+<td>Observers</td>
+<td><code>observer.disconnect()</code></td>
+</tr>
+<tr>
+<td>Closures over big data</td>
+<td>Capture only what&#39;s needed</td>
+</tr>
+<tr>
+<td>Detached DOM</td>
+<td>Drop references; <code>WeakMap</code>/<code>WeakRef</code> for associations</td>
+</tr>
+<tr>
+<td>Unbounded <code>Map</code>/array caches</td>
+<td>Size limit (LRU), TTL, or <code>WeakMap</code></td>
+</tr>
+<tr>
+<td>Accidental globals</td>
+<td>Modules and strict mode (assigning an undeclared variable throws)</td>
+</tr>
+<tr>
+<td><code>console.log(bigObject)</code></td>
+<td>DevTools keeps logged objects alive while the console is open</td>
+</tr>
+</tbody></table>
+<p><code>WeakMap</code> keys must be objects (or non-registered symbols, ES2023); entries don&#39;t keep keys alive and the map is not iterable. See <em>Maps, Sets, WeakMap &amp; WeakSet</em>.</p>
+<h2>3. Finding Leaks with DevTools</h2>
+<p>Chrome/Edge DevTools → <strong>Memory</strong> panel.</p>
+<p><strong>Heap snapshot comparison (the main technique)</strong></p>
+<ol>
+<li>Load the page, do the action once (warm-up), click the trash-can icon (collect garbage).</li>
+<li>Take <strong>Snapshot 1</strong>.</li>
+<li>Repeat the suspect action several times (open and close the claim panel 10 times).</li>
+<li>Collect garbage, take <strong>Snapshot 2</strong>.</li>
+<li>In Snapshot 2, choose <strong>Comparison</strong> view against Snapshot 1. Sort by <strong># Delta</strong> or <strong>Size Delta</strong>.</li>
+<li>Look for counts that grew by ~10 (one per repetition): <code>Detached HTMLTableRowElement</code>, your own class names, <code>(closure)</code>, arrays.</li>
+<li>Select an object and read the <strong>Retainers</strong> pane bottom-up: it shows the reference path keeping it alive (for example <code>Window → listeners → (closure) → context → panel</code>).</li>
+</ol>
+<p>Type <code>Detached</code> into the class filter to list detached DOM trees directly.</p>
+<p><strong>Allocation instrumentation on timeline</strong></p>
+<p>Records allocations over time as blue bars; bars that stay blue after GC are objects still alive. Good for &quot;what is allocated when I click this?&quot;.</p>
+<p><strong>Other tools</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Performance panel with the Memory checkbox</td>
+<td>JS heap, DOM node and listener counts over time; a sawtooth that keeps climbing = leak</td>
+</tr>
+<tr>
+<td><code>performance.memory</code> (Chromium only, non-standard)</td>
+<td>Rough heap size in code</td>
+</tr>
+<tr>
+<td>Task Manager (Shift+Esc in Chrome)</td>
+<td>Memory per tab</td>
+</tr>
+<tr>
+<td>Node.js: <code>node --inspect</code> + Chrome DevTools, <code>--heapsnapshot-signal</code>, <code>process.memoryUsage()</code></td>
+<td>Same snapshots for servers</td>
+</tr>
+</tbody></table>
+<p>Memory going up is normal; memory that keeps going up after repeated, identical actions and forced GC is a leak.</p>
+<h2>4. Debouncing and Throttling</h2>
+<p>Both limit how often a function runs in response to rapid events.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Debounce</th>
+<th>Throttle</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Runs</td>
+<td>Once, after events <strong>stop</strong> for N ms</td>
+<td>At most once every N ms <strong>while</strong> events continue</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Search box, autosave, resize end</td>
+<td>Scroll position, <code>pointermove</code>, analytics</td>
+</tr>
+<tr>
+<td>Rapid input for 1 s, N = 200</td>
+<td>1 call (at ~1.2 s)</td>
+<td>~5 calls</td>
+</tr>
+</tbody></table>
+<p><strong>Debounce (with cancel and flush)</strong></p>
+<pre><code class="language-js">function debounce(fn, wait = 250) {
+  let timer = null;
+  let lastArgs, lastThis;
+
+  function debounced(...args) {
+    lastArgs = args;
+    lastThis = this;
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; { timer = null; fn.apply(lastThis, lastArgs); }, wait);
+  }
+  debounced.cancel = () =&gt; { clearTimeout(timer); timer = null; };
+  debounced.flush = () =&gt; {
+    if (timer !== null) { clearTimeout(timer); timer = null; fn.apply(lastThis, lastArgs); }
+  };
+  return debounced;
+}
+
+const saveDraft = debounce(draft =&gt; localStorage.setItem(&#39;claim-draft&#39;, JSON.stringify(draft)), 500);
+window.addEventListener(&#39;pagehide&#39;, () =&gt; saveDraft.flush());   // don&#39;t lose the last edit
+</code></pre>
+<p><strong>Throttle (leading + trailing call)</strong></p>
+<pre><code class="language-js">function throttle(fn, wait = 100) {
+  let last = 0;
+  let timer = null;
+  let lastArgs, lastThis;
+
+  return function throttled(...args) {
+    lastArgs = args;
+    lastThis = this;
+    const now = performance.now();
+    const remaining = wait - (now - last);
+
+    if (remaining &lt;= 0) {                 // enough time passed: run now (leading)
+      clearTimeout(timer);
+      timer = null;
+      last = now;
+      fn.apply(lastThis, lastArgs);
+    } else if (timer === null) {          // schedule one trailing call with the latest args
+      timer = setTimeout(() =&gt; {
+        last = performance.now();
+        timer = null;
+        fn.apply(lastThis, lastArgs);
+      }, remaining);
+    }
+  };
+}
+
+window.addEventListener(&#39;scroll&#39;, throttle(() =&gt; {
+  header.classList.toggle(&#39;shadow&#39;, window.scrollY &gt; 0);
+}, 100), { passive: true });
+</code></pre>
+<p>For visual updates tied to scrolling or pointer movement, throttling to animation frames (section 6) is often better than a fixed interval.</p>
+<h2>5. Avoiding Layout Thrashing</h2>
+<p>The browser renders in stages: <strong>JS → Style → Layout → Paint → Composite</strong>. Changing styles invalidates layout; <em>reading</em> a layout property (<code>offsetHeight</code>, <code>getBoundingClientRect()</code>, <code>scrollTop</code>, <code>clientWidth</code>, <code>getComputedStyle</code>) forces the browser to compute layout <strong>synchronously</strong> if it is dirty.</p>
+<p>Alternating writes and reads in a loop forces a layout on every iteration: <strong>layout thrashing</strong> (forced synchronous layout).</p>
+<pre><code class="language-js">// BAD: read → write → read → write... one forced layout per row
+for (const row of rows) {
+  const h = row.offsetHeight;             // READ (forces layout because the previous write dirtied it)
+  row.style.height = `${h + 10}px`;       // WRITE
+}
+
+// GOOD: batch all reads, then all writes → one layout
+const heights = rows.map(row =&gt; row.offsetHeight);           // reads
+rows.forEach((row, i) =&gt; { row.style.height = `${heights[i] + 10}px`; });   // writes
+</code></pre>
+<p><strong>Other rendering tips</strong></p>
+<ul>
+<li>Build many nodes in a <code>DocumentFragment</code> (or a detached element) and insert once; <code>replaceChildren(...)</code> replaces in one go.</li>
+<li>Toggle a class instead of setting many inline styles.</li>
+<li>Animate <code>transform</code> and <code>opacity</code> (compositor-only) rather than <code>top</code>, <code>left</code>, <code>width</code>, <code>height</code> (layout).</li>
+<li><code>content-visibility: auto</code> on long off-screen sections lets the browser skip their rendering work.</li>
+<li>DevTools Performance panel marks forced reflows with a red triangle and &quot;Forced reflow is a likely performance bottleneck&quot;.</li>
+</ul>
+<h2>6. requestAnimationFrame</h2>
+<p><code>requestAnimationFrame(cb)</code> runs <code>cb</code> right before the next repaint (usually 60 times a second, more on high-refresh screens). It pauses in background tabs.</p>
+<pre><code class="language-js">// Animate a progress bar to the approved percentage
+function animateBar(bar, toPercent, duration = 600) {
+  const start = performance.now();
+  function frame(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - (1 - t) ** 3;                           // ease-out cubic
+    bar.style.transform = `scaleX(${(eased * toPercent) / 100})`;
+    if (t &lt; 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+animateBar(document.querySelector(&#39;.bar&#39;), (360000 / 605000) * 100);   // ≈ 59.5%
+</code></pre>
+<pre><code class="language-js">// rAF-throttle: at most one DOM update per frame, however many pointermove events arrive
+let pending = null;
+document.addEventListener(&#39;pointermove&#39;, e =&gt; {
+  const firstInFrame = pending === null;
+  pending = { x: e.clientX, y: e.clientY };
+  if (firstInFrame) {
+    requestAnimationFrame(() =&gt; {
+      tooltip.style.transform = `translate(${pending.x}px, ${pending.y}px)`;
+      pending = null;
+    });
+  }
+});
+</code></pre>
+<p>Use <code>setTimeout</code> for &quot;later&quot;, <code>requestAnimationFrame</code> for &quot;before the next paint&quot;, and CSS transitions/animations when possible (they can run off the main thread). Cancel with <code>cancelAnimationFrame(id)</code>.</p>
+<h2>7. Virtualising Long Lists</h2>
+<p>Rendering 50,000 claim rows creates 50,000+ DOM nodes: slow first render, heavy memory, slow style recalculation. <strong>Virtualisation (windowing)</strong> renders only the rows visible in the viewport plus a small buffer, and positions them inside a tall spacer.</p>
+<pre><code class="language-js">function virtualList(container, items, { rowHeight = 36, overscan = 5, renderRow }) {
+  const spacer = document.createElement(&#39;div&#39;);
+  spacer.style.cssText = `position:relative;height:${items.length * rowHeight}px`;
+  container.replaceChildren(spacer);
+  container.style.overflowY = &#39;auto&#39;;
+
+  function update() {
+    const first = Math.max(0, Math.floor(container.scrollTop / rowHeight) - overscan);
+    const visibleCount = Math.ceil(container.clientHeight / rowHeight) + overscan * 2;
+    const last = Math.min(items.length, first + visibleCount);
+
+    const fragment = document.createDocumentFragment();
+    for (let i = first; i &lt; last; i++) {
+      const row = renderRow(items[i]);                         // must use textContent
+      row.style.cssText = `position:absolute;top:${i * rowHeight}px;left:0;right:0;height:${rowHeight}px`;
+      fragment.append(row);
+    }
+    spacer.replaceChildren(fragment);
+  }
+
+  let scheduled = false;
+  container.addEventListener(&#39;scroll&#39;, () =&gt; {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() =&gt; { scheduled = false; update(); });
+  }, { passive: true });
+
+  update();
+}
+// 50,000 items, 600px tall container → ~27 rows in the DOM at any time
+</code></pre>
+<p>Trade-offs: fixed row heights are simplest (variable heights need measuring); Ctrl+F can&#39;t find off-screen rows; screen readers see only rendered rows (set <code>aria-rowcount</code>/<code>aria-rowindex</code> on table-like grids). Alternatives: pagination (see <em>Building a Vanilla JS App</em>), infinite scroll, or libraries such as TanStack Virtual.</p>
+<h2>8. Web Workers for CPU Work</h2>
+<p>JavaScript on the page runs on one main thread, which also handles input and rendering. Any task over ~50 ms is a <strong>long task</strong> that delays clicks and typing. Move CPU-heavy work (parsing a big CSV of claims, scoring, image processing, crypto) to a worker.</p>
+<pre><code class="language-js">// stats-worker.js
+self.onmessage = ({ data: claims }) =&gt; {
+  const byHospital = {};
+  for (const c of claims) {
+    const h = (byHospital[c.hospital] ??= { count: 0, amount: 0 });
+    h.count++;
+    h.amount += c.amount;
+  }
+  self.postMessage(byHospital);
+};
+
+// main.js
+const worker = new Worker(new URL(&#39;./stats-worker.js&#39;, import.meta.url), { type: &#39;module&#39; });
+worker.onmessage = e =&gt; console.log(e.data);
+worker.postMessage(claims);
+// → { &#39;City Care&#39;: { count: 3, amount: 145000 }, Lifeline: { count: 2, amount: 150000 },
+//     &#39;Apollo Plus&#39;: { count: 2, amount: 310000 } }
+</code></pre>
+<p>If a worker is overkill, <strong>break up the work</strong> so the browser can handle input between chunks:</p>
+<pre><code class="language-js">async function processInChunks(items, fn, chunkSize = 500) {
+  for (let i = 0; i &lt; items.length; i += chunkSize) {
+    items.slice(i, i + chunkSize).forEach(fn);
+    await (globalThis.scheduler?.yield?.() ?? new Promise(r =&gt; setTimeout(r, 0)));   // yield to the event loop
+  }
+}
+</code></pre>
+<p><code>scheduler.yield()</code> is newer (Chromium first); the <code>setTimeout</code> fallback works everywhere. See <em>Browser Storage &amp; APIs</em> for worker details and <em>The Event Loop</em> for tasks and microtasks.</p>
+<h2>9. Measuring: performance.now() and the Performance Panel</h2>
+<p><strong>Rule one: measure before optimising.</strong> Guesses about what is slow are usually wrong.</p>
+<pre><code class="language-js">const t0 = performance.now();                 // high-resolution ms since page start (monotonic)
+const result = sortClaims(bigList, { key: &#39;amount&#39;, dir: &#39;desc&#39; });
+const t1 = performance.now();
+console.log(`sort took ${(t1 - t0).toFixed(1)} ms`);
+
+// Named marks and measures show up in the DevTools Performance panel timeline
+performance.mark(&#39;render-start&#39;);
+render(state, dom);
+performance.mark(&#39;render-end&#39;);
+performance.measure(&#39;render&#39;, &#39;render-start&#39;, &#39;render-end&#39;);
+console.log(performance.getEntriesByName(&#39;render&#39;)[0].duration);
+
+console.time(&#39;filter&#39;); applyFilters(); console.timeEnd(&#39;filter&#39;);   // → filter: 3.2 ms (example)
+</code></pre>
+<p>Use <code>performance.now()</code>, not <code>Date.now()</code>: it is monotonic (not affected by clock changes) and sub-millisecond (browsers coarsen it slightly for security).</p>
+<p><strong>Performance panel workflow</strong></p>
+<ol>
+<li>Open DevTools → Performance. Enable CPU throttling (4x slowdown) to mimic a mid-range phone.</li>
+<li>Record, perform the slow interaction, stop.</li>
+<li>Look at the <strong>Main</strong> track: long tasks have a red corner. Click one, open <strong>Bottom-Up</strong> or <strong>Call Tree</strong> to see which functions took the time.</li>
+<li>Purple blocks = style/layout, green = paint. Lots of purple inside JS = layout thrashing.</li>
+<li>Fix, re-record, compare.</li>
+</ol>
+<p><strong>Lighthouse</strong> (DevTools tab) gives a lab audit with Core Web Vitals and suggestions. For real users, collect field data with the <code>web-vitals</code> library or <code>PerformanceObserver</code>.</p>
+<h2>10. Core Web Vitals</h2>
+<p>Google&#39;s user-centred metrics. Thresholds below are the &quot;good&quot; values at the 75th percentile of page loads, as published on web.dev (check there for current values).</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Measures</th>
+<th>Good</th>
+<th>Common fixes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>LCP</strong> Largest Contentful Paint</td>
+<td>Loading: when the biggest visible element (hero image, main heading, big table) is rendered</td>
+<td>≤ 2.5 s</td>
+<td>Faster server/CDN, preload the LCP image, avoid render-blocking JS/CSS, don&#39;t lazy-load the LCP image</td>
+</tr>
+<tr>
+<td><strong>INP</strong> Interaction to Next Paint</td>
+<td>Responsiveness: delay from a click/tap/key to the next frame, worst-ish interaction of the visit</td>
+<td>≤ 200 ms</td>
+<td>Break up long tasks, yield, move work to workers, smaller handlers, less DOM</td>
+</tr>
+<tr>
+<td><strong>CLS</strong> Cumulative Layout Shift</td>
+<td>Visual stability: unexpected movement of content</td>
+<td>≤ 0.1</td>
+<td>Set <code>width</code>/<code>height</code> or <code>aspect-ratio</code> on images, reserve space for banners/ads, avoid inserting content above existing content</td>
+</tr>
+</tbody></table>
+<p>INP replaced FID (First Input Delay) as a Core Web Vital in March 2024.</p>
+<pre><code class="language-js">// Field measurement with the web-vitals library (npm i web-vitals)
+import { onLCP, onINP, onCLS } from &#39;web-vitals&#39;;
+const send = metric =&gt; navigator.sendBeacon(&#39;/api/vitals&#39;, JSON.stringify({ name: metric.name, value: metric.value }));
+onLCP(send); onINP(send); onCLS(send);
+</code></pre>
+<pre><code class="language-js">// Observe long tasks directly (Chromium)
+new PerformanceObserver(list =&gt; {
+  for (const entry of list.getEntries()) console.warn(&#39;Long task&#39;, Math.round(entry.duration), &#39;ms&#39;);
+}).observe({ type: &#39;longtask&#39;, buffered: true });
+</code></pre>
+<h2>11. Bundle Size and Lazy Loading</h2>
+<p>Every KB of JavaScript must be downloaded, parsed, compiled and executed, which hurts LCP and INP on slower devices.</p>
+<p><strong>Measure</strong>: your bundler&#39;s report (<code>vite build</code> output, <code>rollup-plugin-visualizer</code>, <code>webpack-bundle-analyzer</code>), DevTools <strong>Coverage</strong> tab (unused bytes), and bundlephobia.com before adding a dependency.</p>
+<p><strong>Reduce</strong></p>
+<ul>
+<li>Import only what you use from ES-module libraries so <strong>tree shaking</strong> can drop the rest: <code>import { debounce } from &#39;lodash-es&#39;</code>, not <code>import _ from &#39;lodash&#39;</code>.</li>
+<li>Prefer platform features over libraries: <code>Intl</code> instead of moment.js, <code>fetch</code> instead of axios for simple cases, <code>structuredClone</code> instead of a deep-clone package.</li>
+<li>Minify and compress (Brotli/gzip) on the server.</li>
+</ul>
+<p><strong>Lazy load with dynamic <code>import()</code></strong></p>
+<pre><code class="language-js">// The PDF export code (and its big library) loads only when the user asks for it
+exportBtn.addEventListener(&#39;click&#39;, async () =&gt; {
+  exportBtn.disabled = true;
+  try {
+    const { exportClaimsPdf } = await import(&#39;./export-pdf.js&#39;);   // separate chunk
+    await exportClaimsPdf(store.get().claims);
+  } finally {
+    exportBtn.disabled = false;
+  }
+});
+</code></pre>
+<pre><code class="language-html">&lt;img src=&quot;hospital-map.png&quot; loading=&quot;lazy&quot; width=&quot;800&quot; height=&quot;400&quot; alt=&quot;Network hospitals&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;main.js&quot;&gt;&lt;/script&gt;     &lt;!-- deferred: doesn&#39;t block parsing --&gt;
+&lt;link rel=&quot;modulepreload&quot; href=&quot;api.js&quot;&gt;          &lt;!-- fetch a module early --&gt;
+</code></pre>
+<p>Bundlers turn each dynamic <code>import()</code> into a separate chunk (route-based splitting in React is the same idea with <code>React.lazy</code>). See <em>Modules</em> and <em>Tooling: npm, Bundlers &amp; Linting</em>.</p>
+<h2>12. Practice</h2>
+<p><strong>1. Fix the leak.</strong> This module adds a listener every time <code>showToast</code> is called.</p>
+<pre><code class="language-js">// Before
+function showToast(msg) {
+  const toast = createToast(msg);
+  document.addEventListener(&#39;keydown&#39;, e =&gt; { if (e.key === &#39;Escape&#39;) toast.remove(); });
+}
+
+// After
+function showToast(msg) {
+  const toast = createToast(msg);
+  const ac = new AbortController();
+  const close = () =&gt; { toast.remove(); ac.abort(); };
+  document.addEventListener(&#39;keydown&#39;, e =&gt; { if (e.key === &#39;Escape&#39;) close(); }, { signal: ac.signal });
+  setTimeout(close, 5000);
+}
+</code></pre>
+<p><strong>2. Bounded cache.</strong> Write <code>memoize(fn, max)</code> that keeps at most <code>max</code> results (LRU).</p>
+<pre><code class="language-js">function memoize(fn, max = 100) {
+  const cache = new Map();
+  return arg =&gt; {
+    if (cache.has(arg)) {
+      const v = cache.get(arg);
+      cache.delete(arg); cache.set(arg, v);      // mark as recently used
+      return v;
+    }
+    const v = fn(arg);
+    cache.set(arg, v);
+    if (cache.size &gt; max) cache.delete(cache.keys().next().value);
+    return v;
+  };
+}
+</code></pre>
+<p><strong>3. Remove layout thrashing.</strong> Set every card&#39;s width to the widest card&#39;s width.</p>
+<pre><code class="language-js">const cards = [...document.querySelectorAll(&#39;.card&#39;)];
+const widest = Math.max(...cards.map(c =&gt; c.offsetWidth));   // all reads first
+cards.forEach(c =&gt; { c.style.width = `${widest}px`; });     // then all writes
+</code></pre>
+<p><strong>4. Time two implementations.</strong> Compare <code>filter().map()</code> against a single loop on 1,000,000 claims.</p>
+<pre><code class="language-js">function time(label, fn) {
+  const t0 = performance.now();
+  const r = fn();
+  console.log(label, (performance.now() - t0).toFixed(1), &#39;ms&#39;);
+  return r;
+}
+time(&#39;filter+map&#39;, () =&gt; big.filter(c =&gt; c.status === &#39;Pending&#39;).map(c =&gt; c.amount));
+time(&#39;loop&#39;, () =&gt; { const out = []; for (const c of big) if (c.status === &#39;Pending&#39;) out.push(c.amount); return out; });
+// Run several times; the first run includes JIT warm-up. Differences are often small: prefer readability.
+</code></pre>
+<p><strong>5. Lazy-load a chart module.</strong> Load <code>./chart.js</code> only when the &quot;Show chart&quot; details element opens.</p>
+<pre><code class="language-js">document.querySelector(&#39;#chart-section&#39;).addEventListener(&#39;toggle&#39;, async e =&gt; {
+  if (!e.target.open || e.target.dataset.loaded) return;
+  const { drawChart } = await import(&#39;./chart.js&#39;);
+  drawChart(e.target.querySelector(&#39;canvas&#39;), claims);
+  e.target.dataset.loaded = &#39;true&#39;;
+});
+</code></pre>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>GC frees unreachable values; reachability starts from globals, the stack, closures and browser-held references.</li>
+<li>Mark-and-sweep handles cycles; V8 is generational (young objects collected often and cheaply).</li>
+<li>A JS leak is memory that is still reachable but unused: listeners, timers, observers, closures, detached DOM, unbounded caches.</li>
+<li><code>AbortController</code> signals, <code>clearInterval</code>, <code>disconnect()</code> and <code>WeakMap</code> are the standard fixes.</li>
+<li>Find leaks by comparing heap snapshots after repeating an action, then reading the retainers path.</li>
+<li>Debounce = run after a pause; throttle = run at most every N ms; rAF-throttle for visual updates.</li>
+<li>Batch DOM reads before writes to avoid forced synchronous layout.</li>
+<li>Animate <code>transform</code>/<code>opacity</code>; use <code>requestAnimationFrame</code> for per-frame JS.</li>
+<li>Virtualise very long lists; paginate where it suits the UX.</li>
+<li>Keep tasks under ~50 ms: chunk and yield, or use a Web Worker.</li>
+<li>Measure with <code>performance.now()</code>, marks/measures and the Performance panel before optimising.</li>
+<li>Core Web Vitals: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 (check web.dev for current guidance).</li>
+<li>Smaller bundles: tree-shakeable imports, platform APIs, dynamic <code>import()</code> for rarely used features.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-js">const ac = new AbortController(); target.addEventListener(&#39;x&#39;, fn, { signal: ac.signal }); ac.abort();
+clearInterval(id); observer.disconnect(); const meta = new WeakMap();
+
+const debounce = (fn, ms) =&gt; { let t; return (...a) =&gt; { clearTimeout(t); t = setTimeout(() =&gt; fn(...a), ms); }; };
+const throttle = (fn, ms) =&gt; { let last = 0; return (...a) =&gt; { const n = performance.now(); if (n - last &gt;= ms) { last = n; fn(...a); } }; };
+
+const hs = els.map(e =&gt; e.offsetHeight); els.forEach((e, i) =&gt; (e.style.height = hs[i] + &#39;px&#39;));  // read, then write
+requestAnimationFrame(t =&gt; { /* one visual update */ });
+
+const t0 = performance.now(); work(); console.log(performance.now() - t0);
+performance.mark(&#39;a&#39;); work(); performance.mark(&#39;b&#39;); performance.measure(&#39;work&#39;, &#39;a&#39;, &#39;b&#39;);
+await (globalThis.scheduler?.yield?.() ?? new Promise(r =&gt; setTimeout(r)));
+
+const { heavy } = await import(&#39;./heavy.js&#39;);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain reachability and mark-and-sweep</li>
+<li><input disabled="" type="checkbox"> Name five common front-end leaks and the fix for each</li>
+<li><input disabled="" type="checkbox"> Find a detached DOM leak with heap snapshot comparison</li>
+<li><input disabled="" type="checkbox"> Implement debounce and throttle from memory</li>
+<li><input disabled="" type="checkbox"> Spot and fix layout thrashing</li>
+<li><input disabled="" type="checkbox"> Use <code>requestAnimationFrame</code> to batch visual updates</li>
+<li><input disabled="" type="checkbox"> Describe how list virtualisation works</li>
+<li><input disabled="" type="checkbox"> Move a CPU-heavy task to a worker or chunk it with yielding</li>
+<li><input disabled="" type="checkbox"> Define LCP, INP and CLS with their &quot;good&quot; thresholds</li>
+<li><input disabled="" type="checkbox"> Split rarely used code with dynamic <code>import()</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>How does JavaScript garbage collection work?</strong> A tracing GC marks everything reachable from roots (globals, stack, closures) and frees the rest; V8 adds generations and incremental/concurrent marking.</li>
+<li><strong>Can circular references leak?</strong> Not in modern engines; unreachable cycles are collected by mark-and-sweep.</li>
+<li><strong>What is a memory leak in JavaScript?</strong> Memory still reachable from a root but no longer needed, so the GC can&#39;t free it.</li>
+<li><strong>Common causes of leaks in SPAs?</strong> Listeners on <code>window</code>/<code>document</code>, uncleared intervals, observers, closures over big data, detached DOM nodes, unbounded caches.</li>
+<li><strong>What is a detached DOM node?</strong> An element removed from the document but still referenced from JS, keeping it and its subtree in memory.</li>
+<li><strong>Why use <code>WeakMap</code> for caches keyed by objects?</strong> Entries don&#39;t keep keys alive; when the key object is unreachable the entry goes away.</li>
+<li><strong>How do you find a leak?</strong> Repeat an action, force GC, compare heap snapshots, inspect retainers of objects whose count grew.</li>
+<li><strong>Debounce vs throttle?</strong> Debounce runs once after events stop; throttle runs at a fixed maximum rate while events continue.</li>
+<li><strong>What is layout thrashing?</strong> Interleaving DOM writes and layout reads so the browser recalculates layout repeatedly; fix by batching reads then writes.</li>
+<li><strong>Why use <code>requestAnimationFrame</code> over <code>setTimeout</code> for animation?</strong> It syncs with the display refresh, avoids wasted frames and pauses in background tabs.</li>
+<li><strong>What is list virtualisation?</strong> Rendering only visible rows of a long list inside a full-height spacer, updating them on scroll.</li>
+<li><strong>What is a long task and why does it matter?</strong> A main-thread task over 50 ms; it blocks input and rendering, hurting INP.</li>
+<li><strong>What are the Core Web Vitals?</strong> LCP (loading, ≤ 2.5 s), INP (responsiveness, ≤ 200 ms), CLS (visual stability, ≤ 0.1).</li>
+<li><strong>Why <code>performance.now()</code> instead of <code>Date.now()</code> for timing?</strong> It is monotonic and high-resolution.</li>
+<li><strong>How do you reduce bundle size?</strong> Tree-shakeable imports, fewer/lighter dependencies, platform APIs, code splitting with dynamic <code>import()</code>, minification and compression.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../javascript/building-a-vanilla-js-app/"><small>← Previous</small>Building a Vanilla JS App</a>
+          <a class="next" href="../../javascript/proxy-reflect-and-metaprogramming/"><small>Next →</small>Proxy, Reflect &amp; Metaprogramming</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

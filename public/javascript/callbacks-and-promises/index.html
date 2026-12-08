@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Callbacks &amp; Promises · JavaScript · Exec Recall</title>
+  <meta name="description" content="From callbacks to promises: inversion of control, callback hell and Node&#39;s error-first style, promise states and chaining, error propagation, promisifying, the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/javascript/callbacks-and-promises/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Callbacks &amp; Promises · JavaScript · Exec Recall">
+  <meta property="og:description" content="From callbacks to promises: inversion of control, callback hell and Node&#39;s error-first style, promise states and chaining, error propagation, promisifying, the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/javascript/callbacks-and-promises/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Callbacks &amp; Promises · JavaScript · Exec Recall">
+  <meta name="twitter:description" content="From callbacks to promises: inversion of control, callback hell and Node&#39;s error-first style, promise states and chaining, error propagation, promisifying, the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"JavaScript","item":"https://execrecall.vercel.app/javascript/"},{"@type":"ListItem","position":3,"name":"Callbacks & Promises","item":"https://execrecall.vercel.app/javascript/callbacks-and-promises/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Callbacks & Promises","description":"From callbacks to promises: inversion of control, callback hell and Node's error-first style, promise states and chaining, error propagation, promisifying, the…","url":"https://execrecall.vercel.app/javascript/callbacks-and-promises/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">JS</span><span><h3>JavaScript</h3></span></div>
+      <ul class="side-list"><li><a href="../../javascript/introduction-to-javascript/"><span>Introduction to JavaScript</span></a></li><li><a href="../../javascript/setup-and-tools/"><span>Setup &amp; Tools</span></a></li><li><a href="../../javascript/variables-types-and-values/"><span>Variables, Types &amp; Values</span></a></li><li><a href="../../javascript/operators-and-type-coercion/"><span>Operators &amp; Type Coercion</span></a></li><li><a href="../../javascript/control-flow-and-loops/"><span>Control Flow &amp; Loops</span></a></li><li><a href="../../javascript/functions/"><span>Functions</span></a></li><li><a href="../../javascript/scope-hoisting-and-the-temporal-dead-zone/"><span>Scope, Hoisting &amp; the Temporal Dead Zone</span></a></li><li><a href="../../javascript/closures/"><span>Closures</span></a></li><li><a href="../../javascript/strings-and-template-literals/"><span>Strings &amp; Template Literals</span></a></li><li><a href="../../javascript/numbers-math-and-dates/"><span>Numbers, Math &amp; Dates</span></a></li><li><a href="../../javascript/arrays-and-array-methods/"><span>Arrays &amp; Array Methods</span></a></li><li><a href="../../javascript/objects-in-depth/"><span>Objects in Depth</span></a></li><li><a href="../../javascript/maps-sets-weakmap-and-weakset/"><span>Maps, Sets, WeakMap &amp; WeakSet</span></a></li><li><a href="../../javascript/json-and-data-handling/"><span>JSON &amp; Data Handling</span></a></li><li><a href="../../javascript/destructuring-spread-and-rest-in-depth/"><span>Destructuring, Spread &amp; Rest in Depth</span></a></li><li><a href="../../javascript/the-this-keyword/"><span>The this Keyword</span></a></li><li><a href="../../javascript/prototypes-and-inheritance/"><span>Prototypes &amp; Inheritance</span></a></li><li><a href="../../javascript/classes-in-depth/"><span>Classes in Depth</span></a></li><li><a href="../../javascript/functional-programming-in-javascript/"><span>Functional Programming in JavaScript</span></a></li><li><a href="../../javascript/iterators-and-generators/"><span>Iterators &amp; Generators</span></a></li><li><a href="../../javascript/modules/"><span>Modules</span></a></li><li><a href="../../javascript/the-event-loop/"><span>The Event Loop</span></a></li><li><a href="../../javascript/callbacks-and-promises/" class="active"><span>Callbacks &amp; Promises</span></a></li><li><a href="../../javascript/async-await/"><span>Async/Await</span></a></li><li><a href="../../javascript/fetch-api-and-working-with-rest-apis/"><span>Fetch API &amp; Working with REST APIs</span></a></li><li><a href="../../javascript/error-handling/"><span>Error Handling</span></a></li><li><a href="../../javascript/the-dom/"><span>The DOM</span></a></li><li><a href="../../javascript/events-in-depth/"><span>Events in Depth</span></a></li><li><a href="../../javascript/forms-and-validation-in-the-browser/"><span>Forms &amp; Validation in the Browser</span></a></li><li><a href="../../javascript/browser-storage-and-apis/"><span>Browser Storage &amp; APIs</span></a></li><li><a href="../../javascript/building-a-vanilla-js-app/"><span>Building a Vanilla JS App</span></a></li><li><a href="../../javascript/memory-management-and-performance/"><span>Memory Management &amp; Performance</span></a></li><li><a href="../../javascript/proxy-reflect-and-metaprogramming/"><span>Proxy, Reflect &amp; Metaprogramming</span></a></li><li><a href="../../javascript/security-in-javascript/"><span>Security in JavaScript</span></a></li><li><a href="../../javascript/nodejs-essentials/"><span>Node.js Essentials</span></a></li><li><a href="../../javascript/tooling-npm-bundlers-and-linting/"><span>Tooling: npm, Bundlers &amp; Linting</span></a></li><li><a href="../../javascript/testing-javascript/"><span>Testing JavaScript</span></a></li><li><a href="../../javascript/javascript-coding-challenges/"><span>JavaScript Coding Challenges</span></a></li><li><a href="../../javascript/javascript-interview-questions-and-practice/"><span>JavaScript Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../javascript/">JavaScript</a><span>/</span><span>Callbacks &amp; Promises</span></div>
+          <article class="md" id="md"><h1>Callbacks &amp; Promises</h1>
+<p>From callbacks to promises: inversion of control, callback hell and Node&#39;s error-first style, promise states and chaining, error propagation, promisifying, the combinators (<code>all</code>, <code>allSettled</code>, <code>race</code>, <code>any</code>, <code>withResolvers</code>, <code>try</code>), common mistakes, and how a Promise compares with a C# <code>Task</code>.</p>
+<h2>1. Callbacks</h2>
+<p>A <strong>callback</strong> is a function you pass to another function to be called later. Synchronous callbacks (<code>map</code>, <code>filter</code>, <code>sort</code>) run immediately; asynchronous callbacks (<code>setTimeout</code>, event listeners, Node I/O) run on a later turn of the event loop (see The Event Loop).</p>
+<pre><code class="language-js">// Synchronous callback
+[45000, 120000].map(a =&gt; a * 0.02);          // → [900, 2400]
+
+// Asynchronous callback
+function loadClaim(id, onDone) {
+  setTimeout(() =&gt; onDone({ id, patient: &#39;Ravi Kumar&#39;, amount: 45000 }), 300);
+}
+loadClaim(1001, claim =&gt; console.log(claim.patient));
+console.log(&#39;requested&#39;);
+// → requested
+// → Ravi Kumar
+</code></pre>
+<h3>Inversion of control</h3>
+<p>When you pass a callback, you hand control of <em>your</em> continuation to someone else&#39;s code. You trust it to:</p>
+<ul>
+<li>call the callback <strong>exactly once</strong> (not zero times, not twice),</li>
+<li>call it <strong>asynchronously and consistently</strong> (not sometimes sync, sometimes async),</li>
+<li>pass errors properly instead of swallowing them.</li>
+</ul>
+<pre><code class="language-js">// A buggy third-party library: you cannot stop it calling you twice
+thirdParty.charge(amount, () =&gt; {
+  markClaimPaid(1001);       // runs twice → double payment logged
+});
+</code></pre>
+<p>Promises fix this: a promise settles <strong>once</strong>, its handlers always run asynchronously, and errors have a dedicated channel.</p>
+<h2>2. Callback Hell and Error-First Callbacks</h2>
+<h3>Node&#39;s error-first convention</h3>
+<p>Node&#39;s classic APIs take a callback as the <strong>last argument</strong> with the signature <code>(err, result)</code>. <code>err</code> is <code>null</code> on success.</p>
+<pre><code class="language-js">const fs = require(&#39;node:fs&#39;);
+
+fs.readFile(&#39;claims.json&#39;, &#39;utf8&#39;, (err, text) =&gt; {
+  if (err) {                              // always check first
+    console.error(&#39;Read failed:&#39;, err.message);
+    return;                               // and return
+  }
+  const claims = JSON.parse(text);        // a throw here is NOT passed to err
+  console.log(claims.length);
+});
+</code></pre>
+<h3>Callback hell (the pyramid of doom)</h3>
+<pre><code class="language-js">getClaim(1002, (err, claim) =&gt; {
+  if (err) return handle(err);
+  getPolicy(claim.policyId, (err, policy) =&gt; {
+    if (err) return handle(err);
+    checkLimit(policy, claim.amount, (err, ok) =&gt; {
+      if (err) return handle(err);
+      approve(claim.id, ok, (err, result) =&gt; {
+        if (err) return handle(err);
+        notify(claim.patient, result, err =&gt; {
+          if (err) return handle(err);
+          console.log(&#39;done&#39;);
+        });
+      });
+    });
+  });
+});
+</code></pre>
+<p>Problems: deep nesting, repeated error checks, no <code>try/catch</code> across steps, hard to run steps in parallel, easy to forget a <code>return</code>.</p>
+<h2>3. Promise Basics</h2>
+<p>A <strong>Promise</strong> is an object representing a value that will be available later (or an error). It is always in one of three states:</p>
+<pre><code class="language-mermaid">flowchart LR
+  P[&quot;pending&quot;] -- &quot;resolve(value)&quot; --&gt; F[&quot;fulfilled&quot;]
+  P -- &quot;reject(error) or throw&quot; --&gt; R[&quot;rejected&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+<th>Settled?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>pending</td>
+<td>Not finished yet</td>
+<td>No</td>
+</tr>
+<tr>
+<td>fulfilled</td>
+<td>Finished with a value</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>rejected</td>
+<td>Failed with a reason (usually an <code>Error</code>)</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Once settled, a promise <strong>never changes</strong> again. Extra <code>resolve</code>/<code>reject</code> calls are ignored.</li>
+<li>&quot;Resolved&quot; means &quot;locked in&quot;: a promise resolved with another promise follows that promise&#39;s outcome.</li>
+</ul>
+<h3>Creating with <code>new Promise</code></h3>
+<pre><code class="language-js">function delay(ms, value) {
+  return new Promise(resolve =&gt; setTimeout(() =&gt; resolve(value), ms));
+}
+
+function loadClaim(id) {
+  return new Promise((resolve, reject) =&gt; {     // executor runs synchronously
+    setTimeout(() =&gt; {
+      if (id &lt; 1001) reject(new Error(`Claim ${id} not found`));
+      else resolve({ id, patient: &#39;Ravi Kumar&#39;, amount: 45000 });
+    }, 300);
+  });
+}
+
+loadClaim(1001).then(c =&gt; console.log(c.patient));   // → Ravi Kumar
+loadClaim(42).catch(e =&gt; console.log(e.message));    // → Claim 42 not found
+</code></pre>
+<ul>
+<li>The <strong>executor</strong> runs immediately and synchronously inside <code>new Promise</code>.</li>
+<li>A <code>throw</code> inside the executor rejects the promise.</li>
+<li>Shortcuts: <code>Promise.resolve(x)</code> (already fulfilled; returns <code>x</code> itself if it is a native promise), <code>Promise.reject(err)</code> (already rejected).</li>
+</ul>
+<pre><code class="language-js">console.log(&#39;a&#39;);
+new Promise(resolve =&gt; { console.log(&#39;b&#39;); resolve(); }).then(() =&gt; console.log(&#39;d&#39;));
+console.log(&#39;c&#39;);
+// → a, b, c, d
+</code></pre>
+<h2>4. Chaining with <code>then</code>, <code>catch</code>, <code>finally</code></h2>
+<p><code>then(onFulfilled, onRejected)</code> <strong>returns a new promise</strong>. What that new promise becomes depends on what your handler does:</p>
+<table>
+<thead>
+<tr>
+<th>Handler does</th>
+<th>Next promise</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Returns a plain value <code>v</code></td>
+<td>Fulfilled with <code>v</code></td>
+</tr>
+<tr>
+<td>Returns a promise <code>p</code></td>
+<td>Follows <code>p</code> (waits for it)</td>
+</tr>
+<tr>
+<td>Throws <code>e</code></td>
+<td>Rejected with <code>e</code></td>
+</tr>
+<tr>
+<td>Returns nothing</td>
+<td>Fulfilled with <code>undefined</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-js">loadClaim(1002)
+  .then(claim =&gt; claim.amount)                 // plain value
+  .then(amount =&gt; delay(200, amount * 0.02))   // promise: chain waits for it
+  .then(fee =&gt; {
+    console.log(&#39;Fee:&#39;, fee);                  // → Fee: 900
+    if (fee &gt; 500) throw new Error(&#39;Fee too high&#39;);
+  })
+  .catch(err =&gt; console.log(&#39;Caught:&#39;, err.message))   // → Caught: Fee too high
+  .finally(() =&gt; console.log(&#39;cleanup&#39;));               // → cleanup
+</code></pre>
+<p>(<code>loadClaim</code> above returns amount 45000 for any valid id, so fee is 900.)</p>
+<ul>
+<li><strong><code>catch(fn)</code></strong> is <code>then(undefined, fn)</code>. It handles a rejection from <em>any</em> earlier step and returns a new promise; if <code>fn</code> returns normally, the chain <strong>recovers</strong> and continues fulfilled.</li>
+<li><strong><code>finally(fn)</code></strong> runs on both outcomes, receives no argument, and passes the original value or error through (unless <code>fn</code> throws or returns a rejected promise).</li>
+</ul>
+<pre><code class="language-js">Promise.reject(new Error(&#39;boom&#39;))
+  .catch(err =&gt; &#39;fallback&#39;)                    // recovered
+  .then(v =&gt; console.log(v));                  // → fallback
+
+Promise.resolve(5)
+  .finally(() =&gt; 99)                           // return value ignored
+  .then(v =&gt; console.log(v));                  // → 5
+</code></pre>
+<h3>Callback hell rewritten</h3>
+<pre><code class="language-js">getClaim(1002)
+  .then(claim =&gt; getPolicy(claim.policyId).then(policy =&gt; ({ claim, policy })))
+  .then(({ claim, policy }) =&gt; checkLimit(policy, claim.amount).then(ok =&gt; approve(claim.id, ok)))
+  .then(result =&gt; notify(result))
+  .then(() =&gt; console.log(&#39;done&#39;))
+  .catch(handle);                              // ONE error handler for every step
+</code></pre>
+<p>Better still with <code>async/await</code> (see Async/Await), but the mechanics underneath are these chains.</p>
+<h2>5. Error Propagation</h2>
+<p>A rejection skips every <code>then</code> success handler until it reaches a <code>catch</code> (or a <code>then</code> with a second argument).</p>
+<pre><code class="language-js">Promise.resolve(1)
+  .then(v =&gt; { throw new Error(&#39;step 2 failed&#39;); })
+  .then(v =&gt; console.log(&#39;skipped&#39;))           // not called
+  .then(v =&gt; console.log(&#39;skipped too&#39;))       // not called
+  .catch(e =&gt; console.log(e.message))          // → step 2 failed
+  .then(() =&gt; console.log(&#39;after catch&#39;));     // → after catch
+</code></pre>
+<p><strong><code>then(ok, fail)</code> vs <code>then(ok).catch(fail)</code></strong></p>
+<pre><code class="language-js">p.then(ok, fail);         // fail does NOT see errors thrown inside ok
+p.then(ok).catch(fail);   // fail sees errors from p AND from ok  (usually what you want)
+</code></pre>
+<p><strong>Re-throw to keep the chain rejected</strong></p>
+<pre><code class="language-js">fetchClaims()
+  .catch(err =&gt; {
+    logError(err);
+    throw err;                       // still rejected for the caller
+  });
+</code></pre>
+<p><strong>Unhandled rejections:</strong> a rejected promise with no handler triggers the <code>unhandledrejection</code> event in browsers and, in Node 15+, <strong>crashes the process</strong> by default. Always end a chain with <code>catch</code> or <code>await</code> it inside <code>try/catch</code> (see Error Handling).</p>
+<h2>6. Promisifying Callback APIs</h2>
+<h3>Manually</h3>
+<pre><code class="language-js">function readFileAsync(path) {
+  return new Promise((resolve, reject) =&gt; {
+    fs.readFile(path, &#39;utf8&#39;, (err, text) =&gt; (err ? reject(err) : resolve(text)));
+  });
+}
+</code></pre>
+<h3><code>util.promisify</code> (Node)</h3>
+<pre><code class="language-js">const { promisify } = require(&#39;node:util&#39;);
+const fs = require(&#39;node:fs&#39;);
+
+const readFile = promisify(fs.readFile);       // works for any (err, result) callback API
+const text = await readFile(&#39;claims.json&#39;, &#39;utf8&#39;);
+</code></pre>
+<h3>Prefer built-in promise APIs</h3>
+<pre><code class="language-js">import { readFile } from &#39;node:fs/promises&#39;;   // Node 10+
+import { setTimeout as sleep } from &#39;node:timers/promises&#39;;
+
+const claims = JSON.parse(await readFile(&#39;claims.json&#39;, &#39;utf8&#39;));
+await sleep(500);
+</code></pre>
+<p>Browser equivalents already return promises: <code>fetch</code>, <code>navigator.clipboard</code>, <code>crypto.subtle</code>, Web Locks, etc.</p>
+<h2>7. Combinators</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Resolves when</th>
+<th>Rejects when</th>
+<th>Result</th>
+<th>C# analogue</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Promise.all(ps)</code></td>
+<td>All fulfil</td>
+<td><strong>First</strong> rejection (fail fast)</td>
+<td>Array of values, input order</td>
+<td><code>Task.WhenAll</code></td>
+</tr>
+<tr>
+<td><code>Promise.allSettled(ps)</code> (ES2020)</td>
+<td>All settle</td>
+<td>Never</td>
+<td>Array of <code>{status, value}</code> / <code>{status, reason}</code></td>
+<td><code>WhenAll</code> + inspect each</td>
+</tr>
+<tr>
+<td><code>Promise.race(ps)</code></td>
+<td>First <strong>settles</strong> (either way)</td>
+<td>First settles rejected</td>
+<td>That value or reason</td>
+<td><code>Task.WhenAny</code></td>
+</tr>
+<tr>
+<td><code>Promise.any(ps)</code> (ES2021)</td>
+<td>First <strong>fulfils</strong></td>
+<td>All reject</td>
+<td>Value, or <code>AggregateError</code></td>
+<td><code>WhenAny</code> ignoring faults</td>
+</tr>
+</tbody></table>
+<p>Empty input: <code>all([])</code> and <code>allSettled([])</code> fulfil with <code>[]</code>; <code>any([])</code> rejects with <code>AggregateError</code>; <code>race([])</code> stays pending forever.</p>
+<h3><code>Promise.all</code>: parallel, fail fast</h3>
+<pre><code class="language-js">const ids = [1001, 1002, 1003];
+const claims = await Promise.all(ids.map(id =&gt; getClaim(id)));   // all start together
+console.log(claims.map(c =&gt; c.id));                             // → [1001, 1002, 1003]
+</code></pre>
+<p>If one rejects, <code>all</code> rejects immediately with that error. The <strong>other requests keep running</strong> (promises are not cancellable); their results are just ignored.</p>
+<h3><code>Promise.allSettled</code>: get every outcome</h3>
+<pre><code class="language-js">const results = await Promise.allSettled([getClaim(1001), getClaim(9999)]);
+// → [ { status: &#39;fulfilled&#39;, value: {...} },
+//     { status: &#39;rejected&#39;,  reason: Error: Claim 9999 not found } ]
+
+const ok = results.filter(r =&gt; r.status === &#39;fulfilled&#39;).map(r =&gt; r.value);
+const failed = results.filter(r =&gt; r.status === &#39;rejected&#39;).map(r =&gt; r.reason.message);
+</code></pre>
+<p>Use it for dashboards and batch jobs where one failure should not hide the rest.</p>
+<h3><code>Promise.race</code>: timeouts</h3>
+<pre><code class="language-js">function timeout(ms) {
+  return new Promise((_, reject) =&gt;
+    setTimeout(() =&gt; reject(new Error(`Timed out after ${ms} ms`)), ms));
+}
+
+const claim = await Promise.race([getClaim(1002), timeout(2000)]);
+</code></pre>
+<p>The slow request is not cancelled; for real cancellation use <code>AbortController</code> / <code>AbortSignal.timeout</code> (see Async/Await).</p>
+<h3><code>Promise.any</code>: first success wins</h3>
+<pre><code class="language-js">const mirrors = [&#39;https://a.example/claims&#39;, &#39;https://b.example/claims&#39;];
+try {
+  const res = await Promise.any(mirrors.map(url =&gt; fetch(url).then(r =&gt; {
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r;
+  })));
+} catch (err) {
+  console.log(err instanceof AggregateError);   // → true (all failed)
+  console.log(err.errors.map(e =&gt; e.message));  // each individual failure
+}
+</code></pre>
+<h3><code>Promise.withResolvers</code> (ES2024)</h3>
+<p>Returns <code>{ promise, resolve, reject }</code> so you can settle a promise from outside the executor. Node 22+, all current browsers.</p>
+<pre><code class="language-js">// Wait for the user to confirm in a modal dialog
+function askConfirm(dialog) {
+  const { promise, resolve } = Promise.withResolvers();
+  dialog.querySelector(&#39;.yes&#39;).onclick = () =&gt; { dialog.close(); resolve(true); };
+  dialog.querySelector(&#39;.no&#39;).onclick  = () =&gt; { dialog.close(); resolve(false); };
+  dialog.showModal();
+  return promise;
+}
+
+if (await askConfirm(approveDialog)) await approveClaim(1002);
+
+// Older equivalent
+let resolve, reject;
+const promise = new Promise((res, rej) =&gt; { resolve = res; reject = rej; });
+</code></pre>
+<h3><code>Promise.try</code> (ES2025)</h3>
+<p><code>Promise.try(fn, ...args)</code> calls <code>fn</code> immediately and always returns a promise: sync return values fulfil it, sync throws <strong>reject</strong> it instead of escaping. Shipped in current Chrome, Firefox, Safari and Node 24; check browser support (caniuse / MDN) for older targets.</p>
+<pre><code class="language-js">function parseClaim(text) { return JSON.parse(text); }   // may throw synchronously
+
+Promise.try(parseClaim, &#39;{bad json&#39;)
+  .then(c =&gt; console.log(c))
+  .catch(e =&gt; console.log(e.name));            // → SyntaxError
+
+// Without it: Promise.resolve().then(() =&gt; parseClaim(text)) works but runs a tick later
+</code></pre>
+<h2>8. Common Mistakes</h2>
+<p><strong>1. Forgetting to <code>return</code> inside <code>then</code></strong></p>
+<pre><code class="language-js">getClaim(1002)
+  .then(claim =&gt; { getPolicy(claim.policyId); })   // no return: next step gets undefined
+  .then(policy =&gt; console.log(policy));            // → undefined, and errors are lost
+
+getClaim(1002)
+  .then(claim =&gt; getPolicy(claim.policyId))        // fixed: arrow without braces returns
+  .then(policy =&gt; console.log(policy.id));
+</code></pre>
+<p><strong>2. Nesting <code>then</code>s (promise hell)</strong></p>
+<pre><code class="language-js">// Bad: rebuilds the pyramid
+getClaim(1002).then(claim =&gt; {
+  getPolicy(claim.policyId).then(policy =&gt; {
+    approve(claim, policy).then(r =&gt; console.log(r));
+  });
+});
+
+// Good: flat chain (or async/await)
+getClaim(1002)
+  .then(claim =&gt; getPolicy(claim.policyId).then(policy =&gt; approve(claim, policy)))
+  .then(r =&gt; console.log(r))
+  .catch(handle);
+</code></pre>
+<p><strong>3. Unhandled rejections</strong></p>
+<pre><code class="language-js">saveClaim(claim);                    // fire-and-forget: rejection is unhandled
+saveClaim(claim).catch(logError);    // handled
+</code></pre>
+<p><strong>4. The explicit-construction anti-pattern</strong></p>
+<pre><code class="language-js">// Bad: wrapping something that is already a promise
+function getClaims() {
+  return new Promise((resolve, reject) =&gt; {
+    fetch(&#39;/api/claims&#39;).then(r =&gt; r.json()).then(resolve).catch(reject);
+  });
+}
+// Good
+const getClaims = () =&gt; fetch(&#39;/api/claims&#39;).then(r =&gt; r.json());
+</code></pre>
+<p><strong>5. Sequential when it could be parallel</strong></p>
+<pre><code class="language-js">const a = await getClaim(1001);      // waits
+const b = await getClaim(1002);      // then waits again
+const [c, d] = await Promise.all([getClaim(1001), getClaim(1002)]);   // together
+</code></pre>
+<p><strong>6. Expecting a sync value</strong></p>
+<pre><code class="language-js">const claim = getClaim(1002);
+console.log(claim.patient);          // → undefined (claim is a Promise)
+</code></pre>
+<h2>9. Promise vs C# <code>Task</code></h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>C# <code>Task&lt;T&gt;</code></th>
+<th>JS <code>Promise&lt;T&gt;</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Starts</td>
+<td>Hot (already running)</td>
+<td>Hot: work starts when created</td>
+</tr>
+<tr>
+<td>Get result</td>
+<td><code>await</code>, <code>.Result</code> (blocks)</td>
+<td><code>await</code>, <code>.then</code> (never blocks)</td>
+</tr>
+<tr>
+<td>States</td>
+<td>Created, Running, RanToCompletion, Faulted, Canceled</td>
+<td>pending, fulfilled, rejected</td>
+</tr>
+<tr>
+<td>Cancellation</td>
+<td>Built in (<code>CancellationToken</code>, Canceled state)</td>
+<td>Not built in; <code>AbortSignal</code> rejects with <code>AbortError</code></td>
+</tr>
+<tr>
+<td>Continuation</td>
+<td><code>ContinueWith</code>, <code>await</code></td>
+<td><code>then</code>, <code>await</code></td>
+</tr>
+<tr>
+<td>Completed value</td>
+<td><code>Task.FromResult(x)</code></td>
+<td><code>Promise.resolve(x)</code></td>
+</tr>
+<tr>
+<td>Manual completion</td>
+<td><code>TaskCompletionSource&lt;T&gt;</code></td>
+<td><code>Promise.withResolvers()</code> / <code>new Promise</code></td>
+</tr>
+<tr>
+<td>All</td>
+<td><code>Task.WhenAll</code> (throws first, <code>.Exception</code> has all)</td>
+<td><code>Promise.all</code> (first) / <code>allSettled</code> (all)</td>
+</tr>
+<tr>
+<td>Any</td>
+<td><code>Task.WhenAny</code> (returns the task)</td>
+<td><code>Promise.race</code> / <code>Promise.any</code> (returns the value)</td>
+</tr>
+<tr>
+<td>Unobserved failure</td>
+<td><code>TaskScheduler.UnobservedTaskException</code></td>
+<td><code>unhandledrejection</code> event; Node crashes</td>
+</tr>
+<tr>
+<td>Thread</td>
+<td>May run on pool threads</td>
+<td>Always the one JS thread</td>
+</tr>
+<tr>
+<td>Callback style</td>
+<td>APM <code>BeginX/EndX</code>, EAP events</td>
+<td>Error-first callbacks</td>
+</tr>
+</tbody></table>
+<h2>10. Practice</h2>
+<p><strong>1. Promisify this callback function.</strong></p>
+<pre><code class="language-js">function getHospital(id, cb) {
+  setTimeout(() =&gt; (id ? cb(null, { id, name: &#39;Lifeline&#39; }) : cb(new Error(&#39;No id&#39;))), 100);
+}
+</code></pre>
+<pre><code class="language-js">// Solution
+const getHospitalAsync = id =&gt;
+  new Promise((resolve, reject) =&gt;
+    getHospital(id, (err, h) =&gt; (err ? reject(err) : resolve(h))));
+
+getHospitalAsync(7).then(h =&gt; console.log(h.name));   // → Lifeline
+</code></pre>
+<p><strong>2. Predict the output.</strong></p>
+<pre><code class="language-js">Promise.resolve(10)
+  .then(x =&gt; x * 2)
+  .then(x =&gt; { throw new Error(String(x)); })
+  .then(x =&gt; console.log(&#39;then&#39;, x))
+  .catch(e =&gt; { console.log(&#39;catch&#39;, e.message); return 1; })
+  .finally(() =&gt; console.log(&#39;finally&#39;))
+  .then(x =&gt; console.log(&#39;end&#39;, x));
+</code></pre>
+<pre><code class="language-js">// Solution
+// → catch 20
+// → finally
+// → end 1
+</code></pre>
+<p><strong>3. Load three claims in parallel and report which ones failed.</strong></p>
+<pre><code class="language-js">// Solution
+async function loadMany(ids) {
+  const results = await Promise.allSettled(ids.map(getClaim));
+  return {
+    loaded: results.filter(r =&gt; r.status === &#39;fulfilled&#39;).map(r =&gt; r.value),
+    failed: ids.filter((_, i) =&gt; results[i].status === &#39;rejected&#39;),
+  };
+}
+</code></pre>
+<p><strong>4. Write <code>withTimeout(promise, ms)</code>.</strong></p>
+<pre><code class="language-js">// Solution
+function withTimeout(promise, ms) {
+  let timer;
+  const t = new Promise((_, reject) =&gt; {
+    timer = setTimeout(() =&gt; reject(new Error(`Timed out after ${ms} ms`)), ms);
+  });
+  return Promise.race([promise, t]).finally(() =&gt; clearTimeout(timer));
+}
+</code></pre>
+<p><strong>5. Write <code>once(emitter, event)</code> using <code>Promise.withResolvers</code>.</strong></p>
+<pre><code class="language-js">// Solution
+function once(target, type) {
+  const { promise, resolve } = Promise.withResolvers();
+  target.addEventListener(type, resolve, { once: true });
+  return promise;
+}
+const click = await once(document.querySelector(&#39;#approve&#39;), &#39;click&#39;);
+</code></pre>
+<h2>11. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Callbacks give control of your continuation to other code (inversion of control); promises settle exactly once and always call handlers asynchronously.</li>
+<li>Node&#39;s classic APIs use error-first callbacks <code>(err, result)</code>; prefer <code>fs/promises</code> or <code>util.promisify</code>.</li>
+<li>A promise is pending, then fulfilled or rejected, and never changes after settling.</li>
+<li>The <code>new Promise</code> executor runs synchronously; throwing inside it rejects.</li>
+<li><code>then</code>/<code>catch</code>/<code>finally</code> always return a <strong>new</strong> promise; return values and promises flow down the chain.</li>
+<li>A rejection skips success handlers until a <code>catch</code>; a <code>catch</code> that returns normally recovers the chain.</li>
+<li>Always <code>return</code> inside <code>then</code>, keep chains flat, and handle every rejection.</li>
+<li><code>all</code> fails fast, <code>allSettled</code> never rejects, <code>race</code> takes the first settled, <code>any</code> the first fulfilled.</li>
+<li>Promises are not cancellable; losing promises in <code>all</code>/<code>race</code> keep running.</li>
+<li><code>Promise.withResolvers</code> (ES2024) and <code>Promise.try</code> (ES2025) are the newest helpers.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-js">const p = new Promise((resolve, reject) =&gt; { /* sync executor */ });
+Promise.resolve(v); Promise.reject(new Error(&#39;x&#39;));
+
+p.then(v =&gt; next(v))          // return value/promise → next step
+ .catch(err =&gt; fallback)      // handle any earlier rejection (recovers)
+ .finally(() =&gt; cleanup());   // both outcomes, value passes through
+
+await Promise.all([a(), b()]);            // all or first error
+await Promise.allSettled([a(), b()]);     // [{status, value|reason}]
+await Promise.race([work(), timeout(2000)]);
+await Promise.any([m1(), m2()]);          // AggregateError if all fail
+
+const { promise, resolve, reject } = Promise.withResolvers();   // ES2024
+Promise.try(fnThatMayThrow, arg);                               // ES2025
+
+const readFile = require(&#39;node:util&#39;).promisify(require(&#39;node:fs&#39;).readFile);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain inversion of control with callbacks</li>
+<li><input disabled="" type="checkbox"> Write and consume an error-first callback correctly</li>
+<li><input disabled="" type="checkbox"> Create a promise with <code>new Promise</code> and with <code>Promise.withResolvers</code></li>
+<li><input disabled="" type="checkbox"> Predict what a chain returns when a handler returns a value, a promise, or throws</li>
+<li><input disabled="" type="checkbox"> Explain <code>then(ok, fail)</code> vs <code>then(ok).catch(fail)</code></li>
+<li><input disabled="" type="checkbox"> Promisify a callback API manually and with <code>util.promisify</code></li>
+<li><input disabled="" type="checkbox"> Pick the right combinator for fail-fast, all-results, timeout and first-success</li>
+<li><input disabled="" type="checkbox"> Spot the missing-<code>return</code> and nested-<code>then</code> mistakes</li>
+<li><input disabled="" type="checkbox"> Map Promise concepts to C# <code>Task</code></li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is callback hell?</strong> Deeply nested async callbacks with repeated error handling; hard to read, compose and debug.</li>
+<li><strong>What is inversion of control?</strong> Passing your continuation to someone else&#39;s code and trusting them to call it correctly once.</li>
+<li><strong>What is an error-first callback?</strong> Node convention: last argument is <code>(err, result)</code>, with <code>err</code> null on success.</li>
+<li><strong>What are the states of a promise?</strong> Pending, fulfilled, rejected; fulfilled and rejected are &quot;settled&quot; and final.</li>
+<li><strong>Does the <code>new Promise</code> executor run synchronously?</strong> Yes; only the <code>then</code> handlers run later (as microtasks).</li>
+<li><strong>What does <code>then</code> return?</strong> A new promise resolved with the handler&#39;s return value, following a returned promise, or rejected if the handler throws.</li>
+<li><strong>How do errors propagate in a chain?</strong> A rejection skips success handlers until the next <code>catch</code> or rejection handler.</li>
+<li><strong><code>Promise.all</code> vs <code>allSettled</code>?</strong> <code>all</code> rejects on the first failure; <code>allSettled</code> waits for all and reports each outcome.</li>
+<li><strong><code>race</code> vs <code>any</code>?</strong> <code>race</code> settles with the first promise to settle either way; <code>any</code> fulfils with the first success and rejects with <code>AggregateError</code> only if all fail.</li>
+<li><strong>How do you add a timeout to a promise?</strong> <code>Promise.race</code> with a rejecting timer, or <code>AbortSignal.timeout</code> for cancellable APIs like <code>fetch</code>.</li>
+<li><strong>What is <code>Promise.withResolvers</code>?</strong> ES2024 helper returning <code>{ promise, resolve, reject }</code>, like <code>TaskCompletionSource</code>.</li>
+<li><strong>What does <code>finally</code> receive and return?</strong> No argument; it passes the original value or error through unless it throws.</li>
+<li><strong>What happens to an unhandled rejection in Node?</strong> Since Node 15 it crashes the process by default.</li>
+<li><strong>What does <code>util.promisify</code> do?</strong> Wraps an error-first callback function so it returns a promise.</li>
+<li><strong>How does a Promise differ from a C# Task?</strong> No built-in cancellation, no blocking <code>.Result</code>, and continuations always run on the single JS thread.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../javascript/the-event-loop/"><small>← Previous</small>The Event Loop</a>
+          <a class="next" href="../../javascript/async-await/"><small>Next →</small>Async/Await</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

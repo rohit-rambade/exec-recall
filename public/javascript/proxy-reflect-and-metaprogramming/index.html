@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proxy, Reflect &amp; Metaprogramming · JavaScript · Exec Recall</title>
+  <meta name="description" content="Code that inspects or changes how other code behaves: Proxy traps for validation, defaults, read-only views and simple reactivity, the Reflect API that traps…">
+  <link rel="canonical" href="https://execrecall.vercel.app/javascript/proxy-reflect-and-metaprogramming/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Proxy, Reflect &amp; Metaprogramming · JavaScript · Exec Recall">
+  <meta property="og:description" content="Code that inspects or changes how other code behaves: Proxy traps for validation, defaults, read-only views and simple reactivity, the Reflect API that traps…">
+  <meta property="og:url" content="https://execrecall.vercel.app/javascript/proxy-reflect-and-metaprogramming/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Proxy, Reflect &amp; Metaprogramming · JavaScript · Exec Recall">
+  <meta name="twitter:description" content="Code that inspects or changes how other code behaves: Proxy traps for validation, defaults, read-only views and simple reactivity, the Reflect API that traps…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"JavaScript","item":"https://execrecall.vercel.app/javascript/"},{"@type":"ListItem","position":3,"name":"Proxy, Reflect & Metaprogramming","item":"https://execrecall.vercel.app/javascript/proxy-reflect-and-metaprogramming/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Proxy, Reflect & Metaprogramming","description":"Code that inspects or changes how other code behaves: Proxy traps for validation, defaults, read-only views and simple reactivity, the Reflect API that traps…","url":"https://execrecall.vercel.app/javascript/proxy-reflect-and-metaprogramming/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">JS</span><span><h3>JavaScript</h3></span></div>
+      <ul class="side-list"><li><a href="../../javascript/introduction-to-javascript/"><span>Introduction to JavaScript</span></a></li><li><a href="../../javascript/setup-and-tools/"><span>Setup &amp; Tools</span></a></li><li><a href="../../javascript/variables-types-and-values/"><span>Variables, Types &amp; Values</span></a></li><li><a href="../../javascript/operators-and-type-coercion/"><span>Operators &amp; Type Coercion</span></a></li><li><a href="../../javascript/control-flow-and-loops/"><span>Control Flow &amp; Loops</span></a></li><li><a href="../../javascript/functions/"><span>Functions</span></a></li><li><a href="../../javascript/scope-hoisting-and-the-temporal-dead-zone/"><span>Scope, Hoisting &amp; the Temporal Dead Zone</span></a></li><li><a href="../../javascript/closures/"><span>Closures</span></a></li><li><a href="../../javascript/strings-and-template-literals/"><span>Strings &amp; Template Literals</span></a></li><li><a href="../../javascript/numbers-math-and-dates/"><span>Numbers, Math &amp; Dates</span></a></li><li><a href="../../javascript/arrays-and-array-methods/"><span>Arrays &amp; Array Methods</span></a></li><li><a href="../../javascript/objects-in-depth/"><span>Objects in Depth</span></a></li><li><a href="../../javascript/maps-sets-weakmap-and-weakset/"><span>Maps, Sets, WeakMap &amp; WeakSet</span></a></li><li><a href="../../javascript/json-and-data-handling/"><span>JSON &amp; Data Handling</span></a></li><li><a href="../../javascript/destructuring-spread-and-rest-in-depth/"><span>Destructuring, Spread &amp; Rest in Depth</span></a></li><li><a href="../../javascript/the-this-keyword/"><span>The this Keyword</span></a></li><li><a href="../../javascript/prototypes-and-inheritance/"><span>Prototypes &amp; Inheritance</span></a></li><li><a href="../../javascript/classes-in-depth/"><span>Classes in Depth</span></a></li><li><a href="../../javascript/functional-programming-in-javascript/"><span>Functional Programming in JavaScript</span></a></li><li><a href="../../javascript/iterators-and-generators/"><span>Iterators &amp; Generators</span></a></li><li><a href="../../javascript/modules/"><span>Modules</span></a></li><li><a href="../../javascript/the-event-loop/"><span>The Event Loop</span></a></li><li><a href="../../javascript/callbacks-and-promises/"><span>Callbacks &amp; Promises</span></a></li><li><a href="../../javascript/async-await/"><span>Async/Await</span></a></li><li><a href="../../javascript/fetch-api-and-working-with-rest-apis/"><span>Fetch API &amp; Working with REST APIs</span></a></li><li><a href="../../javascript/error-handling/"><span>Error Handling</span></a></li><li><a href="../../javascript/the-dom/"><span>The DOM</span></a></li><li><a href="../../javascript/events-in-depth/"><span>Events in Depth</span></a></li><li><a href="../../javascript/forms-and-validation-in-the-browser/"><span>Forms &amp; Validation in the Browser</span></a></li><li><a href="../../javascript/browser-storage-and-apis/"><span>Browser Storage &amp; APIs</span></a></li><li><a href="../../javascript/building-a-vanilla-js-app/"><span>Building a Vanilla JS App</span></a></li><li><a href="../../javascript/memory-management-and-performance/"><span>Memory Management &amp; Performance</span></a></li><li><a href="../../javascript/proxy-reflect-and-metaprogramming/" class="active"><span>Proxy, Reflect &amp; Metaprogramming</span></a></li><li><a href="../../javascript/security-in-javascript/"><span>Security in JavaScript</span></a></li><li><a href="../../javascript/nodejs-essentials/"><span>Node.js Essentials</span></a></li><li><a href="../../javascript/tooling-npm-bundlers-and-linting/"><span>Tooling: npm, Bundlers &amp; Linting</span></a></li><li><a href="../../javascript/testing-javascript/"><span>Testing JavaScript</span></a></li><li><a href="../../javascript/javascript-coding-challenges/"><span>JavaScript Coding Challenges</span></a></li><li><a href="../../javascript/javascript-interview-questions-and-practice/"><span>JavaScript Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../javascript/">JavaScript</a><span>/</span><span>Proxy, Reflect &amp; Metaprogramming</span></div>
+          <article class="md" id="md"><h1>Proxy, Reflect &amp; Metaprogramming</h1>
+<p>Code that inspects or changes how other code behaves: <code>Proxy</code> traps for validation, defaults, read-only views and simple reactivity, the <code>Reflect</code> API that traps should forward to, and well-known symbols as protocol hooks. Ends with caveats and a comparison with C# reflection and <code>DispatchProxy</code>.</p>
+<h2>1. What Metaprogramming Is</h2>
+<p>Metaprogramming is writing code that works on <strong>the program itself</strong>: its objects, properties, functions and the operations on them, rather than on business data.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What you do</th>
+<th>JavaScript tools</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Introspection</strong></td>
+<td>Look at structure at run time</td>
+<td><code>Object.keys</code>, <code>Object.getOwnPropertyDescriptors</code>, <code>typeof</code>, <code>instanceof</code>, <code>Reflect.ownKeys</code></td>
+</tr>
+<tr>
+<td><strong>Self-modification</strong></td>
+<td>Change structure at run time</td>
+<td><code>Object.defineProperty</code>, getters/setters, <code>Object.setPrototypeOf</code>, <code>Object.freeze</code></td>
+</tr>
+<tr>
+<td><strong>Intercession</strong></td>
+<td>Redefine what operations <em>mean</em></td>
+<td><code>Proxy</code> (intercept get, set, <code>in</code>, <code>delete</code>, calls, <code>new</code>)</td>
+</tr>
+<tr>
+<td><strong>Protocols</strong></td>
+<td>Plug into built-in language behaviour</td>
+<td>Well-known symbols: <code>Symbol.iterator</code>, <code>Symbol.toPrimitive</code>...</td>
+</tr>
+</tbody></table>
+<p>Where you meet it in practice: Vue 3 reactivity (Proxy), MobX and Immer (Proxy), ORMs and validation libraries, test mocks, and any class that works with <code>for...of</code> or <code>${template}</code>.</p>
+<pre><code class="language-js">// Introspection you already use
+const claim = { id: 1002, patient: &#39;Ravi Kumar&#39;, amount: 120000, status: &#39;Pending&#39; };
+Object.keys(claim);                                   // → [&#39;id&#39;, &#39;patient&#39;, &#39;amount&#39;, &#39;status&#39;]
+Object.getOwnPropertyDescriptor(claim, &#39;amount&#39;);
+// → { value: 120000, writable: true, enumerable: true, configurable: true }
+</code></pre>
+<h2>2. Proxy Basics and Handler Traps</h2>
+<p><code>new Proxy(target, handler)</code> creates an object that stands in front of <code>target</code>. Every fundamental operation on the proxy goes to a <strong>trap</strong> on the handler if one exists; otherwise it is forwarded to the target unchanged.</p>
+<pre><code class="language-js">const target = { id: 1007, amount: 15000 };
+const proxy = new Proxy(target, {});      // empty handler: transparent pass-through
+proxy.amount = 16000;
+console.log(target.amount);               // → 16000 (the write went to the target)
+console.log(proxy === target);            // → false (different identity)
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+  C[&quot;Your code: proxy.amount = 0&quot;] --&gt; P[&quot;Proxy&quot;]
+  P --&gt;|&quot;handler.set exists&quot;| H[&quot;set trap: validate&quot;]
+  H --&gt;|&quot;Reflect.set&quot;| T[&quot;Target object&quot;]
+  P --&gt;|&quot;no trap&quot;| T
+</code></pre>
+<p><strong>All 13 traps</strong></p>
+<table>
+<thead>
+<tr>
+<th>Trap</th>
+<th>Intercepts</th>
+<th>Must return</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>get(target, prop, receiver)</code></td>
+<td><code>proxy.x</code>, <code>proxy[x]</code></td>
+<td>any value</td>
+</tr>
+<tr>
+<td><code>set(target, prop, value, receiver)</code></td>
+<td><code>proxy.x = v</code></td>
+<td><code>true</code> on success (<code>false</code> throws in strict mode)</td>
+</tr>
+<tr>
+<td><code>has(target, prop)</code></td>
+<td><code>prop in proxy</code></td>
+<td>boolean</td>
+</tr>
+<tr>
+<td><code>deleteProperty(target, prop)</code></td>
+<td><code>delete proxy.x</code></td>
+<td>boolean</td>
+</tr>
+<tr>
+<td><code>apply(target, thisArg, args)</code></td>
+<td><code>proxy(...)</code>, <code>.call</code>, <code>.apply</code> (target must be a function)</td>
+<td>any value</td>
+</tr>
+<tr>
+<td><code>construct(target, args, newTarget)</code></td>
+<td><code>new proxy(...)</code></td>
+<td>an object</td>
+</tr>
+<tr>
+<td><code>ownKeys(target)</code></td>
+<td><code>Object.keys</code>, <code>Reflect.ownKeys</code>, <code>for...in</code></td>
+<td>array of keys</td>
+</tr>
+<tr>
+<td><code>getOwnPropertyDescriptor</code></td>
+<td><code>Object.getOwnPropertyDescriptor</code></td>
+<td>descriptor or <code>undefined</code></td>
+</tr>
+<tr>
+<td><code>defineProperty</code></td>
+<td><code>Object.defineProperty</code></td>
+<td>boolean</td>
+</tr>
+<tr>
+<td><code>getPrototypeOf</code> / <code>setPrototypeOf</code></td>
+<td>prototype reads/writes, <code>instanceof</code></td>
+<td>object / boolean</td>
+</tr>
+<tr>
+<td><code>isExtensible</code> / <code>preventExtensions</code></td>
+<td><code>Object.isExtensible</code>, <code>Object.preventExtensions</code></td>
+<td>boolean</td>
+</tr>
+</tbody></table>
+<p><code>prop</code> is always a <strong>string or symbol</strong>: <code>proxy[0]</code> arrives as <code>&#39;0&#39;</code>.</p>
+<p><strong>get, set, has, deleteProperty together</strong></p>
+<pre><code class="language-js">const log = [];
+const tracked = new Proxy({ id: 1002, status: &#39;Pending&#39; }, {
+  get(target, prop, receiver) {
+    log.push(`get ${String(prop)}`);
+    return Reflect.get(target, prop, receiver);
+  },
+  set(target, prop, value, receiver) {
+    log.push(`set ${String(prop)}=${value}`);
+    return Reflect.set(target, prop, value, receiver);
+  },
+  has(target, prop) {
+    log.push(`has ${String(prop)}`);
+    return Reflect.has(target, prop);
+  },
+  deleteProperty(target, prop) {
+    log.push(`delete ${String(prop)}`);
+    return Reflect.deleteProperty(target, prop);
+  },
+});
+
+tracked.status = &#39;Approved&#39;;
+&#39;status&#39; in tracked;
+tracked.status;
+delete tracked.status;
+console.log(log);
+// → [&#39;set status=Approved&#39;, &#39;has status&#39;, &#39;get status&#39;, &#39;delete status&#39;]
+</code></pre>
+<p><strong>Invariants</strong>: the engine enforces consistency with the target. For example, a <code>get</code> trap cannot report a different value for a non-writable, non-configurable property, and <code>has</code> cannot hide a non-configurable property. Breaking an invariant throws a <code>TypeError</code>. This matters for frozen targets.</p>
+<h2>3. Use Case: Validation Proxy for a Claim</h2>
+<pre><code class="language-js">const STATUSES = [&#39;Pending&#39;, &#39;Approved&#39;, &#39;Settled&#39;, &#39;Rejected&#39;];
+
+function validatedClaim(claim) {
+  return new Proxy(claim, {
+    set(target, prop, value, receiver) {
+      if (prop === &#39;amount&#39; &amp;&amp; !(typeof value === &#39;number&#39; &amp;&amp; Number.isFinite(value) &amp;&amp; value &gt; 0)) {
+        throw new RangeError(`amount must be a positive number, got ${value}`);
+      }
+      if (prop === &#39;status&#39; &amp;&amp; !STATUSES.includes(value)) {
+        throw new TypeError(`Unknown status &quot;${value}&quot;`);
+      }
+      if (prop === &#39;id&#39; &amp;&amp; &#39;id&#39; in target) {
+        throw new TypeError(&#39;id cannot be changed&#39;);
+      }
+      return Reflect.set(target, prop, value, receiver);
+    },
+    deleteProperty(target, prop) {
+      if (prop === &#39;id&#39; || prop === &#39;amount&#39;) throw new TypeError(`Cannot delete ${prop}`);
+      return Reflect.deleteProperty(target, prop);
+    },
+  });
+}
+
+const c = validatedClaim({ id: 1003, patient: &#39;Sunita Shah&#39;, amount: 30000, status: &#39;Approved&#39; });
+c.amount = 32000;             // OK
+c.status = &#39;Settled&#39;;         // OK
+
+try { c.amount = -500; } catch (e) { console.log(e.message); }
+// → amount must be a positive number, got -500
+try { c.amount = &#39;30000&#39;; } catch (e) { console.log(e.message); }
+// → amount must be a positive number, got 30000   (a string is rejected)
+try { c.status = &#39;Paid&#39;; } catch (e) { console.log(e.message); }
+// → Unknown status &quot;Paid&quot;
+</code></pre>
+<p>Note: the original <code>claim</code> object is still writable directly. Validation only applies to code that goes through the proxy, so hand out the proxy and keep the target private. A class with private fields and setters often does the same job with less magic; proxies shine when the property set is dynamic.</p>
+<h2>4. Use Cases: Defaults, Negative Indices, Read-only Views</h2>
+<p><strong>Default values</strong></p>
+<pre><code class="language-js">function withDefault(target, defaultValue) {
+  return new Proxy(target, {
+    get(t, prop, receiver) {
+      return prop in t ? Reflect.get(t, prop, receiver) : defaultValue;
+    },
+  });
+}
+
+const counts = withDefault({}, 0);
+for (const c of claims) counts[c.status]++;           // undefined + 1 would be NaN without the default
+console.log({ ...counts });
+// → { Settled: 3, Pending: 2, Approved: 1, Rejected: 1 }
+</code></pre>
+<p>Careful: <em>every</em> missing property returns the default, including ones code probes for, such as <code>then</code> (an object with a <code>then</code> is treated as a thenable by <code>await</code>) and <code>toJSON</code>. Restrict the trap to string keys you expect, or use a <code>Map</code> with <code>get(k) ?? 0</code>, which is usually clearer.</p>
+<p><strong>Negative array indices (like Python)</strong></p>
+<pre><code class="language-js">function withNegativeIndex(arr) {
+  return new Proxy(arr, {
+    get(target, prop, receiver) {
+      if (typeof prop === &#39;string&#39; &amp;&amp; /^-\d+$/.test(prop)) {
+        prop = String(target.length + Number(prop));
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+}
+
+const ids = withNegativeIndex([1001, 1002, 1003, 1007]);
+ids[-1];          // → 1007
+ids[-2];          // → 1003
+ids[0];           // → 1001
+ids.length;       // → 4 (everything else passes through)
+</code></pre>
+<p>Built-in alternative since ES2022: <code>arr.at(-1)</code>. Use that in real code.</p>
+<p><strong>Read-only views</strong></p>
+<pre><code class="language-js">const readonlyCache = new WeakMap();
+
+function readonly(obj) {
+  if (typeof obj !== &#39;object&#39; || obj === null) return obj;
+  if (readonlyCache.has(obj)) return readonlyCache.get(obj);    // same view each time
+
+  const view = new Proxy(obj, {
+    get(target, prop, receiver) {
+      return readonly(Reflect.get(target, prop, receiver));     // deep: wrap nested objects lazily
+    },
+    set(target, prop) { throw new TypeError(`Cannot set &quot;${String(prop)}&quot;: read-only view`); },
+    deleteProperty(target, prop) { throw new TypeError(`Cannot delete &quot;${String(prop)}&quot;: read-only view`); },
+    defineProperty(target, prop) { throw new TypeError(`Cannot define &quot;${String(prop)}&quot;: read-only view`); },
+  });
+  readonlyCache.set(obj, view);
+  return view;
+}
+
+const state = { filters: { status: &#39;Pending&#39; }, claims };
+const view = readonly(state);
+view.filters.status;                       // → &quot;Pending&quot;
+try { view.filters.status = &#39;All&#39;; } catch (e) { console.log(e.message); }
+// → Cannot set &quot;status&quot;: read-only view
+state.filters.status = &#39;All&#39;;              // the owner can still change it
+view.filters.status;                       // → &quot;All&quot; (a live view, not a copy)
+</code></pre>
+<p>Compared with <code>Object.freeze</code>: freeze is shallow, permanent and affects every holder; a read-only proxy is deep, live, and only restricts code holding the view. Do not wrap an already-frozen object this way: the <code>get</code> invariant forbids returning a wrapped value for non-writable, non-configurable properties.</p>
+<p><strong>Hiding &quot;internal&quot; properties with has and ownKeys</strong></p>
+<pre><code class="language-js">const claimView = new Proxy({ id: 1002, amount: 120000, _riskScore: 87 }, {
+  has: (t, k) =&gt; (typeof k === &#39;string&#39; &amp;&amp; k.startsWith(&#39;_&#39;) ? false : Reflect.has(t, k)),
+  ownKeys: t =&gt; Reflect.ownKeys(t).filter(k =&gt; typeof k !== &#39;string&#39; || !k.startsWith(&#39;_&#39;)),
+});
+&#39;_riskScore&#39; in claimView;        // → false
+Object.keys(claimView);           // → [&#39;id&#39;, &#39;amount&#39;]
+JSON.stringify(claimView);        // → &#39;{&quot;id&quot;:1002,&quot;amount&quot;:120000}&#39;
+claimView._riskScore;             // → 87  (get is not trapped: this is not security)
+</code></pre>
+<p>Use real private fields (<code>#riskScore</code>) or closures for actual privacy.</p>
+<h2>5. Use Cases: Logging, Function Proxies and Observable Objects</h2>
+<p><strong>apply: wrap a function</strong></p>
+<pre><code class="language-js">function logged(fn) {
+  return new Proxy(fn, {
+    apply(target, thisArg, args) {
+      console.log(`${target.name}(${args.join(&#39;, &#39;)})`);
+      const result = Reflect.apply(target, thisArg, args);
+      console.log(&#39;→&#39;, result);
+      return result;
+    },
+  });
+}
+
+const coPay = logged(function coPay(amount, rate) { return amount * rate; });
+coPay(45000, 0.1);
+</code></pre>
+<pre><code class="language-text">coPay(45000, 0.1)
+→ 4500
+</code></pre>
+<p>A plain higher-order function (<code>(...args) =&gt; { log(); return fn(...args); }</code>) does the same and is simpler. The proxy version keeps <code>fn.name</code>, <code>fn.length</code> and other properties intact, which some tools rely on.</p>
+<p><strong>construct: intercept <code>new</code></strong></p>
+<pre><code class="language-js">class Claim {
+  constructor(id, amount) { this.id = id; this.amount = amount; }
+}
+
+let created = 0;
+const CheckedClaim = new Proxy(Claim, {
+  construct(target, args, newTarget) {
+    const [, amount] = args;
+    if (!(amount &gt; 0)) throw new RangeError(&#39;amount must be positive&#39;);
+    created++;
+    return Reflect.construct(target, args, newTarget);
+  },
+});
+
+const a = new CheckedClaim(1008, 22000);
+a instanceof Claim;                       // → true
+created;                                  // → 1
+try { new CheckedClaim(1009, 0); } catch (e) { console.log(e.message); }   // → amount must be positive
+</code></pre>
+<p><strong>Observable object: simple reactivity (how Vue 3 works, in miniature)</strong></p>
+<p>The <code>get</code> trap records <em>which effect read which property</em>; the <code>set</code> trap re-runs exactly those effects.</p>
+<pre><code class="language-js">let activeEffect = null;
+const deps = new WeakMap();                 // target -&gt; Map(prop -&gt; Set(effect))
+
+function track(target, prop) {
+  if (!activeEffect) return;
+  let byProp = deps.get(target);
+  if (!byProp) deps.set(target, (byProp = new Map()));
+  let effects = byProp.get(prop);
+  if (!effects) byProp.set(prop, (effects = new Set()));
+  effects.add(activeEffect);
+}
+
+function trigger(target, prop) {
+  deps.get(target)?.get(prop)?.forEach(effect =&gt; effect());
+}
+
+function reactive(obj) {
+  return new Proxy(obj, {
+    get(target, prop, receiver) {
+      track(target, prop);
+      return Reflect.get(target, prop, receiver);
+    },
+    set(target, prop, value, receiver) {
+      const old = target[prop];
+      const ok = Reflect.set(target, prop, value, receiver);
+      if (ok &amp;&amp; !Object.is(old, value)) trigger(target, prop);   // only on real changes
+      return ok;
+    },
+  });
+}
+
+function effect(fn) {
+  const run = () =&gt; {
+    activeEffect = run;
+    try { fn(); } finally { activeEffect = null; }
+  };
+  run();
+}
+
+const inr = new Intl.NumberFormat(&#39;en-IN&#39;, { style: &#39;currency&#39;, currency: &#39;INR&#39; });
+const summary = reactive({ total: 605000, pending: 135000 });
+
+effect(() =&gt; console.log(&#39;Pending:&#39;, inr.format(summary.pending)));
+summary.pending = 120000;           // claim 1007 approved
+summary.pending = 120000;           // same value: no re-run
+summary.total = 605000;             // not read by the effect: no re-run
+</code></pre>
+<pre><code class="language-text">Pending: ₹1,35,000.00
+Pending: ₹1,20,000.00
+</code></pre>
+<p>Real libraries add nested reactivity, effect clean-up, batching and scheduling, but the core idea is exactly this. Before ES2015 proxies, Vue 2 used <code>Object.defineProperty</code> getters/setters, which could not detect new properties or array index writes; proxies can.</p>
+<h2>6. Revocable Proxies</h2>
+<p><code>Proxy.revocable</code> returns a proxy plus a <code>revoke</code> function. After revoking, <strong>every</strong> operation on the proxy throws. Use it to hand out temporary access (a plugin, a callback) that you can cut off.</p>
+<pre><code class="language-js">const claim = { id: 1005, patient: &#39;Arjun Mehta&#39;, amount: 250000 };
+const { proxy, revoke } = Proxy.revocable(claim, {});
+
+function runPlugin(plugin) {
+  plugin.onClaim(proxy);
+}
+
+proxy.amount;                       // → 250000
+revoke();
+try { proxy.amount; } catch (e) { console.log(e.message); }
+// → Cannot perform &#39;get&#39; on a proxy that has been revoked   (V8 wording)
+</code></pre>
+<p>Revoking also drops the proxy&#39;s references to the target and handler, so they can be garbage collected even if the plugin keeps the proxy.</p>
+<h2>7. The Reflect API</h2>
+<p><code>Reflect</code> is a namespace object with one static method per trap, with the same name and arguments. It performs the <strong>default</strong> behaviour of that operation.</p>
+<table>
+<thead>
+<tr>
+<th>Reflect method</th>
+<th>Equivalent to</th>
+<th>Difference from the older way</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Reflect.get(t, k, receiver)</code></td>
+<td><code>t[k]</code></td>
+<td>Lets you pass the <code>receiver</code> (<code>this</code> for getters)</td>
+</tr>
+<tr>
+<td><code>Reflect.set(t, k, v, receiver)</code></td>
+<td><code>t[k] = v</code></td>
+<td>Returns <code>true</code>/<code>false</code> instead of throwing/ignoring</td>
+</tr>
+<tr>
+<td><code>Reflect.has(t, k)</code></td>
+<td><code>k in t</code></td>
+<td>A function, not an operator</td>
+</tr>
+<tr>
+<td><code>Reflect.deleteProperty(t, k)</code></td>
+<td><code>delete t[k]</code></td>
+<td>A function returning boolean</td>
+</tr>
+<tr>
+<td><code>Reflect.ownKeys(t)</code></td>
+<td><code>Object.getOwnPropertyNames</code> + <code>getOwnPropertySymbols</code></td>
+<td>Strings <strong>and</strong> symbols, including non-enumerable</td>
+</tr>
+<tr>
+<td><code>Reflect.defineProperty(t, k, d)</code></td>
+<td><code>Object.defineProperty</code></td>
+<td>Returns <code>false</code> instead of throwing</td>
+</tr>
+<tr>
+<td><code>Reflect.apply(fn, thisArg, args)</code></td>
+<td><code>fn.apply(thisArg, args)</code></td>
+<td>Works even if <code>fn.apply</code> was overwritten</td>
+</tr>
+<tr>
+<td><code>Reflect.construct(C, args, newTarget)</code></td>
+<td><code>new C(...args)</code></td>
+<td>Can set <code>new.target</code></td>
+</tr>
+<tr>
+<td><code>Reflect.getPrototypeOf(t)</code> / <code>setPrototypeOf</code></td>
+<td><code>Object.getPrototypeOf</code> / <code>setPrototypeOf</code></td>
+<td><code>setPrototypeOf</code> returns boolean</td>
+</tr>
+</tbody></table>
+<p><strong>Why traps should use Reflect (with the receiver)</strong></p>
+<p>Forward with <code>Reflect.x(...arguments)</code> so default behaviour is preserved exactly. The classic bug is getters and inheritance:</p>
+<pre><code class="language-js">const base = {
+  _amount: 45000,
+  get amount() { return this._amount; },
+};
+
+const naive = new Proxy(base, { get: (t, k) =&gt; t[k] });                   // `this` = target
+const correct = new Proxy(base, { get: (t, k, r) =&gt; Reflect.get(t, k, r) }); // `this` = receiver
+
+const child1 = Object.create(naive);   child1._amount = 99;
+const child2 = Object.create(correct); child2._amount = 99;
+
+child1.amount;      // → 45000  (getter ran with this = base: wrong)
+child2.amount;      // → 99     (getter ran with this = child2: correct)
+</code></pre>
+<p>The <code>receiver</code> is the object the property access started on (the proxy, or an object inheriting from it). <code>Reflect.set</code> returning a boolean also matches what the <code>set</code> trap must return, so <code>return Reflect.set(...)</code> is the idiomatic last line.</p>
+<p><strong>Reflect for plain introspection</strong></p>
+<pre><code class="language-js">const sym = Symbol(&#39;audit&#39;);
+const claimObj = { id: 1001, [sym]: &#39;checked&#39; };
+Object.defineProperty(claimObj, &#39;internal&#39;, { value: 1, enumerable: false });
+
+Object.keys(claimObj);          // → [&#39;id&#39;]
+Reflect.ownKeys(claimObj);      // → [&#39;id&#39;, &#39;internal&#39;, Symbol(audit)]
+</code></pre>
+<h2>8. Symbols as Protocol Hooks</h2>
+<p><strong>Well-known symbols</strong> are built-in <code>Symbol</code> values that the language looks up on your objects. Defining a method under one of these keys plugs your object into a language feature: the JavaScript version of implementing an interface.</p>
+<p><strong><code>Symbol.iterator</code>: make an object work with <code>for...of</code> and spread</strong></p>
+<pre><code class="language-js">class ClaimBook {
+  #claims;
+  constructor(claims) { this.#claims = claims; }
+
+  *[Symbol.iterator]() {                         // generator method
+    for (const c of this.#claims) if (c.status !== &#39;Rejected&#39;) yield c;
+  }
+}
+
+const book = new ClaimBook(claims);
+[...book].map(c =&gt; c.id);       // → [1001, 1002, 1003, 1005, 1006, 1007]
+for (const c of book) { /* ... */ }
+const [first] = book;           // destructuring uses the iterator too: first.id → 1001
+</code></pre>
+<p><strong><code>Symbol.asyncIterator</code>: <code>for await...of</code> over pages from an API</strong></p>
+<pre><code class="language-js">// Assumes the API supports ?page=N&amp;pageSize=M and returns [] past the end
+const allClaims = {
+  async *[Symbol.asyncIterator]() {
+    for (let page = 1; ; page++) {
+      const res = await fetch(`https://localhost:7080/api/claims?page=${page}&amp;pageSize=50`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const items = await res.json();
+      if (items.length === 0) return;
+      yield* items;
+    }
+  },
+};
+
+for await (const claim of allClaims) {
+  if (claim.status === &#39;Pending&#39;) console.log(claim.id);
+}
+</code></pre>
+<p>See <em>Iterators &amp; Generators</em> for the protocol details.</p>
+<p><strong><code>Symbol.toPrimitive</code>: control conversion to number/string</strong></p>
+<pre><code class="language-js">const inr = new Intl.NumberFormat(&#39;en-IN&#39;, { style: &#39;currency&#39;, currency: &#39;INR&#39; });
+
+class Money {
+  constructor(amount) { this.amount = amount; }
+  [Symbol.toPrimitive](hint) {                 // hint: &#39;number&#39; | &#39;string&#39; | &#39;default&#39;
+    return hint === &#39;string&#39; ? inr.format(this.amount) : this.amount;
+  }
+  get [Symbol.toStringTag]() { return &#39;Money&#39;; }
+}
+
+const m = new Money(45000);
++m;                                   // → 45000          (hint &#39;number&#39;)
+`${m}`;                               // → &quot;₹45,000.00&quot;   (hint &#39;string&#39;)
+String(m);                            // → &quot;₹45,000.00&quot;
+m + 5000;                             // → 50000          (hint &#39;default&#39;: + uses default)
+m &gt; 40000;                            // → true           (hint &#39;number&#39;)
+Object.prototype.toString.call(m);    // → &quot;[object Money]&quot; (Symbol.toStringTag)
+</code></pre>
+<p>Without <code>Symbol.toPrimitive</code>, JS falls back to <code>valueOf()</code> then <code>toString()</code> (see <em>Operators &amp; Type Coercion</em>).</p>
+<p><strong><code>Symbol.hasInstance</code>: customise <code>instanceof</code></strong></p>
+<pre><code class="language-js">class PendingClaim {
+  static [Symbol.hasInstance](obj) { return obj?.status === &#39;Pending&#39;; }
+}
+claims.filter(c =&gt; c instanceof PendingClaim).map(c =&gt; c.id);   // → [1002, 1007]
+</code></pre>
+<p>Clever, but surprising for readers; prefer a plain predicate function in real code.</p>
+<p><strong>Well-known symbols table</strong></p>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Used by</th>
+<th>Lets you</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Symbol.iterator</code></td>
+<td><code>for...of</code>, spread, destructuring, <code>Array.from</code>, <code>new Map(iterable)</code></td>
+<td>Make an object iterable</td>
+</tr>
+<tr>
+<td><code>Symbol.asyncIterator</code></td>
+<td><code>for await...of</code></td>
+<td>Make an object async-iterable</td>
+</tr>
+<tr>
+<td><code>Symbol.toPrimitive</code></td>
+<td><code>+obj</code>, <code>${obj}</code>, <code>obj + x</code>, comparisons</td>
+<td>Control type conversion</td>
+</tr>
+<tr>
+<td><code>Symbol.toStringTag</code></td>
+<td><code>Object.prototype.toString</code></td>
+<td>Set the <code>[object Name]</code> tag</td>
+</tr>
+<tr>
+<td><code>Symbol.hasInstance</code></td>
+<td><code>instanceof</code></td>
+<td>Customise instance checks</td>
+</tr>
+<tr>
+<td><code>Symbol.species</code></td>
+<td><code>map</code>, <code>filter</code>, <code>then</code> on subclasses</td>
+<td>Choose the constructor for derived results</td>
+</tr>
+<tr>
+<td><code>Symbol.isConcatSpreadable</code></td>
+<td><code>Array.prototype.concat</code></td>
+<td>Control whether an object is flattened</td>
+</tr>
+<tr>
+<td><code>Symbol.match</code>, <code>matchAll</code>, <code>replace</code>, <code>search</code>, <code>split</code></td>
+<td>String methods</td>
+<td>Make objects act like regexes</td>
+</tr>
+<tr>
+<td><code>Symbol.unscopables</code></td>
+<td><code>with</code> statement</td>
+<td>Hide properties from <code>with</code> (legacy)</td>
+</tr>
+<tr>
+<td><code>Symbol.dispose</code>, <code>Symbol.asyncDispose</code></td>
+<td><code>using</code> / <code>await using</code> declarations</td>
+<td>Resource clean-up (newer: check browser support on caniuse / MDN)</td>
+</tr>
+</tbody></table>
+<p>Your own symbols (<code>Symbol(&#39;audit&#39;)</code>) are useful as collision-free property keys for metadata; <code>Symbol.for(&#39;app.audit&#39;)</code> gives a shared, global registry symbol.</p>
+<h2>9. Performance and Debugging Caveats</h2>
+<table>
+<thead>
+<tr>
+<th>Caveat</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Speed</strong></td>
+<td>Every trapped operation is a function call; engines optimise proxies far less than plain objects. Fine for state objects and APIs, bad in hot loops over large arrays.</td>
+</tr>
+<tr>
+<td><strong>Identity</strong></td>
+<td><code>proxy !== target</code>. A <code>Set</code>/<code>Map</code> containing the target won&#39;t find the proxy; <code>===</code> checks break. Vue exposes <code>toRaw()</code> for this.</td>
+</tr>
+<tr>
+<td><strong>Private fields</strong></td>
+<td>Methods using <code>#fields</code> called through a proxy get <code>this = proxy</code> and throw <code>TypeError: Cannot read private member #x from an object whose class did not declare it</code>.</td>
+</tr>
+<tr>
+<td><strong>Built-ins with internal slots</strong></td>
+<td><code>new Proxy(new Map(), {}).get(&#39;a&#39;)</code> throws <code>Method Map.prototype.get called on incompatible receiver</code>. Same for <code>Date</code>, <code>Set</code>, typed arrays. Fix: bind functions in the <code>get</code> trap to the target.</td>
+</tr>
+<tr>
+<td><strong>structuredClone / postMessage</strong></td>
+<td>Proxies can&#39;t be cloned: <code>DataCloneError: #&lt;Object&gt; could not be cloned.</code> Clone the raw target instead.</td>
+</tr>
+<tr>
+<td><strong>Invariants</strong></td>
+<td>Traps that lie about non-configurable or frozen properties throw <code>TypeError</code>.</td>
+</tr>
+<tr>
+<td><strong>Debugging</strong></td>
+<td>DevTools shows <code>Proxy</code> with <code>[[Handler]]</code> and <code>[[Target]]</code>. Logging the proxy inside its own <code>get</code> trap can recurse (the console reads properties). Stack traces include trap frames.</td>
+</tr>
+<tr>
+<td><strong>Surprise</strong></td>
+<td>Readers can&#39;t see from <code>obj.x = 1</code> that validation or side effects happen. Document proxies, keep handlers small.</td>
+</tr>
+</tbody></table>
+<pre><code class="language-js">// Making a Map work through a proxy
+const mapProxy = new Proxy(new Map([[1002, &#39;Pending&#39;]]), {
+  get(target, prop, receiver) {
+    const value = Reflect.get(target, prop, target);       // receiver = target for internal-slot getters like size
+    return typeof value === &#39;function&#39; ? value.bind(target) : value;
+  },
+});
+mapProxy.get(1002);       // → &quot;Pending&quot;
+mapProxy.size;            // → 1
+</code></pre>
+<p><strong>Rule of thumb</strong>: reach for getters/setters, classes or plain functions first. Use a proxy when the set of properties is open-ended (any key), or when you need to intercept operations that nothing else can (<code>in</code>, <code>delete</code>, <code>new</code>, arbitrary property reads).</p>
+<h2>10. Coming from C#</h2>
+<table>
+<thead>
+<tr>
+<th>C# / .NET</th>
+<th>JavaScript</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>System.Reflection</code>: <code>GetType().GetProperties()</code>, <code>PropertyInfo.GetValue</code></td>
+<td><code>Reflect.ownKeys(obj)</code>, <code>Object.getOwnPropertyDescriptors</code>, <code>obj[key]</code></td>
+</tr>
+<tr>
+<td><code>MethodInfo.Invoke(target, args)</code></td>
+<td><code>Reflect.apply(fn, thisArg, args)</code></td>
+</tr>
+<tr>
+<td><code>Activator.CreateInstance(type, args)</code></td>
+<td><code>Reflect.construct(Class, args)</code></td>
+</tr>
+<tr>
+<td><code>DispatchProxy</code> / Castle DynamicProxy (intercept interface/virtual method calls)</td>
+<td><code>Proxy</code> with <code>get</code> returning wrapped functions, or <code>apply</code> on functions</td>
+</tr>
+<tr>
+<td><code>DynamicObject.TryGetMember</code> / <code>TrySetMember</code>, <code>ExpandoObject</code></td>
+<td><code>get</code> / <code>set</code> traps (closest match)</td>
+</tr>
+<tr>
+<td><code>INotifyPropertyChanged</code></td>
+<td><code>set</code> trap that notifies, as in the reactive example</td>
+</tr>
+<tr>
+<td>Attributes (<code>[Required]</code>) read via reflection</td>
+<td>Decorators (Stage 3; TypeScript supports them; check browser support on caniuse / MDN) or metadata in symbols/WeakMaps</td>
+</tr>
+<tr>
+<td>Implementing <code>IEnumerable&lt;T&gt;</code>, <code>IAsyncEnumerable&lt;T&gt;</code></td>
+<td><code>[Symbol.iterator]</code>, <code>[Symbol.asyncIterator]</code></td>
+</tr>
+<tr>
+<td><code>implicit operator</code> / <code>IConvertible</code> / <code>ToString()</code> override</td>
+<td><code>[Symbol.toPrimitive]</code>, <code>toString()</code></td>
+</tr>
+<tr>
+<td>Reflection is slow; cache <code>PropertyInfo</code></td>
+<td>Proxies are slow-ish; avoid in hot paths</td>
+</tr>
+</tbody></table>
+<p>A logging <code>DispatchProxy</code> and its JavaScript twin:</p>
+<pre><code class="language-csharp">public class LoggingProxy&lt;T&gt; : DispatchProxy where T : class
+{
+    public T Target { get; set; } = default!;
+    protected override object? Invoke(MethodInfo? method, object?[]? args)
+    {
+        Console.WriteLine($&quot;Calling {method!.Name}&quot;);
+        return method.Invoke(Target, args);
+    }
+}
+// var svc = DispatchProxy.Create&lt;IClaimService, LoggingProxy&lt;IClaimService&gt;&gt;();
+</code></pre>
+<pre><code class="language-js">function loggingProxy(service) {
+  return new Proxy(service, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver);
+      if (typeof value !== &#39;function&#39;) return value;
+      return function (...args) {
+        console.log(`Calling ${String(prop)}`);
+        return value.apply(target, args);
+      };
+    },
+  });
+}
+const claimService = loggingProxy({ approve(id) { return `approved ${id}`; } });
+claimService.approve(1002);    // logs &quot;Calling approve&quot;, returns &quot;approved 1002&quot;
+</code></pre>
+<p>Key difference: <code>DispatchProxy</code> works only for interfaces and needs a separate type; a JS proxy wraps any object at run time, with no compile-time contract.</p>
+<h2>11. Practice</h2>
+<p><strong>1. Typed record.</strong> Create <code>strict(obj)</code> that throws when setting a property to a different <code>typeof</code> than its current value.</p>
+<pre><code class="language-js">function strict(obj) {
+  return new Proxy(obj, {
+    set(t, k, v, r) {
+      if (k in t &amp;&amp; typeof t[k] !== typeof v) throw new TypeError(`${String(k)} must be ${typeof t[k]}`);
+      return Reflect.set(t, k, v, r);
+    },
+  });
+}
+const s = strict({ amount: 1000 });
+s.amount = 2000;            // OK
+// s.amount = &#39;2000&#39;;       // TypeError: amount must be number
+</code></pre>
+<p><strong>2. Unknown property guard.</strong> Throw on reading a property that doesn&#39;t exist (catches typos like <code>claim.ammount</code>).</p>
+<pre><code class="language-js">function noTypos(obj) {
+  return new Proxy(obj, {
+    get(t, k, r) {
+      if (typeof k === &#39;string&#39; &amp;&amp; !(k in t)) throw new ReferenceError(`No property &quot;${k}&quot;`);
+      return Reflect.get(t, k, r);
+    },
+  });
+}
+const claim = noTypos({ id: 1001, amount: 45000 });
+claim.amount;               // → 45000
+// claim.ammount;           // ReferenceError: No property &quot;ammount&quot;
+</code></pre>
+<p>Symbol keys pass through so <code>console.log</code>, <code>JSON.stringify</code> and iteration probes keep working.</p>
+<p><strong>3. Change log.</strong> Record every change as <code>{ prop, from, to }</code>.</p>
+<pre><code class="language-js">function withHistory(obj, history = []) {
+  const proxy = new Proxy(obj, {
+    set(t, k, v, r) {
+      history.push({ prop: k, from: t[k], to: v });
+      return Reflect.set(t, k, v, r);
+    },
+  });
+  return [proxy, history];
+}
+const [claim, history] = withHistory({ id: 1007, status: &#39;Pending&#39; });
+claim.status = &#39;Approved&#39;;
+history;    // → [{ prop: &#39;status&#39;, from: &#39;Pending&#39;, to: &#39;Approved&#39; }]
+</code></pre>
+<p><strong>4. Iterable range.</strong> Make <code>range(1001, 1004)</code> usable with spread.</p>
+<pre><code class="language-js">function range(from, to) {
+  return { *[Symbol.iterator]() { for (let i = from; i &lt;= to; i++) yield i; } };
+}
+[...range(1001, 1004)];     // → [1001, 1002, 1003, 1004]
+</code></pre>
+<p><strong>5. Percent with <code>Symbol.toPrimitive</code>.</strong> <code>new Percent(0.15)</code> prints as <code>&quot;15%&quot;</code> and multiplies as <code>0.15</code>.</p>
+<pre><code class="language-js">class Percent {
+  constructor(value) { this.value = value; }
+  [Symbol.toPrimitive](hint) { return hint === &#39;string&#39; ? `${this.value * 100}%` : this.value; }
+}
+const p = new Percent(0.15);
+`${p}`;            // → &quot;15%&quot;
+120000 * p;        // → 18000
+</code></pre>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Metaprogramming = introspection, self-modification and intercession; <code>Proxy</code> is JavaScript&#39;s intercession tool.</li>
+<li>A proxy forwards everything to the target unless a trap handles it; <code>proxy !== target</code>.</li>
+<li>Traps: <code>get</code>, <code>set</code>, <code>has</code>, <code>deleteProperty</code>, <code>apply</code>, <code>construct</code>, <code>ownKeys</code>, <code>defineProperty</code> and more (13 total).</li>
+<li><code>set</code> must return <code>true</code>; returning <code>false</code> throws in strict mode (modules and classes are strict).</li>
+<li>Forward with <code>Reflect</code> and pass the <code>receiver</code> so getters/setters and inheritance behave correctly.</li>
+<li>Use cases: validation, defaults, negative indices, read-only views, logging, observable state (Vue 3, MobX, Immer).</li>
+<li><code>Proxy.revocable</code> lets you cut off access later.</li>
+<li>Invariants stop traps lying about non-configurable/frozen properties.</li>
+<li>Proxies break private fields and built-ins with internal slots, can&#39;t be <code>structuredClone</code>d, and are slower.</li>
+<li>Well-known symbols (<code>iterator</code>, <code>asyncIterator</code>, <code>toPrimitive</code>, <code>toStringTag</code>, <code>hasInstance</code>) are protocol hooks, like implementing interfaces.</li>
+<li>Prefer simple tools (getters/setters, classes, <code>arr.at(-1)</code>, <code>Map</code>) unless you need to intercept arbitrary operations.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-js">const p = new Proxy(target, {
+  get(t, k, r) { return Reflect.get(t, k, r); },
+  set(t, k, v, r) { /* validate */ return Reflect.set(t, k, v, r); },
+  has(t, k) { return Reflect.has(t, k); },
+  deleteProperty(t, k) { return Reflect.deleteProperty(t, k); },
+  ownKeys(t) { return Reflect.ownKeys(t); },
+});
+const fnProxy = new Proxy(fn, { apply(t, thisArg, args) { return Reflect.apply(t, thisArg, args); } });
+const ClassProxy = new Proxy(Cls, { construct(t, args, nt) { return Reflect.construct(t, args, nt); } });
+const { proxy, revoke } = Proxy.revocable(obj, {}); revoke();
+
+Reflect.ownKeys(obj);            // strings + symbols, incl. non-enumerable
+Reflect.defineProperty(obj, &#39;x&#39;, { value: 1 });   // → boolean
+
+class C {
+  *[Symbol.iterator]() { yield 1; }
+  async *[Symbol.asyncIterator]() { yield 1; }
+  [Symbol.toPrimitive](hint) { return hint === &#39;string&#39; ? &#39;C&#39; : 42; }
+  get [Symbol.toStringTag]() { return &#39;C&#39;; }
+  static [Symbol.hasInstance](x) { return &#39;id&#39; in x; }
+}
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain introspection vs intercession with examples</li>
+<li><input disabled="" type="checkbox"> List the main proxy traps and what triggers each</li>
+<li><input disabled="" type="checkbox"> Write a validation proxy that rejects non-positive amounts</li>
+<li><input disabled="" type="checkbox"> Write a deep read-only view and explain how it differs from <code>Object.freeze</code></li>
+<li><input disabled="" type="checkbox"> Build a tiny reactive object with <code>track</code>/<code>trigger</code></li>
+<li><input disabled="" type="checkbox"> Explain why traps should call <code>Reflect</code> with the <code>receiver</code></li>
+<li><input disabled="" type="checkbox"> Use <code>Proxy.revocable</code> to give temporary access</li>
+<li><input disabled="" type="checkbox"> Implement <code>Symbol.iterator</code> and <code>Symbol.toPrimitive</code> on a class</li>
+<li><input disabled="" type="checkbox"> Name three proxy pitfalls (private fields, Map/Date, identity, cloning, speed)</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a Proxy?</strong> An object that wraps a target and lets handler traps intercept fundamental operations like property get/set, <code>in</code>, <code>delete</code>, calls and <code>new</code>.</li>
+<li><strong>What happens if a handler has no trap for an operation?</strong> It is forwarded to the target with default behaviour.</li>
+<li><strong>What is <code>Reflect</code> for?</strong> It exposes the default behaviour of each trappable operation as functions, ideal for forwarding from traps.</li>
+<li><strong>Why pass <code>receiver</code> to <code>Reflect.get</code>?</strong> So getters run with <code>this</code> set to the object the access started on (the proxy or an inheriting object), not the raw target.</li>
+<li><strong>What must a <code>set</code> trap return?</strong> <code>true</code> on success; <code>false</code> causes a <code>TypeError</code> in strict mode.</li>
+<li><strong>Give real-world uses of proxies.</strong> Vue 3 and MobX reactivity, Immer drafts, validation layers, API clients with dynamic methods, test mocks, logging.</li>
+<li><strong>What is a revocable proxy?</strong> A proxy created with <code>Proxy.revocable</code>; after <code>revoke()</code>, every operation on it throws.</li>
+<li><strong>What are proxy invariants?</strong> Engine-enforced rules that traps can&#39;t contradict the target&#39;s non-configurable/non-extensible state; violations throw.</li>
+<li><strong>Why does a proxy around a <code>Map</code> fail?</strong> Map methods need the real Map&#39;s internal slots, but are called with <code>this = proxy</code>; bind methods to the target in the <code>get</code> trap.</li>
+<li><strong>Do private class fields work through a proxy?</strong> No; <code>#field</code> access on <code>this = proxy</code> throws because the proxy doesn&#39;t have the private slot.</li>
+<li><strong>How does <code>Object.freeze</code> differ from a read-only proxy?</strong> Freeze is shallow and affects everyone permanently; a proxy view can be deep, live and only restricts holders of the proxy.</li>
+<li><strong>What are well-known symbols?</strong> Built-in symbols like <code>Symbol.iterator</code> and <code>Symbol.toPrimitive</code> that the language looks up to customise behaviour.</li>
+<li><strong>How do you make an object usable in <code>for...of</code>?</strong> Implement <code>[Symbol.iterator]()</code> returning an iterator, usually as a generator method.</li>
+<li><strong>What does <code>Symbol.toPrimitive</code> receive?</strong> A hint: <code>&#39;number&#39;</code>, <code>&#39;string&#39;</code> or <code>&#39;default&#39;</code>, describing the requested conversion.</li>
+<li><strong>How do proxies compare to C# <code>DispatchProxy</code>?</strong> Both intercept calls at run time; <code>DispatchProxy</code> only works with interfaces and method calls, while a JS proxy can wrap any object and intercept property access, <code>in</code>, <code>delete</code> and <code>new</code> too.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../javascript/memory-management-and-performance/"><small>← Previous</small>Memory Management &amp; Performance</a>
+          <a class="next" href="../../javascript/security-in-javascript/"><small>Next →</small>Security in JavaScript</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

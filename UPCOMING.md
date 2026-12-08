@@ -21,6 +21,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [ ] 5. **Docker & Kubernetes**: images, compose, volumes, then Kubernetes basics for .NET apps
 - [x] 6. **System Design** (done 2026-12-02, 40 topics: fundamentals, building blocks, distributed patterns, 10 case studies incl. a claims platform, interview practice)
 - [x] 7. **Data Structures & Algorithms in C#** (done 2026-12-02, 37 topics: Big-O to graphs and DP, practice problems on every page, patterns cheat sheet, mini collections library capstone)
+- [x] 8c. **JavaScript** (done 2026-12-08, 39 topics: ES2025 fundamentals to the event loop, DOM, Node.js, tooling, testing, coding challenges and output puzzles)
 - [x] 8a. **React with Redux** (done 2026-11-30, 34 topics: React 19 + TypeScript + Vite, hooks, Router 7, RHF + Zod, Redux Toolkit, RTK Query, testing, Next.js, Claims Portal capstone)
 - [ ] 8b. **Angular**: a second front-end option (Angular fits .NET shops well)
 - [ ] 9. **Blazor**: full-stack C# without JavaScript
@@ -76,6 +77,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] SQL Server (28 topics)
 - [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
 - [x] Projects (how-to guide + 15 project ideas)
+- [x] JavaScript (39 topics, Node.js 24 and modern browsers)
 - [x] System Design (40 topics, 152 diagrams, 10 case studies)
 - [x] Data Structures & Algorithms in C# (37 topics, practice problems with C# solutions)
 - [x] Entity Framework Core (33 topics, mapped to the SQL section's TechNotesDb)

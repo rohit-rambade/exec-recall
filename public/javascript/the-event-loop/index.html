@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Event Loop · JavaScript · Exec Recall</title>
+  <meta name="description" content="How a single-threaded language handles timers, network calls and user input without blocking: the call stack, Web APIs and libuv, task and microtask queues…">
+  <link rel="canonical" href="https://execrecall.vercel.app/javascript/the-event-loop/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="The Event Loop · JavaScript · Exec Recall">
+  <meta property="og:description" content="How a single-threaded language handles timers, network calls and user input without blocking: the call stack, Web APIs and libuv, task and microtask queues…">
+  <meta property="og:url" content="https://execrecall.vercel.app/javascript/the-event-loop/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="The Event Loop · JavaScript · Exec Recall">
+  <meta name="twitter:description" content="How a single-threaded language handles timers, network calls and user input without blocking: the call stack, Web APIs and libuv, task and microtask queues…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-02">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"JavaScript","item":"https://execrecall.vercel.app/javascript/"},{"@type":"ListItem","position":3,"name":"The Event Loop","item":"https://execrecall.vercel.app/javascript/the-event-loop/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"The Event Loop","description":"How a single-threaded language handles timers, network calls and user input without blocking: the call stack, Web APIs and libuv, task and microtask queues…","url":"https://execrecall.vercel.app/javascript/the-event-loop/","dateModified":"2026-12-02","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">JS</span><span><h3>JavaScript</h3></span></div>
+      <ul class="side-list"><li><a href="../../javascript/introduction-to-javascript/"><span>Introduction to JavaScript</span></a></li><li><a href="../../javascript/setup-and-tools/"><span>Setup &amp; Tools</span></a></li><li><a href="../../javascript/variables-types-and-values/"><span>Variables, Types &amp; Values</span></a></li><li><a href="../../javascript/operators-and-type-coercion/"><span>Operators &amp; Type Coercion</span></a></li><li><a href="../../javascript/control-flow-and-loops/"><span>Control Flow &amp; Loops</span></a></li><li><a href="../../javascript/functions/"><span>Functions</span></a></li><li><a href="../../javascript/scope-hoisting-and-the-temporal-dead-zone/"><span>Scope, Hoisting &amp; the Temporal Dead Zone</span></a></li><li><a href="../../javascript/closures/"><span>Closures</span></a></li><li><a href="../../javascript/strings-and-template-literals/"><span>Strings &amp; Template Literals</span></a></li><li><a href="../../javascript/numbers-math-and-dates/"><span>Numbers, Math &amp; Dates</span></a></li><li><a href="../../javascript/arrays-and-array-methods/"><span>Arrays &amp; Array Methods</span></a></li><li><a href="../../javascript/objects-in-depth/"><span>Objects in Depth</span></a></li><li><a href="../../javascript/maps-sets-weakmap-and-weakset/"><span>Maps, Sets, WeakMap &amp; WeakSet</span></a></li><li><a href="../../javascript/json-and-data-handling/"><span>JSON &amp; Data Handling</span></a></li><li><a href="../../javascript/destructuring-spread-and-rest-in-depth/"><span>Destructuring, Spread &amp; Rest in Depth</span></a></li><li><a href="../../javascript/the-this-keyword/"><span>The this Keyword</span></a></li><li><a href="../../javascript/prototypes-and-inheritance/"><span>Prototypes &amp; Inheritance</span></a></li><li><a href="../../javascript/classes-in-depth/"><span>Classes in Depth</span></a></li><li><a href="../../javascript/functional-programming-in-javascript/"><span>Functional Programming in JavaScript</span></a></li><li><a href="../../javascript/iterators-and-generators/"><span>Iterators &amp; Generators</span></a></li><li><a href="../../javascript/modules/"><span>Modules</span></a></li><li><a href="../../javascript/the-event-loop/" class="active"><span>The Event Loop</span></a></li><li><a href="../../javascript/callbacks-and-promises/"><span>Callbacks &amp; Promises</span></a></li><li><a href="../../javascript/async-await/"><span>Async/Await</span></a></li><li><a href="../../javascript/fetch-api-and-working-with-rest-apis/"><span>Fetch API &amp; Working with REST APIs</span></a></li><li><a href="../../javascript/error-handling/"><span>Error Handling</span></a></li><li><a href="../../javascript/the-dom/"><span>The DOM</span></a></li><li><a href="../../javascript/events-in-depth/"><span>Events in Depth</span></a></li><li><a href="../../javascript/forms-and-validation-in-the-browser/"><span>Forms &amp; Validation in the Browser</span></a></li><li><a href="../../javascript/browser-storage-and-apis/"><span>Browser Storage &amp; APIs</span></a></li><li><a href="../../javascript/building-a-vanilla-js-app/"><span>Building a Vanilla JS App</span></a></li><li><a href="../../javascript/memory-management-and-performance/"><span>Memory Management &amp; Performance</span></a></li><li><a href="../../javascript/proxy-reflect-and-metaprogramming/"><span>Proxy, Reflect &amp; Metaprogramming</span></a></li><li><a href="../../javascript/security-in-javascript/"><span>Security in JavaScript</span></a></li><li><a href="../../javascript/nodejs-essentials/"><span>Node.js Essentials</span></a></li><li><a href="../../javascript/tooling-npm-bundlers-and-linting/"><span>Tooling: npm, Bundlers &amp; Linting</span></a></li><li><a href="../../javascript/testing-javascript/"><span>Testing JavaScript</span></a></li><li><a href="../../javascript/javascript-coding-challenges/"><span>JavaScript Coding Challenges</span></a></li><li><a href="../../javascript/javascript-interview-questions-and-practice/"><span>JavaScript Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../javascript/">JavaScript</a><span>/</span><span>The Event Loop</span></div>
+          <article class="md" id="md"><h1>The Event Loop</h1>
+<p>How a single-threaded language handles timers, network calls and user input without blocking: the call stack, Web APIs and libuv, task and microtask queues, rendering, classic ordering puzzles traced step by step, Node&#39;s loop phases, and how it all compares with C# threads and <code>async</code>.</p>
+<h2>1. Single Thread, Concurrent Work</h2>
+<p>JavaScript runs your code on <strong>one thread</strong>: one call stack, one thing executing at a time. There is no <code>lock</code>, no race on a shared variable between two lines of JS. Yet a page can download data, run timers and react to clicks &quot;at the same time&quot;. That works because the slow parts are done <strong>outside</strong> the JS thread by the host (browser or Node), and the results are handed back as callbacks queued for later.</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Who owns it</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Call stack</td>
+<td>JS engine (V8, SpiderMonkey, JavaScriptCore)</td>
+<td>Runs the current function frames</td>
+</tr>
+<tr>
+<td>Heap</td>
+<td>JS engine</td>
+<td>Stores objects, closures</td>
+</tr>
+<tr>
+<td>Web APIs / libuv</td>
+<td>Host (browser, Node)</td>
+<td>Timers, network, file I/O, DOM events: run off the JS thread</td>
+</tr>
+<tr>
+<td>Task queue(s)</td>
+<td>Host</td>
+<td>Callbacks ready to run (timer fired, click happened, I/O done)</td>
+</tr>
+<tr>
+<td>Microtask queue</td>
+<td>Engine + host</td>
+<td>Promise reactions, <code>queueMicrotask</code>, <code>await</code> continuations</td>
+</tr>
+<tr>
+<td>Event loop</td>
+<td>Host</td>
+<td>Picks the next task when the stack is empty, then drains microtasks, then maybe renders</td>
+</tr>
+</tbody></table>
+<p><strong>Concurrency vs parallelism:</strong> JS is <em>concurrent</em> (many operations in progress, interleaved) but your JS code is not <em>parallel</em>. Real parallelism needs Web Workers / <code>worker_threads</code>, which have their own stacks and loops and communicate by messages.</p>
+<p><strong>Coming from C#:</strong> In .NET, <code>await</code> continuations may resume on a thread-pool thread and two requests can run your code on two cores at once. In JS, every callback runs on the same thread, one after another, to completion.</p>
+<h2>2. The Call Stack</h2>
+<p>Every function call pushes a frame; every return pops it. The loop only takes new work when the stack is <strong>empty</strong>.</p>
+<pre><code class="language-js">function fee(claim) { return claim.amount * 0.02; }
+function summary(claim) {
+  const f = fee(claim);               // stack: [main, summary, fee]
+  return `${claim.id}: fee ${f}`;     // stack: [main, summary]
+}
+console.log(summary({ id: 1001, amount: 45000 }));   // → 1001: fee 900
+</code></pre>
+<pre><code class="language-text">push main → push summary → push fee → pop fee → pop summary → console.log → pop main
+</code></pre>
+<ul>
+<li><strong>Run-to-completion:</strong> once a function starts, nothing else (no timer, no click handler) can interrupt it. That is why there are no data races, and also why a long loop freezes the page.</li>
+<li><strong>Stack overflow:</strong> unbounded recursion throws <code>RangeError: Maximum call stack size exceeded</code>.</li>
+</ul>
+<h2>3. Web APIs, libuv and Queues</h2>
+<p>When you call <code>setTimeout</code>, <code>fetch</code> or <code>addEventListener</code>, the engine hands the work to the host and returns immediately. When the work completes, the host puts your callback in a queue.</p>
+<pre><code class="language-js">console.log(&#39;A&#39;);
+setTimeout(() =&gt; console.log(&#39;timer&#39;), 0);   // host starts a timer, returns at once
+fetch(&#39;https://localhost:7080/api/claims&#39;)   // host starts the HTTP request
+  .then(() =&gt; console.log(&#39;fetched&#39;));
+console.log(&#39;B&#39;);
+// → A
+// → B
+// → timer      (very likely first: 0 ms timer vs a real network round trip)
+// → fetched
+</code></pre>
+<ul>
+<li>In browsers the &quot;Web APIs&quot; are implemented in C++ by the browser (timers, networking, DOM events, IndexedDB).</li>
+<li>In Node the equivalent is <strong>libuv</strong>: an event loop library with a thread pool for file system, DNS and crypto work, and OS-level async I/O for sockets.</li>
+</ul>
+<h3>Two kinds of queue</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Macrotask (task) queue</th>
+<th>Microtask queue</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sources</td>
+<td><code>setTimeout</code>, <code>setInterval</code>, I/O, UI events, <code>MessageChannel</code>, <code>setImmediate</code> (Node)</td>
+<td><code>Promise.then/catch/finally</code>, <code>await</code> continuations, <code>queueMicrotask</code>, <code>MutationObserver</code></td>
+</tr>
+<tr>
+<td>Taken per loop turn</td>
+<td><strong>One</strong> task</td>
+<td><strong>All</strong> of them, until empty (including ones added while draining)</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td>After the stack is empty and microtasks are drained</td>
+<td>Right after the current task (or script) finishes, before rendering</td>
+</tr>
+</tbody></table>
+<p>Strictly, browsers have several task queues (timers, user input, networking) and may prioritise input, but the rule &quot;one task, then all microtasks&quot; holds.</p>
+<h2>4. One Turn of the Loop</h2>
+<pre><code class="language-mermaid">flowchart TD
+  T[&quot;Pick ONE task from a task queue&quot;] --&gt; R[&quot;Run it until the call stack is empty&quot;]
+  R --&gt; M{&quot;Microtask queue empty?&quot;}
+  M -- &quot;No&quot; --&gt; MR[&quot;Run next microtask&quot;]
+  MR --&gt; M
+  M -- &quot;Yes&quot; --&gt; P{&quot;Time to render? (~16.7 ms at 60 Hz)&quot;}
+  P -- &quot;Yes&quot; --&gt; RAF[&quot;requestAnimationFrame callbacks&quot;]
+  RAF --&gt; SL[&quot;Style, layout, paint&quot;]
+  SL --&gt; T
+  P -- &quot;No&quot; --&gt; T
+</code></pre>
+<ol>
+<li>Take the oldest runnable task (the initial <code>&lt;script&gt;</code> is itself a task).</li>
+<li>Run it to completion.</li>
+<li>Drain the microtask queue completely.</li>
+<li>If the browser decides a frame is due: run <code>requestAnimationFrame</code> callbacks, recalculate style, layout, paint.</li>
+<li>Repeat.</li>
+</ol>
+<p><strong>Consequence:</strong> microtasks can starve rendering. A microtask that keeps queueing microtasks blocks the page as badly as <code>while (true)</code>.</p>
+<pre><code class="language-js">function spin() { queueMicrotask(spin); }   // the page never paints again
+// spin();
+</code></pre>
+<h2>5. Ordering Puzzles, Traced</h2>
+<h3>Puzzle 1: sync, timeout, promise, queueMicrotask</h3>
+<pre><code class="language-js">console.log(&#39;1&#39;);
+setTimeout(() =&gt; console.log(&#39;2&#39;), 0);
+Promise.resolve().then(() =&gt; console.log(&#39;3&#39;));
+queueMicrotask(() =&gt; console.log(&#39;4&#39;));
+console.log(&#39;5&#39;);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Stack runs</th>
+<th>Task queue</th>
+<th>Microtask queue</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>log(&#39;1&#39;)</code></td>
+<td></td>
+<td></td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>setTimeout</code> registers timer</td>
+<td><code>t2</code> (after 0 ms)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>.then</code> on a resolved promise</td>
+<td><code>t2</code></td>
+<td><code>p3</code></td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>queueMicrotask</code></td>
+<td><code>t2</code></td>
+<td><code>p3, m4</code></td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>log(&#39;5&#39;)</code></td>
+<td><code>t2</code></td>
+<td><code>p3, m4</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Script task ends, drain microtasks</td>
+<td><code>t2</code></td>
+<td></td>
+<td>3, 4</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Next task</td>
+<td></td>
+<td></td>
+<td>2</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">1
+5
+3
+4
+2
+</code></pre>
+<h3>Puzzle 2: async/await continuation</h3>
+<pre><code class="language-js">async function a() {
+  console.log(&#39;a1&#39;);
+  await b();
+  console.log(&#39;a2&#39;);               // continuation = a microtask
+}
+async function b() { console.log(&#39;b&#39;); }
+
+console.log(&#39;start&#39;);
+setTimeout(() =&gt; console.log(&#39;timeout&#39;), 0);
+a();
+Promise.resolve().then(() =&gt; console.log(&#39;then&#39;));
+console.log(&#39;end&#39;);
+</code></pre>
+<p>Trace:</p>
+<ol>
+<li><code>start</code> logs.</li>
+<li>Timer callback queued as a task.</li>
+<li><code>a()</code> runs <strong>synchronously</strong> until its first <code>await</code>: logs <code>a1</code>, calls <code>b()</code> which logs <code>b</code> and returns an already-fulfilled promise. <code>await</code> schedules the rest of <code>a</code> as a microtask (<code>a2</code>) and returns to the caller.</li>
+<li><code>.then</code> queues <code>then</code> as a microtask, behind <code>a2</code>.</li>
+<li><code>end</code> logs. Script ends; microtasks drain: <code>a2</code>, <code>then</code>. Then the timer task.</li>
+</ol>
+<pre><code class="language-text">start
+a1
+b
+end
+a2
+then
+timeout
+</code></pre>
+<p><strong>Key fact:</strong> code before the first <code>await</code> runs synchronously. <code>async</code> does not mean &quot;runs in the background&quot;.</p>
+<h3>Puzzle 3: timers and promises nested inside each other</h3>
+<pre><code class="language-js">setTimeout(() =&gt; {
+  console.log(&#39;t1&#39;);
+  Promise.resolve().then(() =&gt; console.log(&#39;p-in-t1&#39;));
+}, 0);
+setTimeout(() =&gt; console.log(&#39;t2&#39;), 0);
+Promise.resolve().then(() =&gt; {
+  console.log(&#39;p1&#39;);
+  setTimeout(() =&gt; console.log(&#39;t-in-p1&#39;), 0);
+});
+</code></pre>
+<pre><code class="language-text">p1         ← microtask after the script task
+t1         ← task 1
+p-in-t1    ← microtasks drain after EACH task, before t2
+t2         ← task 2
+t-in-p1    ← queued last (during the microtask), runs last
+</code></pre>
+<p>(Node 11+ matches browsers here. Very old Node ran all expired timers before microtasks.)</p>
+<h3>Puzzle 4: interleaved chains</h3>
+<pre><code class="language-js">Promise.resolve().then(() =&gt; console.log(&#39;A1&#39;)).then(() =&gt; console.log(&#39;A2&#39;));
+Promise.resolve().then(() =&gt; console.log(&#39;B1&#39;)).then(() =&gt; console.log(&#39;B2&#39;));
+// → A1, B1, A2, B2
+</code></pre>
+<p>Each <code>.then</code> handler only queues the next one when it finishes, so the two chains alternate one step at a time.</p>
+<h3>Puzzle 5 (advanced): returning a promise from <code>then</code></h3>
+<pre><code class="language-js">Promise.resolve()
+  .then(() =&gt; { console.log(0); return Promise.resolve(4); })
+  .then(x =&gt; console.log(x));
+
+Promise.resolve()
+  .then(() =&gt; console.log(1))
+  .then(() =&gt; console.log(2))
+  .then(() =&gt; console.log(3))
+  .then(() =&gt; console.log(5))
+  .then(() =&gt; console.log(6));
+// → 0 1 2 3 4 5 6
+</code></pre>
+<p>Returning a promise (thenable) from a handler costs <strong>two extra microtask ticks</strong> (one to call its <code>then</code>, one for it to resolve the outer promise), so <code>4</code> slides behind <code>3</code>. Interview trivia; never rely on tick counts in real code.</p>
+<h2>6. Why Long Tasks Freeze the UI</h2>
+<p>The browser cannot paint or run click handlers while your task is on the stack. A task over <strong>50 ms</strong> is a &quot;long task&quot; (Chrome DevTools marks it red) and hurts responsiveness (INP).</p>
+<pre><code class="language-js">button.addEventListener(&#39;click&#39;, () =&gt; {
+  status.textContent = &#39;Calculating...&#39;;   // DOM updated, but NOT painted yet
+  const start = Date.now();
+  while (Date.now() - start &lt; 3000) {}     // 3 s of blocking work
+  status.textContent = &#39;Done&#39;;             // the user never sees &quot;Calculating...&quot;
+});
+</code></pre>
+<p>The text change only reaches the screen at the next render step, which comes after the handler returns. By then it says <code>Done</code>.</p>
+<p><strong>Fixes:</strong> split the work into chunks (section 9), move it to a Web Worker, or do it on the server.</p>
+<h2>7. <code>requestAnimationFrame</code></h2>
+<p><code>requestAnimationFrame(cb)</code> runs <code>cb</code> just <strong>before the next paint</strong>, typically 60 times a second (matches the display refresh rate, e.g. 120 Hz screens get 120 calls). It is the right place for visual updates and animations.</p>
+<pre><code class="language-js">const bar = document.querySelector(&#39;#progress&#39;);
+let width = 0;
+
+function step(timestamp) {                  // high-resolution time in ms
+  width += 2;
+  bar.style.width = `${width}%`;
+  if (width &lt; 100) requestAnimationFrame(step);
+}
+requestAnimationFrame(step);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>setTimeout(fn, 16)</code></th>
+<th><code>requestAnimationFrame(fn)</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Synced with paint</td>
+<td>No (may fire mid-frame, drop frames)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Background tab</td>
+<td>Throttled (about 1 s)</td>
+<td>Paused</td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>Delays, polling</td>
+<td>Animations, measuring then mutating layout</td>
+</tr>
+</tbody></table>
+<h2>8. <code>setTimeout</code> Delays Are Minimums</h2>
+<p><code>setTimeout(fn, 100)</code> means &quot;queue <code>fn</code> <strong>no sooner than</strong> 100 ms from now&quot;. It runs when the timer has expired <strong>and</strong> the stack is free <strong>and</strong> earlier tasks have run.</p>
+<pre><code class="language-js">const t0 = performance.now();
+setTimeout(() =&gt; console.log(`fired after ${Math.round(performance.now() - t0)} ms`), 0);
+const end = Date.now() + 500;
+while (Date.now() &lt; end) {}                 // block for 500 ms
+// → fired after 500 ms  (approximately; never 0)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>0</code> is not immediate</td>
+<td>Callback waits for the current task and all microtasks</td>
+</tr>
+<tr>
+<td>Nesting clamp</td>
+<td>After 5 levels of nested timers, browsers clamp to at least 4 ms (HTML spec)</td>
+</tr>
+<tr>
+<td>Background tabs</td>
+<td>Throttled to at least 1 s; Chrome can throttle hidden pages further</td>
+</tr>
+<tr>
+<td>Node</td>
+<td><code>setTimeout(fn, 0)</code> is treated as 1 ms</td>
+</tr>
+<tr>
+<td>Max delay</td>
+<td>Above 2^31 − 1 ms (about 24.8 days) overflows and fires almost immediately</td>
+</tr>
+<tr>
+<td><code>setInterval</code> drift</td>
+<td>Intervals do not catch up; use a recursive <code>setTimeout</code> with a computed delay for accuracy</td>
+</tr>
+</tbody></table>
+<h2>9. Breaking Up Work</h2>
+<p>Process a big job in chunks and yield to the loop between chunks so input and paint can happen.</p>
+<p><strong>Chunking with <code>setTimeout</code></strong></p>
+<pre><code class="language-js">function processInChunks(items, handle, chunkSize = 500) {
+  return new Promise(resolve =&gt; {
+    let i = 0;
+    function nextChunk() {
+      const end = Math.min(i + chunkSize, items.length);
+      for (; i &lt; end; i++) handle(items[i]);
+      if (i &lt; items.length) setTimeout(nextChunk, 0);   // new task: lets the browser paint
+      else resolve();
+    }
+    nextChunk();
+  });
+}
+
+await processInChunks(bigClaimList, c =&gt; validate(c));
+</code></pre>
+<p><strong>A reusable <code>yieldToMain</code></strong></p>
+<pre><code class="language-js">function yieldToMain() {
+  if (globalThis.scheduler?.yield) return scheduler.yield();   // check support
+  return new Promise(resolve =&gt; setTimeout(resolve, 0));
+}
+
+async function validateAll(claims) {
+  let last = performance.now();
+  for (const c of claims) {
+    validate(c);
+    if (performance.now() - last &gt; 50) {     // yield roughly every 50 ms
+      await yieldToMain();
+      last = performance.now();
+    }
+  }
+}
+</code></pre>
+<ul>
+<li><code>scheduler.yield()</code> (part of the Prioritized Task Scheduling API) resumes your work ahead of other queued tasks. It ships in Chromium-based browsers; check browser support (caniuse / MDN) and keep the <code>setTimeout</code> fallback.</li>
+<li><strong>Do not</strong> yield with <code>await Promise.resolve()</code>: that only queues a microtask, which runs before rendering, so the page still freezes.</li>
+<li>For CPU-heavy work (parsing a huge CSV, image processing) use a <strong>Web Worker</strong>; chunking only keeps the UI responsive, it does not make work faster.</li>
+</ul>
+<h2>10. Node&#39;s Event Loop Phases</h2>
+<p>Node&#39;s loop (libuv) runs in phases; each phase has its own FIFO queue of callbacks.</p>
+<pre><code class="language-mermaid">flowchart LR
+  TM[&quot;timers: setTimeout / setInterval&quot;] --&gt; PC[&quot;pending callbacks&quot;]
+  PC --&gt; PO[&quot;poll: I/O callbacks, wait for I/O&quot;]
+  PO --&gt; CH[&quot;check: setImmediate&quot;]
+  CH --&gt; CL[&quot;close callbacks&quot;]
+  CL --&gt; TM
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>timers</td>
+<td>Expired <code>setTimeout</code> / <code>setInterval</code> callbacks</td>
+</tr>
+<tr>
+<td>pending callbacks</td>
+<td>Some deferred system I/O callbacks</td>
+</tr>
+<tr>
+<td>poll</td>
+<td>Most I/O callbacks (fs, sockets); waits here when idle</td>
+</tr>
+<tr>
+<td>check</td>
+<td><code>setImmediate</code> callbacks</td>
+</tr>
+<tr>
+<td>close callbacks</td>
+<td><code>&#39;close&#39;</code> events, e.g. <code>socket.on(&#39;close&#39;)</code></td>
+</tr>
+</tbody></table>
+<p><strong>Between every callback</strong> (Node 11+), Node drains: first the <code>process.nextTick</code> queue, then the promise microtask queue.</p>
+<pre><code class="language-js">// main.cjs (CommonJS)
+setTimeout(() =&gt; console.log(&#39;timeout&#39;), 0);
+setImmediate(() =&gt; console.log(&#39;immediate&#39;));
+Promise.resolve().then(() =&gt; console.log(&#39;promise&#39;));
+process.nextTick(() =&gt; console.log(&#39;nextTick&#39;));
+console.log(&#39;sync&#39;);
+</code></pre>
+<pre><code class="language-text">sync
+nextTick
+promise
+timeout      ← timeout vs immediate order is NOT guaranteed in the main module
+immediate
+</code></pre>
+<ul>
+<li><strong><code>process.nextTick</code> vs microtasks:</strong> in a CommonJS script, <code>nextTick</code> callbacks run before promise callbacks. In an ES module the module body itself runs inside promise machinery, so <code>promise</code> can log before <code>nextTick</code>. Prefer <code>queueMicrotask</code> in new code; it is standard and portable.</li>
+<li><strong><code>setTimeout</code> vs <code>setImmediate</code>:</strong> inside an I/O callback, <code>setImmediate</code> always runs first (check phase comes right after poll). In the main module the order depends on process timing.</li>
+<li>Recursive <code>process.nextTick</code> starves I/O exactly like recursive microtasks starve rendering.</li>
+</ul>
+<h2>11. Comparison with C# async and Threads</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>C# / .NET</th>
+<th>JavaScript</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Threads running your code</td>
+<td>Many (thread pool)</td>
+<td>One per realm (page, worker, Node process)</td>
+</tr>
+<tr>
+<td>Where <code>await</code> resumes</td>
+<td>Captured <code>SynchronizationContext</code> or a pool thread</td>
+<td>Always the same thread, as a microtask</td>
+</tr>
+<tr>
+<td><code>ConfigureAwait(false)</code></td>
+<td>Matters in UI/library code</td>
+<td>Does not exist; nothing to configure</td>
+</tr>
+<tr>
+<td>Shared-state races</td>
+<td>Yes: <code>lock</code>, <code>Interlocked</code>, concurrent collections</td>
+<td>Not between JS statements; but logical races across <code>await</code>s still happen</td>
+</tr>
+<tr>
+<td>CPU-bound parallelism</td>
+<td><code>Task.Run</code>, <code>Parallel.For</code>, PLINQ</td>
+<td>Web Workers / <code>worker_threads</code> (message passing)</td>
+</tr>
+<tr>
+<td>Blocking wait</td>
+<td><code>.Result</code>, <code>.Wait()</code> (deadlock risk)</td>
+<td>Not possible; you can only <code>await</code></td>
+</tr>
+<tr>
+<td>UI thread</td>
+<td>WPF/WinForms dispatcher</td>
+<td>Browser main thread (same idea: do not block it)</td>
+</tr>
+<tr>
+<td>Timers</td>
+<td><code>System.Threading.Timer</code>, <code>Task.Delay</code></td>
+<td><code>setTimeout</code>, <code>setInterval</code></td>
+</tr>
+<tr>
+<td>&quot;Yield to let UI update&quot;</td>
+<td><code>await Task.Yield()</code> / <code>Dispatcher.Yield</code></td>
+<td><code>await scheduler.yield()</code> or <code>setTimeout</code></td>
+</tr>
+</tbody></table>
+<p><strong>Logical race example:</strong> each <code>await</code> is a point where other code may run and change state.</p>
+<pre><code class="language-js">let balance = 100000;
+async function pay(amount) {
+  const current = balance;            // read
+  await saveToServer(amount);         // other handlers run here
+  balance = current - amount;         // write a stale value
+}
+pay(30000); pay(20000);               // final balance 80000, not 50000
+</code></pre>
+<h2>12. Practice</h2>
+<p><strong>1. Predict the output.</strong></p>
+<pre><code class="language-js">console.log(&#39;a&#39;);
+setTimeout(() =&gt; console.log(&#39;b&#39;), 0);
+Promise.resolve().then(() =&gt; console.log(&#39;c&#39;)).then(() =&gt; console.log(&#39;d&#39;));
+queueMicrotask(() =&gt; console.log(&#39;e&#39;));
+console.log(&#39;f&#39;);
+</code></pre>
+<pre><code class="language-js">// Solution: a, f, c, e, d, b
+// c and e are queued during the script; d is queued only after c runs, so after e.
+</code></pre>
+<p><strong>2. Predict the output with async functions.</strong></p>
+<pre><code class="language-js">async function load() {
+  console.log(&#39;load start&#39;);
+  await null;
+  console.log(&#39;load end&#39;);
+}
+console.log(&#39;x&#39;);
+load();
+console.log(&#39;y&#39;);
+</code></pre>
+<pre><code class="language-js">// Solution: x, load start, y, load end
+// Code before the first await is synchronous; await null still defers the rest.
+</code></pre>
+<p><strong>3. Make the &quot;Calculating...&quot; message visible before a blocking calculation.</strong></p>
+<pre><code class="language-js">// Solution: let the browser paint first, then run the work in a later task.
+button.addEventListener(&#39;click&#39;, () =&gt; {
+  status.textContent = &#39;Calculating...&#39;;
+  requestAnimationFrame(() =&gt; {        // runs before the next paint
+    setTimeout(() =&gt; {                 // runs after that paint
+      heavyCalculation();
+      status.textContent = &#39;Done&#39;;
+    }, 0);
+  });
+});
+</code></pre>
+<p><strong>4. Sum 1,000,000 claim amounts without freezing the page.</strong></p>
+<pre><code class="language-js">// Solution
+async function sumAmounts(amounts) {
+  let total = 0;
+  for (let i = 0; i &lt; amounts.length; i++) {
+    total += amounts[i];
+    if (i % 50000 === 0) await new Promise(r =&gt; setTimeout(r, 0));  // yield as a task
+  }
+  return total;
+}
+</code></pre>
+<p><strong>5. Node: what logs first inside an I/O callback?</strong></p>
+<pre><code class="language-js">const fs = require(&#39;node:fs&#39;);
+fs.readFile(__filename, () =&gt; {
+  setTimeout(() =&gt; console.log(&#39;timeout&#39;), 0);
+  setImmediate(() =&gt; console.log(&#39;immediate&#39;));
+});
+// Solution: immediate, then timeout (check phase follows poll; timers come next turn).
+</code></pre>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>One call stack per thread; functions run to completion and cannot be interrupted.</li>
+<li>Slow work (timers, network, I/O) happens in the host; callbacks come back through queues.</li>
+<li>Each loop turn: one task, then <strong>all</strong> microtasks, then possibly a render.</li>
+<li>Promise reactions, <code>await</code> continuations and <code>queueMicrotask</code> are microtasks; timers, I/O and UI events are tasks.</li>
+<li>Code in an <code>async</code> function runs synchronously until the first <code>await</code>.</li>
+<li><code>setTimeout(fn, 0)</code> is a minimum delay, not &quot;now&quot;; browsers clamp nested timers and throttle background tabs.</li>
+<li>Long tasks (over 50 ms) block input and painting; chunk work, yield with a task, or use a Worker.</li>
+<li><code>requestAnimationFrame</code> is for visual updates, synced with paint.</li>
+<li>Node runs phases (timers, poll, check...) and drains <code>nextTick</code> then promise microtasks between callbacks.</li>
+<li>No thread races between JS statements, but state can change across <code>await</code> points.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-js">// Queue types
+setTimeout(fn, 0);                   // task (macrotask), min delay
+setInterval(fn, 1000);               // repeating task
+queueMicrotask(fn);                  // microtask
+Promise.resolve().then(fn);          // microtask
+requestAnimationFrame(fn);           // before next paint (browser)
+setImmediate(fn);                    // Node: check phase
+process.nextTick(fn);                // Node: before promise microtasks (CommonJS)
+
+// Order: sync code → microtasks (all) → render? → next task
+// Yield to the browser (allow paint/input):
+const yieldToMain = () =&gt;
+  globalThis.scheduler?.yield ? scheduler.yield() : new Promise(r =&gt; setTimeout(r, 0));
+
+// NOT a real yield (microtask, still blocks paint):
+await Promise.resolve();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Draw the loop: stack, host APIs, task queue, microtask queue, render</li>
+<li><input disabled="" type="checkbox"> Trace the 1/5/3/4/2 puzzle without running it</li>
+<li><input disabled="" type="checkbox"> Explain why code before the first <code>await</code> is synchronous</li>
+<li><input disabled="" type="checkbox"> Explain why microtasks can starve rendering</li>
+<li><input disabled="" type="checkbox"> Use <code>requestAnimationFrame</code> for an animation</li>
+<li><input disabled="" type="checkbox"> Break a long loop into chunks with a task-based yield</li>
+<li><input disabled="" type="checkbox"> Name Node&#39;s main loop phases and where <code>setImmediate</code> runs</li>
+<li><input disabled="" type="checkbox"> Explain <code>process.nextTick</code> vs <code>queueMicrotask</code></li>
+<li><input disabled="" type="checkbox"> Compare JS await continuations with C# thread-pool continuations</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Is JavaScript single-threaded?</strong> Your JS code runs on one thread per realm; the host (browser, libuv) uses other threads for I/O and timers, and Workers give extra JS threads.</li>
+<li><strong>What is the event loop?</strong> The host loop that takes one task when the stack is empty, runs it, drains microtasks, and renders when a frame is due.</li>
+<li><strong>Task vs microtask?</strong> Tasks (timers, I/O, events) run one per turn; microtasks (promise reactions, <code>await</code>, <code>queueMicrotask</code>) all run right after the current task, before rendering.</li>
+<li><strong>Output of <code>log(1); setTimeout(log 2); Promise.then(log 3); log(4)</code>?</strong> 1, 4, 3, 2.</li>
+<li><strong>Does <code>setTimeout(fn, 0)</code> run immediately?</strong> No; after the current task and all microtasks, and at least the clamped minimum delay.</li>
+<li><strong>Why does a long loop freeze the page?</strong> Run-to-completion: the browser cannot render or handle input until the stack is empty.</li>
+<li><strong>When does code after <code>await</code> run?</strong> As a microtask once the awaited promise settles.</li>
+<li><strong>What is <code>requestAnimationFrame</code> for?</strong> Running visual updates right before the next paint, synced to the display refresh rate.</li>
+<li><strong>How do you keep the UI responsive during heavy work?</strong> Chunk it and yield with a task (<code>setTimeout</code>, <code>scheduler.yield</code>), or move it to a Web Worker.</li>
+<li><strong>Why is <code>await Promise.resolve()</code> not a good yield?</strong> It queues a microtask, which runs before rendering, so the page still cannot paint.</li>
+<li><strong>Name Node&#39;s event loop phases.</strong> Timers, pending callbacks, (idle/prepare), poll, check, close callbacks.</li>
+<li><strong><code>process.nextTick</code> vs <code>setImmediate</code>?</strong> <code>nextTick</code> runs before the loop continues (before promises in CommonJS); <code>setImmediate</code> runs in the check phase of the next iteration.</li>
+<li><strong><code>setTimeout</code> vs <code>setImmediate</code> in Node?</strong> Order is random in the main module; inside an I/O callback <code>setImmediate</code> runs first.</li>
+<li><strong>Can two JS functions race on a variable?</strong> Not mid-statement, but state read before an <code>await</code> can be stale after it (logical race).</li>
+<li><strong>How does this differ from C#?</strong> C# continuations can resume on pool threads with true parallelism; JS continuations always resume on the single thread, so there is no <code>ConfigureAwait</code> and no <code>lock</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../javascript/modules/"><small>← Previous</small>Modules</a>
+          <a class="next" href="../../javascript/callbacks-and-promises/"><small>Next →</small>Callbacks &amp; Promises</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
