@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Password Storage &amp; Hashing · Security for Developers · Exec Recall</title>
+  <meta name="description" content="If your user table leaks, the way you stored passwords decides whether attackers get nothing useful or every user&#39;s password (and, through reuse, their other…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/password-storage-and-hashing/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Password Storage &amp; Hashing · Security for Developers · Exec Recall">
+  <meta property="og:description" content="If your user table leaks, the way you stored passwords decides whether attackers get nothing useful or every user&#39;s password (and, through reuse, their other…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/password-storage-and-hashing/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Password Storage &amp; Hashing · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="If your user table leaks, the way you stored passwords decides whether attackers get nothing useful or every user&#39;s password (and, through reuse, their other…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Password Storage & Hashing","item":"https://execrecall.vercel.app/security/password-storage-and-hashing/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Password Storage & Hashing","description":"If your user table leaks, the way you stored passwords decides whether attackers get nothing useful or every user's password (and, through reuse, their other…","url":"https://execrecall.vercel.app/security/password-storage-and-hashing/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/" class="active"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Password Storage &amp; Hashing</span></div>
+          <article class="md" id="md"><h1>Password Storage &amp; Hashing</h1>
+<p>If your user table leaks, the way you stored passwords decides whether attackers get nothing useful or every user&#39;s password (and, through reuse, their other accounts). This page covers why plaintext, encryption and fast hashes fail, salts, slow adaptive algorithms (Argon2id, bcrypt, scrypt, PBKDF2), ASP.NET Core Identity&#39;s <code>PasswordHasher&lt;T&gt;</code>, peppers, NIST-style password policies, breached-password checks, and migrating legacy hashes.</p>
+<h2>1. Never Store Plaintext or Reversible Passwords</h2>
+<table>
+<thead>
+<tr>
+<th>Storage</th>
+<th>What a database leak gives the attacker</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Plaintext</td>
+<td>Every password immediately</td>
+<td>Never</td>
+</tr>
+<tr>
+<td>Encrypted (AES)</td>
+<td>Every password, once the key is found (it usually sits next to the data or in app config)</td>
+<td>Never: passwords must not be reversible</td>
+</tr>
+<tr>
+<td>Base64 / &quot;encoded&quot;</td>
+<td>Every password; encoding is not protection</td>
+<td>Never</td>
+</tr>
+<tr>
+<td>Fast hash (MD5, SHA-1, SHA-256)</td>
+<td>Most passwords after cheap GPU cracking</td>
+<td>Never</td>
+</tr>
+<tr>
+<td>Fast hash + salt</td>
+<td>Fewer instant wins, but still billions of guesses per second</td>
+<td>Not enough</td>
+</tr>
+<tr>
+<td>Slow adaptive hash + unique salt (Argon2id, bcrypt, scrypt, PBKDF2)</td>
+<td>Each guess is expensive; strong passwords survive</td>
+<td>Do this</td>
+</tr>
+</tbody></table>
+<p>The system never needs to know a password, only to check that the user typed the same one again. A <strong>one-way</strong> password hashing function does exactly that: hash the attempt with the same salt and parameters and compare.</p>
+<p><strong>Vulnerable code</strong></p>
+<pre><code class="language-csharp">public class AppUser
+{
+    public int Id { get; set; }
+    public string Email { get; set; } = &quot;&quot;;
+    public string Password { get; set; } = &quot;&quot;;          // plaintext column
+}
+
+// Login
+var user = await db.Users.SingleOrDefaultAsync(u =&gt; u.Email == email &amp;&amp; u.Password == password);
+</code></pre>
+<p><strong>Also vulnerable (fast unsalted hash)</strong></p>
+<pre><code class="language-csharp">static string Hash(string password) =&gt;
+    Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(password)));
+</code></pre>
+<p>Fixed versions are in sections 5 and 6.</p>
+<h2>2. Why Fast Hashes Fail</h2>
+<p>SHA-256 and MD5 are designed to be <strong>fast</strong>: great for file integrity, terrible for passwords. An attacker with the leaked table does an <strong>offline</strong> attack: no rate limiting, no lockout, just hardware.</p>
+<ul>
+<li><strong>GPU cracking:</strong> a single modern GPU computes billions of MD5 or SHA-256 hashes per second (exact numbers vary by hardware). Dictionary words, leaked-password lists and rule-based mutations (<code>Password1!</code>, <code>Summer2026</code>) fall in seconds to minutes.</li>
+<li><strong>Rainbow tables / precomputed lookups:</strong> without a salt, the same password always gives the same hash, so attackers look up hashes in precomputed tables, and identical hashes reveal users who share a password.</li>
+<li><strong>Unsalted hashes are crackable in bulk:</strong> one guess is checked against every row at once.</li>
+</ul>
+<p>The fix has two parts: a <strong>unique salt</strong> per password (defeats precomputation and bulk cracking) and a <strong>deliberately slow, tunable</strong> function (makes each guess expensive).</p>
+<h2>3. Salts</h2>
+<p>A salt is a random value (16 bytes or more) generated per password and stored alongside the hash. It is not secret.</p>
+<pre><code class="language-text">user          salt (base64)              hash
+ravi          q9tX1n0mJ5...              7f3a...
+sunita        Lk2Pz0aQ8w...              c41e...   &lt;- same password as ravi, different hash
+</code></pre>
+<ul>
+<li>Generate with a CSPRNG: <code>RandomNumberGenerator.GetBytes(16)</code>, never <code>Random</code>.</li>
+<li>Unique per password, regenerated whenever the password changes.</li>
+<li>Modern hash formats embed the salt and parameters in the stored string, so you store one column.</li>
+</ul>
+<h2>4. Slow Adaptive Algorithms</h2>
+<p>&quot;Adaptive&quot; means you can raise the cost (iterations, memory) as hardware gets faster. <strong>Memory-hard</strong> algorithms (Argon2id, scrypt) also make GPU and ASIC cracking expensive because each guess needs a lot of RAM.</p>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Type</th>
+<th>Cost parameters</th>
+<th>Starting point (check the OWASP Password Storage Cheat Sheet for current values)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Argon2id</strong></td>
+<td>Memory-hard</td>
+<td>memory (m), iterations (t), parallelism (p)</td>
+<td>m = 19 MiB, t = 2, p = 1 (OWASP&#39;s minimum at time of writing; more memory is better if you can afford it)</td>
+<td>Winner of the Password Hashing Competition; first choice for new systems</td>
+</tr>
+<tr>
+<td><strong>scrypt</strong></td>
+<td>Memory-hard</td>
+<td>N (CPU/memory cost), r (block size), p</td>
+<td>N = 2^17, r = 8, p = 1</td>
+<td>Good if Argon2id is unavailable</td>
+</tr>
+<tr>
+<td><strong>bcrypt</strong></td>
+<td>CPU-hard, small memory</td>
+<td>work factor (log2 rounds)</td>
+<td>cost 10 or higher</td>
+<td>Input is truncated at 72 bytes; widely supported, mature libraries</td>
+</tr>
+<tr>
+<td><strong>PBKDF2</strong></td>
+<td>CPU-hard only</td>
+<td>iterations, HMAC hash</td>
+<td>HMAC-SHA-256: about 600,000 iterations; HMAC-SHA-512: about 210,000</td>
+<td>Use when FIPS-140 compliance is required; least GPU-resistant</td>
+</tr>
+</tbody></table>
+<p><strong>Choosing</strong></p>
+<ul>
+<li>New system with free choice: <strong>Argon2id</strong>.</li>
+<li>Using ASP.NET Core Identity: its built-in PBKDF2 hasher is acceptable and maintained; you can swap in Argon2id via <code>IPasswordHasher&lt;T&gt;</code>.</li>
+<li>FIPS-validated environment: PBKDF2 with a high iteration count.</li>
+<li><strong>Tune for your servers:</strong> target a hash time you can afford under peak login load (often a few hundred milliseconds or less). Benchmark on production-like hardware. Too slow and your login endpoint becomes a denial-of-service target, so pair it with rate limiting (see &quot;Authentication Done Right&quot;).</li>
+</ul>
+<p><strong>bcrypt 72-byte limit:</strong> long passphrases (or multi-byte UTF-8) are silently truncated by many implementations. Do not &quot;fix&quot; this by pre-hashing with raw SHA-256 bytes (null bytes can truncate further); if you need long inputs, prefer Argon2id.</p>
+<h2>5. ASP.NET Core Identity <code>PasswordHasher&lt;T&gt;</code></h2>
+<p>ASP.NET Core Identity&#39;s default <code>PasswordHasher&lt;TUser&gt;</code> uses <strong>PBKDF2 with HMAC-SHA-512</strong>, a 128-bit random salt and a 256-bit subkey, stored in a versioned format (the &quot;V3&quot; format: a marker byte, PRF, iteration count, salt length, salt, subkey). The iteration count has been raised over time (it was 10,000 with HMAC-SHA-256 in earlier versions and was increased to 100,000 with HMAC-SHA-512 in .NET 7); check the current source/docs for the exact value in your version.</p>
+<p><strong>Using it directly (outside full Identity)</strong></p>
+<pre><code class="language-csharp">using Microsoft.AspNetCore.Identity;
+
+public sealed class AccountService(ClaimsDbContext db, IPasswordHasher&lt;AppUser&gt; hasher)
+{
+    public async Task RegisterAsync(string email, string password)
+    {
+        var user = new AppUser { Email = email };
+        user.PasswordHash = hasher.HashPassword(user, password);      // salt + params embedded
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task&lt;AppUser?&gt; VerifyAsync(string email, string password)
+    {
+        var user = await db.Users.SingleOrDefaultAsync(u =&gt; u.Email == email);
+        if (user is null)
+        {
+            hasher.HashPassword(new AppUser(), password);   // equalise timing for unknown users
+            return null;
+        }
+
+        var result = hasher.VerifyHashedPassword(user, user.PasswordHash, password);
+        switch (result)
+        {
+            case PasswordVerificationResult.Success:
+                return user;
+            case PasswordVerificationResult.SuccessRehashNeeded:
+                user.PasswordHash = hasher.HashPassword(user, password);   // upgrade to current params
+                await db.SaveChangesAsync();
+                return user;
+            default:
+                return null;
+        }
+    }
+}
+
+// Program.cs
+builder.Services.AddScoped&lt;IPasswordHasher&lt;AppUser&gt;, PasswordHasher&lt;AppUser&gt;&gt;();
+builder.Services.Configure&lt;PasswordHasherOptions&gt;(o =&gt; o.IterationCount = 210_000);   // optional: raise cost
+</code></pre>
+<p><strong>Rehash on login:</strong> when the stored hash uses an older format or a lower iteration count than currently configured, <code>VerifyHashedPassword</code> returns <code>SuccessRehashNeeded</code>. Identity&#39;s <code>SignInManager</code>/<code>UserManager</code> handle this automatically; if you call the hasher yourself, rehash and save as shown. This is the only moment you have the plaintext, so it is the only time you can upgrade.</p>
+<h2>6. Argon2id with a Library</h2>
+<p>.NET does not ship Argon2 in the base class library (check whether newer releases add it). Community packages include <strong>Konscious.Security.Cryptography.Argon2</strong> and <strong>Isopoh.Cryptography.Argon2</strong> (check current package names, maintenance status and licences before adopting).</p>
+<p><strong>A custom <code>IPasswordHasher&lt;T&gt;</code> using Konscious (sketch)</strong></p>
+<pre><code class="language-csharp">using System.Security.Cryptography;
+using Konscious.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
+
+public sealed class Argon2idPasswordHasher&lt;TUser&gt; : IPasswordHasher&lt;TUser&gt; where TUser : class
+{
+    private const int SaltSize = 16, HashSize = 32;
+    private const int MemoryKb = 19 * 1024, Iterations = 2, Parallelism = 1;   // tune; see OWASP
+    private const string Prefix = &quot;$argon2id$&quot;;
+
+    public string HashPassword(TUser user, string password)
+    {
+        var salt = RandomNumberGenerator.GetBytes(SaltSize);
+        var hash = Compute(password, salt, MemoryKb, Iterations, Parallelism);
+        // Store params with the hash so they can change later
+        return $&quot;{Prefix}m={MemoryKb},t={Iterations},p={Parallelism}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}&quot;;
+    }
+
+    public PasswordVerificationResult VerifyHashedPassword(TUser user, string stored, string password)
+    {
+        if (!stored.StartsWith(Prefix)) return PasswordVerificationResult.Failed;
+
+        var parts = stored[Prefix.Length..].Split(&#39;$&#39;);          // &quot;m=..,t=..,p=..&quot;, salt, hash
+        var p = parts[0].Split(&#39;,&#39;).Select(x =&gt; int.Parse(x[2..])).ToArray();
+        var salt = Convert.FromBase64String(parts[1]);
+        var expected = Convert.FromBase64String(parts[2]);
+
+        var actual = Compute(password, salt, p[0], p[1], p[2]);
+        if (!CryptographicOperations.FixedTimeEquals(actual, expected))
+            return PasswordVerificationResult.Failed;
+
+        return (p[0] &lt; MemoryKb || p[1] &lt; Iterations)
+            ? PasswordVerificationResult.SuccessRehashNeeded
+            : PasswordVerificationResult.Success;
+    }
+
+    private static byte[] Compute(string password, byte[] salt, int memKb, int t, int p)
+    {
+        using var argon = new Argon2id(System.Text.Encoding.UTF8.GetBytes(password))
+        {
+            Salt = salt, MemorySize = memKb, Iterations = t, DegreeOfParallelism = p
+        };
+        return argon.GetBytes(HashSize);
+    }
+}
+
+// Program.cs: replace Identity&#39;s default
+builder.Services.AddScoped&lt;IPasswordHasher&lt;AppUser&gt;, Argon2idPasswordHasher&lt;AppUser&gt;&gt;();
+</code></pre>
+<p>Prefer a library that produces the standard PHC string format (<code>$argon2id$v=19$m=...,t=...,p=...$salt$hash</code>) so hashes are portable. This sketch is for learning; production code needs input validation of the stored string and tests.</p>
+<h2>7. Peppers</h2>
+<p>A <strong>pepper</strong> is a secret added to every password before hashing (or used to HMAC the hash), stored <strong>outside the database</strong>. If only the database leaks, the attacker cannot even start cracking.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Where to store it</td>
+<td>Key Vault or an HSM, loaded at startup via managed identity; never in the database or source code</td>
+</tr>
+<tr>
+<td>How to apply it</td>
+<td>Common approach: <code>HMAC-SHA-256(pepper, password)</code> and then hash the result with Argon2id; or encrypt the final hash with a key in Key Vault (easier to rotate)</td>
+</tr>
+<tr>
+<td>Rotation</td>
+<td>Hard with the HMAC-before-hash approach (requires the plaintext, i.e. rehash on next login); keep a pepper version id with each hash</td>
+</tr>
+<tr>
+<td>Is it required?</td>
+<td>No. It is defence in depth on top of a correct slow hash, not a replacement</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">// Pre-hash with a pepper; base64 so the hasher never sees raw bytes with nulls
+static string Pepper(string password, byte[] pepper) =&gt;
+    Convert.ToBase64String(HMACSHA256.HashData(pepper, Encoding.UTF8.GetBytes(password)));
+
+user.PasswordHash = hasher.HashPassword(user, Pepper(password, pepperFromKeyVault));
+</code></pre>
+<h2>8. Password Policies (NIST SP 800-63B)</h2>
+<p>NIST SP 800-63B (revision 4 was finalised in 2025; check the current text) moved password policy away from complexity rules toward length and screening.</p>
+<table>
+<thead>
+<tr>
+<th>Old practice</th>
+<th>Current guidance</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>8 characters with upper, lower, digit, symbol</td>
+<td>Length matters most: at least 8 (15 recommended when the password is the only factor in rev. 4), allow at least 64; no composition rules</td>
+</tr>
+<tr>
+<td>Forced change every 90 days</td>
+<td>No periodic rotation; force a change only on evidence of compromise</td>
+</tr>
+<tr>
+<td>Security questions / hints</td>
+<td>Do not use</td>
+</tr>
+<tr>
+<td>Block paste</td>
+<td>Allow paste and password managers</td>
+</tr>
+<tr>
+<td>Silently trim or restrict characters</td>
+<td>Accept all printable ASCII, spaces and Unicode</td>
+</tr>
+<tr>
+<td>Nothing checks for leaked passwords</td>
+<td>Check against breached, common and context-specific passwords (e.g. &quot;ClaimsPortal2026&quot;)</td>
+</tr>
+</tbody></table>
+<p><strong>ASP.NET Core Identity options aligned with this</strong></p>
+<pre><code class="language-csharp">builder.Services.Configure&lt;IdentityOptions&gt;(o =&gt;
+{
+    o.Password.RequiredLength = 12;               // your policy; NIST minimum is lower
+    o.Password.RequireDigit = false;
+    o.Password.RequireLowercase = false;
+    o.Password.RequireUppercase = false;
+    o.Password.RequireNonAlphanumeric = false;
+    o.Password.RequiredUniqueChars = 1;
+});
+builder.Services.AddIdentityCore&lt;AppUser&gt;()
+    .AddPasswordValidator&lt;PwnedPasswordValidator&lt;AppUser&gt;&gt;();   // breached-password check, below
+</code></pre>
+<p>Some regulations or auditors still require complexity rules; follow your compliance requirements, but point to NIST when discussing changes.</p>
+<h2>9. Breached-Password Checks with k-Anonymity</h2>
+<p>The Have I Been Pwned <strong>Pwned Passwords</strong> range API lets you check a password against known breaches without sending it: you send only the first 5 hex characters of its SHA-1 hash and compare suffixes locally. SHA-1 here is only a lookup key, not password storage.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as User
+    participant A as Claims API
+    participant P as Pwned Passwords API
+    U-&gt;&gt;A: Register / change password
+    A-&gt;&gt;A: SHA-1(password) = 5BAA6 + 1E4C9B93F3F0682250B6CF8331B7EE68FD8
+    A-&gt;&gt;P: GET /range/5BAA6
+    P--&gt;&gt;A: list of suffixes with counts
+    A-&gt;&gt;A: suffix in list? reject password
+    A--&gt;&gt;U: 400 &quot;This password appears in a known breach&quot;
+</code></pre>
+<pre><code class="language-csharp">public sealed class PwnedPasswordValidator&lt;TUser&gt;(IHttpClientFactory http) : IPasswordValidator&lt;TUser&gt;
+    where TUser : class
+{
+    public async Task&lt;IdentityResult&gt; ValidateAsync(UserManager&lt;TUser&gt; manager, TUser user, string? password)
+    {
+        if (string.IsNullOrEmpty(password)) return IdentityResult.Success;
+
+        var sha1 = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(password)));
+        var (prefix, suffix) = (sha1[..5], sha1[5..]);
+
+        var client = http.CreateClient(&quot;pwned&quot;);   // BaseAddress https://api.pwnedpasswords.com/, timeout set
+        try
+        {
+            var body = await client.GetStringAsync($&quot;range/{prefix}&quot;);
+            var found = body.Split(&#39;\n&#39;).Any(line =&gt; line.StartsWith(suffix, StringComparison.OrdinalIgnoreCase));
+            return found
+                ? IdentityResult.Failed(new IdentityError { Code = &quot;Breached&quot;, Description = &quot;This password has appeared in a data breach. Choose another.&quot; })
+                : IdentityResult.Success;
+        }
+        catch (HttpRequestException)
+        {
+            return IdentityResult.Success;    // fail open or closed: a deliberate, documented decision
+        }
+    }
+}
+</code></pre>
+<p>The API supports an <code>Add-Padding: true</code> request header to hide response sizes. Check the current API terms and rate limits; alternatively download the hash list and check locally.</p>
+<h2>10. Migrating Legacy Hashes</h2>
+<p>Suppose the old Claims Portal stored unsalted SHA-256 hashes. Options:</p>
+<p><strong>A. Rehash on next login (gradual)</strong></p>
+<pre><code class="language-csharp">var result = user.HashFormat switch
+{
+    &quot;legacy-sha256&quot; =&gt; CryptographicOperations.FixedTimeEquals(
+                           Convert.FromHexString(user.PasswordHash),
+                           SHA256.HashData(Encoding.UTF8.GetBytes(password)))
+                       ? PasswordVerificationResult.SuccessRehashNeeded
+                       : PasswordVerificationResult.Failed,
+    _ =&gt; hasher.VerifyHashedPassword(user, user.PasswordHash, password)
+};
+
+if (result == PasswordVerificationResult.SuccessRehashNeeded)
+{
+    user.PasswordHash = hasher.HashPassword(user, password);
+    user.HashFormat = &quot;identity-v3&quot;;
+    await db.SaveChangesAsync();
+}
+</code></pre>
+<p>Weakness: users who never log in keep weak hashes forever.</p>
+<p><strong>B. Wrap immediately (recommended), then rehash on login</strong></p>
+<p>Hash the existing weak hash with the strong algorithm now: <code>stored = Argon2id(legacySha256)</code>. At login compute <code>Argon2id(SHA256(password))</code> for wrapped rows, then replace with a plain <code>Argon2id(password)</code>. Every row is protected immediately.</p>
+<p><strong>C. Expire stale accounts:</strong> after a deadline, clear remaining legacy hashes and require a password reset by email.</p>
+<h2>11. Constant-Time Comparison</h2>
+<p>A normal byte-by-byte comparison returns as soon as bytes differ, so response time can leak how many leading bytes matched. For hashes, tokens, HMACs and API keys use a fixed-time comparison.</p>
+<pre><code class="language-csharp">// Vulnerable
+bool ok = computedHash.SequenceEqual(storedHash);
+bool ok2 = computedHex == storedHex;
+
+// Fixed
+bool ok = CryptographicOperations.FixedTimeEquals(computedHash, storedHash);
+</code></pre>
+<p>With a salted slow hash, timing leaks are hard to exploit, but the fixed-time call costs nothing. Also equalise timing for unknown usernames (hash a dummy password) so response time does not reveal which emails are registered.</p>
+<h2>12. How to Test Your App</h2>
+<ul>
+<li><strong>Unit tests:</strong> the same password hashed twice gives different strings (unique salt); verification succeeds for the right password and fails for a wrong one; old-format hashes return <code>SuccessRehashNeeded</code>.</li>
+<li><strong>Database review:</strong> inspect the users table in a test environment: no plaintext, no 32/40/64-character hex values (MD5/SHA-1/SHA-256 signatures), hashes include parameters.</li>
+<li><strong>Code review:</strong> search for <code>MD5</code>, <code>SHA1.HashData(</code> near &quot;password&quot;, <code>Aes</code> used on passwords, <code>==</code> comparisons of hashes, <code>Random</code> for salts.</li>
+<li><strong>Timing check:</strong> login with a known vs unknown email should take similar time.</li>
+<li><strong>Load test</strong> the login endpoint with the chosen hash cost to confirm capacity.</li>
+</ul>
+<pre><code class="language-csharp">[Fact]
+public void Same_password_produces_different_hashes_and_verifies()
+{
+    var hasher = new PasswordHasher&lt;AppUser&gt;();
+    var u = new AppUser();
+    var h1 = hasher.HashPassword(u, &quot;correct horse battery staple&quot;);
+    var h2 = hasher.HashPassword(u, &quot;correct horse battery staple&quot;);
+
+    Assert.NotEqual(h1, h2);
+    Assert.Equal(PasswordVerificationResult.Success, hasher.VerifyHashedPassword(u, h1, &quot;correct horse battery staple&quot;));
+    Assert.Equal(PasswordVerificationResult.Failed,  hasher.VerifyHashedPassword(u, h1, &quot;wrong&quot;));
+}
+</code></pre>
+<h2>13. Practice</h2>
+<ol>
+<li><strong>Spot the problem.</strong></li>
+</ol>
+<pre><code class="language-csharp">user.PasswordHash = Convert.ToBase64String(Aes.Create().EncryptCbc(Encoding.UTF8.GetBytes(pw), iv));
+</code></pre>
+<p>Answer: passwords are encrypted, which is reversible, and the key handling is broken (a new random key is discarded). Use a one-way slow hash: <code>PasswordHasher&lt;T&gt;</code> or Argon2id.</p>
+<ol start="2">
+<li><strong>Spot the problem.</strong></li>
+</ol>
+<pre><code class="language-csharp">var salt = new Random().Next().ToString();
+var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(salt + pw)));
+</code></pre>
+<p>Answer: <code>Random</code> is predictable and the salt space is tiny; SHA-256 is fast. Use <code>RandomNumberGenerator</code> for 16+ byte salts and a slow adaptive algorithm.</p>
+<ol start="3">
+<li><p><strong>Your login takes 900 ms per request after switching to Argon2id with 256 MiB memory, and the server runs out of memory under load.</strong> What do you do? Answer: reduce memory/iterations to a benchmarked target that fits peak concurrency (still at or above OWASP minimums), rate-limit login, and scale horizontally.</p>
+</li>
+<li><p><strong>Design a migration</strong> for 50,000 legacy unsalted MD5 hashes. Answer: wrap them now (<code>Argon2id(md5Hex)</code> with a format flag), rehash to plain Argon2id on next login, and force reset for accounts still wrapped after a deadline.</p>
+</li>
+<li><p><strong>A product owner wants 90-day password rotation and complexity rules.</strong> Summarise the NIST position. Answer: no periodic rotation without evidence of compromise; favour length over composition; screen against breached passwords; support password managers and MFA.</p>
+</li>
+</ol>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Passwords are hashed with a slow, salted, adaptive one-way function, never encrypted or stored in plaintext.</li>
+<li>Fast hashes (MD5, SHA-1, SHA-256) fail because GPUs test billions of guesses per second offline.</li>
+<li>Salts are random, unique per password and stored with the hash; they defeat rainbow tables and bulk cracking.</li>
+<li>Prefer Argon2id; bcrypt, scrypt and PBKDF2 are acceptable with correct parameters. Check the OWASP Password Storage Cheat Sheet for current values.</li>
+<li>ASP.NET Core Identity uses PBKDF2-HMAC-SHA-512 and supports rehash-on-login via <code>SuccessRehashNeeded</code>.</li>
+<li>A pepper stored in Key Vault adds defence in depth if only the database leaks.</li>
+<li>Follow NIST SP 800-63B: length over complexity, breached-password screening, no forced periodic rotation.</li>
+<li>Compare secrets with <code>CryptographicOperations.FixedTimeEquals</code>.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">NEVER  plaintext | encryption | base64 | MD5/SHA-1/SHA-256 (salted or not)
+USE    Argon2id  m&gt;=19 MiB, t&gt;=2, p=1        (OWASP minimum; more memory if affordable)
+       scrypt    N=2^17, r=8, p=1
+       bcrypt    cost&gt;=10 (72-byte input limit)
+       PBKDF2    HMAC-SHA-256 ~600k iter | HMAC-SHA-512 ~210k iter (FIPS)
+SALT   RandomNumberGenerator.GetBytes(16+), unique per password, stored with hash
+PEPPER secret in Key Vault/HSM, HMAC before hashing, versioned
+ASP.NET Core Identity: PasswordHasher&lt;T&gt; (PBKDF2-HMAC-SHA-512, V3 format)
+       VerifyHashedPassword -&gt; Success | SuccessRehashNeeded (rehash+save) | Failed
+POLICY length &gt;= 8 (15 if password-only), allow 64+, no composition rules,
+       no periodic rotation, block breached passwords (k-anonymity range API)
+COMPARE CryptographicOperations.FixedTimeEquals(a, b)
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> No plaintext, encrypted or fast-hashed passwords anywhere (including logs and backups)</li>
+<li><input disabled="" type="checkbox"> Slow adaptive algorithm with parameters at or above current OWASP guidance</li>
+<li><input disabled="" type="checkbox"> Unique random salt per password from a CSPRNG</li>
+<li><input disabled="" type="checkbox"> Hash parameters stored with each hash; rehash on login when they change</li>
+<li><input disabled="" type="checkbox"> Legacy hashes wrapped or migrated, with a deadline for stragglers</li>
+<li><input disabled="" type="checkbox"> Pepper (if used) stored in Key Vault, not the database</li>
+<li><input disabled="" type="checkbox"> Password policy favours length; breached-password check on register and change</li>
+<li><input disabled="" type="checkbox"> Hash and token comparisons use <code>FixedTimeEquals</code>; unknown-user timing equalised</li>
+<li><input disabled="" type="checkbox"> Login endpoint rate-limited so hashing cost cannot be abused</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why not encrypt passwords?</strong> Encryption is reversible; whoever gets the key gets every password. Verification only needs a one-way hash.</li>
+<li><strong>Why is SHA-256 bad for passwords?</strong> It is fast, so attackers can test billions of guesses per second offline.</li>
+<li><strong>What is a salt and is it secret?</strong> A random per-password value stored with the hash to make identical passwords hash differently and defeat precomputed tables. It is not secret.</li>
+<li><strong>What is a pepper?</strong> A secret added to all passwords before hashing, stored outside the database (e.g. Key Vault), so a database-only leak cannot be cracked.</li>
+<li><strong>Which algorithm would you pick today?</strong> Argon2id for new systems; PBKDF2 where FIPS is required; bcrypt or scrypt are acceptable alternatives.</li>
+<li><strong>What makes Argon2id and scrypt better against GPUs?</strong> They are memory-hard, so each guess needs significant RAM, limiting parallel cracking.</li>
+<li><strong>What does ASP.NET Core Identity use by default?</strong> PBKDF2 with HMAC-SHA-512, a random salt and a configurable iteration count, in a versioned format.</li>
+<li><strong>What is <code>SuccessRehashNeeded</code>?</strong> The password is correct but the stored hash uses old parameters; rehash it with current settings and save.</li>
+<li><strong>How do you migrate unsalted MD5 hashes?</strong> Wrap them in a strong hash immediately, upgrade on next login, and force resets for remaining accounts after a deadline.</li>
+<li><strong>What does NIST SP 800-63B say about complexity and rotation?</strong> Don&#39;t require composition rules or periodic rotation; prefer length and screen against breached passwords.</li>
+<li><strong>How do breached-password checks avoid sending the password?</strong> k-anonymity: send the first 5 characters of the SHA-1 hash and compare returned suffixes locally.</li>
+<li><strong>Why use constant-time comparison?</strong> Early-exit comparisons leak timing information about how much of a secret matched.</li>
+<li><strong>What is bcrypt&#39;s 72-byte limit?</strong> Inputs longer than 72 bytes are truncated, so long passphrases lose entropy.</li>
+<li><strong>How do you choose the work factor?</strong> Benchmark on production hardware for an acceptable per-login time under peak load, at or above OWASP minimums, and raise it over time.</li>
+<li><strong>Can a slow hash make your login endpoint a DoS target?</strong> Yes; rate-limit login and cap concurrency so attackers cannot exhaust CPU or memory.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/security-misconfiguration/"><small>← Previous</small>Security Misconfiguration</a>
+          <a class="next" href="../../security/authentication-done-right/"><small>Next →</small>Authentication Done Right</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

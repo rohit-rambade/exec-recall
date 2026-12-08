@@ -27,7 +27,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [ ] 9. **Blazor**: full-stack C# without JavaScript
 - [ ] 10. **Unit Testing & TDD (standalone)**: xUnit, mocking, test design, coverage, TDD katas
 - [ ] 11. **Microservices & Messaging (deep dive)**: RabbitMQ, Kafka, sagas, event sourcing
-- [ ] 12. **Security for Developers**: OWASP Top 10, OAuth 2.0 / OpenID Connect, secrets, threat modelling
+- [x] 12. **Security for Developers** (done 2026-12-08, 32 topics: OWASP Top 10, injection, XSS, CSRF/CORS, access control, SSRF, auth, JWT, OAuth/OIDC, crypto, secrets, PII/PHI, secure ASP.NET Core, supply chain, testing, DevSecOps, claims platform capstone)
 - [ ] 13. **LINQ & SQL Practice Problems**: a large exercise bank with solutions
 - [ ] 14. **AI for .NET Developers**: LLM APIs from C#, Semantic Kernel, RAG basics, vector search in SQL Server 2025
 
@@ -69,6 +69,8 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] Header: below 1020px tabs tighten further so eight tabs fit
 - [x] Header: search stays icon-only up to 1400px, site name hides below 1100px, tabs fade and keep the active tab in view if they ever overflow (nine tabs fit)
 - [x] Header: compact tabs up to 1160px and icon-only search up to 1520px so eleven tabs fit (fade fallback re-checks after fonts load)
+- [x] Header: section tabs that do not fit now go into a "More" menu (active section always visible), so any number of sections works
+- [x] Mermaid: quoted sequence-diagram participant labels showed their quotes; unquoted them
 - [ ] Overview page titles read "Projects Notes" / "ASP.NET Core Web API Notes": consider dropping "Notes" for Projects
 - [ ] Job Board project (`content/projects/16-...`) has a deliberate search bug as an exercise: keep or replace with correct code
 
@@ -78,6 +80,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] SQL Server (28 topics)
 - [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
 - [x] Projects (how-to guide + 15 project ideas)
+- [x] Security for Developers (32 topics, defensive, hardening the claims platform)
 - [x] Angular (35 topics, Claims Portal front end like the React section)
 - [x] JavaScript (39 topics, Node.js 24 and modern browsers)
 - [x] System Design (40 topics, 152 diagrams, 10 case studies)

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cross-Site Scripting (XSS) · Security for Developers · Exec Recall</title>
+  <meta name="description" content="How attacker-controlled data ends up running as script in your users&#39; browsers (stored, reflected and DOM-based XSS), why it is so damaging for the Claims…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/cross-site-scripting-xss/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Cross-Site Scripting (XSS) · Security for Developers · Exec Recall">
+  <meta property="og:description" content="How attacker-controlled data ends up running as script in your users&#39; browsers (stored, reflected and DOM-based XSS), why it is so damaging for the Claims…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/cross-site-scripting-xss/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Cross-Site Scripting (XSS) · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="How attacker-controlled data ends up running as script in your users&#39; browsers (stored, reflected and DOM-based XSS), why it is so damaging for the Claims…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Cross-Site Scripting (XSS)","item":"https://execrecall.vercel.app/security/cross-site-scripting-xss/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Cross-Site Scripting (XSS)","description":"How attacker-controlled data ends up running as script in your users' browsers (stored, reflected and DOM-based XSS), why it is so damaging for the Claims…","url":"https://execrecall.vercel.app/security/cross-site-scripting-xss/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/" class="active"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Cross-Site Scripting (XSS)</span></div>
+          <article class="md" id="md"><h1>Cross-Site Scripting (XSS)</h1>
+<p>How attacker-controlled data ends up running as script in your users&#39; browsers (stored, reflected and DOM-based XSS), why it is so damaging for the Claims Portals, and how to prevent it with context-aware encoding, safe framework defaults in Razor, Angular and React, sanitisation, CSP, Trusted Types and testing.</p>
+<h2>1. How XSS Works</h2>
+<p>XSS is injection into a <strong>web page</strong>: untrusted data is placed into HTML (or JavaScript, or a URL) in a way the browser interprets as <strong>code</strong>. The script then runs with the full privileges of your site&#39;s origin, as the logged-in user.</p>
+<pre><code class="language-text">Developer intends:   &lt;td&gt;{patient name}&lt;/td&gt;
+Data stored:         &lt;img src=x onerror=alert(1)&gt;
+Browser builds:      &lt;td&gt;&lt;img src=x onerror=alert(1)&gt;&lt;/td&gt;
+                          ^ a real element; the onerror handler runs
+</code></pre>
+<p>The Claims example: a hospital clerk registers a patient whose &quot;name&quot; is <code>&lt;img src=x onerror=alert(1)&gt;</code>. If the Claims Portal renders names as raw HTML, the script runs in the browser of <strong>every officer and admin</strong> who opens that patient&#39;s claim.</p>
+<p>In the OWASP Top 10 (2021) XSS is part of <strong>A03 Injection</strong>. Test payloads in this page are minimal (<code>alert(1)</code>) and should only be used against your own local build or systems you are authorised to test.</p>
+<h2>2. The Three Types</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Where the payload lives</th>
+<th>How it reaches the victim</th>
+<th>Claims example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Stored</strong> (persistent)</td>
+<td>In your database</td>
+<td>Every user who views the data</td>
+<td>Patient name <code>&lt;img src=x onerror=alert(1)&gt;</code> saved via <code>POST /api/claims</code>, shown in the claims list</td>
+</tr>
+<tr>
+<td><strong>Reflected</strong></td>
+<td>In the request (URL, form)</td>
+<td>Victim clicks a crafted link; server echoes input into the response</td>
+<td><code>/claims/search?q=&lt;script&gt;alert(1)&lt;/script&gt;</code> and a Razor page writes &quot;No results for {q}&quot; unencoded</td>
+</tr>
+<tr>
+<td><strong>DOM-based</strong></td>
+<td>In the browser only (URL fragment, <code>postMessage</code>, <code>localStorage</code>)</td>
+<td>Client-side JS reads it and writes it to a dangerous sink</td>
+<td>Plain JS reads <code>location.hash</code> and sets <code>element.innerHTML</code> to it</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant A as Malicious clerk
+    participant API as Claims API
+    participant DB as TechNotesDb
+    participant O as Officer&#39;s browser
+    A-&gt;&gt;API: POST /api/claims (patientName contains img onerror)
+    API-&gt;&gt;DB: INSERT (stored as data, no problem yet)
+    O-&gt;&gt;API: GET /api/claims
+    API--&gt;&gt;O: JSON with the same name
+    O-&gt;&gt;O: Portal renders name with innerHTML: script runs as officer
+</code></pre>
+<p>Note in the diagram that the API and database did nothing &quot;wrong&quot; by storing the string; the vulnerability is at the <strong>output</strong> step. XSS is fixed where data is <strong>rendered</strong>.</p>
+<p><strong>Sources and sinks (DOM XSS vocabulary)</strong></p>
+<ul>
+<li><strong>Source:</strong> where attacker data enters JS: <code>location.search</code>, <code>location.hash</code>, <code>document.referrer</code>, <code>postMessage</code> data, API responses, <code>localStorage</code>.</li>
+<li><strong>Sink:</strong> where data becomes code or markup: <code>innerHTML</code>, <code>outerHTML</code>, <code>insertAdjacentHTML</code>, <code>document.write</code>, <code>eval</code>, <code>new Function</code>, <code>setTimeout(&quot;string&quot;)</code>, <code>element.src</code>/<code>href</code> with <code>javascript:</code>, jQuery <code>$(html)</code>/<code>.html()</code>.</li>
+</ul>
+<h2>3. Why XSS Is So Dangerous</h2>
+<p>Script injected into the Claims Portal runs <strong>as the officer</strong> in their browser. It can:</p>
+<ul>
+<li><strong>Read tokens</strong> stored in <code>localStorage</code>/<code>sessionStorage</code> or JS-readable cookies and send them elsewhere (session hijacking).</li>
+<li><strong>Act as the user</strong> even without stealing anything: call <code>POST /api/claims/1002/approve</code> with the officer&#39;s credentials, because the request comes from the real origin.</li>
+<li><strong>Read data on screen or via the API</strong>: every patient name, DOB and claim amount the officer can see.</li>
+<li><strong>Change the page</strong>: show a fake &quot;session expired, enter your password&quot; form (credential phishing on your own domain).</li>
+<li><strong>Spread</strong>: write more payloads into other records (a stored XSS &quot;worm&quot;).</li>
+</ul>
+<p><code>HttpOnly</code> cookies stop script from <em>reading</em> the session cookie, but <strong>not</strong> from making requests with it. XSS defeats CSRF protections too, because the script can read anti-forgery tokens from the page. That is why preventing XSS matters more than any single mitigation after the fact.</p>
+<h2>4. Output Encoding by Context</h2>
+<p>The core defence is <strong>encode untrusted data for the exact context where it is placed</strong>, so the browser treats it as text. The correct encoding differs by context:</p>
+<table>
+<thead>
+<tr>
+<th>Context</th>
+<th>Example</th>
+<th>Encode with</th>
+<th>Dangerous characters handled</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTML body</td>
+<td><code>&lt;td&gt;NAME&lt;/td&gt;</code></td>
+<td>HTML encoding</td>
+<td><code>&lt;</code> <code>&gt;</code> <code>&amp;</code> <code>&quot;</code> <code>&#39;</code> become <code>&amp;lt;</code> <code>&amp;gt;</code> <code>&amp;amp;</code> <code>&amp;quot;</code> <code>&amp;#x27;</code></td>
+</tr>
+<tr>
+<td>HTML attribute (quoted)</td>
+<td><code>&lt;input value=&quot;NAME&quot;&gt;</code></td>
+<td>HTML attribute encoding; <strong>always quote attributes</strong></td>
+<td>Quotes, <code>&amp;</code>, <code>&lt;</code></td>
+</tr>
+<tr>
+<td>JavaScript string</td>
+<td><code>&lt;script&gt;var n = &#39;NAME&#39;;&lt;/script&gt;</code></td>
+<td>JavaScript string encoding (<code>&#39;</code>, <code>\x3C</code>)</td>
+<td>Quotes, backslash, <code>&lt;</code> (to avoid <code>&lt;/script&gt;</code>)</td>
+</tr>
+<tr>
+<td>URL parameter</td>
+<td><code>&lt;a href=&quot;/claims?patient=NAME&quot;&gt;</code></td>
+<td>URL (percent) encoding of the parameter value</td>
+<td><code>&amp;</code> <code>=</code> <code>?</code> <code>#</code> spaces, etc.</td>
+</tr>
+<tr>
+<td>Whole URL</td>
+<td><code>&lt;a href=&quot;URL&quot;&gt;</code></td>
+<td>Validate scheme is <code>https:</code>/<code>http:</code> (or relative), <strong>then</strong> attribute-encode</td>
+<td><code>javascript:</code> and <code>data:</code> schemes</td>
+</tr>
+<tr>
+<td>CSS</td>
+<td><code>style=&quot;color: VALUE&quot;</code></td>
+<td>Avoid untrusted data in CSS; allow-list values</td>
+<td></td>
+</tr>
+</tbody></table>
+<p>Some contexts can <strong>never</strong> be made safe with encoding: event handler attributes (<code>onclick=&quot;...&quot;</code> with data inside), <code>&lt;script&gt;</code> blocks built from strings, <code>eval</code>. Don&#39;t put untrusted data there at all; pass data via <code>data-*</code> attributes or JSON and read it with safe APIs.</p>
+<p><strong>.NET encoders (<code>System.Text.Encodings.Web</code>)</strong></p>
+<pre><code class="language-csharp">using System.Text.Encodings.Web;
+
+string name = &quot;&lt;img src=x onerror=alert(1)&gt;&quot;;
+HtmlEncoder.Default.Encode(name);        // &amp;lt;img src=x onerror=alert(1)&amp;gt;
+JavaScriptEncoder.Default.Encode(name);  // &lt;img src=x onerror=alert(1)&gt;
+UrlEncoder.Default.Encode(name);         // %3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E
+</code></pre>
+<p>You rarely call these directly because the frameworks below do it for you, but they are useful when generating HTML emails or other markup by hand.</p>
+<p><strong>Encode on output, not on input.</strong> Storing <code>&amp;lt;img...</code> in the database breaks APIs, search, exports and double-encodes in Angular/React. Store the raw value; encode where it is rendered.</p>
+<h2>5. Razor (ASP.NET Core MVC / Razor Pages / Blazor)</h2>
+<p><strong>Safe by default:</strong> <code>@expression</code> HTML-encodes.</p>
+<pre><code class="language-html">@* SAFE: rendered as text *@
+&lt;td&gt;@Model.PatientName&lt;/td&gt;
+&lt;input value=&quot;@Model.PatientName&quot; /&gt;           @* attribute is quoted and encoded *@
+&lt;a href=&quot;/claims?patient=@Uri.EscapeDataString(Model.PatientName)&quot;&gt;Claims&lt;/a&gt;
+</code></pre>
+<p><strong>Vulnerable: <code>Html.Raw</code> and <code>HtmlString</code> turn encoding off</strong></p>
+<pre><code class="language-html">@* VULNERABLE: patient name output as markup *@
+&lt;td&gt;@Html.Raw(Model.PatientName)&lt;/td&gt;
+
+@* VULNERABLE: building HTML in C# and marking it safe *@
+@{ var label = new HtmlString(&quot;&lt;b&gt;&quot; + Model.PatientName + &quot;&lt;/b&gt;&quot;); }
+@label
+
+@* VULNERABLE: data inside a script block via Raw *@
+&lt;script&gt;var patient = &#39;@Html.Raw(Model.PatientName)&#39;;&lt;/script&gt;
+</code></pre>
+<p><strong>Fixed</strong></p>
+<pre><code class="language-html">&lt;td&gt;&lt;b&gt;@Model.PatientName&lt;/b&gt;&lt;/td&gt;              @* markup in the template, data encoded *@
+
+@* Pass data to JS via a data attribute and read it with dataset/textContent *@
+&lt;div id=&quot;claim&quot; data-patient=&quot;@Model.PatientName&quot;&gt;&lt;/div&gt;
+
+@* Or serialise as JSON; ASP.NET Core&#39;s JSON helper escapes HTML-sensitive characters *@
+&lt;script&gt;const claim = @Json.Serialize(Model.Summary);&lt;/script&gt;
+</code></pre>
+<p>Only use <code>Html.Raw</code> for HTML <strong>you</strong> generated from trusted templates, or for user HTML that has gone through a sanitiser (section 9). Search for <code>Html.Raw</code> and <code>HtmlString</code> in code review.</p>
+<p><strong>Blazor:</strong> <code>@value</code> is encoded; <code>MarkupString</code> is the equivalent of <code>Html.Raw</code> and needs the same care.</p>
+<h2>6. Angular</h2>
+<p><strong>Safe by default</strong></p>
+<ul>
+<li>Interpolation <code>{{ claim.patientName }}</code> and property binding <code>[textContent]</code> render text.</li>
+<li><code>[innerHTML]</code> is passed through Angular&#39;s <strong>DomSanitizer</strong>, which strips scripts, event handlers and dangerous URLs (it logs a warning in development when it removes something).</li>
+<li>URL bindings (<code>[href]</code>, <code>[src]</code>) are sanitised: <code>javascript:</code> URLs are replaced with <code>unsafe:...</code>.</li>
+</ul>
+<pre><code class="language-ts">@Component({
+  selector: &#39;app-claim-row&#39;,
+  template: `
+    &lt;td&gt;{{ claim.patientName }}&lt;/td&gt;                  &lt;!-- SAFE: text --&gt;
+    &lt;td [innerHTML]=&quot;claim.notesHtml&quot;&gt;&lt;/td&gt;           &lt;!-- sanitised by Angular --&gt;
+    &lt;a [href]=&quot;claim.documentUrl&quot;&gt;Document&lt;/a&gt;       &lt;!-- javascript: blocked --&gt;
+  `,
+})
+export class ClaimRowComponent {
+  @Input({ required: true }) claim!: ClaimDto;
+}
+</code></pre>
+<p><strong>Vulnerable: bypassing the sanitiser with user data</strong></p>
+<pre><code class="language-ts">// VULNERABLE: tells Angular &quot;trust this&quot;, then binds user-controlled HTML
+this.notes = this.sanitizer.bypassSecurityTrustHtml(claim.notesHtml);
+
+// VULNERABLE: direct DOM access skips Angular entirely
+this.el.nativeElement.innerHTML = claim.patientName;
+</code></pre>
+<p><code>bypassSecurityTrustHtml</code>, <code>bypassSecurityTrustUrl</code>, <code>bypassSecurityTrustResourceUrl</code>, <code>bypassSecurityTrustScript</code> and <code>bypassSecurityTrustStyle</code> are for values your code fully controls. Never pass API data through them unsanitised; sanitise with DOMPurify first if you must. Also avoid <code>ElementRef.nativeElement.innerHTML</code>, <code>Renderer2.setProperty(el, &#39;innerHTML&#39;, ...)</code> with user data, and server-side template injection (never build Angular templates from user input). The Angular section&#39;s &quot;Security in Angular&quot; page covers more.</p>
+<h2>7. React</h2>
+<p><strong>Safe by default:</strong> JSX expressions are escaped.</p>
+<pre><code class="language-tsx">// SAFE: rendered as text, the &lt;img&gt; appears literally on screen
+&lt;td&gt;{claim.patientName}&lt;/td&gt;
+</code></pre>
+<p><strong>Vulnerable</strong></p>
+<pre><code class="language-tsx">// VULNERABLE: the name prop says it all
+&lt;td dangerouslySetInnerHTML={{ __html: claim.notesHtml }} /&gt;
+
+// VULNERABLE: user-controlled URL can be javascript:alert(1)
+&lt;a href={claim.documentUrl}&gt;Document&lt;/a&gt;
+
+// VULNERABLE: bypassing React with refs
+ref.current!.innerHTML = claim.patientName;
+</code></pre>
+<p><strong>Fixed</strong></p>
+<pre><code class="language-tsx">import DOMPurify from &#39;dompurify&#39;;
+
+// Rich HTML only after sanitising
+&lt;td dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(claim.notesHtml) }} /&gt;
+
+// URLs: allow only http(s) or relative
+function safeUrl(url: string): string {
+  try {
+    const u = new URL(url, window.location.origin);
+    return u.protocol === &#39;https:&#39; || u.protocol === &#39;http:&#39; ? u.href : &#39;#&#39;;
+  } catch {
+    return &#39;#&#39;;
+  }
+}
+&lt;a href={safeUrl(claim.documentUrl)}&gt;Document&lt;/a&gt;
+</code></pre>
+<p>Recent React versions warn about or block <code>javascript:</code> URLs in <code>href</code>, but don&#39;t rely on that alone; validate URLs yourself. Use the ESLint rule <code>react/no-danger</code> to flag <code>dangerouslySetInnerHTML</code> in review. More in the React section&#39;s security pages and Front-End Security (Angular &amp; React).</p>
+<h2>8. Vanilla JavaScript: <code>textContent</code> vs <code>innerHTML</code></h2>
+<p><strong>Vulnerable: DOM XSS from the URL</strong></p>
+<pre><code class="language-js">// claims.html#Ravi Kumar  -&gt; shows &quot;Results for Ravi Kumar&quot;
+const term = decodeURIComponent(location.hash.slice(1));
+document.getElementById(&#39;title&#39;).innerHTML = `Results for ${term}`;   // VULNERABLE sink
+
+// Building table rows with string HTML
+tbody.innerHTML += `&lt;tr&gt;&lt;td&gt;${claim.patientName}&lt;/td&gt;&lt;td&gt;${claim.amount}&lt;/td&gt;&lt;/tr&gt;`;  // VULNERABLE
+</code></pre>
+<p><strong>Fixed: use text APIs and create elements</strong></p>
+<pre><code class="language-js">document.getElementById(&#39;title&#39;).textContent = `Results for ${term}`;   // SAFE: text only
+
+const row = document.createElement(&#39;tr&#39;);
+const name = document.createElement(&#39;td&#39;);
+name.textContent = claim.patientName;                                   // SAFE
+const amount = document.createElement(&#39;td&#39;);
+amount.textContent = claim.amount.toLocaleString(&#39;en-IN&#39;);
+row.append(name, amount);
+tbody.append(row);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Prefer</th>
+<th>Avoid with untrusted data</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>textContent</code>, <code>innerText</code></td>
+<td><code>innerHTML</code>, <code>outerHTML</code>, <code>insertAdjacentHTML</code></td>
+</tr>
+<tr>
+<td><code>createElement</code> + <code>append</code></td>
+<td><code>document.write</code>, <code>document.writeln</code></td>
+</tr>
+<tr>
+<td><code>setAttribute</code> for safe attributes (<code>title</code>, <code>alt</code>, <code>data-*</code>)</td>
+<td><code>setAttribute(&#39;on...&#39;)</code>, <code>href</code>/<code>src</code> with unchecked URLs</td>
+</tr>
+<tr>
+<td><code>JSON.parse</code></td>
+<td><code>eval</code>, <code>new Function</code>, <code>setTimeout(&#39;string&#39;)</code></td>
+</tr>
+<tr>
+<td><code>URL</code> object to validate links</td>
+<td>jQuery <code>$(userString)</code>, <code>.html()</code></td>
+</tr>
+</tbody></table>
+<p><code>postMessage</code> handlers must check <code>event.origin</code> against an allow-list before using <code>event.data</code>. The &quot;Security in JavaScript&quot; page in the JavaScript section has more DOM examples.</p>
+<h2>9. Sanitising Rich HTML</h2>
+<p>Sometimes users legitimately need formatting, for example claim notes with bold text and lists. Encoding would show the tags literally, so you <strong>sanitise</strong>: parse the HTML and keep only an allow-list of safe elements and attributes.</p>
+<p><strong>Browser: DOMPurify</strong></p>
+<pre><code class="language-ts">import DOMPurify from &#39;dompurify&#39;;
+
+const clean = DOMPurify.sanitize(claim.notesHtml, {
+  ALLOWED_TAGS: [&#39;b&#39;, &#39;i&#39;, &#39;em&#39;, &#39;strong&#39;, &#39;ul&#39;, &#39;ol&#39;, &#39;li&#39;, &#39;p&#39;, &#39;br&#39;],
+  ALLOWED_ATTR: [],                    // no attributes at all for notes
+});
+notesEl.innerHTML = clean;
+</code></pre>
+<p><strong>Server: HtmlSanitizer for .NET (<code>HtmlSanitizer</code> NuGet package, namespace <code>Ganss.Xss</code>)</strong></p>
+<pre><code class="language-csharp">using Ganss.Xss;
+
+var sanitizer = new HtmlSanitizer();
+sanitizer.AllowedTags.Clear();
+foreach (var t in new[] { &quot;b&quot;, &quot;i&quot;, &quot;em&quot;, &quot;strong&quot;, &quot;ul&quot;, &quot;ol&quot;, &quot;li&quot;, &quot;p&quot;, &quot;br&quot; })
+    sanitizer.AllowedTags.Add(t);
+sanitizer.AllowedAttributes.Clear();
+
+string safeNotes = sanitizer.Sanitize(request.NotesHtml);
+// &quot;&lt;p&gt;Follow-up &lt;b&gt;required&lt;/b&gt;&lt;img src=x onerror=alert(1)&gt;&lt;/p&gt;&quot; -&gt; &quot;&lt;p&gt;Follow-up &lt;b&gt;required&lt;/b&gt;&lt;/p&gt;&quot;
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Use a maintained library. Never write your own regex-based &quot;strip <code>&lt;script&gt;</code>&quot; filter; HTML parsing has too many edge cases.</li>
+<li>Allow-list tags and attributes; do not block-list.</li>
+<li>Sanitise <strong>close to output</strong> (or at both input and output). If you sanitise on input, remember other consumers of the API (mobile apps, exports) may still need to encode.</li>
+<li>Keep sanitiser libraries updated; bypasses are found and fixed.</li>
+<li>Consider whether you need HTML at all: Markdown rendered by a safe renderer with HTML disabled is often simpler.</li>
+</ul>
+<h2>10. <code>javascript:</code> URLs and Other URL Pitfalls</h2>
+<p>Any place you put a user-supplied URL (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>window.location</code>) can run script if the scheme is <code>javascript:</code>.</p>
+<pre><code class="language-js">// VULNERABLE: &quot;Return to&quot; link from the query string
+const returnUrl = new URLSearchParams(location.search).get(&#39;returnUrl&#39;);
+link.href = returnUrl;                  // returnUrl=javascript:alert(1)
+
+// FIXED: allow only same-origin relative paths
+function safeReturnUrl(value) {
+  if (!value || !value.startsWith(&#39;/&#39;) || value.startsWith(&#39;//&#39;)) return &#39;/claims&#39;;
+  return value;
+}
+link.href = safeReturnUrl(returnUrl);
+</code></pre>
+<p>In ASP.NET Core use <code>Url.IsLocalUrl(returnUrl)</code> or <code>LocalRedirect(returnUrl)</code> for redirects (this also prevents open redirects). Also be careful with <code>data:</code> URLs and with <code>target=&quot;_blank&quot;</code> links to untrusted sites (modern browsers default to <code>noopener</code>, but adding <code>rel=&quot;noopener noreferrer&quot;</code> is harmless).</p>
+<h2>11. Defence in Depth: CSP, Trusted Types and Cookie Flags</h2>
+<p>These reduce the impact or likelihood of XSS but <strong>do not replace</strong> encoding and safe APIs.</p>
+<p><strong>Content Security Policy (CSP)</strong></p>
+<p>A response header that tells the browser which scripts may run. A strict policy blocks inline scripts and event handlers, so an injected <code>&lt;img onerror=...&gt;</code> doesn&#39;t execute.</p>
+<pre><code class="language-http">Content-Security-Policy: script-src &#39;self&#39; &#39;nonce-r4nd0m&#39;; object-src &#39;none&#39;; base-uri &#39;none&#39;; frame-ancestors &#39;none&#39;
+</code></pre>
+<p>Details (nonces, hashes, <code>strict-dynamic</code>, report-only mode, rolling it out in Angular and React apps) are on the Content Security Policy &amp; Security Headers page.</p>
+<p><strong>Trusted Types</strong></p>
+<p>A browser feature, enabled through CSP, that makes dangerous DOM sinks like <code>innerHTML</code> reject plain strings. Code must pass a <code>TrustedHTML</code> object created by a named policy, so all HTML insertion goes through a few reviewed places.</p>
+<pre><code class="language-http">Content-Security-Policy: require-trusted-types-for &#39;script&#39;; trusted-types dompurify angular
+</code></pre>
+<pre><code class="language-js">const policy = trustedTypes.createPolicy(&#39;dompurify&#39;, {
+  createHTML: (input) =&gt; DOMPurify.sanitize(input),
+});
+notesEl.innerHTML = policy.createHTML(claim.notesHtml);   // allowed
+notesEl.innerHTML = claim.notesHtml;                      // throws when enforced
+</code></pre>
+<p>Angular has built-in Trusted Types support. Support started in Chromium-based browsers and has been spreading; check current browser compatibility before relying on it, and use report-only mode first.</p>
+<p><strong>Cookie flags and token storage</strong></p>
+<ul>
+<li>Session cookies: <code>HttpOnly</code> (script can&#39;t read), <code>Secure</code>, <code>SameSite=Lax</code> or <code>Strict</code>.</li>
+<li>Tokens in <code>localStorage</code> can be read by any injected script. Many teams use a Backend-for-Frontend (BFF) with <code>HttpOnly</code> cookies instead; see JWT Security and Front-End Security (Angular &amp; React).</li>
+<li>Remember: <code>HttpOnly</code> limits token theft, but XSS can still act as the user while the page is open.</li>
+</ul>
+<h2>12. How to Test Your App for XSS</h2>
+<p>Only against your own local build or systems you are authorised to test.</p>
+<p><strong>Manual check with test data</strong></p>
+<ol>
+<li>In a local environment with synthetic data, create a patient or claim note with a harmless marker payload such as <code>&lt;img src=x onerror=alert(1)&gt;</code> or <code>&quot;&gt;&lt;b&gt;xss-test&lt;/b&gt;</code>.</li>
+<li>Visit every screen that shows that field: claims list, claim detail, search results, exports, emails, admin pages, both the Angular and React portals.</li>
+<li>Expected: the text appears literally. Bold text or an alert box means a vulnerable sink.</li>
+</ol>
+<p><strong>Automated component tests</strong></p>
+<pre><code class="language-ts">// Angular (TestBed)
+it(&#39;renders patient names as text&#39;, () =&gt; {
+  const fixture = TestBed.createComponent(ClaimRowComponent);
+  fixture.componentRef.setInput(&#39;claim&#39;, { patientName: &#39;&lt;img src=x onerror=alert(1)&gt;&#39; } as ClaimDto);
+  fixture.detectChanges();
+  const cell: HTMLElement = fixture.nativeElement.querySelector(&#39;td&#39;);
+  expect(cell.textContent).toContain(&#39;&lt;img src=x onerror=alert(1)&gt;&#39;);
+  expect(cell.querySelector(&#39;img&#39;)).toBeNull();
+});
+</code></pre>
+<pre><code class="language-tsx">// React Testing Library
+it(&#39;renders patient names as text&#39;, () =&gt; {
+  render(&lt;ClaimRow claim={{ patientName: &#39;&lt;img src=x onerror=alert(1)&gt;&#39; } as ClaimDto} /&gt;);
+  expect(screen.getByText(&#39;&lt;img src=x onerror=alert(1)&gt;&#39;)).toBeInTheDocument();
+  expect(document.querySelector(&#39;img&#39;)).toBeNull();
+});
+</code></pre>
+<pre><code class="language-csharp">// Server-side sanitiser test
+[Fact]
+public void Sanitizer_removes_event_handlers()
+{
+    var result = NotesSanitizer.Sanitize(&quot;&lt;p&gt;ok&lt;img src=x onerror=alert(1)&gt;&lt;/p&gt;&quot;);
+    Assert.DoesNotContain(&quot;onerror&quot;, result);
+    Assert.Contains(&quot;&lt;p&gt;ok&quot;, result);
+}
+</code></pre>
+<p><strong>Static checks</strong></p>
+<pre><code class="language-bash"># Dangerous sinks and bypasses
+grep -rnE &quot;Html\.Raw|new HtmlString|MarkupString&quot; --include=*.cshtml --include=*.razor --include=*.cs src/
+grep -rnE &quot;bypassSecurityTrust|nativeElement\.innerHTML|dangerouslySetInnerHTML|\.innerHTML *=|insertAdjacentHTML|document\.write|eval\(&quot; src/
+</code></pre>
+<p>ESLint plugins (<code>react/no-danger</code>, <code>eslint-plugin-no-unsanitized</code>) and SAST tools (Semgrep, CodeQL) automate this; see Security Testing: SAST, DAST &amp; Code Review.</p>
+<p><strong>DAST:</strong> an ZAP active scan against <code>https://localhost:5001</code> (or your local portal URL) finds many reflected XSS issues. Stored and DOM-based XSS are harder for scanners; ZAP&#39;s DOM XSS add-on and manual testing help. Browser dev tools&#39; console will also report CSP and Trusted Types violations during testing.</p>
+<h2>13. Practice</h2>
+<ol>
+<li><strong>Spot the vulnerability (Razor).</strong><pre><code class="language-html">&lt;p&gt;No results for @Html.Raw(Context.Request.Query[&quot;q&quot;])&lt;/p&gt;
+</code></pre>
+<em>Answer:</em> Reflected XSS: query string rendered without encoding. Use <code>@Context.Request.Query[&quot;q&quot;]</code> (encoded).</li>
+<li><strong>Spot the vulnerability (Angular).</strong><pre><code class="language-ts">this.preview = this.sanitizer.bypassSecurityTrustHtml(this.form.value.notes);
+</code></pre>
+<em>Answer:</em> User input marked as trusted, so Angular&#39;s sanitiser is skipped. Bind <code>[innerHTML]=&quot;form.value.notes&quot;</code> (Angular sanitises) or sanitise with DOMPurify first.</li>
+<li><strong>Spot the vulnerability (vanilla JS).</strong><pre><code class="language-js">window.addEventListener(&#39;message&#39;, e =&gt; { banner.innerHTML = e.data.text; });
+</code></pre>
+<em>Answer:</em> DOM XSS: no <code>event.origin</code> check and an <code>innerHTML</code> sink. Check origin against an allow-list and use <code>textContent</code>.</li>
+<li><strong>Which type?</strong> A patient name with <code>&lt;script&gt;</code> is saved and later runs in an admin&#39;s browser on the reports page.
+<em>Answer:</em> Stored XSS. Fix at the reports page&#39;s output (encoding), not by trusting the API to reject it.</li>
+<li><strong>True or false:</strong> &quot;Our JWT is in an <code>HttpOnly</code> cookie, so XSS can&#39;t hurt us.&quot;
+<em>Answer:</em> False. Injected script can&#39;t read the cookie, but it can send requests (approve claims, read data) as the user while the page is open.</li>
+</ol>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>XSS = untrusted data interpreted as HTML/JS in the browser; the script runs as the logged-in user.</li>
+<li>Types: stored (database), reflected (request echoed), DOM-based (client-side source to sink).</li>
+<li>Fix at output: context-aware encoding (HTML, attribute, JS, URL); store raw data.</li>
+<li>Razor <code>@</code>, Angular interpolation and React JSX encode by default. <code>Html.Raw</code>, <code>HtmlString</code>, <code>MarkupString</code>, <code>bypassSecurityTrust*</code>, <code>dangerouslySetInnerHTML</code> and <code>innerHTML</code> turn the protection off.</li>
+<li>Use <code>textContent</code> and <code>createElement</code> in vanilla JS.</li>
+<li>Need rich HTML? Sanitise with an allow-list library (DOMPurify, HtmlSanitizer), never regex.</li>
+<li>Validate URL schemes; block <code>javascript:</code>; use <code>Url.IsLocalUrl</code>/<code>LocalRedirect</code> for return URLs.</li>
+<li>CSP, Trusted Types and <code>HttpOnly</code> cookies are defence in depth, not the fix.</li>
+<li>Test with harmless marker payloads in your own local environment, component tests, grep/SAST for sinks, and ZAP.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Razor     @value (safe)            Html.Raw / HtmlString / MarkupString (danger)
+Angular   {{ value }} (safe)       [innerHTML] (sanitised)   bypassSecurityTrust* (danger)
+React     {value} (safe)           dangerouslySetInnerHTML (danger, sanitise first)
+Vanilla   textContent, createElement (safe)    innerHTML, insertAdjacentHTML, document.write, eval (danger)
+.NET      HtmlEncoder / JavaScriptEncoder / UrlEncoder .Default.Encode(x)
+Sanitise  DOMPurify.sanitize(html, { ALLOWED_TAGS: [...] })  |  new Ganss.Xss.HtmlSanitizer().Sanitize(html)
+URLs      allow https:/http:/relative only; Url.IsLocalUrl(returnUrl); LocalRedirect(returnUrl)
+Depth     CSP script-src &#39;self&#39; &#39;nonce-...&#39;; object-src &#39;none&#39;; base-uri &#39;none&#39;
+          require-trusted-types-for &#39;script&#39;
+Cookies   HttpOnly; Secure; SameSite=Lax/Strict
+Test      &lt;img src=x onerror=alert(1)&gt; in local test data -&gt; must render as text
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> All user data is rendered through framework encoding (<code>@</code>, <code>{{ }}</code>, JSX)</li>
+<li><input disabled="" type="checkbox"> No <code>Html.Raw</code>, <code>bypassSecurityTrust*</code>, <code>dangerouslySetInnerHTML</code> or <code>innerHTML</code> with unsanitised user data</li>
+<li><input disabled="" type="checkbox"> Rich HTML is sanitised with an allow-list library</li>
+<li><input disabled="" type="checkbox"> Data passed to scripts via <code>data-*</code> attributes or encoded JSON, not string-built <code>&lt;script&gt;</code> blocks</li>
+<li><input disabled="" type="checkbox"> User-supplied URLs restricted to safe schemes; redirects use <code>LocalRedirect</code></li>
+<li><input disabled="" type="checkbox"> <code>postMessage</code> handlers check <code>event.origin</code></li>
+<li><input disabled="" type="checkbox"> CSP deployed (report-only first), Trusted Types considered</li>
+<li><input disabled="" type="checkbox"> Session cookies are <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code></li>
+<li><input disabled="" type="checkbox"> Component tests render a marker payload as text; lint rules flag dangerous sinks</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is XSS?</strong> An injection flaw where untrusted data is rendered into a page as code, so attacker script runs in other users&#39; browsers on your origin.</li>
+<li><strong>Stored vs reflected vs DOM XSS?</strong> Stored: payload saved on the server and shown to others. Reflected: payload in a request echoed back immediately. DOM: client-side JS moves data from a source to a dangerous sink without the server involved.</li>
+<li><strong>What is the main defence?</strong> Context-aware output encoding, plus using framework defaults and safe DOM APIs.</li>
+<li><strong>Why encode on output rather than input?</strong> The correct encoding depends on the output context, and encoding on input corrupts data for other uses and causes double-encoding.</li>
+<li><strong>Is Razor safe from XSS?</strong> <code>@</code> expressions are HTML-encoded by default; <code>Html.Raw</code> and <code>HtmlString</code> bypass it.</li>
+<li><strong>How does Angular protect against XSS?</strong> Interpolation renders text; <code>[innerHTML]</code> and URL bindings are sanitised by DomSanitizer; <code>bypassSecurityTrust*</code> disables that.</li>
+<li><strong>What is <code>dangerouslySetInnerHTML</code>?</strong> React&#39;s way to insert raw HTML; it bypasses JSX escaping, so content must be sanitised.</li>
+<li><strong><code>textContent</code> vs <code>innerHTML</code>?</strong> <code>textContent</code> sets text only; <code>innerHTML</code> parses markup and can run injected handlers.</li>
+<li><strong>When do you sanitise instead of encode?</strong> When users must be allowed some HTML formatting; use an allow-list sanitiser like DOMPurify or HtmlSanitizer.</li>
+<li><strong>Does CSP prevent XSS?</strong> It reduces impact by blocking unauthorised scripts, but it&#39;s defence in depth; you still must encode output.</li>
+<li><strong>What are Trusted Types?</strong> A CSP-enabled browser feature that makes DOM sinks reject plain strings unless they come from an approved policy.</li>
+<li><strong>Does <code>HttpOnly</code> stop XSS?</strong> No. It stops script reading the cookie, but injected script can still make requests as the user.</li>
+<li><strong>What is a <code>javascript:</code> URL risk?</strong> A user-controlled link or redirect with the <code>javascript:</code> scheme runs script when clicked; allow only safe schemes.</li>
+<li><strong>How do you test for XSS in your app?</strong> Put harmless marker payloads in local test data, check every screen, write component tests asserting text rendering, grep/SAST for sinks, and run ZAP against your own build.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/injection-sql-nosql-and-command-injection/"><small>← Previous</small>Injection: SQL, NoSQL &amp; Command Injection</a>
+          <a class="next" href="../../security/content-security-policy-and-security-headers/"><small>Next →</small>Content Security Policy &amp; Security Headers</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

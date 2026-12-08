@@ -65,23 +65,47 @@
     fitTabs();
   }
 
-  // if the section tabs don't fit, fade the cut-off edge and keep the active tab in view
+  // Section tabs that don't fit move into a "More" menu (the active section always stays visible).
+  function moreMenu() {
+    let wrap = $("#moreTabs");
+    if (wrap) return wrap;
+    wrap = document.createElement("div");
+    wrap.id = "moreTabs";
+    wrap.className = "more-wrap";
+    wrap.hidden = true;
+    wrap.innerHTML = `<button type="button" class="tech-tab more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu">More <span aria-hidden="true">▾</span></button>
+      <div class="more-menu" id="moreMenu" hidden></div>`;
+    $("#techTabs").after(wrap);
+    const btn = wrap.querySelector("button"), menu = wrap.querySelector(".more-menu");
+    const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+    btn.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); };
+    document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    return wrap;
+  }
+
   function fitTabs() {
     const tabs = $("#techTabs");
     if (!tabs) return;
-    const over = tabs.scrollWidth > tabs.clientWidth + 1;
-    tabs.classList.toggle("overflowing", over);
-    tabs.classList.toggle("at-end", over && tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 2);
-    const act = tabs.querySelector(".active");
-    if (over && act) tabs.scrollLeft = Math.max(0, act.offsetLeft - (tabs.clientWidth - act.offsetWidth) / 2);
+    const wrap = moreMenu(), menu = wrap.querySelector(".more-menu");
+    const links = [...tabs.querySelectorAll(".tech-tab")];
+    links.forEach((a) => (a.hidden = false));
+    menu.innerHTML = "";
+    menu.hidden = true;
+    wrap.hidden = true;
+    if (getComputedStyle(tabs).display === "none") return;           // mobile: sections live in the menu drawer
+    if (tabs.scrollWidth <= tabs.clientWidth + 1) return;
+    wrap.hidden = false;                                              // showing "More" takes some room, so re-measure
+    for (const a of links.filter((x) => !x.classList.contains("active")).reverse()) {
+      if (tabs.scrollWidth <= tabs.clientWidth + 1) break;
+      a.hidden = true;
+    }
+    menu.innerHTML = links.filter((a) => a.hidden)
+      .map((a) => `<a role="menuitem" href="${a.getAttribute("href")}">${esc(a.textContent)}</a>`).join("");
   }
   addEventListener("resize", () => fitTabs(), { passive: true });
   addEventListener("load", () => fitTabs());
   document.fonts?.ready.then(() => fitTabs());
-  $("#techTabs")?.addEventListener("scroll", (e) => {
-    const t = e.currentTarget;
-    t.classList.toggle("at-end", t.scrollLeft + t.clientWidth >= t.scrollWidth - 2);
-  }, { passive: true });
 
   /* ---------- sidebar ---------- */
   function renderSidebar(tech, activeTopic) {

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Encryption in Transit &amp; at Rest · Security for Developers · Exec Recall</title>
+  <meta name="description" content="How the Claims platform protects patient and claim data while it moves (TLS, HTTPS, HSTS, mTLS, encrypted SQL connections) and while it is stored (disk and…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/encryption-in-transit-and-at-rest/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Encryption in Transit &amp; at Rest · Security for Developers · Exec Recall">
+  <meta property="og:description" content="How the Claims platform protects patient and claim data while it moves (TLS, HTTPS, HSTS, mTLS, encrypted SQL connections) and while it is stored (disk and…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/encryption-in-transit-and-at-rest/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Encryption in Transit &amp; at Rest · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="How the Claims platform protects patient and claim data while it moves (TLS, HTTPS, HSTS, mTLS, encrypted SQL connections) and while it is stored (disk and…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Encryption in Transit & at Rest","item":"https://execrecall.vercel.app/security/encryption-in-transit-and-at-rest/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Encryption in Transit & at Rest","description":"How the Claims platform protects patient and claim data while it moves (TLS, HTTPS, HSTS, mTLS, encrypted SQL connections) and while it is stored (disk and…","url":"https://execrecall.vercel.app/security/encryption-in-transit-and-at-rest/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/" class="active"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Encryption in Transit &amp; at Rest</span></div>
+          <article class="md" id="md"><h1>Encryption in Transit &amp; at Rest</h1>
+<p>How the Claims platform protects patient and claim data while it moves (TLS, HTTPS, HSTS, mTLS, encrypted SQL connections) and while it is stored (disk and storage encryption, SQL Server TDE, Always Encrypted, application-level column encryption, backups), plus key management with Key Vault and an honest look at what encryption at rest does and does not protect against.</p>
+<h2>1. The Big Picture</h2>
+<pre><code class="language-mermaid">graph LR
+    B[&quot;Browser (Claims Portal)&quot;] --&gt;|&quot;HTTPS (TLS 1.2/1.3)&quot;| G[&quot;Load balancer / ingress&quot;]
+    G --&gt;|&quot;TLS (re-encrypt)&quot;| API[&quot;Claims API&quot;]
+    API --&gt;|&quot;TLS (Encrypt=True)&quot;| SQL[(&quot;SQL Server: TDE + Always Encrypted&quot;)]
+    API --&gt;|&quot;HTTPS + managed identity&quot;| BLOB[(&quot;Blob storage: SSE + CMK&quot;)]
+    API --&gt;|&quot;HTTPS&quot;| KV[&quot;Key Vault (keys)&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Data state</th>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>In transit</strong></td>
+<td>Eavesdropping on networks, Wi-Fi, proxies; tampering; impersonating the server</td>
+<td>TLS everywhere, certificate validation, HSTS, mTLS between services</td>
+</tr>
+<tr>
+<td><strong>At rest</strong></td>
+<td>Stolen disks/backups, storage-level access, mis-shared snapshots</td>
+<td>Storage encryption, TDE, encrypted backups</td>
+</tr>
+<tr>
+<td><strong>At rest, high sensitivity</strong></td>
+<td>DBAs, cloud operators, anyone with database access seeing plaintext</td>
+<td>Always Encrypted, application-level column encryption</td>
+</tr>
+<tr>
+<td><strong>In use</strong></td>
+<td>Memory scraping, compromised app process</td>
+<td>Mostly out of scope for app devs; confidential computing / secure enclaves exist (check current docs)</td>
+</tr>
+</tbody></table>
+<h2>2. TLS Basics</h2>
+<p><strong>TLS</strong> (Transport Layer Security; &quot;SSL&quot; is the obsolete predecessor) gives a connection three properties: <strong>confidentiality</strong> (encryption), <strong>integrity</strong> (tamper detection) and <strong>server authentication</strong> (certificate).</p>
+<p><strong>Simplified TLS 1.3 handshake</strong></p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client (portal / HttpClient)
+    participant S as Server (api.claims.example)
+    C-&gt;&gt;S: ClientHello: TLS versions, cipher suites, key share (ECDHE), SNI
+    S--&gt;&gt;C: ServerHello: chosen cipher, key share
+    Note over C,S: Both derive session keys from the ECDHE exchange
+    S--&gt;&gt;C: Certificate chain + CertificateVerify (signature) + Finished
+    C-&gt;&gt;C: Validate chain to trusted root, hostname, validity dates
+    C-&gt;&gt;S: Finished
+    C-&gt;&gt;S: Encrypted HTTP request (Authorization: Bearer ...)
+</code></pre>
+<ul>
+<li>The <strong>key exchange</strong> (ephemeral ECDHE) creates fresh session keys, giving <strong>forward secrecy</strong>: stealing the server&#39;s private key later does not decrypt recorded past sessions.</li>
+<li>The <strong>certificate</strong> proves the server holds the private key for the name the client asked for.</li>
+<li>After the handshake, data is encrypted with a fast symmetric AEAD cipher (AES-GCM or ChaCha20-Poly1305).</li>
+</ul>
+<p><strong>Chain of trust.</strong> The server sends its leaf certificate plus intermediates. The client builds a chain to a root CA in its trust store and checks: signatures, validity dates, the hostname against the Subject Alternative Name (SAN), key usage, and revocation where supported. If any check fails, the connection must fail.</p>
+<pre><code class="language-csharp">// VULNERABLE: disables all server certificate checks (allows man-in-the-middle)
+var handler = new HttpClientHandler
+{
+    ServerCertificateCustomValidationCallback = (_, _, _, _) =&gt; true
+};
+
+// FIXED: default validation. For a private CA, install/trust that CA, or validate
+// against a pinned CA explicitly in code instead of returning true.
+var client = new HttpClient();
+</code></pre>
+<h2>3. TLS Versions: 1.2 and 1.3 Only</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SSL 2.0/3.0, TLS 1.0/1.1</td>
+<td>Deprecated (RFC 8996). Disable</td>
+</tr>
+<tr>
+<td>TLS 1.2</td>
+<td>Acceptable with modern cipher suites (ECDHE + AES-GCM)</td>
+</tr>
+<tr>
+<td>TLS 1.3</td>
+<td>Preferred: faster handshake, only strong ciphers, forward secrecy mandatory</td>
+</tr>
+</tbody></table>
+<p>In .NET, the default is to let the OS choose, which picks the best supported version and lets OS patches add new versions. Restrict explicitly only if your policy requires it:</p>
+<pre><code class="language-csharp">builder.WebHost.ConfigureKestrel(k =&gt;
+{
+    k.ConfigureHttpsDefaults(https =&gt;
+    {
+        https.SslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13;
+    });
+});
+</code></pre>
+<p>In Azure App Service, Azure SQL, Storage and Front Door, set the <strong>minimum TLS version</strong> to 1.2 (or higher) in the resource settings; check current Azure docs as defaults have been raised over time. Test your public endpoint with a TLS scanner (for example <code>testssl.sh</code> or SSL Labs) against hosts you own.</p>
+<h2>4. HTTPS Redirection and HSTS in ASP.NET Core</h2>
+<pre><code class="language-csharp">builder.Services.AddHsts(o =&gt;
+{
+    o.MaxAge = TimeSpan.FromDays(365);
+    o.IncludeSubDomains = true;
+});
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();             // Strict-Transport-Security header on HTTPS responses
+app.UseHttpsRedirection();     // HTTP -&gt; HTTPS (307/308)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Protects</th>
+<th>Limitation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTTPS redirection</td>
+<td>Users typing <code>http://</code></td>
+<td>The first request (and any token in it) already went over HTTP</td>
+</tr>
+<tr>
+<td>HSTS</td>
+<td>Browsers remember &quot;HTTPS only&quot; for <code>max-age</code></td>
+<td>First visit is unprotected unless preloaded; browsers only</td>
+</tr>
+<tr>
+<td>HSTS preload list</td>
+<td>Browsers know before the first visit</td>
+<td>Hard to undo; every subdomain must support HTTPS</td>
+</tr>
+<tr>
+<td>No HTTP listener</td>
+<td>API clients can&#39;t send tokens in cleartext</td>
+<td>Health probes/legacy clients must use HTTPS</td>
+</tr>
+</tbody></table>
+<p>For APIs (non-browser clients), prefer <strong>not listening on HTTP at all</strong> in production. Behind a proxy that terminates TLS, use <code>UseForwardedHeaders</code> so the app knows the original scheme. These basics also appear in API Security Essentials and Content Security Policy &amp; Security Headers.</p>
+<h2>5. Certificate Management</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>How it works</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Let&#39;s Encrypt</strong> (ACME)</td>
+<td>Free, automated, short-lived certificates (90 days or less; check current policy)</td>
+<td>Automate renewal with certbot, cert-manager (Kubernetes) or your reverse proxy</td>
+</tr>
+<tr>
+<td><strong>Azure-managed certificates</strong></td>
+<td>App Service managed certificates, Front Door / Application Gateway managed TLS</td>
+<td>Platform renews automatically; check feature limits (e.g. wildcard support)</td>
+</tr>
+<tr>
+<td><strong>Key Vault certificates</strong></td>
+<td>Key Vault issues/imports and renews with integrated CAs; services reference the secret</td>
+<td>Central rotation and access control</td>
+</tr>
+<tr>
+<td>Internal / private CA</td>
+<td>Your PKI issues certs for internal services</td>
+<td>Clients must trust the private root; automate issuance</td>
+</tr>
+<tr>
+<td><code>dotnet dev-certs https --trust</code></td>
+<td>Local development only</td>
+<td>Never deploy dev certificates</td>
+</tr>
+</tbody></table>
+<p><strong>Renewal is the usual failure mode.</strong> Expired certificates cause outages, and teams &quot;fix&quot; them by disabling validation. Automate renewal, monitor expiry (alert at 30 and 7 days), and keep an inventory of every certificate and where it is installed. Certificate lifetimes across the industry are being shortened, which makes automation mandatory; check current CA/Browser Forum timelines.</p>
+<p>Protect private keys: store them in Key Vault (or an HSM), grant access via managed identity, never commit <code>.pfx</code> files or their passwords (see Secrets Management).</p>
+<h2>6. Internal Service-to-Service TLS and mTLS</h2>
+<p>&quot;It&#39;s inside our VNet&quot; is not a reason to use plain HTTP. Internal networks get compromised, logged and mirrored. Encrypt internal hops too (zero trust).</p>
+<p><strong>Mutual TLS (mTLS):</strong> both sides present certificates. The server authenticates the client by its certificate, which suits service-to-service calls (for example, a hospital integration gateway calling the Claims API).</p>
+<pre><code class="language-csharp">// Server: require and validate client certificates
+builder.WebHost.ConfigureKestrel(k =&gt; k.ConfigureHttpsDefaults(h =&gt;
+    h.ClientCertificateMode = ClientCertificateMode.RequireCertificate));
+
+builder.Services.AddAuthentication(CertificateAuthenticationDefaults.AuthenticationScheme)
+    .AddCertificate(o =&gt;
+    {
+        o.AllowedCertificateTypes = CertificateTypes.Chained;
+        o.RevocationMode = X509RevocationMode.Online;
+        o.Events = new CertificateAuthenticationEvents
+        {
+            OnCertificateValidated = ctx =&gt;
+            {
+                // Map known client thumbprints/subjects to identities; reject others
+                if (!AllowedClients.Contains(ctx.ClientCertificate.Thumbprint)) ctx.Fail(&quot;Unknown client&quot;);
+                return Task.CompletedTask;
+            }
+        };
+    });
+</code></pre>
+<pre><code class="language-csharp">// Client: present a certificate loaded from Key Vault or the platform certificate store
+var handler = new SocketsHttpHandler();
+handler.SslOptions.ClientCertificates = new X509CertificateCollection { clientCert };
+var client = new HttpClient(handler) { BaseAddress = new Uri(&quot;https://api.claims.internal&quot;) };
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Where TLS/mTLS lives</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>App-level (Kestrel + HttpClient)</td>
+<td>Your code</td>
+<td>Full control; you manage certificates</td>
+</tr>
+<tr>
+<td>Service mesh (e.g. Istio, Linkerd)</td>
+<td>Sidecars/ambient proxies</td>
+<td>Automatic mTLS and rotation; more infrastructure</td>
+</tr>
+<tr>
+<td>Platform (Azure Container Apps, App Service)</td>
+<td>Managed environment</td>
+<td>Easiest; check what is encrypted between which hops</td>
+</tr>
+</tbody></table>
+<p>Even with mTLS, keep application authorization (tokens with audience and scopes); a certificate identifies a service, not which user&#39;s data it may access. Behind a TLS-terminating proxy, client certificates arrive in a header: configure certificate forwarding carefully and only trust the header from the proxy.</p>
+<h2>7. Encrypting SQL Server Connections</h2>
+<p>The connection between the Claims API and <code>TechNotesDb</code> carries every patient record. Encrypt it and <strong>validate the server certificate</strong>.</p>
+<pre><code class="language-json">// appsettings.Production.json (no password: managed identity)
+&quot;ConnectionStrings&quot;: {
+  &quot;ClaimsDb&quot;: &quot;Server=tcp:claims-sql.database.windows.net,1433;Database=TechNotesDb;Authentication=Active Directory Default;Encrypt=True;TrustServerCertificate=False;&quot;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Encrypt=True</code> (or <code>Mandatory</code>)</td>
+<td>TLS required. Default is <code>True</code> since Microsoft.Data.SqlClient 4.0</td>
+</tr>
+<tr>
+<td><code>Encrypt=Strict</code></td>
+<td>TDS 8.0: TLS before any login packet, like HTTPS (SQL Server 2022+ / Azure SQL; check support)</td>
+</tr>
+<tr>
+<td><code>TrustServerCertificate=False</code></td>
+<td>Validate the server certificate chain and name (secure default)</td>
+</tr>
+<tr>
+<td><code>TrustServerCertificate=True</code></td>
+<td><strong>Encrypts but skips validation</strong>: an attacker on the network can impersonate the server and read everything</td>
+</tr>
+<tr>
+<td><code>HostNameInCertificate=...</code></td>
+<td>Expected name when connecting via an alias/IP that differs from the certificate</td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">VULNERABLE (common after the SqlClient 4.0 upgrade broke local dev):
+Server=prod-sql01;Database=TechNotesDb;User Id=claims_app;Password=...;TrustServerCertificate=True
+
+FIXED:
+Server=prod-sql01.corp.example;Database=TechNotesDb;Authentication=Active Directory Default;Encrypt=True
+(server has a certificate from a CA the app trusts, matching prod-sql01.corp.example)
+</code></pre>
+<p><code>TrustServerCertificate=True</code> is tolerable only against a local development instance with a self-signed certificate. Add a startup check or code review rule that fails if it appears in non-Development configuration.</p>
+<h2>8. At Rest: Disk and Storage Encryption</h2>
+<p>Major cloud providers encrypt managed disks, databases and storage <strong>at rest by default</strong> with provider-managed keys (Azure Storage Service Encryption, Azure SQL TDE, managed disk server-side encryption; check current docs per service). On-premises, use BitLocker/LUKS on servers and backup media.</p>
+<p>This protects against physical theft of disks and decommissioned hardware. It does <strong>not</strong> protect against anyone who can query the data through the service (section 13).</p>
+<h2>9. SQL Server Transparent Data Encryption (TDE)</h2>
+<p>TDE encrypts database data and log files and backups at the page level. Applications need <strong>no changes</strong>: SQL Server decrypts pages when reading them into memory.</p>
+<pre><code class="language-sql">-- On-premises / SQL Server VM (Azure SQL Database has TDE on by default)
+USE master;
+CREATE MASTER KEY ENCRYPTION BY PASSWORD = &#39;&lt;strong password from your vault&gt;&#39;;
+CREATE CERTIFICATE TdeCert WITH SUBJECT = &#39;TDE certificate for TechNotesDb&#39;;
+
+USE TechNotesDb;
+CREATE DATABASE ENCRYPTION KEY
+    WITH ALGORITHM = AES_256
+    ENCRYPTION BY SERVER CERTIFICATE TdeCert;
+ALTER DATABASE TechNotesDb SET ENCRYPTION ON;
+
+-- Check status (encryption_state 3 = encrypted)
+SELECT DB_NAME(database_id) AS db, encryption_state FROM sys.dm_database_encryption_keys;
+</code></pre>
+<p><strong>Back up the TDE certificate and private key</strong> to a secure location immediately. Without it, encrypted backups cannot be restored anywhere, including after a disaster. In Azure SQL you can use service-managed keys or a customer-managed TDE protector in Key Vault (&quot;bring your own key&quot;).</p>
+<h2>10. Always Encrypted for Sensitive Columns</h2>
+<p>TDE does not hide data from anyone who can query the database (DBAs, a compromised app login, a support engineer). <strong>Always Encrypted</strong> encrypts specific columns <strong>in the client driver</strong>, so SQL Server only ever sees ciphertext. Keys live outside the database (Key Vault or a certificate store).</p>
+<p>Good candidates in <code>Patients</code>: <code>DateOfBirth</code>, a <code>NationalId</code> column (e.g. Aadhaar or another national identifier, if you must store it at all), diagnosis codes.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Where</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Column Master Key (CMK)</td>
+<td>Key Vault / certificate store</td>
+<td>Protects CEKs; database stores only metadata pointing to it</td>
+</tr>
+<tr>
+<td>Column Encryption Key (CEK)</td>
+<td>Stored encrypted in the database</td>
+<td>Encrypts the column data</td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th>Encryption type</th>
+<th>Behaviour</th>
+<th>Queries allowed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Deterministic</strong></td>
+<td>Same plaintext = same ciphertext</td>
+<td>Equality (<code>WHERE NationalId = @id</code>), joins, grouping. Leaks which rows share values</td>
+</tr>
+<tr>
+<td><strong>Randomized</strong></td>
+<td>Same plaintext = different ciphertext</td>
+<td>None on the server (read and write only) unless using secure enclaves</td>
+</tr>
+</tbody></table>
+<p><strong>Connection string and driver</strong></p>
+<pre><code class="language-text">Server=...;Database=TechNotesDb;Authentication=Active Directory Default;Encrypt=True;Column Encryption Setting=Enabled
+</code></pre>
+<pre><code class="language-csharp">// Register the Azure Key Vault key store provider once at startup
+// (package Microsoft.Data.SqlClient.AlwaysEncrypted.AzureKeyVaultProvider)
+var akv = new SqlColumnEncryptionAzureKeyVaultProvider(new DefaultAzureCredential());
+SqlConnection.RegisterColumnEncryptionKeyStoreProviders(
+    new Dictionary&lt;string, SqlColumnEncryptionKeyStoreProvider&gt;
+    {
+        [SqlColumnEncryptionAzureKeyVaultProvider.ProviderName] = akv
+    });
+</code></pre>
+<p><strong>EF Core considerations</strong></p>
+<ul>
+<li>EF Core does not create Always Encrypted columns in migrations; configure encryption with SSMS, PowerShell or T-SQL scripts, and keep migrations from altering those columns.</li>
+<li>Parameters must match the column type exactly (type, length, precision). Configure the model precisely (<code>HasColumnType(&quot;date&quot;)</code>, <code>HasMaxLength(20)</code>, <code>IsUnicode(false)</code> as appropriate) so EF sends correctly typed parameters.</li>
+<li>Only equality on deterministic columns; no <code>LIKE</code>, <code>ORDER BY</code>, ranges (<code>Dob &lt; @date</code>) or functions on encrypted columns. Filter in memory after narrowing by other columns, or use secure enclaves (SQL Server 2019+/Azure SQL; check current support).</li>
+<li>Literals in LINQ (<code>Where(p =&gt; p.NationalId == &quot;1234&quot;)</code>) can become SQL literals that cannot be encrypted; use variables so they become parameters.</li>
+<li>The app identity needs Key Vault permissions to unwrap/verify with the CMK; anyone without key access sees only ciphertext, which is the point.</li>
+<li>Performance: extra round trips for encryption metadata and client-side crypto; measure.</li>
+</ul>
+<h2>11. Application-Managed Column Encryption</h2>
+<p>When Always Encrypted doesn&#39;t fit (other databases, data that must be encrypted before reaching any store, blob metadata), encrypt in the app with AES-GCM or the Data Protection API (see Cryptography for Developers) via an EF Core value converter.</p>
+<pre><code class="language-csharp">public sealed class EncryptedStringConverter(IFieldEncryptor enc)
+    : ValueConverter&lt;string, string&gt;(
+        v =&gt; enc.EncryptToBase64(v),          // includes key version + nonce + tag
+        v =&gt; enc.DecryptFromBase64(v));
+
+protected override void OnModelCreating(ModelBuilder mb)
+{
+    mb.Entity&lt;Patient&gt;()
+      .Property(p =&gt; p.NationalId)
+      .HasConversion(new EncryptedStringConverter(_encryptor))
+      .HasMaxLength(256);                     // ciphertext is longer than plaintext
+}
+</code></pre>
+<p>Trade-offs: you own key management and rotation; randomized ciphertext can&#39;t be searched (add a separate keyed HMAC &quot;blind index&quot; column if you need exact-match lookups); and the app process can always decrypt, so app compromise still exposes data.</p>
+<h2>12. Azure Storage, Customer-Managed Keys and Key Rotation</h2>
+<p>Claim documents uploaded via <code>POST /api/claims/{id}/documents</code> go to Blob Storage.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What you get</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Microsoft-managed keys (default)</td>
+<td>Encrypted at rest, zero effort</td>
+</tr>
+<tr>
+<td><strong>Customer-managed keys (CMK)</strong> in Key Vault</td>
+<td>You control the key; can rotate or revoke it (revoking makes data unreadable); key usage is logged</td>
+</tr>
+<tr>
+<td>Infrastructure (double) encryption</td>
+<td>A second layer at the infrastructure level for compliance needs</td>
+</tr>
+<tr>
+<td>Client-side encryption</td>
+<td>Data encrypted before upload; the cloud never sees plaintext; you manage keys</td>
+</tr>
+</tbody></table>
+<p>Other storage rules: disable anonymous blob access, use private endpoints, use managed identity instead of account keys, and hand out short-lived, narrowly scoped SAS URLs (user delegation SAS) for downloads.</p>
+<p><strong>Key management with Key Vault</strong></p>
+<ul>
+<li>Keys for TDE protectors, CMKs, Always Encrypted CMKs and Data Protection key wrapping all live in Key Vault (Managed HSM for stricter requirements).</li>
+<li>Enable <strong>soft delete and purge protection</strong>: deleting a key that encrypts data is equivalent to deleting the data.</li>
+<li>Access via managed identity with least privilege (RBAC roles such as Key Vault Crypto User; check current role names).</li>
+<li><strong>Rotation:</strong> set a rotation policy; services that reference a versionless key URI pick up new versions. For your own envelope encryption, store a <strong>key version id</strong> with each ciphertext, decrypt with the old version, re-encrypt with the new one in a background job, and retire old versions only when nothing uses them.</li>
+<li>Log and alert on key operations and on Key Vault access failures.</li>
+</ul>
+<pre><code class="language-mermaid">graph LR
+    KEK[&quot;Key encryption key (Key Vault, never leaves)&quot;] --&gt;|&quot;wraps&quot;| DEK[&quot;Data encryption key (stored wrapped)&quot;]
+    DEK --&gt;|&quot;encrypts&quot;| D[(&quot;Claim documents / columns&quot;)]
+</code></pre>
+<p>This <strong>envelope encryption</strong> pattern lets you rotate the KEK by re-wrapping small DEKs instead of re-encrypting terabytes.</p>
+<h2>13. Backup Encryption</h2>
+<p>Backups are often the weakest copy: copied to other storage accounts, kept for years, restored to test environments.</p>
+<pre><code class="language-sql">-- Native backup encryption (needs a certificate or asymmetric key in master)
+BACKUP DATABASE TechNotesDb
+TO DISK = N&#39;D:\Backups\TechNotesDb.bak&#39;
+WITH ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = BackupCert), COMPRESSION;
+</code></pre>
+<ul>
+<li>TDE-encrypted databases produce encrypted backups automatically.</li>
+<li>Store backup certificates/keys separately from the backups and test restores regularly.</li>
+<li><strong>Never restore production PHI into dev/test</strong> without masking or synthetic data (see Protecting Sensitive Data (PII &amp; PHI)).</li>
+<li>Restrict and log access to backup storage; use immutable/soft-deleted storage against ransomware.</li>
+</ul>
+<h2>14. What Encryption at Rest Does and Does Not Protect Against</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Storage encryption / TDE</th>
+<th>Always Encrypted / app-level column encryption</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Stolen physical disk or backup file</td>
+<td>Protects</td>
+<td>Protects</td>
+</tr>
+<tr>
+<td>Leaked storage snapshot or <code>.bak</code> copied elsewhere (without keys)</td>
+<td>Protects</td>
+<td>Protects</td>
+</tr>
+<tr>
+<td>DBA or support engineer runs <code>SELECT * FROM Patients</code></td>
+<td><strong>Does not</strong> protect</td>
+<td>Protects (sees ciphertext)</td>
+</tr>
+<tr>
+<td>SQL injection in the Claims API</td>
+<td><strong>Does not</strong> protect (DB decrypts for the query)</td>
+<td>Partly: encrypted columns return ciphertext to the injected query, but the app may decrypt results it renders</td>
+</tr>
+<tr>
+<td>IDOR: officer reads another hospital&#39;s claim through the API</td>
+<td><strong>Does not</strong> protect</td>
+<td><strong>Does not</strong> protect (the app decrypts for authorised-looking requests)</td>
+</tr>
+<tr>
+<td>Stolen app credentials / compromised app server</td>
+<td><strong>Does not</strong> protect</td>
+<td><strong>Does not</strong> protect if the app identity can use the keys</td>
+</tr>
+<tr>
+<td>Key Vault key deleted or revoked</td>
+<td>Data unreadable (availability risk)</td>
+<td>Data unreadable</td>
+</tr>
+<tr>
+<td>Data exfiltrated over the network</td>
+<td>N/A: needs TLS</td>
+<td>N/A: needs TLS</td>
+</tr>
+</tbody></table>
+<p>Encryption at rest is a baseline (and usually a compliance requirement), not a substitute for access control, injection prevention and logging.</p>
+<p><strong>How to test your own app</strong></p>
+<ul>
+<li>Check connection strings in every environment for <code>Encrypt=True</code> and no <code>TrustServerCertificate=True</code> (configuration tests or a SAST rule).</li>
+<li>Scan your own endpoints&#39; TLS configuration; confirm TLS 1.0/1.1 are refused and HSTS is present.</li>
+<li>Query <code>sys.dm_database_encryption_keys</code> and <code>sys.columns</code> (<code>encryption_type</code>) to verify TDE and Always Encrypted.</li>
+<li>Confirm storage accounts deny anonymous access and enforce minimum TLS.</li>
+<li>Run a restore drill with the backup certificate.</li>
+<li>Only scan systems you own or are authorised to test.</li>
+</ul>
+<h2>15. Practice</h2>
+<ol>
+<li><strong>Spot the problem.</strong> <code>&quot;Server=sql-prod;Database=TechNotesDb;Encrypt=True;TrustServerCertificate=True&quot;</code>. <strong>Answer:</strong> Traffic is encrypted but the server isn&#39;t authenticated, so a man-in-the-middle can read everything. Use a trusted certificate and <code>TrustServerCertificate=False</code>.</li>
+<li><strong>Spot the problem.</strong> An internal <code>HttpClient</code> uses <code>ServerCertificateCustomValidationCallback = (_, _, _, _) =&gt; true</code> &quot;because the internal CA isn&#39;t trusted&quot;. <strong>Answer:</strong> Trust the internal root CA on the host (or validate the chain against it in code); never accept every certificate.</li>
+<li><strong>Choose the control.</strong> Auditors require that DBAs cannot see patient DOB and national ID. TDE is already on. <strong>Answer:</strong> TDE doesn&#39;t meet this; use Always Encrypted (or app-level encryption) with keys the DBAs can&#39;t access.</li>
+<li><strong>Explain.</strong> A developer says &quot;We have TDE, so SQL injection can&#39;t leak patient data.&quot; <strong>Answer:</strong> Wrong; TDE decrypts transparently for any query the database executes.</li>
+<li><strong>Design.</strong> Rotate the key protecting claim documents without re-encrypting 2 TB of blobs. <strong>Answer:</strong> Envelope encryption: rotate the Key Vault KEK and re-wrap the per-container/per-blob DEKs.</li>
+</ol>
+<h2>16. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Encrypt every hop, including internal ones; validate certificates every time.</li>
+<li>TLS 1.2/1.3 only; ECDHE gives forward secrecy; let the OS pick the best version.</li>
+<li>HTTPS redirection helps browsers; HSTS makes it sticky; APIs should not listen on HTTP.</li>
+<li>Automate certificate renewal and monitor expiry; never &quot;fix&quot; expired certs by disabling validation.</li>
+<li>mTLS authenticates services, but keep token-based authorization for data access.</li>
+<li><code>Encrypt=True</code> with <code>TrustServerCertificate=False</code> for SQL connections.</li>
+<li>Storage encryption and TDE protect media and backups, not data accessed through the database or API.</li>
+<li>Always Encrypted hides columns from the database side; deterministic allows equality, randomized allows none.</li>
+<li>Key Vault with soft delete, purge protection, managed identity, rotation and key versioning; use envelope encryption.</li>
+<li>Encrypt and protect backups, and keep their keys recoverable.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">k.ConfigureHttpsDefaults(h =&gt; h.SslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13);
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseHttpsRedirection();
+
+h.ClientCertificateMode = ClientCertificateMode.RequireCertificate;          // mTLS server
+builder.Services.AddAuthentication(CertificateAuthenticationDefaults.AuthenticationScheme).AddCertificate();
+handler.SslOptions.ClientCertificates = new X509CertificateCollection { cert }; // mTLS client
+</code></pre>
+<pre><code class="language-text">SQL:     Encrypt=True;TrustServerCertificate=False;Authentication=Active Directory Default
+AE:      Column Encryption Setting=Enabled   (deterministic = equality only; randomized = no server queries)
+TDE:     CREATE DATABASE ENCRYPTION KEY ... ; ALTER DATABASE TechNotesDb SET ENCRYPTION ON;  back up the cert!
+Backup:  BACKUP DATABASE ... WITH ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = BackupCert)
+Storage: SSE default; CMK in Key Vault; no anonymous access; managed identity; user delegation SAS
+Keys:    Key Vault + soft delete + purge protection + rotation policy + key version stored with ciphertext
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> All public endpoints HTTPS-only with TLS 1.2+ and HSTS</li>
+<li><input disabled="" type="checkbox"> No disabled certificate validation anywhere (HttpClient, SQL, gRPC)</li>
+<li><input disabled="" type="checkbox"> Certificates auto-renew and expiry is monitored</li>
+<li><input disabled="" type="checkbox"> Internal service calls use TLS (mTLS or mesh where appropriate)</li>
+<li><input disabled="" type="checkbox"> SQL connections use <code>Encrypt=True</code> and validate the server certificate</li>
+<li><input disabled="" type="checkbox"> TDE / storage encryption enabled and TDE certificate backed up</li>
+<li><input disabled="" type="checkbox"> DOB, national ID and diagnosis columns protected with Always Encrypted or app-level encryption</li>
+<li><input disabled="" type="checkbox"> Keys in Key Vault with purge protection, managed identity access and a rotation plan</li>
+<li><input disabled="" type="checkbox"> Backups encrypted, restore tested, never restored unmasked into test</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What does TLS provide?</strong> Confidentiality, integrity and server authentication for data in transit.</li>
+<li><strong>What is forward secrecy?</strong> Session keys come from ephemeral key exchange, so a later private-key compromise can&#39;t decrypt past traffic.</li>
+<li><strong>How does a client trust a server certificate?</strong> It builds a chain to a trusted root CA and checks signatures, validity, hostname and revocation.</li>
+<li><strong>Why disable TLS 1.0/1.1?</strong> They are deprecated and rely on weaker algorithms; TLS 1.2/1.3 are the current minimum.</li>
+<li><strong>HTTPS redirection vs HSTS?</strong> Redirection moves one request to HTTPS; HSTS tells the browser to use only HTTPS for future requests.</li>
+<li><strong>What is mTLS?</strong> Mutual TLS: the client also presents a certificate so the server can authenticate it.</li>
+<li><strong>What does <code>TrustServerCertificate=True</code> do?</strong> Keeps encryption but skips server certificate validation, allowing man-in-the-middle attacks.</li>
+<li><strong>What is TDE?</strong> Transparent Data Encryption: SQL Server encrypts data/log files and backups at rest without app changes.</li>
+<li><strong>Does TDE stop a DBA reading data?</strong> No; queries see plaintext. Use Always Encrypted for that.</li>
+<li><strong>Deterministic vs randomized Always Encrypted?</strong> Deterministic allows equality searches but reveals duplicates; randomized is stronger but not queryable server-side.</li>
+<li><strong>What is envelope encryption?</strong> Data encrypted with a DEK, which is encrypted by a KEK in a key vault; rotation re-wraps DEKs.</li>
+<li><strong>What are customer-managed keys?</strong> Keys you control in Key Vault used by a cloud service to encrypt your data, allowing rotation and revocation.</li>
+<li><strong>Why enable purge protection on Key Vault?</strong> Permanently deleting a key makes all data encrypted with it unrecoverable.</li>
+<li><strong>What does encryption at rest not protect against?</strong> Application-level attacks such as SQL injection, IDOR or stolen app credentials.</li>
+<li><strong>Why encrypt internal traffic?</strong> Internal networks can be compromised or monitored; zero trust assumes no network is safe.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/cryptography-for-developers/"><small>← Previous</small>Cryptography for Developers</a>
+          <a class="next" href="../../security/secrets-management/"><small>Next →</small>Secrets Management</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Broken Access Control &amp; IDOR · Security for Developers · Exec Recall</title>
+  <meta name="description" content="Why access control failures are the most common serious web risk, how an Insecure Direct Object Reference (IDOR) exposes another user&#39;s claim, and how to fix…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/broken-access-control-and-idor/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Broken Access Control &amp; IDOR · Security for Developers · Exec Recall">
+  <meta property="og:description" content="Why access control failures are the most common serious web risk, how an Insecure Direct Object Reference (IDOR) exposes another user&#39;s claim, and how to fix…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/broken-access-control-and-idor/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Broken Access Control &amp; IDOR · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="Why access control failures are the most common serious web risk, how an Insecure Direct Object Reference (IDOR) exposes another user&#39;s claim, and how to fix…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Broken Access Control & IDOR","item":"https://execrecall.vercel.app/security/broken-access-control-and-idor/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Broken Access Control & IDOR","description":"Why access control failures are the most common serious web risk, how an Insecure Direct Object Reference (IDOR) exposes another user's claim, and how to fix…","url":"https://execrecall.vercel.app/security/broken-access-control-and-idor/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/" class="active"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Broken Access Control &amp; IDOR</span></div>
+          <article class="md" id="md"><h1>Broken Access Control &amp; IDOR</h1>
+<p>Why access control failures are the most common serious web risk, how an Insecure Direct Object Reference (IDOR) exposes another user&#39;s claim, and how to fix it in the Claims API with resource-based authorization, scoped queries, fallback policies and function-level checks, plus how to prove it with tests. Test only applications you own or are authorised to test.</p>
+<h2>1. Access Control Failures</h2>
+<p><strong>Authentication</strong> answers &quot;who are you?&quot;. <strong>Authorization (access control)</strong> answers &quot;are you allowed to do <em>this</em> to <em>this</em> resource?&quot;. Broken access control means the server fails to enforce the second question, so users act outside their intended permissions.</p>
+<p>Broken Access Control was #1 in the OWASP Top 10 2021 and remains at the top of the 2025 edition (check the current OWASP list for exact names). In the OWASP API Security Top 10 (2023), the same family appears as <strong>API1 Broken Object Level Authorization (BOLA)</strong>, <strong>API3 Broken Object Property Level Authorization</strong> and <strong>API5 Broken Function Level Authorization (BFLA)</strong>.</p>
+<p>Why it&#39;s so common:</p>
+<ul>
+<li>Frameworks authenticate for you, but only <strong>your code</strong> knows the business rules (&quot;officers see only their hospital&#39;s claims&quot;).</li>
+<li>Checks are spread across many endpoints; one missing check is enough.</li>
+<li>Scanners can&#39;t easily detect it because they don&#39;t know who should see what.</li>
+<li>Front ends hide buttons, and developers mistake hidden UI for protection.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Claims platform example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IDOR / BOLA</td>
+<td>Officer at City Care reads claim 1002 (Lifeline) by changing the ID</td>
+</tr>
+<tr>
+<td>Missing function-level check</td>
+<td>A <code>Viewer</code> calls <code>POST /api/claims/1007/approve</code></td>
+</tr>
+<tr>
+<td>Forced browsing</td>
+<td>Anyone visits <code>/admin/employees</code> because only the menu link is hidden</td>
+</tr>
+<tr>
+<td>Property-level</td>
+<td>User sets <code>ApprovedAmount</code> via mass assignment (see &quot;Insecure Deserialization &amp; Mass Assignment&quot;)</td>
+</tr>
+<tr>
+<td>Metadata manipulation</td>
+<td>API trusts a <code>role</code> or <code>hospitalId</code> value sent in the request body or an unsigned cookie</td>
+</tr>
+<tr>
+<td>CORS misconfiguration</td>
+<td>Any origin can read authenticated responses (see &quot;Cross-Site Request Forgery (CSRF) &amp; CORS&quot;)</td>
+</tr>
+</tbody></table>
+<h2>2. IDOR: <code>GET /api/claims/1002</code></h2>
+<p><strong>How it works.</strong> The API exposes object identifiers (<code>/api/claims/1002</code>) and checks only that the caller is logged in, not that this particular claim belongs to them. Changing the number in the URL returns someone else&#39;s data.</p>
+<p><strong>Vulnerable controller</strong></p>
+<pre><code class="language-csharp">[ApiController]
+[Route(&quot;api/claims&quot;)]
+[Authorize]                                          // authenticated... and that&#39;s all
+public class ClaimsController(ClaimsDbContext db) : ControllerBase
+{
+    [HttpGet(&quot;{id:int}&quot;)]
+    public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; Get(int id, CancellationToken ct)
+    {
+        var claim = await db.Claims
+            .Include(c =&gt; c.Policy).ThenInclude(p =&gt; p.Patient)
+            .FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+
+        return claim is null ? NotFound() : Ok(ClaimDto.From(claim));
+    }
+}
+</code></pre>
+<p>A City Care officer whose token has <code>hospital_id = 1</code> requests claim 1002, which belongs to Lifeline:</p>
+<pre><code class="language-http">GET /api/claims/1002 HTTP/1.1
+Authorization: Bearer eyJ... (ClaimsOfficer, hospital_id=1)
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 200 OK
+Content-Type: application/json
+
+{ &quot;claimId&quot;: 1002, &quot;patientName&quot;: &quot;Ravi Kumar&quot;, &quot;hospital&quot;: &quot;Lifeline&quot;, &quot;amount&quot;: 120000, &quot;status&quot;: &quot;Pending&quot; }
+</code></pre>
+<p>Patient name and claim amount (PHI) leaked across hospitals. With sequential IDs, every claim can be enumerated.</p>
+<h2>3. Horizontal vs Vertical Privilege Escalation</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Meaning</th>
+<th>Claims example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Horizontal</strong></td>
+<td>Same role, someone else&#39;s data</td>
+<td>City Care officer reads/edits a Lifeline claim</td>
+</tr>
+<tr>
+<td><strong>Vertical</strong></td>
+<td>Gaining a higher role&#39;s functions</td>
+<td><code>Viewer</code> approves a claim or opens the admin page</td>
+</tr>
+<tr>
+<td>Context-dependent</td>
+<td>Action allowed only in a certain state</td>
+<td>Approving an already-rejected claim, or approving your own submitted claim</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">graph TD
+    U[&quot;Authenticated user&quot;] --&gt; H[&quot;Horizontal: other users&#39; objects&quot;]
+    U --&gt; V[&quot;Vertical: higher-privilege functions&quot;]
+    H --&gt; F1[&quot;Fix: resource-based checks + scoped queries&quot;]
+    V --&gt; F2[&quot;Fix: role/policy on every endpoint + fallback policy&quot;]
+</code></pre>
+<h2>4. Fix 1: Resource-Based Authorization</h2>
+<p>Attribute-based roles can&#39;t know which hospital a claim belongs to until you load it. ASP.NET Core&#39;s <strong>resource-based authorization</strong> lets you pass the loaded object to a policy.</p>
+<pre><code class="language-csharp">// Requirement + handler
+public sealed class SameHospitalRequirement : IAuthorizationRequirement;
+
+public sealed class ClaimHospitalHandler
+    : AuthorizationHandler&lt;SameHospitalRequirement, Claim&gt;
+{
+    protected override Task HandleRequirementAsync(
+        AuthorizationHandlerContext context, SameHospitalRequirement req, Claim claim)
+    {
+        if (context.User.IsInRole(&quot;Admin&quot;))
+        {
+            context.Succeed(req);
+        }
+        else if (int.TryParse(context.User.FindFirst(&quot;hospital_id&quot;)?.Value, out var hid)
+                 &amp;&amp; hid == claim.HospitalId)
+        {
+            context.Succeed(req);
+        }
+        return Task.CompletedTask;                    // no Succeed = denied
+    }
+}
+
+// Program.cs
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(&quot;CanViewClaim&quot;, p =&gt; p.RequireAuthenticatedUser()
+                                     .AddRequirements(new SameHospitalRequirement()));
+builder.Services.AddSingleton&lt;IAuthorizationHandler, ClaimHospitalHandler&gt;();
+</code></pre>
+<p><strong>Fixed controller</strong></p>
+<pre><code class="language-csharp">[HttpGet(&quot;{id:int}&quot;)]
+public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; Get(int id,
+    [FromServices] IAuthorizationService authz, CancellationToken ct)
+{
+    var claim = await db.Claims
+        .Include(c =&gt; c.Policy).ThenInclude(p =&gt; p.Patient)
+        .FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+
+    if (claim is null) return NotFound();
+
+    var result = await authz.AuthorizeAsync(User, claim, &quot;CanViewClaim&quot;);
+    if (!result.Succeeded)
+    {
+        return NotFound();        // 404 hides existence; 403 is also acceptable — be consistent
+    }
+
+    return Ok(ClaimDto.From(claim));
+}
+</code></pre>
+<p><strong>403 vs 404:</strong> returning <code>404</code> for &quot;exists but not yours&quot; avoids confirming that the ID exists. <code>403</code> is clearer for legitimate users. Pick one policy per API and document it.</p>
+<h2>5. Fix 2: Scope Queries by User, Hospital or Tenant</h2>
+<p>Better still: never load objects the user can&#39;t see. Filter in the query so list endpoints and detail endpoints both respect scope.</p>
+<pre><code class="language-csharp">public interface ICurrentUser
+{
+    bool IsAdmin { get; }
+    int? HospitalId { get; }
+}
+
+[HttpGet]
+public async Task&lt;ActionResult&lt;IReadOnlyList&lt;ClaimDto&gt;&gt;&gt; List(
+    [FromServices] ICurrentUser me, CancellationToken ct)
+{
+    var query = db.Claims.AsNoTracking();
+    if (!me.IsAdmin)
+        query = query.Where(c =&gt; c.HospitalId == me.HospitalId);   // scoped
+
+    return await query.OrderByDescending(c =&gt; c.ClaimDate)
+                      .Take(100)
+                      .Select(ClaimDto.Projection)
+                      .ToListAsync(ct);
+}
+</code></pre>
+<p><strong>EF Core global query filters</strong> apply the scope automatically to every query on the entity, so a forgotten <code>Where</code> doesn&#39;t leak data:</p>
+<pre><code class="language-csharp">public class ClaimsDbContext(DbContextOptions&lt;ClaimsDbContext&gt; options, ICurrentUser me)
+    : DbContext(options)
+{
+    public DbSet&lt;Claim&gt; Claims =&gt; Set&lt;Claim&gt;();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity&lt;Claim&gt;().HasQueryFilter(c =&gt; me.IsAdmin || c.HospitalId == me.HospitalId);
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Caveat</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>IgnoreQueryFilters()</code></td>
+<td>Bypasses the filter; search for it in code review</td>
+</tr>
+<tr>
+<td>Raw SQL</td>
+<td><code>FromSql</code> composes with filters only when EF can wrap it; hand-written SQL elsewhere isn&#39;t filtered</td>
+</tr>
+<tr>
+<td>Background jobs</td>
+<td>No HTTP user; give them an explicit system identity</td>
+</tr>
+<tr>
+<td>Context per request</td>
+<td>The filter captures <code>me</code> per <code>DbContext</code> instance; don&#39;t share contexts across users</td>
+</tr>
+<tr>
+<td>Defence in depth</td>
+<td>Keep resource checks on writes (approve, upload) even with filters</td>
+</tr>
+</tbody></table>
+<h2>6. Fix 3: <code>[Authorize]</code> Everywhere with a Fallback Policy</h2>
+<p>Deny by default. A <strong>fallback policy</strong> applies to every endpoint that has no <code>[Authorize]</code> / <code>[AllowAnonymous]</code> attribute, so a new controller without attributes isn&#39;t accidentally public.</p>
+<pre><code class="language-csharp">builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build())
+    .AddPolicy(&quot;CanApproveClaims&quot;, p =&gt; p.RequireRole(&quot;Admin&quot;, &quot;ClaimsOfficer&quot;))
+    .AddPolicy(&quot;AdminOnly&quot;, p =&gt; p.RequireRole(&quot;Admin&quot;));
+
+// Only explicitly public endpoints opt out
+app.MapPost(&quot;/api/auth/login&quot;, Login).AllowAnonymous();
+app.MapHealthChecks(&quot;/health&quot;).AllowAnonymous();
+</code></pre>
+<h2>7. Fix 4: Function-Level Checks on Approve Endpoints</h2>
+<p><strong>Vulnerable</strong></p>
+<pre><code class="language-csharp">[HttpPost(&quot;{id:int}/approve&quot;)]
+[Authorize]                                       // any logged-in user, including Viewer
+public async Task&lt;IActionResult&gt; Approve(int id, ApproveRequest req) { ... }
+</code></pre>
+<p><strong>Fixed</strong>: role policy for the function, resource check for the object, and business rules for the state.</p>
+<pre><code class="language-csharp">[HttpPost(&quot;{id:int}/approve&quot;)]
+[Authorize(Policy = &quot;CanApproveClaims&quot;)]                       // vertical: role
+public async Task&lt;IActionResult&gt; Approve(int id, ApproveRequest req,
+    [FromServices] IAuthorizationService authz, CancellationToken ct)
+{
+    var claim = await db.Claims.FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null) return NotFound();
+
+    var auth = await authz.AuthorizeAsync(User, claim, &quot;CanViewClaim&quot;);   // horizontal: hospital
+    if (!auth.Succeeded) return NotFound();
+
+    if (claim.Status != ClaimStatus.Pending)                             // state rule
+        return Problem(statusCode: 409, title: &quot;Only pending claims can be approved&quot;);
+
+    if (req.ApprovedAmount &gt; claim.Amount)
+        return ValidationProblem(&quot;Approved amount cannot exceed claimed amount&quot;);
+
+    if (claim.SubmittedByEmployeeId == User.GetEmployeeId())              // separation of duties
+        return Forbid();
+
+    claim.Approve(req.ApprovedAmount, User.GetEmployeeId());
+    await db.SaveChangesAsync(ct);
+    return NoContent();
+}
+</code></pre>
+<h2>8. Unguessable IDs Are Not Access Control</h2>
+<p>Switching from <code>1002</code> to a GUID makes <strong>enumeration</strong> harder, but:</p>
+<ul>
+<li>IDs leak: in URLs shared by email, browser history, logs, <code>Referer</code> headers, exports, screenshots.</li>
+<li>Any user who has ever seen an ID (a former employee, a colleague at another hospital) can still use it.</li>
+<li>Some &quot;random&quot; IDs are predictable (time-based UUIDv1, sequential GUIDs from SQL Server <code>NEWSEQUENTIALID</code>).</li>
+</ul>
+<p>Use non-sequential public IDs as <strong>defence in depth</strong> if you like, but always check authorization on every access.</p>
+<h2>9. Multi-Tenant Isolation</h2>
+<p>The Claims platform is effectively multi-tenant: each hospital is a tenant for officers. Isolation options:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Isolation</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Shared tables + <code>HospitalId</code> column + query filters</td>
+<td>Logical</td>
+<td>One missing filter leaks across tenants; mitigate with filters, tests and SQL Server Row-Level Security</td>
+</tr>
+<tr>
+<td>Schema per tenant</td>
+<td>Stronger</td>
+<td>Migration overhead</td>
+</tr>
+<tr>
+<td>Database per tenant</td>
+<td>Strongest</td>
+<td>Cost and operational complexity</td>
+</tr>
+</tbody></table>
+<p>Rules regardless of model:</p>
+<ul>
+<li>Take the tenant from the <strong>validated token</strong> (<code>hospital_id</code> claim) or server-side membership, <strong>never</strong> from a request header, query string or body the client controls.</li>
+<li>Include the tenant in cache keys, file storage paths and search indexes.</li>
+<li>SQL Server <strong>Row-Level Security</strong> can enforce <code>HospitalId</code> at the database as a second layer (set <code>SESSION_CONTEXT</code> per connection).</li>
+</ul>
+<pre><code class="language-csharp">// BAD: client chooses the tenant
+var hospitalId = int.Parse(Request.Headers[&quot;X-Hospital-Id&quot;]!);
+
+// GOOD: from the signed token, validated by JwtBearer
+var hospitalId = int.Parse(User.FindFirstValue(&quot;hospital_id&quot;)!);
+</code></pre>
+<h2>10. Forced Browsing and Client-Side Checks</h2>
+<p>Hiding the &quot;Admin&quot; menu in the Angular or React portal is UX, not security. A user can type <code>/admin/employees</code> into the address bar or call <code>GET /api/admin/employees</code> directly with their token.</p>
+<pre><code class="language-ts">// Angular route guard: improves UX only
+{ path: &#39;admin&#39;, canActivate: [roleGuard(&#39;Admin&#39;)], loadComponent: () =&gt; import(&#39;./admin/admin.page&#39;) }
+</code></pre>
+<pre><code class="language-csharp">// The real protection is on the server
+app.MapGroup(&quot;/api/admin&quot;)
+   .RequireAuthorization(&quot;AdminOnly&quot;)
+   .MapAdminEndpoints();
+</code></pre>
+<p><strong>JWT role checks happen on the server.</strong> The SPA may decode the JWT to decide what to show, but every API call must be authorised by the API from the <strong>validated</strong> token: signature, issuer, audience and expiry checked by <code>AddJwtBearer</code>. Never accept roles from an unsigned cookie, local storage value or request body. See &quot;JWT Security&quot; and &quot;Authorization Models&quot;.</p>
+<h2>11. How to Test Your App</h2>
+<p><strong>Integration tests calling as different users</strong> are the most reliable way to catch IDOR/BOLA. Use <code>WebApplicationFactory</code> with a test authentication handler that builds a principal from headers (test-only).</p>
+<pre><code class="language-csharp">public sealed class TestAuthHandler(IOptionsMonitor&lt;AuthenticationSchemeOptions&gt; o,
+    ILoggerFactory l, UrlEncoder e) : AuthenticationHandler&lt;AuthenticationSchemeOptions&gt;(o, l, e)
+{
+    protected override Task&lt;AuthenticateResult&gt; HandleAuthenticateAsync()
+    {
+        if (!Request.Headers.TryGetValue(&quot;X-Test-User&quot;, out var user))
+            return Task.FromResult(AuthenticateResult.NoResult());
+
+        var claims = new List&lt;System.Security.Claims.Claim&gt; { new(ClaimTypes.Name, user!) };
+        claims.AddRange(Request.Headers[&quot;X-Test-Roles&quot;].ToString().Split(&#39;,&#39;,
+            StringSplitOptions.RemoveEmptyEntries).Select(r =&gt; new System.Security.Claims.Claim(ClaimTypes.Role, r)));
+        if (Request.Headers.TryGetValue(&quot;X-Test-Hospital&quot;, out var h))
+            claims.Add(new(&quot;hospital_id&quot;, h!));
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, &quot;Test&quot;));
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, &quot;Test&quot;)));
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">[Theory]
+[InlineData(&quot;ClaimsOfficer&quot;, &quot;1&quot;, 1001, HttpStatusCode.OK)]        // City Care officer, City Care claim
+[InlineData(&quot;ClaimsOfficer&quot;, &quot;1&quot;, 1002, HttpStatusCode.NotFound)]  // City Care officer, Lifeline claim
+[InlineData(&quot;Admin&quot;,         &quot;&quot;,  1002, HttpStatusCode.OK)]
+public async Task Officers_only_see_their_hospitals_claims(string role, string hospital, int claimId, HttpStatusCode expected)
+{
+    var req = new HttpRequestMessage(HttpMethod.Get, $&quot;/api/claims/{claimId}&quot;);
+    req.Headers.Add(&quot;X-Test-User&quot;, &quot;u1&quot;);
+    req.Headers.Add(&quot;X-Test-Roles&quot;, role);
+    if (hospital != &quot;&quot;) req.Headers.Add(&quot;X-Test-Hospital&quot;, hospital);
+
+    var res = await _client.SendAsync(req);
+    Assert.Equal(expected, res.StatusCode);
+}
+
+[Fact]
+public async Task Viewer_cannot_approve()
+{
+    var req = new HttpRequestMessage(HttpMethod.Post, &quot;/api/claims/1007/approve&quot;)
+    { Content = JsonContent.Create(new { approvedAmount = 15000 }) };
+    req.Headers.Add(&quot;X-Test-User&quot;, &quot;viewer1&quot;);
+    req.Headers.Add(&quot;X-Test-Roles&quot;, &quot;Viewer&quot;);
+    req.Headers.Add(&quot;X-Test-Hospital&quot;, &quot;1&quot;);
+
+    var res = await _client.SendAsync(req);
+    Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+}
+</code></pre>
+<p>Register <code>TestAuthHandler</code> only in the test host (<code>WebApplicationFactory.ConfigureTestServices</code>); never ship it.</p>
+<p><strong>Other techniques</strong></p>
+<ul>
+<li><strong>Authorization matrix:</strong> list every endpoint × role × ownership case and generate tests from it.</li>
+<li><strong>Endpoint inventory test:</strong> enumerate <code>EndpointDataSource</code> and assert every endpoint has authorization metadata or an explicit <code>AllowAnonymous</code>.</li>
+<li><strong>Manual testing with two accounts</strong> in ZAP or Burp against your local/staging app: replay user A&#39;s requests with user B&#39;s token.</li>
+<li><strong>Code review:</strong> look for <code>FindAsync(id)</code> followed by return without a check, <code>IgnoreQueryFilters</code>, tenant IDs read from requests.</li>
+</ul>
+<h2>12. Logging Access Denials</h2>
+<p>Denials are a strong signal of probing (or a bug). Log them with who, what and when, but not the PHI.</p>
+<pre><code class="language-csharp">if (!result.Succeeded)
+{
+    logger.LogWarning(&quot;Access denied: user {UserId} role {Role} hospital {HospitalId} -&gt; claim {ClaimId}&quot;,
+        User.GetEmployeeId(), User.FindFirstValue(ClaimTypes.Role),
+        User.FindFirstValue(&quot;hospital_id&quot;), id);
+    return NotFound();
+}
+</code></pre>
+<ul>
+<li>Alert on bursts (e.g. one user with 50 denials in 5 minutes, or sequential ID access).</li>
+<li>Keep an audit trail for successful access to sensitive records too (who viewed claim 1002).</li>
+<li>See &quot;Logging, Monitoring &amp; Incident Response&quot;.</li>
+</ul>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Every endpoint has authorization; fallback policy requires authentication</li>
+<li><input disabled="" type="checkbox"> Every object access checks ownership/scope (resource-based or scoped query)</li>
+<li><input disabled="" type="checkbox"> Function-level policies on approve/admin endpoints</li>
+<li><input disabled="" type="checkbox"> Tenant from token, never from request</li>
+<li><input disabled="" type="checkbox"> Integration tests for cross-user and cross-role access</li>
+<li><input disabled="" type="checkbox"> Denials logged and monitored</li>
+</ul>
+<h2>13. Practice</h2>
+<ol>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">[HttpGet(&quot;{id}&quot;)]
+public async Task&lt;IActionResult&gt; Get(int id, [FromQuery] int hospitalId) =&gt;
+    Ok(await db.Claims.SingleAsync(c =&gt; c.ClaimId == id &amp;&amp; c.HospitalId == hospitalId));
+</code></pre>
+<p><em>Answer:</em> The hospital scope comes from the query string, so the caller picks it. Take <code>hospital_id</code> from the validated token. Also <code>SingleAsync</code> throws (500) for not found.</p>
+</li>
+<li><p><strong>The list endpoint filters by hospital but the detail endpoint doesn&#39;t.</strong> What&#39;s the risk and the systematic fix? <em>Answer:</em> IDOR on <code>GET /api/claims/{id}</code>. Use a global query filter so all queries are scoped, plus a resource check.</p>
+</li>
+<li><p><strong>A developer replaces integer IDs with GUIDs and closes the IDOR ticket.</strong> Response? <em>Answer:</em> GUIDs reduce enumeration but aren&#39;t authorization; IDs leak. Add the ownership check and a test.</p>
+</li>
+<li><p><strong>The Angular app hides the Approve button for Viewers.</strong> Is the API safe? <em>Answer:</em> Not unless the API enforces <code>CanApproveClaims</code>; anyone can call the endpoint directly with a Viewer token.</p>
+</li>
+<li><p><strong>Write the test case list</strong> for <code>POST /api/claims/{id}/approve</code>. <em>Answer:</em> Viewer → 403; officer other hospital → 404/403; officer same hospital pending claim → 204; already-approved claim → 409; approver equals submitter → 403; anonymous → 401.</p>
+</li>
+</ol>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Broken access control is the most common serious web/API risk; scanners rarely find it, tests and reviews do.</li>
+<li>IDOR/BOLA: checking authentication but not ownership of the specific object.</li>
+<li>Horizontal = other users&#39; data; vertical = higher-privilege functions.</li>
+<li>Use resource-based authorization (<code>IAuthorizationService.AuthorizeAsync(User, resource, policy)</code>) and scope queries (global query filters).</li>
+<li>Deny by default with a fallback policy; add function-level policies to approve/admin endpoints.</li>
+<li>Unguessable IDs and hidden UI are not access control.</li>
+<li>Tenant/hospital comes from the validated token, never from the request.</li>
+<li>Prove it with integration tests per role and ownership; log and alert on denials.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Authenticate      AddJwtBearer (validate sig, iss, aud, exp)
+Deny by default   SetFallbackPolicy(RequireAuthenticatedUser())
+Function level    [Authorize(Policy = &quot;CanApproveClaims&quot;)]  /  .RequireAuthorization(&quot;AdminOnly&quot;)
+Object level      var r = await authz.AuthorizeAsync(User, claim, &quot;CanViewClaim&quot;); if (!r.Succeeded) return NotFound();
+Query scope       b.Entity&lt;Claim&gt;().HasQueryFilter(c =&gt; me.IsAdmin || c.HospitalId == me.HospitalId);
+Tenant            User.FindFirstValue(&quot;hospital_id&quot;)   (never headers/query/body)
+State rules       only Pending can be approved; amount &lt;= claimed; approver != submitter
+Not controls      GUID IDs, hidden buttons, route guards, client-decoded JWT roles
+Test              WebApplicationFactory + test auth handler; matrix of role x owner x endpoint
+Log               denials with user, role, tenant, resource id (no PHI); alert on bursts
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain authentication vs authorization and why access control breaks so often</li>
+<li><input disabled="" type="checkbox"> Demonstrate an IDOR on <code>GET /api/claims/{id}</code> in a local test</li>
+<li><input disabled="" type="checkbox"> Implement a resource-based handler for <code>CanViewClaim</code></li>
+<li><input disabled="" type="checkbox"> Add a global query filter for hospital scope and know its caveats</li>
+<li><input disabled="" type="checkbox"> Configure a fallback policy and explicit <code>AllowAnonymous</code> endpoints</li>
+<li><input disabled="" type="checkbox"> Protect approve endpoints with function, object and state checks</li>
+<li><input disabled="" type="checkbox"> Explain why unguessable IDs and route guards aren&#39;t access control</li>
+<li><input disabled="" type="checkbox"> Write integration tests that call as different users and roles</li>
+<li><input disabled="" type="checkbox"> Log access denials without PHI and alert on patterns</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is broken access control?</strong> The server fails to enforce what an authenticated (or anonymous) user may do, so users access data or functions beyond their permissions.</li>
+<li><strong>What is IDOR?</strong> Insecure Direct Object Reference: accessing an object by changing its identifier because the server doesn&#39;t check the caller&#39;s right to that object.</li>
+<li><strong>IDOR vs BOLA?</strong> Essentially the same; BOLA is the OWASP API Top 10 name.</li>
+<li><strong>Horizontal vs vertical escalation?</strong> Horizontal: same privilege, other users&#39; data. Vertical: gaining higher-privilege functions.</li>
+<li><strong>How do you do resource-based authorization in ASP.NET Core?</strong> Load the resource, call <code>IAuthorizationService.AuthorizeAsync(User, resource, &quot;Policy&quot;)</code> with a handler for that resource type.</li>
+<li><strong>Why use global query filters?</strong> They scope every query automatically so a forgotten <code>Where</code> can&#39;t leak other tenants&#39; data.</li>
+<li><strong>What is a fallback policy?</strong> The policy applied to endpoints without any authorization metadata; set it to require authentication to deny by default.</li>
+<li><strong>Are GUIDs a fix for IDOR?</strong> No; they reduce enumeration but IDs leak. Always check authorization.</li>
+<li><strong>Should an unauthorized object return 403 or 404?</strong> 404 avoids revealing existence; 403 is clearer. Be consistent.</li>
+<li><strong>Where should the tenant ID come from?</strong> The validated token or server-side data, never client-controlled input.</li>
+<li><strong>Is an Angular route guard security?</strong> No, it&#39;s UX. The API must enforce authorization.</li>
+<li><strong>What is BFLA?</strong> Broken Function Level Authorization: calling functions (e.g. approve, admin) your role shouldn&#39;t have.</li>
+<li><strong>How do you test for IDOR?</strong> Integration tests (or manual replay) with two users/roles requesting each other&#39;s objects and asserting denial.</li>
+<li><strong>Why log access denials?</strong> They indicate probing or bugs; they support alerting and incident investigation.</li>
+<li><strong>What business rules belong in access control for approvals?</strong> Correct role, same hospital, pending state, amount limits and separation of duties (approver isn&#39;t submitter).</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/cross-site-request-forgery-csrf-and-cors/"><small>← Previous</small>Cross-Site Request Forgery (CSRF) &amp; CORS</a>
+          <a class="next" href="../../security/server-side-request-forgery-ssrf/"><small>Next →</small>Server-Side Request Forgery (SSRF)</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Injection: SQL, NoSQL &amp; Command Injection · Security for Developers · Exec Recall</title>
+  <meta name="description" content="How injection happens when data is treated as code, with vulnerable and fixed Claims API examples for SQL (ADO.NET, Dapper, EF Core, dynamic sorting, stored…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/injection-sql-nosql-and-command-injection/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Injection: SQL, NoSQL &amp; Command Injection · Security for Developers · Exec Recall">
+  <meta property="og:description" content="How injection happens when data is treated as code, with vulnerable and fixed Claims API examples for SQL (ADO.NET, Dapper, EF Core, dynamic sorting, stored…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/injection-sql-nosql-and-command-injection/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Injection: SQL, NoSQL &amp; Command Injection · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="How injection happens when data is treated as code, with vulnerable and fixed Claims API examples for SQL (ADO.NET, Dapper, EF Core, dynamic sorting, stored…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Injection: SQL, NoSQL & Command Injection","item":"https://execrecall.vercel.app/security/injection-sql-nosql-and-command-injection/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Injection: SQL, NoSQL & Command Injection","description":"How injection happens when data is treated as code, with vulnerable and fixed Claims API examples for SQL (ADO.NET, Dapper, EF Core, dynamic sorting, stored…","url":"https://execrecall.vercel.app/security/injection-sql-nosql-and-command-injection/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/" class="active"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Injection: SQL, NoSQL &amp; Command Injection</span></div>
+          <article class="md" id="md"><h1>Injection: SQL, NoSQL &amp; Command Injection</h1>
+<p>How injection happens when data is treated as code, with vulnerable and fixed Claims API examples for SQL (ADO.NET, Dapper, EF Core, dynamic sorting, stored procedures), NoSQL operator injection, OS command injection, LDAP/XPath, and how to test your own app.</p>
+<h2>1. How Injection Works</h2>
+<p>Injection happens when an application builds a <strong>command in some language</strong> (SQL, a MongoDB query, a shell command, an LDAP filter) by <strong>mixing code and untrusted data in one string</strong>, and the interpreter cannot tell which part is which.</p>
+<pre><code class="language-text">Developer intends:   SELECT * FROM Claims WHERE Status = &#39;&lt;data&gt;&#39;
+User sends:          Pending&#39; OR 1=1 --
+Interpreter sees:    SELECT * FROM Claims WHERE Status = &#39;Pending&#39; OR 1=1 --&#39;
+                                                         ^^^^^^^^^^^^^^^^ now code
+</code></pre>
+<p>The quote ends the string literal early, <code>OR 1=1</code> makes the condition always true, and <code>--</code> comments out the rest. Every row is returned.</p>
+<p><strong>The universal fix:</strong> keep code and data in <strong>separate channels</strong>. The query text is fixed; values travel separately as <strong>parameters</strong>, and the database treats them only as values, never as SQL.</p>
+<table>
+<thead>
+<tr>
+<th>Interpreter</th>
+<th>Vulnerable pattern</th>
+<th>Safe pattern</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL</td>
+<td>String concatenation / interpolation into SQL</td>
+<td>Parameterised queries, ORM LINQ</td>
+</tr>
+<tr>
+<td>MongoDB</td>
+<td>Passing a parsed JSON object from the request as a filter</td>
+<td>Typed filters; coerce values to expected types</td>
+</tr>
+<tr>
+<td>OS shell</td>
+<td>Building a command string for <code>cmd /c</code> or <code>sh -c</code></td>
+<td>Avoid shelling out; pass an argument list without a shell</td>
+</tr>
+<tr>
+<td>LDAP / XPath</td>
+<td>Concatenating into a filter or path</td>
+<td>Library escaping functions, parameterised XPath</td>
+</tr>
+</tbody></table>
+<p>Injection is A03 in the OWASP Top 10 (2021) and remains in the 2025 edition. Its impact can include reading all data (confidentiality), changing data (integrity) and, with powerful database accounts, running OS commands on the database server.</p>
+<p>Remember: try payloads only against systems you own or are authorised to test, such as your local Claims API.</p>
+<h2>2. SQL Injection in the Claims API (ADO.NET)</h2>
+<p><strong>Vulnerable code</strong></p>
+<p>A search endpoint lets officers filter claims by status and patient name.</p>
+<pre><code class="language-csharp">// VULNERABLE: user input concatenated into SQL
+app.MapGet(&quot;/api/claims/search&quot;, async (string status, string? patient, IConfiguration cfg) =&gt;
+{
+    var sql = &quot;SELECT c.ClaimId, p.Name, c.Amount, c.Status &quot; +
+              &quot;FROM Claims c JOIN Policies po ON po.PolicyId = c.PolicyId &quot; +
+              &quot;JOIN Patients p ON p.PatientId = po.PatientId &quot; +
+              &quot;WHERE c.Status = &#39;&quot; + status + &quot;&#39;&quot;;
+    if (!string.IsNullOrEmpty(patient))
+        sql += &quot; AND p.Name LIKE &#39;%&quot; + patient + &quot;%&#39;&quot;;
+
+    await using var conn = new SqlConnection(cfg.GetConnectionString(&quot;Claims&quot;));
+    await using var cmd = new SqlCommand(sql, conn);
+    await conn.OpenAsync();
+    // ... read rows
+});
+</code></pre>
+<p>A request like <code>GET /api/claims/search?status=Pending&#39;%20OR%201=1%20--</code> returns every claim from every hospital. Worse inputs could append other statements or use <code>UNION SELECT</code> to read other tables (such as <code>Employees</code>), depending on the account&#39;s permissions.</p>
+<p>String interpolation is exactly as dangerous: <code>$&quot;... WHERE Status = &#39;{status}&#39;&quot;</code> produces the same string.</p>
+<p><strong>Fixed code: parameterised <code>SqlCommand</code></strong></p>
+<pre><code class="language-csharp">app.MapGet(&quot;/api/claims/search&quot;, async (string status, string? patient,
+                                        IConfiguration cfg, CancellationToken ct) =&gt;
+{
+    const string sql = &quot;&quot;&quot;
+        SELECT c.ClaimId, p.Name, c.Amount, c.Status
+        FROM Claims c
+        JOIN Policies po ON po.PolicyId = c.PolicyId
+        JOIN Patients p  ON p.PatientId = po.PatientId
+        WHERE c.Status = @status
+          AND (@patient IS NULL OR p.Name LIKE &#39;%&#39; + @patient + &#39;%&#39;)
+        &quot;&quot;&quot;;
+
+    await using var conn = new SqlConnection(cfg.GetConnectionString(&quot;Claims&quot;));
+    await using var cmd = new SqlCommand(sql, conn);
+    cmd.Parameters.Add(&quot;@status&quot;,  SqlDbType.VarChar, 10).Value = status;
+    cmd.Parameters.Add(&quot;@patient&quot;, SqlDbType.VarChar, 50).Value = (object?)patient ?? DBNull.Value;
+
+    await conn.OpenAsync(ct);
+    await using var reader = await cmd.ExecuteReaderAsync(ct);
+    // ... map rows to ClaimSearchDto
+});
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li><code>Parameters.Add</code> with an explicit <code>SqlDbType</code> and size is preferred over <code>AddWithValue</code>, which infers types (e.g. <code>nvarchar</code> vs <code>varchar</code>) and can hurt index use. Both are safe from injection.</li>
+<li><code>LIKE</code> wildcards in the value (<code>%</code>, <code>_</code>) are still interpreted by <code>LIKE</code> but cannot change the query structure. If you must stop users from using wildcards, escape them in the value.</li>
+<li>The query still needs <strong>authorization</strong>: add <code>AND c.HospitalId = @hospitalId</code> from the caller&#39;s token (see Broken Access Control &amp; IDOR).</li>
+</ul>
+<h2>3. Dapper</h2>
+<p>Dapper maps parameters from an anonymous object and sends them as real SQL parameters.</p>
+<pre><code class="language-csharp">// SAFE
+var rows = await conn.QueryAsync&lt;ClaimSearchDto&gt;(
+    &quot;&quot;&quot;
+    SELECT c.ClaimId, p.Name AS PatientName, c.Amount, c.Status
+    FROM Claims c
+    JOIN Policies po ON po.PolicyId = c.PolicyId
+    JOIN Patients p  ON p.PatientId = po.PatientId
+    WHERE c.Status = @Status AND c.HospitalId = @HospitalId
+    &quot;&quot;&quot;,
+    new { Status = status, HospitalId = hospitalId });
+
+// SAFE: Dapper expands lists for IN clauses into separate parameters
+var claims = await conn.QueryAsync&lt;ClaimDto&gt;(
+    &quot;SELECT * FROM Claims WHERE ClaimId IN @Ids&quot;, new { Ids = new[] { 1001, 1002 } });
+
+// VULNERABLE: Dapper cannot help if you build the string yourself
+var bad = await conn.QueryAsync&lt;ClaimDto&gt;($&quot;SELECT * FROM Claims WHERE Status = &#39;{status}&#39;&quot;);
+</code></pre>
+<h2>4. EF Core: LINQ, <code>FromSql</code> and <code>FromSqlRaw</code></h2>
+<p><strong>LINQ is parameterised automatically.</strong></p>
+<pre><code class="language-csharp">// SAFE: EF Core sends status and hospitalId as parameters
+var claims = await db.Claims
+    .Where(c =&gt; c.Status == status &amp;&amp; c.HospitalId == hospitalId)
+    .Select(c =&gt; new ClaimDto(c.ClaimId, c.Amount, c.Status))
+    .ToListAsync(ct);
+</code></pre>
+<p><strong>Raw SQL APIs: the difference is the parameter type</strong></p>
+<pre><code class="language-csharp">// SAFE: FromSql takes a FormattableString; {status} becomes a DbParameter (@p0)
+var a = await db.Claims
+    .FromSql($&quot;SELECT * FROM Claims WHERE Status = {status}&quot;)
+    .ToListAsync(ct);
+
+// SAFE: FromSqlRaw with placeholders and separate values
+var b = await db.Claims
+    .FromSqlRaw(&quot;SELECT * FROM Claims WHERE Status = {0}&quot;, status)
+    .ToListAsync(ct);
+
+// SAFE: FromSqlRaw with an explicit SqlParameter
+var c = await db.Claims
+    .FromSqlRaw(&quot;SELECT * FROM Claims WHERE Status = @status&quot;, new SqlParameter(&quot;@status&quot;, status))
+    .ToListAsync(ct);
+
+// VULNERABLE: concatenation before EF sees the string
+var d = await db.Claims
+    .FromSqlRaw(&quot;SELECT * FROM Claims WHERE Status = &#39;&quot; + status + &quot;&#39;&quot;)
+    .ToListAsync(ct);
+
+// VULNERABLE: interpolation into a string variable loses the FormattableString
+string sql = $&quot;SELECT * FROM Claims WHERE Status = &#39;{status}&#39;&quot;;
+var e = await db.Claims.FromSqlRaw(sql).ToListAsync(ct);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>Parameterised?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LINQ (<code>Where</code>, <code>Select</code>, ...)</td>
+<td>Always</td>
+</tr>
+<tr>
+<td><code>FromSql($&quot;...{x}&quot;)</code>, <code>FromSqlInterpolated</code>, <code>ExecuteSql($&quot;...&quot;)</code>, <code>Database.SqlQuery&lt;T&gt;($&quot;...&quot;)</code></td>
+<td>Yes: interpolation holes become parameters</td>
+</tr>
+<tr>
+<td><code>FromSqlRaw(&quot;...{0}&quot;, x)</code>, <code>ExecuteSqlRaw(&quot;...@p&quot;, param)</code></td>
+<td>Yes, for the placeholders</td>
+</tr>
+<tr>
+<td><code>FromSqlRaw(anyStringYouBuilt)</code></td>
+<td><strong>No</strong>, if the string contains user input</td>
+</tr>
+</tbody></table>
+<p>The analyser warning <strong>EF1002</strong> (&quot;risk of SQL injection&quot;) flags interpolated strings passed to raw-SQL methods; do not suppress it without understanding it. The Web API section&#39;s &quot;API Security Essentials&quot; page has a short version of this table.</p>
+<h2>5. Dynamic ORDER BY and Identifiers</h2>
+<p>Parameters can only replace <strong>values</strong>, not identifiers (column names, table names) or keywords (<code>ASC</code>/<code>DESC</code>). A sortable claims list is a classic place where developers fall back to concatenation.</p>
+<p><strong>Vulnerable</strong></p>
+<pre><code class="language-csharp">// GET /api/claims?sortBy=Amount&amp;dir=DESC
+var sql = $&quot;SELECT * FROM Claims WHERE HospitalId = @h ORDER BY {sortBy} {dir}&quot;;
+</code></pre>
+<p><code>sortBy</code> could contain anything, including a subquery that leaks data through timing or errors.</p>
+<p><strong>Fixed: map user input through an allow-list</strong></p>
+<pre><code class="language-csharp">private static readonly Dictionary&lt;string, string&gt; SortColumns = new(StringComparer.OrdinalIgnoreCase)
+{
+    [&quot;date&quot;]   = &quot;ClaimDate&quot;,
+    [&quot;amount&quot;] = &quot;Amount&quot;,
+    [&quot;status&quot;] = &quot;Status&quot;,
+};
+
+public static string BuildOrderBy(string? sortBy, string? dir)
+{
+    var column = sortBy is not null &amp;&amp; SortColumns.TryGetValue(sortBy, out var c) ? c : &quot;ClaimDate&quot;;
+    var direction = string.Equals(dir, &quot;asc&quot;, StringComparison.OrdinalIgnoreCase) ? &quot;ASC&quot; : &quot;DESC&quot;;
+    return $&quot;ORDER BY {column} {direction}&quot;;   // only values from our own dictionary
+}
+</code></pre>
+<p><strong>Better with EF Core: map to expressions, no SQL strings at all</strong></p>
+<pre><code class="language-csharp">IQueryable&lt;Claim&gt; query = db.Claims.Where(c =&gt; c.HospitalId == hospitalId);
+
+query = (sortBy?.ToLowerInvariant(), dir?.ToLowerInvariant()) switch
+{
+    (&quot;amount&quot;, &quot;asc&quot;) =&gt; query.OrderBy(c =&gt; c.Amount),
+    (&quot;amount&quot;, _)     =&gt; query.OrderByDescending(c =&gt; c.Amount),
+    (&quot;status&quot;, &quot;asc&quot;) =&gt; query.OrderBy(c =&gt; c.Status),
+    (&quot;status&quot;, _)     =&gt; query.OrderByDescending(c =&gt; c.Status),
+    (_, &quot;asc&quot;)        =&gt; query.OrderBy(c =&gt; c.ClaimDate),
+    _                 =&gt; query.OrderByDescending(c =&gt; c.ClaimDate),
+};
+</code></pre>
+<p>If you truly must use an identifier from input in SQL Server, <code>QUOTENAME()</code> quotes it safely, but an allow-list is still the better control.</p>
+<h2>6. Stored Procedures and Dynamic SQL</h2>
+<p>Stored procedures are <strong>not automatically safe</strong>. They are safe when they use parameters as values; they are injectable when they build dynamic SQL by concatenation and run it with <code>EXEC</code>.</p>
+<p><strong>Vulnerable procedure</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.SearchClaims
+    @Status VARCHAR(10),
+    @SortColumn SYSNAME
+AS
+BEGIN
+    DECLARE @sql NVARCHAR(MAX) =
+        N&#39;SELECT ClaimId, Amount, Status FROM dbo.Claims WHERE Status = &#39;&#39;&#39; + @Status +
+        N&#39;&#39;&#39; ORDER BY &#39; + @SortColumn;
+    EXEC (@sql);               -- @Status and @SortColumn are now code
+END
+</code></pre>
+<p><strong>Fixed procedure: <code>sp_executesql</code> with parameters, allow-listed identifier</strong></p>
+<pre><code class="language-sql">CREATE OR ALTER PROCEDURE dbo.SearchClaims
+    @Status     VARCHAR(10),
+    @HospitalId INT,
+    @SortColumn SYSNAME = N&#39;ClaimDate&#39;
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @SortColumn NOT IN (N&#39;ClaimDate&#39;, N&#39;Amount&#39;, N&#39;Status&#39;)
+        SET @SortColumn = N&#39;ClaimDate&#39;;                       -- allow-list
+
+    DECLARE @sql NVARCHAR(MAX) =
+        N&#39;SELECT ClaimId, Amount, Status
+          FROM dbo.Claims
+          WHERE Status = @pStatus AND HospitalId = @pHospitalId
+          ORDER BY &#39; + QUOTENAME(@SortColumn) + N&#39; DESC&#39;;
+
+    EXEC sys.sp_executesql
+        @sql,
+        N&#39;@pStatus VARCHAR(10), @pHospitalId INT&#39;,
+        @pStatus = @Status, @pHospitalId = @HospitalId;      -- values stay parameters
+END
+</code></pre>
+<p><strong>Calling it safely from C#</strong></p>
+<pre><code class="language-csharp">await using var cmd = new SqlCommand(&quot;dbo.SearchClaims&quot;, conn) { CommandType = CommandType.StoredProcedure };
+cmd.Parameters.Add(&quot;@Status&quot;, SqlDbType.VarChar, 10).Value = status;
+cmd.Parameters.Add(&quot;@HospitalId&quot;, SqlDbType.Int).Value = hospitalId;
+
+// VULNERABLE way to call the same procedure:
+// new SqlCommand($&quot;EXEC dbo.SearchClaims &#39;{status}&#39;, {hospitalId}&quot;, conn);
+</code></pre>
+<h2>7. Least-Privilege Database Login</h2>
+<p>Parameterisation prevents injection; least privilege <strong>limits the damage</strong> if a bug slips through (defence in depth, see Security Principles).</p>
+<pre><code class="language-sql">-- App login: read + specific writes only
+CREATE USER ClaimsApiApp FOR LOGIN ClaimsApiApp;
+ALTER ROLE db_datareader ADD MEMBER ClaimsApiApp;
+GRANT INSERT, UPDATE ON dbo.Claims TO ClaimsApiApp;
+GRANT EXECUTE ON dbo.SearchClaims TO ClaimsApiApp;
+DENY SELECT ON dbo.Employees TO ClaimsApiApp;     -- the API never needs HR data
+</code></pre>
+<ul>
+<li>Never connect as <code>sa</code> or a <code>db_owner</code> user from the application.</li>
+<li>Keep <code>xp_cmdshell</code> disabled (it is off by default).</li>
+<li>Run migrations with a separate identity in the pipeline.</li>
+<li>In Azure SQL, prefer a managed identity over a SQL password.</li>
+</ul>
+<h2>8. NoSQL Injection (MongoDB Operator Injection)</h2>
+<p>NoSQL databases don&#39;t parse SQL, but they have their own query languages. In MongoDB, queries are objects, and operators start with <code>$</code>. If a Node.js API passes request JSON straight into a filter, the client can send <strong>operators instead of values</strong>.</p>
+<p><strong>Vulnerable (Node.js / Express)</strong></p>
+<pre><code class="language-js">// POST /api/claims/lookup  body: { &quot;patientName&quot;: &quot;Ravi Kumar&quot;, &quot;policyNo&quot;: &quot;POL-1001&quot; }
+app.post(&#39;/api/claims/lookup&#39;, async (req, res) =&gt; {
+  const claims = await db.collection(&#39;claims&#39;).find({
+    patientName: req.body.patientName,
+    policyNo: req.body.policyNo,
+  }).toArray();
+  res.json(claims);
+});
+</code></pre>
+<p>With <code>express.json()</code>, a body of <code>{ &quot;patientName&quot;: { &quot;$ne&quot;: null }, &quot;policyNo&quot;: { &quot;$ne&quot;: null } }</code> becomes a filter meaning &quot;patient name is not null and policy number is not null&quot;: every claim. The same pattern on a login query can bypass a password check. Operators like <code>$where</code> (server-side JavaScript) and <code>$regex</code> add more risk.</p>
+<p><strong>Fixed: validate types, build the filter yourself</strong></p>
+<pre><code class="language-js">import { z } from &#39;zod&#39;;
+
+const LookupSchema = z.object({
+  patientName: z.string().min(1).max(50),
+  policyNo: z.string().regex(/^POL-\d{4}$/),
+});
+
+app.post(&#39;/api/claims/lookup&#39;, async (req, res) =&gt; {
+  const parsed = LookupSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: &#39;Invalid request&#39; });
+
+  const { patientName, policyNo } = parsed.data;          // guaranteed strings
+  const claims = await db.collection(&#39;claims&#39;)
+    .find({ patientName: { $eq: patientName }, policyNo: { $eq: policyNo }, hospitalId: req.user.hospitalId })
+    .project({ _id: 0, claimId: 1, amount: 1, status: 1 })
+    .toArray();
+  res.json(claims);
+});
+</code></pre>
+<p>Other controls:</p>
+<ul>
+<li>Mongoose: <code>mongoose.set(&#39;sanitizeFilter&#39;, true)</code> strips <code>$</code>-prefixed keys from filters; <code>trusted()</code> marks intentional operators. Check the current Mongoose docs.</li>
+<li>Never pass user input to <code>$where</code>, <code>mapReduce</code> or <code>$function</code>; disable server-side JavaScript if you don&#39;t use it.</li>
+<li>In .NET, the MongoDB driver&#39;s typed builders keep values as values:</li>
+</ul>
+<pre><code class="language-csharp">var filter = Builders&lt;ClaimDoc&gt;.Filter.Eq(c =&gt; c.PolicyNo, policyNo)
+           &amp; Builders&lt;ClaimDoc&gt;.Filter.Eq(c =&gt; c.HospitalId, hospitalId);
+var claims = await collection.Find(filter).ToListAsync(ct);
+// Avoid: collection.Find(BsonDocument.Parse(userJson))
+</code></pre>
+<h2>9. OS Command Injection</h2>
+<p>Command injection happens when user input reaches a <strong>shell</strong>. Shells interpret <code>&amp;</code>, <code>|</code>, <code>;</code>, <code>$( )</code>, backticks and more.</p>
+<p><strong>Vulnerable: converting an uploaded document with a command-line tool</strong></p>
+<pre><code class="language-csharp">// VULNERABLE: fileName comes from the upload request
+var psi = new ProcessStartInfo(&quot;cmd.exe&quot;, $&quot;/c pdftotext \&quot;{fileName}\&quot; out.txt&quot;);
+Process.Start(psi);
+
+// Same problem on Linux
+Process.Start(&quot;/bin/sh&quot;, $&quot;-c \&quot;pdftotext {fileName} out.txt\&quot;&quot;);
+</code></pre>
+<p>A file name containing a shell metacharacter (for example <code>a.pdf &amp; whoami</code>) runs a second command with the API&#39;s privileges. Quoting by hand is fragile.</p>
+<p><strong>Fixed: avoid the shell, pass arguments as a list, use your own file names</strong></p>
+<pre><code class="language-csharp">// 1. Never use the client&#39;s file name on disk; generate one
+var safePath = Path.Combine(_uploadRoot, $&quot;{Guid.NewGuid():N}.pdf&quot;);
+await using (var fs = File.Create(safePath)) await file.CopyToAsync(fs, ct);
+
+// 2. Run the tool directly (no cmd.exe / sh), arguments as a list
+var psi = new ProcessStartInfo
+{
+    FileName = &quot;/usr/bin/pdftotext&quot;,          // full path, fixed executable
+    UseShellExecute = false,
+    RedirectStandardOutput = true,
+    RedirectStandardError = true,
+};
+psi.ArgumentList.Add(&quot;-q&quot;);
+psi.ArgumentList.Add(safePath);               // each argument passed separately
+psi.ArgumentList.Add(&quot;-&quot;);                    // write to stdout
+
+using var proc = Process.Start(psi)!;
+var text = await proc.StandardOutput.ReadToEndAsync(ct);
+await proc.WaitForExitAsync(ct);
+</code></pre>
+<p><strong>Best: don&#39;t shell out at all.</strong> Use a .NET library for PDF text extraction or image processing where one exists. If you must run a tool:</p>
+<ul>
+<li>fixed executable path, <code>UseShellExecute = false</code>, <code>ArgumentList</code> (not a single <code>Arguments</code> string built from input);</li>
+<li>validate or replace inputs (generated file names, allow-listed options);</li>
+<li>watch for <strong>argument injection</strong>: a value starting with <code>-</code> can be read as an option; use <code>--</code> where the tool supports it;</li>
+<li>run the process with minimal OS permissions and a timeout.</li>
+</ul>
+<h2>10. LDAP and XPath Injection (Briefly)</h2>
+<p><strong>LDAP injection:</strong> building directory search filters from input.</p>
+<pre><code class="language-csharp">// VULNERABLE: (&amp;(objectClass=user)(sAMAccountName=&lt;input&gt;))
+searcher.Filter = $&quot;(&amp;(objectClass=user)(sAMAccountName={username}))&quot;;   // input &quot;*&quot; matches everyone
+
+// FIXED: escape LDAP filter special characters ( * ( ) \ NUL ) per RFC 4515
+static string EscapeLdap(string s) =&gt; s
+    .Replace(&quot;\\&quot;, &quot;\\5c&quot;).Replace(&quot;*&quot;, &quot;\\2a&quot;).Replace(&quot;(&quot;, &quot;\\28&quot;)
+    .Replace(&quot;)&quot;, &quot;\\29&quot;).Replace(&quot;\0&quot;, &quot;\\00&quot;);
+searcher.Filter = $&quot;(&amp;(objectClass=user)(sAMAccountName={EscapeLdap(username)}))&quot;;
+</code></pre>
+<p>Prefer a vetted library&#39;s escaping function if one is available, and validate usernames against an expected pattern.</p>
+<p><strong>XPath injection:</strong> the same idea in XML queries (<code>//patient[name=&#39;&quot; + name + &quot;&#39;]</code>). Use XPath variables (via <code>XsltArgumentList</code>/custom <code>XsltContext</code>) or, simpler, LINQ to XML with normal C# comparisons.</p>
+<h2>11. Validation Is a Secondary Defence</h2>
+<p>Input validation is good: it rejects nonsense early and reduces attack surface. But it is <strong>not</strong> the injection fix.</p>
+<table>
+<thead>
+<tr>
+<th>Validation</th>
+<th>Why it&#39;s not enough on its own</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Block-list (<code>&#39;</code>, <code>--</code>, <code>;</code>, <code>DROP</code>)</td>
+<td>Easy to miss variants and encodings; breaks real names like <code>O&#39;Brien</code></td>
+</tr>
+<tr>
+<td>Allow-list (e.g. <code>Status</code> must be one of four values)</td>
+<td>Strong for enums and IDs, but free-text fields (patient names, notes) must accept quotes</td>
+</tr>
+<tr>
+<td>Client-side validation</td>
+<td>Bypassed by calling the API directly</td>
+</tr>
+</tbody></table>
+<p>Use <strong>parameterisation</strong> (or typed filters, or argument lists) as the primary control, and <strong>allow-list validation</strong> where the domain allows it:</p>
+<pre><code class="language-csharp">public record ClaimSearchRequest(
+    [property: AllowedValues(&quot;Pending&quot;, &quot;Approved&quot;, &quot;Rejected&quot;, &quot;Settled&quot;)] string Status,
+    [property: StringLength(50)] string? Patient);
+</code></pre>
+<p>(<code>AllowedValuesAttribute</code> exists in .NET 8+.)</p>
+<h2>12. How to Test Your App</h2>
+<p>Only test systems you own or are authorised to test.</p>
+<p><strong>Code review: search for risky patterns</strong></p>
+<pre><code class="language-bash"># C#: raw SQL with concatenation or interpolation, shell use
+grep -rnE &quot;FromSqlRaw|ExecuteSqlRaw|new SqlCommand\(|SqlQueryRaw&quot; --include=*.cs src/
+grep -rnE &#39;&quot;(SELECT|UPDATE|DELETE|INSERT).*&quot; *\+|\$&quot;(SELECT|UPDATE|DELETE|INSERT)&#39; --include=*.cs src/
+grep -rnE &quot;Process\.Start|cmd\.exe|/bin/sh|UseShellExecute *= *true&quot; --include=*.cs src/
+# Node: request data straight into Mongo filters
+grep -rnE &quot;find(One)?\(\{[^}]*req\.(body|query)&quot; --include=*.js --include=*.ts src/
+</code></pre>
+<p>SAST tools (Roslyn analysers such as EF1002 and CA2100 &quot;Review SQL queries for security vulnerabilities&quot;, Semgrep, CodeQL) find many of these automatically; see Security Testing: SAST, DAST &amp; Code Review.</p>
+<p><strong>Unit and integration tests</strong></p>
+<pre><code class="language-csharp">[Theory]
+[InlineData(&quot;Pending&#39; OR 1=1 --&quot;)]
+[InlineData(&quot;x&#39;; DROP TABLE Claims; --&quot;)]
+public async Task Search_treats_injection_payload_as_plain_value(string status)
+{
+    await using var app = new ClaimsApiFactory();           // WebApplicationFactory + test DB
+    var client = app.CreateClientFor(role: &quot;ClaimsOfficer&quot;, hospitalId: 1);
+
+    var response = await client.GetAsync($&quot;/api/claims/search?status={Uri.EscapeDataString(status)}&quot;);
+
+    // Either rejected by validation (400) or treated as a literal value (200 with no rows)
+    if (response.StatusCode == HttpStatusCode.OK)
+        Assert.Empty(await response.Content.ReadFromJsonAsync&lt;List&lt;ClaimSearchDto&gt;&gt;());
+    else
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+}
+
+[Fact]
+public void Unknown_sort_column_falls_back_to_default()
+    =&gt; Assert.Equal(&quot;ORDER BY ClaimDate DESC&quot;, SortBuilder.BuildOrderBy(&quot;Amount; SELECT 1&quot;, &quot;desc&quot;));
+</code></pre>
+<p>Using a real SQL Server in tests (for example with Testcontainers) catches more than an in-memory provider, which doesn&#39;t execute SQL.</p>
+<p><strong>DAST with ZAP against localhost</strong></p>
+<ol>
+<li>Run the Claims API locally with a test database and synthetic data.</li>
+<li>Import the OpenAPI document into ZAP and give it a test token for an officer account.</li>
+<li>Run an <strong>active scan</strong> against <code>https://localhost:5001</code> only. ZAP&#39;s SQL injection and command injection rules send payloads and look for errors, timing differences and changed responses.</li>
+<li>Review alerts, fix, add a regression test.</li>
+</ol>
+<p><strong>Other signals:</strong> database errors appearing in API responses (should never happen; return ProblemDetails), unusual query patterns in SQL Server logs, and WAF alerts in test environments.</p>
+<h2>13. Practice</h2>
+<ol>
+<li><strong>Spot the vulnerability.</strong><pre><code class="language-csharp">var id = Request.Query[&quot;id&quot;];
+var claim = db.Claims.FromSqlRaw($&quot;SELECT * FROM Claims WHERE ClaimId = {id}&quot;).Single();
+</code></pre>
+<em>Answer:</em> <code>FromSqlRaw</code> receives a plain string already built by interpolation, so <code>id</code> is concatenated. Use <code>FromSql($&quot;... {id}&quot;)</code>, or better, <code>db.Claims.SingleAsync(c =&gt; c.ClaimId == parsedId)</code>; also parse <code>id</code> as <code>int</code>.</li>
+<li><strong>Spot the vulnerability.</strong><pre><code class="language-csharp">var sql = &quot;SELECT * FROM Claims ORDER BY &quot; + Request.Query[&quot;sort&quot;];
+</code></pre>
+<em>Answer:</em> Identifier injection; parameters can&#39;t fix it. Map <code>sort</code> through an allow-list or a LINQ <code>switch</code>.</li>
+<li><strong>Is this safe?</strong><pre><code class="language-js">const user = await users.findOne({ username: String(req.body.username), passwordHash: hash(req.body.password) });
+</code></pre>
+<em>Answer:</em> The username is coerced to a string, so <code>{ &quot;$ne&quot;: null }</code> becomes the literal text <code>&quot;[object Object]&quot;</code>; the password is hashed. Reasonably safe against operator injection, though schema validation is cleaner and you should compare hashes with a proper password-verification function (see Password Storage &amp; Hashing).</li>
+<li><strong>Spot the vulnerability.</strong><pre><code class="language-csharp">Process.Start(&quot;powershell&quot;, &quot;-Command Compress-Archive -Path &quot; + folder + &quot; -DestinationPath out.zip&quot;);
+</code></pre>
+<em>Answer:</em> Input reaches a shell (PowerShell). Use <code>System.IO.Compression.ZipFile.CreateFromDirectory</code> instead.</li>
+<li><strong>Which layer limits damage?</strong> If an injection bug exists in the claims search, what stops the attacker reading <code>Employees</code> salaries?
+<em>Answer:</em> Least privilege: <code>DENY SELECT ON dbo.Employees</code> (or no grant at all) for the API&#39;s database login.</li>
+</ol>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Injection = untrusted data interpreted as code because code and data share one string.</li>
+<li>The fix is separating them: parameters, typed filters, argument lists.</li>
+<li>EF Core LINQ and <code>FromSql($&quot;...&quot;)</code> are parameterised; <code>FromSqlRaw</code> with a built string is not.</li>
+<li>Identifiers (sort columns, table names) cannot be parameters: use allow-lists or LINQ.</li>
+<li>Stored procedures are safe only if they don&#39;t concatenate dynamic SQL; use <code>sp_executesql</code> with parameters and <code>QUOTENAME</code> for allow-listed identifiers.</li>
+<li>NoSQL injection: request JSON can carry operators like <code>$ne</code>; validate types and build filters yourself.</li>
+<li>Avoid shelling out; if you must, no shell, fixed executable, <code>ArgumentList</code>, generated file names.</li>
+<li>Validation is a useful secondary defence, not the primary fix.</li>
+<li>Least-privilege DB logins limit damage.</li>
+<li>Test with security unit/integration tests, SAST and ZAP against your own localhost build.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// ADO.NET
+cmd.CommandText = &quot;SELECT * FROM Claims WHERE Status = @s AND HospitalId = @h&quot;;
+cmd.Parameters.Add(&quot;@s&quot;, SqlDbType.VarChar, 10).Value = status;
+cmd.Parameters.Add(&quot;@h&quot;, SqlDbType.Int).Value = hospitalId;
+
+// Dapper
+conn.QueryAsync&lt;ClaimDto&gt;(&quot;... WHERE Status = @Status&quot;, new { Status = status });
+
+// EF Core
+db.Claims.Where(c =&gt; c.Status == status);                       // safe
+db.Claims.FromSql($&quot;SELECT * FROM Claims WHERE Status = {status}&quot;);   // safe
+db.Claims.FromSqlRaw(&quot;... WHERE Status = {0}&quot;, status);         // safe
+// db.Claims.FromSqlRaw(&quot;... = &#39;&quot; + status + &quot;&#39;&quot;);              // INJECTABLE
+
+// Sorting: allow-list -&gt; column name or LINQ expression, never raw input
+
+// T-SQL dynamic SQL
+// EXEC sys.sp_executesql @sql, N&#39;@p INT&#39;, @p = @Value;  + QUOTENAME(allowListedColumn)
+
+// Process
+var psi = new ProcessStartInfo { FileName = &quot;/usr/bin/tool&quot;, UseShellExecute = false };
+psi.ArgumentList.Add(generatedPath);
+
+// Mongo (.NET)
+Builders&lt;ClaimDoc&gt;.Filter.Eq(c =&gt; c.PolicyNo, policyNo);
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> No SQL built by concatenation or interpolation of input anywhere</li>
+<li><input disabled="" type="checkbox"> Raw EF Core SQL uses <code>FromSql</code>/<code>SqlQuery</code> interpolation or <code>FromSqlRaw</code> placeholders only</li>
+<li><input disabled="" type="checkbox"> Sort columns and other identifiers come from an allow-list</li>
+<li><input disabled="" type="checkbox"> Stored procedures with dynamic SQL use <code>sp_executesql</code> parameters and <code>QUOTENAME</code></li>
+<li><input disabled="" type="checkbox"> API database login is least-privilege (no <code>db_owner</code>, no <code>sa</code>)</li>
+<li><input disabled="" type="checkbox"> Node/Mongo endpoints validate request types and build filters explicitly</li>
+<li><input disabled="" type="checkbox"> No <code>cmd.exe</code>/<code>sh -c</code> with input; <code>ArgumentList</code> and generated file names</li>
+<li><input disabled="" type="checkbox"> Database errors never reach API responses</li>
+<li><input disabled="" type="checkbox"> Injection regression tests and a ZAP scan of the local build run in CI</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is SQL injection?</strong> Untrusted input changing the structure of a SQL query because it was concatenated into the query text.</li>
+<li><strong>What is the primary defence?</strong> Parameterised queries (prepared statements), including ORMs that parameterise for you.</li>
+<li><strong>Why does <code>&#39; OR 1=1 --</code> work on a vulnerable query?</strong> The quote closes the string literal, <code>OR 1=1</code> makes the condition always true, and <code>--</code> comments out the rest.</li>
+<li><strong>Is EF Core immune to SQL injection?</strong> LINQ is parameterised, but <code>FromSqlRaw</code>/<code>ExecuteSqlRaw</code> with concatenated strings are vulnerable.</li>
+<li><strong><code>FromSql</code> vs <code>FromSqlRaw</code>?</strong> <code>FromSql</code> takes a <code>FormattableString</code> and turns interpolated values into parameters; <code>FromSqlRaw</code> takes a plain string and parameterises only explicit placeholders.</li>
+<li><strong>How do you safely sort by a user-chosen column?</strong> Map the input through an allow-list to known column names or LINQ expressions.</li>
+<li><strong>Are stored procedures safe from injection?</strong> Only if they don&#39;t build and <code>EXEC</code> dynamic SQL from inputs; use <code>sp_executesql</code> with parameters.</li>
+<li><strong>What is NoSQL injection in MongoDB?</strong> Passing request JSON into a filter so the client can supply operators like <code>$ne</code> or <code>$where</code> and change the query&#39;s meaning.</li>
+<li><strong>How do you prevent command injection?</strong> Avoid calling a shell; use libraries; otherwise run a fixed executable with <code>UseShellExecute = false</code> and an argument list, with validated or generated inputs.</li>
+<li><strong>Why isn&#39;t input validation the main fix?</strong> Free-text fields must accept special characters, block-lists miss variants, and client-side checks can be bypassed.</li>
+<li><strong>How does least privilege help?</strong> It limits what an injected query can read or change, e.g. no access to <code>Employees</code> or <code>DROP</code>.</li>
+<li><strong>Does <code>AddWithValue</code> cause injection?</strong> No; it&#39;s parameterised, but type inference can cause performance issues, so prefer <code>Add</code> with an explicit type.</li>
+<li><strong>How do you test for SQL injection in your app?</strong> Code review and SAST for raw SQL, integration tests with payloads asserting literal treatment, and a ZAP active scan against your local build.</li>
+<li><strong>What is second-order SQL injection?</strong> Input stored safely, then later read and concatenated into another query; the fix is the same: parameterise every query, including those using data from your own database.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/owasp-top-10-overview/"><small>← Previous</small>OWASP Top 10 Overview</a>
+          <a class="next" href="../../security/cross-site-scripting-xss/"><small>Next →</small>Cross-Site Scripting (XSS)</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server-Side Request Forgery (SSRF) · Security for Developers · Exec Recall</title>
+  <meta name="description" content="What happens when your server fetches a URL that a user supplied, why that can expose internal services and cloud credentials, and how to defend the Claims API…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/server-side-request-forgery-ssrf/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Server-Side Request Forgery (SSRF) · Security for Developers · Exec Recall">
+  <meta property="og:description" content="What happens when your server fetches a URL that a user supplied, why that can expose internal services and cloud credentials, and how to defend the Claims API…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/server-side-request-forgery-ssrf/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Server-Side Request Forgery (SSRF) · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="What happens when your server fetches a URL that a user supplied, why that can expose internal services and cloud credentials, and how to defend the Claims API…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Server-Side Request Forgery (SSRF)","item":"https://execrecall.vercel.app/security/server-side-request-forgery-ssrf/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Server-Side Request Forgery (SSRF)","description":"What happens when your server fetches a URL that a user supplied, why that can expose internal services and cloud credentials, and how to defend the Claims API…","url":"https://execrecall.vercel.app/security/server-side-request-forgery-ssrf/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/" class="active"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Server-Side Request Forgery (SSRF)</span></div>
+          <article class="md" id="md"><h1>Server-Side Request Forgery (SSRF)</h1>
+<p>What happens when your server fetches a URL that a user supplied, why that can expose internal services and cloud credentials, and how to defend the Claims API with allow-lists, IP-range blocking checked at connect time, redirect handling, egress controls and metadata-service protections. Test only applications and environments you own or are authorised to test.</p>
+<h2>1. What SSRF Is</h2>
+<p><strong>Server-Side Request Forgery</strong>: the attacker supplies a URL (or part of one), and <strong>your server</strong> makes the request. The request originates from inside your network, with your server&#39;s network position, credentials and trust.</p>
+<pre><code class="language-mermaid">graph LR
+    A[&quot;Attacker&quot;] --&gt;|&quot;logoUrl=http://internal-host/&quot;| API[&quot;Claims API (in VNet)&quot;]
+    API --&gt;|&quot;server-side GET&quot;| I1[&quot;Internal admin service&quot;]
+    API --&gt;|&quot;server-side GET&quot;| M[&quot;Cloud metadata 169.254.169.254&quot;]
+    API --&gt;|&quot;server-side GET&quot;| L[&quot;localhost:8080 admin&quot;]
+    API --&gt;|&quot;intended&quot;| E[&quot;Public logo URL&quot;]
+</code></pre>
+<p>Typical features that fetch URLs: &quot;import from URL&quot;, link previews, webhooks, PDF/HTML renderers that load images, XML parsers resolving external entities, image proxies, OAuth/OIDC discovery URLs configured by tenants.</p>
+<p>SSRF is a category of its own in the OWASP Top 10 2021 (A10) and <strong>API7</strong> in the OWASP API Security Top 10 (2023); in the 2025 Top 10 it is grouped differently, so check the current OWASP list.</p>
+<h2>2. Vulnerable Endpoint: Import Hospital Logo from URL</h2>
+<p>The admin screen lets a hospital administrator paste a logo URL; the API downloads it and stores it.</p>
+<pre><code class="language-csharp">public record ImportLogoRequest(string LogoUrl);
+
+[HttpPost(&quot;api/hospitals/{id:int}/logo/import&quot;)]
+[Authorize(Policy = &quot;HospitalAdmin&quot;)]
+public async Task&lt;IActionResult&gt; ImportLogo(int id, ImportLogoRequest req,
+    [FromServices] IHttpClientFactory factory, CancellationToken ct)
+{
+    var client = factory.CreateClient();
+    var bytes = await client.GetByteArrayAsync(req.LogoUrl, ct);     // any URL, any host, any size
+    await _logoStore.SaveAsync(id, bytes, ct);
+    return Ok(new { size = bytes.Length });
+}
+</code></pre>
+<p>Problems:</p>
+<ul>
+<li>Any scheme the handler supports, any host, any port.</li>
+<li>Follows redirects automatically (default <code>AllowAutoRedirect = true</code>), so a harmless-looking public URL can redirect to an internal one.</li>
+<li>No size limit or timeout (resource exhaustion).</li>
+<li>Error messages and response sizes act as an oracle: the attacker can tell which internal ports are open even if the content isn&#39;t returned (<strong>blind SSRF</strong>).</li>
+</ul>
+<h2>3. Why It&#39;s Dangerous</h2>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Example (illustrative)</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cloud instance metadata</td>
+<td><code>http://169.254.169.254/</code></td>
+<td>Instance details and, on some platforms/configurations, temporary credentials for the VM&#39;s identity</td>
+</tr>
+<tr>
+<td>Localhost admin endpoints</td>
+<td><code>http://localhost:8080/admin</code>, <code>http://127.0.0.1:5001/</code></td>
+<td>Admin APIs that trust &quot;local&quot; callers</td>
+</tr>
+<tr>
+<td>Internal services</td>
+<td><code>http://10.0.2.15/</code>, <code>http://claims-reporting.internal/</code></td>
+<td>Services without authentication because &quot;they&#39;re only internal&quot;</td>
+</tr>
+<tr>
+<td>Internal databases / caches</td>
+<td><code>http://redis.internal:6379/</code></td>
+<td>Some protocols tolerate HTTP-looking input</td>
+</tr>
+<tr>
+<td>Port scanning</td>
+<td>Timing and error differences</td>
+<td>Map your internal network</td>
+</tr>
+<tr>
+<td>Other schemes</td>
+<td><code>file:///etc/passwd</code> (in some libraries/parsers)</td>
+<td>Local file read</td>
+</tr>
+</tbody></table>
+<p>The core issue: <strong>network location is treated as trust</strong>. SSRF turns your server into a proxy into that trusted zone.</p>
+<h2>4. Defence 1: Avoid the Feature or Allow-List Hosts</h2>
+<p>Ask first: does the server need to fetch arbitrary URLs?</p>
+<ul>
+<li><strong>Prefer uploads</strong> to URLs (the hospital uploads the logo file; see &quot;File Upload Security&quot;).</li>
+<li>If URLs are needed, <strong>allow-list</strong> the hosts or domains (e.g. your own CDN, a known partner).</li>
+</ul>
+<pre><code class="language-csharp">public sealed class LogoUrlValidator(IOptions&lt;LogoImportOptions&gt; opts)
+{
+    public bool TryValidate(string input, out Uri? uri)
+    {
+        uri = null;
+        if (!Uri.TryCreate(input, UriKind.Absolute, out var u)) return false;
+        if (u.Scheme != Uri.UriSchemeHttps) return false;                // https only
+        if (!u.IsDefaultPort) return false;                               // 443 only
+        if (!string.IsNullOrEmpty(u.UserInfo)) return false;              // no user:pass@host
+        if (!opts.Value.AllowedHosts.Contains(u.IdnHost, StringComparer.OrdinalIgnoreCase))
+            return false;                                                 // exact host match
+        uri = u;
+        return true;
+    }
+}
+</code></pre>
+<p>Parse with <code>Uri</code>, not regex or string checks; compare the parsed <code>IdnHost</code> exactly. <code>StartsWith(&quot;https://cdn.claims.example&quot;)</code> matches <code>https://cdn.claims.example.evil.example</code>.</p>
+<h2>5. Defence 2: Block Private, Loopback and Link-Local Ranges</h2>
+<p>When you must accept arbitrary public hosts (webhooks, link previews), block destinations in internal address space.</p>
+<table>
+<thead>
+<tr>
+<th>Range</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>127.0.0.0/8</code>, <code>::1</code></td>
+<td>Loopback</td>
+</tr>
+<tr>
+<td><code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code></td>
+<td>Private (RFC 1918)</td>
+</tr>
+<tr>
+<td><code>169.254.0.0/16</code>, <code>fe80::/10</code></td>
+<td>Link-local (includes cloud metadata <code>169.254.169.254</code>)</td>
+</tr>
+<tr>
+<td><code>100.64.0.0/10</code></td>
+<td>Carrier-grade NAT (also used internally by some clouds)</td>
+</tr>
+<tr>
+<td><code>0.0.0.0/8</code>, <code>::</code></td>
+<td>&quot;This host&quot; / unspecified</td>
+</tr>
+<tr>
+<td><code>fc00::/7</code></td>
+<td>IPv6 unique local</td>
+</tr>
+<tr>
+<td><code>224.0.0.0/4</code>, <code>ff00::/8</code></td>
+<td>Multicast</td>
+</tr>
+<tr>
+<td>IPv4-mapped IPv6 (<code>::ffff:10.0.0.1</code>)</td>
+<td>Normalise to IPv4 before checking</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">public static class IpRules
+{
+    private static readonly IPNetwork[] Blocked =
+    [
+        IPNetwork.Parse(&quot;0.0.0.0/8&quot;),     IPNetwork.Parse(&quot;10.0.0.0/8&quot;),
+        IPNetwork.Parse(&quot;100.64.0.0/10&quot;), IPNetwork.Parse(&quot;127.0.0.0/8&quot;),
+        IPNetwork.Parse(&quot;169.254.0.0/16&quot;),IPNetwork.Parse(&quot;172.16.0.0/12&quot;),
+        IPNetwork.Parse(&quot;192.168.0.0/16&quot;),IPNetwork.Parse(&quot;224.0.0.0/4&quot;),
+        IPNetwork.Parse(&quot;240.0.0.0/4&quot;),
+        IPNetwork.Parse(&quot;::/128&quot;),        IPNetwork.Parse(&quot;::1/128&quot;),
+        IPNetwork.Parse(&quot;fc00::/7&quot;),      IPNetwork.Parse(&quot;fe80::/10&quot;),
+        IPNetwork.Parse(&quot;ff00::/8&quot;),
+    ];
+
+    public static bool IsBlocked(IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        return Blocked.Any(n =&gt; n.Contains(ip));
+    }
+}
+</code></pre>
+<p>(<code>System.Net.IPNetwork</code> is available from .NET 8.)</p>
+<p><strong>Why the DNS check alone is not enough: DNS rebinding and TOCTOU</strong></p>
+<p>A naive check resolves the hostname, verifies the IP, then calls <code>HttpClient</code>, which resolves the hostname <strong>again</strong>. An attacker-controlled DNS server can answer with a public IP the first time and an internal IP the second time (<strong>DNS rebinding</strong>). The check and the use happen at different times (time-of-check to time-of-use).</p>
+<p><strong>Fix: check the IP you actually connect to</strong>, using <code>SocketsHttpHandler.ConnectCallback</code>. The callback runs for every new connection, so the check applies to whatever address is really used.</p>
+<pre><code class="language-csharp">builder.Services.AddHttpClient(&quot;ExternalFetch&quot;, c =&gt;
+{
+    c.Timeout = TimeSpan.FromSeconds(10);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd(&quot;ClaimsApi-Fetcher/1.0&quot;);
+})
+.ConfigurePrimaryHttpMessageHandler(() =&gt; new SocketsHttpHandler
+{
+    AllowAutoRedirect = false,                         // see section 6
+    ConnectTimeout = TimeSpan.FromSeconds(5),
+    UseProxy = false,                                  // or a dedicated egress proxy, see section 7
+    ConnectCallback = async (ctx, ct) =&gt;
+    {
+        var addresses = await Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, ct);
+        if (addresses.Length == 0 || addresses.Any(IpRules.IsBlocked))
+            throw new HttpRequestException($&quot;Destination not allowed: {ctx.DnsEndPoint.Host}&quot;);
+
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(addresses, ctx.DnsEndPoint.Port, ct);
+
+            // Belt and braces: verify the address actually connected
+            if (socket.RemoteEndPoint is IPEndPoint ep &amp;&amp; IpRules.IsBlocked(ep.Address))
+                throw new HttpRequestException(&quot;Destination not allowed&quot;);
+
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+});
+</code></pre>
+<p>Because the same resolved addresses are used for the connection, there&#39;s no second lookup for a rebinding server to change.</p>
+<h2>6. Defence 3: Disable Redirects or Re-Validate Them</h2>
+<p>With <code>AllowAutoRedirect = true</code>, <code>https://allowed.example/logo</code> can answer <code>302 Location: http://169.254.169.254/</code>. Either disable redirects entirely or follow them manually, validating each hop.</p>
+<pre><code class="language-csharp">public async Task&lt;byte[]&gt; FetchAsync(Uri start, CancellationToken ct)
+{
+    var client = _factory.CreateClient(&quot;ExternalFetch&quot;);   // AllowAutoRedirect = false
+    var current = start;
+
+    for (var hop = 0; hop &lt; 3; hop++)
+    {
+        if (!_validator.TryValidate(current.ToString(), out _))
+            throw new InvalidOperationException(&quot;URL not allowed&quot;);
+
+        using var res = await client.GetAsync(current, HttpCompletionOption.ResponseHeadersRead, ct);
+
+        if ((int)res.StatusCode is &gt;= 300 and &lt; 400 &amp;&amp; res.Headers.Location is { } loc)
+        {
+            current = loc.IsAbsoluteUri ? loc : new Uri(current, loc);
+            continue;                                       // re-validate on next loop
+        }
+
+        res.EnsureSuccessStatusCode();
+        return await ReadLimitedAsync(res, maxBytes: 1_000_000, ct);
+    }
+    throw new InvalidOperationException(&quot;Too many redirects&quot;);
+}
+
+private static async Task&lt;byte[]&gt; ReadLimitedAsync(HttpResponseMessage res, int maxBytes, CancellationToken ct)
+{
+    if (res.Content.Headers.ContentLength &gt; maxBytes) throw new InvalidOperationException(&quot;Too large&quot;);
+    await using var stream = await res.Content.ReadAsStreamAsync(ct);
+    using var ms = new MemoryStream();
+    var buffer = new byte[81920];
+    int read;
+    while ((read = await stream.ReadAsync(buffer, ct)) &gt; 0)
+    {
+        if (ms.Length + read &gt; maxBytes) throw new InvalidOperationException(&quot;Too large&quot;);
+        ms.Write(buffer, 0, read);
+    }
+    return ms.ToArray();
+}
+</code></pre>
+<p><strong>Fixed endpoint</strong></p>
+<pre><code class="language-csharp">[HttpPost(&quot;api/hospitals/{id:int}/logo/import&quot;)]
+[Authorize(Policy = &quot;HospitalAdmin&quot;)]
+public async Task&lt;IActionResult&gt; ImportLogo(int id, ImportLogoRequest req, CancellationToken ct)
+{
+    if (!_validator.TryValidate(req.LogoUrl, out var uri))
+        return ValidationProblem(&quot;Logo URL must be https on an approved host.&quot;);
+
+    try
+    {
+        var bytes = await _fetcher.FetchAsync(uri!, ct);
+        if (!ImageSignatures.IsPngOrJpeg(bytes))
+            return ValidationProblem(&quot;Only PNG or JPEG images are allowed.&quot;);
+        await _logoStore.SaveAsync(id, bytes, ct);
+        return NoContent();
+    }
+    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+    {
+        _logger.LogWarning(ex, &quot;Logo import blocked or failed for hospital {HospitalId}&quot;, id);
+        return ValidationProblem(&quot;Could not import the logo from that URL.&quot;);   // generic: no oracle
+    }
+}
+</code></pre>
+<p>Return the <strong>same generic error</strong> for &quot;blocked&quot;, &quot;timed out&quot; and &quot;not found&quot; so the endpoint isn&#39;t a port-scanning oracle, and never return the fetched body to the caller unless that&#39;s the feature.</p>
+<h2>7. Defence 4: Network Egress Controls</h2>
+<p>Application checks can have bugs. Network controls limit the blast radius.</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deny-by-default outbound rules (NSG / security groups / Kubernetes NetworkPolicy)</td>
+<td>The API can reach only the database, Key Vault and named partners</td>
+</tr>
+<tr>
+<td>Egress proxy / firewall with an allow-list (e.g. Azure Firewall, a forward proxy)</td>
+<td>URL-fetching components go through a proxy that only allows public, approved destinations</td>
+</tr>
+<tr>
+<td>Separate fetcher service</td>
+<td>Put URL fetching in an isolated service with no access to internal networks or credentials</td>
+</tr>
+<tr>
+<td>Authenticate internal services</td>
+<td>&quot;Internal&quot; must not mean &quot;trusted&quot;; zero-trust internal APIs reduce SSRF impact</td>
+</tr>
+<tr>
+<td>Least-privilege identity</td>
+<td>Even if metadata credentials leak, the managed identity can do little</td>
+</tr>
+</tbody></table>
+<h2>8. Defence 5: Metadata Service Protections (IMDSv2, Azure IMDS)</h2>
+<p>Cloud metadata endpoints are the classic SSRF prize. Providers added protections that block simple <code>GET</code> requests:</p>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Protection</th>
+<th>Why it helps against SSRF</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AWS EC2</td>
+<td><strong>IMDSv2</strong>: session token obtained via a <code>PUT</code> with a special header, then sent on each request; response hop limit</td>
+<td>A typical SSRF can only make <code>GET</code>s with no custom headers. Enforce &quot;IMDSv2 required&quot; and disable IMDSv1</td>
+</tr>
+<tr>
+<td>Azure</td>
+<td>IMDS requires the <code>Metadata: true</code> header and rejects requests containing <code>X-Forwarded-For</code></td>
+<td>Simple SSRF that can&#39;t set headers can&#39;t query it</td>
+</tr>
+<tr>
+<td>GCP</td>
+<td>Requires <code>Metadata-Flavor: Google</code> header</td>
+<td>Same idea</td>
+</tr>
+</tbody></table>
+<p>These are <strong>mitigations</strong>, not fixes: an SSRF that lets the attacker control headers or method still gets through. Check your cloud provider&#39;s current documentation for exact behaviour and enforcement settings. Prefer managed identities scoped to minimal permissions, and block <code>169.254.169.254</code> in your fetcher regardless.</p>
+<h2>9. Webhook URL Validation</h2>
+<p>The Claims platform lets hospitals register webhook URLs to be notified when a claim is approved. That is SSRF by design, so harden it:</p>
+<ul>
+<li>Validate at <strong>registration</strong> (https, public host, default port) <strong>and</strong> at <strong>every delivery</strong> (DNS can change), using the connect-time check from section 5.</li>
+<li>Send only from the isolated fetcher/egress path; no redirects.</li>
+<li>Short timeouts, response body ignored or size-limited.</li>
+<li>Sign webhook payloads (HMAC header) so receivers can verify them; don&#39;t put PHI in the payload, send the claim ID and let the receiver fetch with its own credentials.</li>
+<li>Rate-limit deliveries and disable endpoints after repeated failures.</li>
+<li>Optionally verify ownership (a challenge request the receiver must echo).</li>
+</ul>
+<pre><code class="language-csharp">public async Task&lt;IResult&gt; RegisterWebhook(RegisterWebhookRequest req, WebhookValidator v, CancellationToken ct)
+{
+    if (!await v.IsPublicHttpsUrlAsync(req.Url, ct))
+        return Results.ValidationProblem(new Dictionary&lt;string, string[]&gt;
+        { [&quot;url&quot;] = [&quot;Webhook URL must be a public https endpoint.&quot;] });
+    // persist; delivery uses the &quot;ExternalFetch&quot; client with ConnectCallback checks
+    return Results.Created();
+}
+</code></pre>
+<h2>10. How to Test Your App Safely</h2>
+<p>Test <strong>only</strong> in your own development or test environment. Never point SSRF tests at third-party systems or real cloud metadata of an environment you don&#39;t own.</p>
+<p><strong>Unit tests for the validator and IP rules</strong></p>
+<pre><code class="language-csharp">[Theory]
+[InlineData(&quot;http://cdn.claims.example/logo.png&quot;, false)]          // not https
+[InlineData(&quot;https://cdn.claims.example:8443/logo.png&quot;, false)]    // non-default port
+[InlineData(&quot;https://user:pw@cdn.claims.example/logo.png&quot;, false)] // userinfo
+[InlineData(&quot;https://cdn.claims.example.evil.example/x&quot;, false)]   // suffix trick
+[InlineData(&quot;https://cdn.claims.example/logo.png&quot;, true)]
+public void Validator_enforces_allow_list(string url, bool ok) =&gt;
+    Assert.Equal(ok, _validator.TryValidate(url, out _));
+
+[Theory]
+[InlineData(&quot;127.0.0.1&quot;)] [InlineData(&quot;10.1.2.3&quot;)] [InlineData(&quot;169.254.169.254&quot;)]
+[InlineData(&quot;192.168.1.10&quot;)] [InlineData(&quot;::1&quot;)] [InlineData(&quot;::ffff:10.0.0.1&quot;)]
+public void Internal_addresses_are_blocked(string ip) =&gt;
+    Assert.True(IpRules.IsBlocked(IPAddress.Parse(ip)));
+</code></pre>
+<p><strong>Integration tests</strong></p>
+<ul>
+<li>Start a local test server (e.g. a <code>WebApplicationFactory</code> or a stub on <code>127.0.0.1</code>) and assert the fetcher refuses to connect to it.</li>
+<li>Stub server that returns <code>302</code> to <code>http://127.0.0.1/</code> and assert the redirect is refused.</li>
+<li>Assert that blocked, timed-out and 404 cases return the same error body.</li>
+</ul>
+<p><strong>Other checks</strong></p>
+<ul>
+<li>Code review: search for <code>HttpClient</code>, <code>WebRequest</code>, <code>GetStringAsync</code>, <code>XmlReader</code> with resolvers, HTML-to-PDF libraries, and any place a URL comes from a request or tenant configuration.</li>
+<li>ZAP active scan against your local app includes SSRF-style checks for some parameters; use it as a supplement to targeted tests.</li>
+<li>Monitor egress logs/firewall denies for unexpected internal destinations.</li>
+</ul>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Feature really needs server-side fetching (otherwise use uploads)</li>
+<li><input disabled="" type="checkbox"> https only, default port, no userinfo, exact host allow-list where possible</li>
+<li><input disabled="" type="checkbox"> IP checks in <code>ConnectCallback</code> (handles DNS rebinding), including IPv6 and mapped addresses</li>
+<li><input disabled="" type="checkbox"> Redirects disabled or re-validated per hop</li>
+<li><input disabled="" type="checkbox"> Timeouts and response size limits</li>
+<li><input disabled="" type="checkbox"> Generic errors (no port-scan oracle)</li>
+<li><input disabled="" type="checkbox"> Egress network restrictions; IMDSv2 required / metadata protections understood</li>
+<li><input disabled="" type="checkbox"> Tests for blocked ranges, suffix tricks and redirects</li>
+</ul>
+<h2>11. Practice</h2>
+<ol>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">var uri = new Uri(req.Url);
+var ips = await Dns.GetHostAddressesAsync(uri.Host);
+if (ips.Any(IpRules.IsBlocked)) return BadRequest();
+var html = await _http.GetStringAsync(uri);
+</code></pre>
+<p><em>Answer:</em> Time-of-check/time-of-use: <code>HttpClient</code> resolves again (DNS rebinding), and default redirect following can lead to an internal URL. Move the check into <code>ConnectCallback</code> and disable/re-validate redirects. Also add timeouts and size limits.</p>
+</li>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">if (!req.Url.StartsWith(&quot;https://cdn.claims.example&quot;)) return BadRequest();
+</code></pre>
+<p><em>Answer:</em> <code>https://cdn.claims.example.evil.example/</code> and <code>https://cdn.claims.example@evil.example/</code> pass. Parse with <code>Uri</code> and compare <code>IdnHost</code> exactly; reject userinfo.</p>
+</li>
+<li><p><strong>The import endpoint returns &quot;Connection refused&quot; for some URLs and &quot;Timeout&quot; for others.</strong> Why is that a problem? <em>Answer:</em> It lets an attacker map internal hosts and ports (blind SSRF oracle). Return one generic error.</p>
+</li>
+<li><p><strong>The team enabled IMDSv2 and says SSRF is solved.</strong> Response? <em>Answer:</em> IMDSv2 mitigates metadata theft via simple GET SSRF; internal services and localhost admin endpoints are still reachable. Fix the endpoint and add egress controls.</p>
+</li>
+<li><p><strong>Design question:</strong> a PDF generator renders hospital-supplied HTML with images. What SSRF risks exist and how do you contain them? <em>Answer:</em> The renderer fetches image/CSS URLs from inside your network. Disable network access in the renderer or route through the restricted fetcher, allow-list asset hosts, run it in an isolated container with no internal network access.</p>
+</li>
+</ol>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>SSRF: the server fetches an attacker-influenced URL, reaching internal services, localhost and cloud metadata from a trusted network position.</li>
+<li>Avoid the feature (prefer uploads) or allow-list exact hosts; parse with <code>Uri</code>.</li>
+<li>When accepting arbitrary public URLs, block private, loopback, link-local, CGNAT, multicast and IPv6 equivalents.</li>
+<li>Check the address actually connected in <code>SocketsHttpHandler.ConnectCallback</code>; resolve-then-fetch is vulnerable to DNS rebinding.</li>
+<li>Disable automatic redirects or re-validate each hop.</li>
+<li>Add timeouts, size limits and generic errors to remove oracles.</li>
+<li>Network egress controls and an isolated fetcher limit the blast radius.</li>
+<li>IMDSv2 / Azure IMDS header requirements are mitigations, not fixes.</li>
+<li>Webhooks are SSRF by design; validate at registration and at each delivery.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Validate URL      Uri.TryCreate; Scheme == https; IsDefaultPort; no UserInfo; IdnHost in allow-list
+Block ranges      127/8 10/8 172.16/12 192.168/16 169.254/16 100.64/10 0/8 224/4 240/4
+                  ::1 :: fc00::/7 fe80::/10 ff00::/8; MapToIPv4() for ::ffff:x.x.x.x
+Connect-time      SocketsHttpHandler { ConnectCallback = resolve -&gt; check -&gt; connect -&gt; verify RemoteEndPoint }
+Redirects         AllowAutoRedirect = false; follow manually (max 3), re-validate each Location
+Limits            ConnectTimeout, HttpClient.Timeout, max response bytes, content-type/signature check
+Errors            one generic message; log details server-side
+Network           deny-by-default egress; isolated fetcher; authenticate internal services
+Cloud             AWS IMDSv2 required; Azure IMDS needs Metadata: true; least-privilege identity
+Webhooks          validate on register + on every send; HMAC-signed payload; no PHI
+Test              unit tests for validator/IpRules; local stub servers for redirects; own env only
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain SSRF and list typical vulnerable features</li>
+<li><input disabled="" type="checkbox"> Explain why <code>169.254.169.254</code> and localhost are high-value targets</li>
+<li><input disabled="" type="checkbox"> Implement an exact-host allow-list using <code>Uri</code></li>
+<li><input disabled="" type="checkbox"> Block internal IP ranges including IPv6 and IPv4-mapped addresses</li>
+<li><input disabled="" type="checkbox"> Explain DNS rebinding and use <code>ConnectCallback</code> to check the connected IP</li>
+<li><input disabled="" type="checkbox"> Disable or re-validate redirects</li>
+<li><input disabled="" type="checkbox"> Add timeouts, size limits and generic errors</li>
+<li><input disabled="" type="checkbox"> Describe egress controls and metadata-service protections</li>
+<li><input disabled="" type="checkbox"> Harden a webhook feature</li>
+<li><input disabled="" type="checkbox"> Write unit and integration tests against local stubs</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is SSRF?</strong> A vulnerability where an attacker makes the server send requests to destinations of their choosing, typically internal ones.</li>
+<li><strong>Why is <code>169.254.169.254</code> significant?</strong> It&#39;s the cloud instance metadata address; on some configurations it exposes instance details and temporary credentials.</li>
+<li><strong>Allow-list or block-list?</strong> Allow-list exact hosts whenever possible; block-lists of IP ranges are a fallback for features that must reach arbitrary public hosts.</li>
+<li><strong>What is DNS rebinding in SSRF?</strong> A hostname resolves to a public IP during validation and to an internal IP when the request is made.</li>
+<li><strong>How do you defeat DNS rebinding in .NET?</strong> Validate the resolved and connected IP inside <code>SocketsHttpHandler.ConnectCallback</code>.</li>
+<li><strong>Why are redirects a problem?</strong> An allowed URL can redirect to an internal one; automatic following skips your validation.</li>
+<li><strong>What is blind SSRF?</strong> The response isn&#39;t returned, but timing/errors still reveal internal hosts or trigger internal actions.</li>
+<li><strong>How does IMDSv2 help?</strong> It requires a token obtained with a <code>PUT</code> and a custom header, which simple GET-only SSRF can&#39;t do.</li>
+<li><strong>What does Azure IMDS require?</strong> The <code>Metadata: true</code> header, and it rejects requests with <code>X-Forwarded-For</code>.</li>
+<li><strong>Which IP ranges should be blocked?</strong> Loopback, RFC 1918 private, link-local, CGNAT, unspecified, multicast/reserved and IPv6 equivalents, after normalising mapped addresses.</li>
+<li><strong>Why check the port and userinfo?</strong> Non-default ports reach internal services; userinfo tricks string-based checks.</li>
+<li><strong>How do egress controls help?</strong> They block outbound connections to anything not explicitly allowed, even if application checks fail.</li>
+<li><strong>How do you secure webhooks?</strong> Validate on registration and each delivery, no redirects, timeouts, HMAC-signed payloads, minimal data.</li>
+<li><strong>What&#39;s the safest alternative to &quot;import from URL&quot;?</strong> Let users upload the file directly.</li>
+<li><strong>How do you test for SSRF safely?</strong> Unit tests for validators, integration tests with local stub servers, and scans only against your own environments.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/broken-access-control-and-idor/"><small>← Previous</small>Broken Access Control &amp; IDOR</a>
+          <a class="next" href="../../security/insecure-deserialization-and-mass-assignment/"><small>Next →</small>Insecure Deserialization &amp; Mass Assignment</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

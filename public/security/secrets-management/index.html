@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secrets Management · Security for Developers · Exec Recall</title>
+  <meta name="description" content="Where the Claims platform&#39;s connection strings, API keys, JWT signing keys and certificates should live in development, CI and production; how to remove stored…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/secrets-management/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Secrets Management · Security for Developers · Exec Recall">
+  <meta property="og:description" content="Where the Claims platform&#39;s connection strings, API keys, JWT signing keys and certificates should live in development, CI and production; how to remove stored…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/secrets-management/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Secrets Management · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="Where the Claims platform&#39;s connection strings, API keys, JWT signing keys and certificates should live in development, CI and production; how to remove stored…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Secrets Management","item":"https://execrecall.vercel.app/security/secrets-management/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Secrets Management","description":"Where the Claims platform's connection strings, API keys, JWT signing keys and certificates should live in development, CI and production; how to remove stored…","url":"https://execrecall.vercel.app/security/secrets-management/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/" class="active"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Secrets Management</span></div>
+          <article class="md" id="md"><h1>Secrets Management</h1>
+<p>Where the Claims platform&#39;s connection strings, API keys, JWT signing keys and certificates should live in development, CI and production; how to remove stored secrets altogether with managed identities and OIDC federation; how to rotate them; and what to do when one leaks.</p>
+<h2>1. What Counts as a Secret</h2>
+<p>A <strong>secret</strong> is any value that grants access or proves identity, so that anyone holding it can act as your app.</p>
+<table>
+<thead>
+<tr>
+<th>Secret</th>
+<th>Claims platform example</th>
+<th>Impact if leaked</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Database connection string with password</td>
+<td><code>Server=...;User Id=claims_app;Password=...</code></td>
+<td>Read/modify all patient and claim data</td>
+</tr>
+<tr>
+<td>JWT signing key (symmetric HS256)</td>
+<td><code>Jwt:SigningKey</code></td>
+<td>Attacker mints tokens as any user, including Admin</td>
+</tr>
+<tr>
+<td>Private keys / certificates (<code>.pfx</code>)</td>
+<td>TLS cert, mTLS client cert, token-signing cert</td>
+<td>Impersonate the API or a trusted service</td>
+</tr>
+<tr>
+<td>Cloud credentials</td>
+<td>Storage account key, service principal client secret</td>
+<td>Access to blob storage holding claim documents</td>
+</tr>
+<tr>
+<td>Third-party API keys</td>
+<td>SMS gateway, email provider, hospital directory API</td>
+<td>Abuse billed to you, data access, spam</td>
+</tr>
+<tr>
+<td>Webhook shared secrets</td>
+<td>HMAC secret shared with a hospital system</td>
+<td>Forged webhooks</td>
+</tr>
+<tr>
+<td>Encryption keys</td>
+<td>AES key for column encryption, Data Protection keys</td>
+<td>Decrypt protected data</td>
+</tr>
+<tr>
+<td>OAuth client secrets</td>
+<td>Confidential client for the BFF</td>
+<td>Impersonate the app to the identity provider</td>
+</tr>
+</tbody></table>
+<p><strong>Not secrets:</strong> public keys, the OIDC authority URL, the SPA&#39;s OAuth client id, Key Vault URI, feature flags. Keeping these in normal configuration is fine.</p>
+<h2>2. Why Not in Source, <code>appsettings.json</code> or Front-End Code</h2>
+<pre><code class="language-json">// VULNERABLE: appsettings.json committed to git
+{
+  &quot;ConnectionStrings&quot;: {
+    &quot;ClaimsDb&quot;: &quot;Server=prod-sql01;Database=TechNotesDb;User Id=sa;Password=P@ssw0rd2024!&quot;
+  },
+  &quot;Jwt&quot;: { &quot;SigningKey&quot;: &quot;this-is-my-super-secret-signing-key-123&quot; },
+  &quot;Sms&quot;: { &quot;ApiKey&quot;: &quot;sk_live_51Hxxxx&quot; }
+}
+</code></pre>
+<ul>
+<li><strong>Git never forgets.</strong> Deleting the line in the next commit leaves it in history, in every clone, fork, CI cache and backup.</li>
+<li><strong>Repositories get shared:</strong> contractors, open-sourcing, a public fork, a leaked laptop, a misconfigured CI log.</li>
+<li><strong>Config files get copied</strong> into Docker images, artifacts and support tickets.</li>
+<li><strong>Front-end code is public</strong> (section 10).</li>
+<li>The same secret is often reused across environments, so a dev leak becomes a production incident.</li>
+</ul>
+<pre><code class="language-json">// FIXED: appsettings.json holds only non-secret settings and placeholders
+{
+  &quot;ConnectionStrings&quot;: { &quot;ClaimsDb&quot;: &quot;&quot; },
+  &quot;KeyVault&quot;: { &quot;Uri&quot;: &quot;https://kv-claims-prod.vault.azure.net/&quot; },
+  &quot;Jwt&quot;: { &quot;Issuer&quot;: &quot;https://login.claims.example&quot;, &quot;Audience&quot;: &quot;claims-api&quot; }
+}
+</code></pre>
+<h2>3. Leaked-Secret Incident Patterns</h2>
+<p>Common ways secrets escape (seen repeatedly in public incident reports and secret-scanning statistics):</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Committed config or <code>.env</code> file</td>
+<td><code>.env</code> not in <code>.gitignore</code>; <code>appsettings.Development.json</code> with a real cloud key</td>
+</tr>
+<tr>
+<td>Hard-coded in code or tests</td>
+<td><code>const string ApiKey = &quot;...&quot;</code> in an integration test</td>
+</tr>
+<tr>
+<td>Baked into images</td>
+<td><code>COPY . .</code> copies <code>.env</code> into a public container image; secrets in <code>ENV</code>/<code>ARG</code> layers visible via <code>docker history</code></td>
+</tr>
+<tr>
+<td>CI/CD logs</td>
+<td><code>echo $CONNECTION_STRING</code> for debugging; verbose tool output</td>
+</tr>
+<tr>
+<td>Front-end bundles</td>
+<td><code>REACT_APP_</code>/<code>VITE_</code> variable holding a server-side API key</td>
+</tr>
+<tr>
+<td>Chat, tickets, wikis</td>
+<td>Connection string pasted into a support ticket or team chat</td>
+</tr>
+<tr>
+<td>Public package or gist</td>
+<td>Publishing a package that includes a local config file</td>
+</tr>
+<tr>
+<td>Overly broad, long-lived keys</td>
+<td>Storage account key with full access and no expiry</td>
+</tr>
+</tbody></table>
+<p>Automated scanners crawl public repositories and package registries constantly, so assume a secret pushed to a public location is compromised within minutes.</p>
+<h2>4. Local Development</h2>
+<p><strong>User Secrets</strong> (<code>dotnet user-secrets</code>) store values in your user profile, outside the project folder, and are loaded automatically in the <code>Development</code> environment.</p>
+<pre><code class="language-bash">cd src/ClaimsApi
+dotnet user-secrets init                                     # adds &lt;UserSecretsId&gt; to the .csproj
+dotnet user-secrets set &quot;ConnectionStrings:ClaimsDb&quot; &quot;Server=localhost;Database=TechNotesDb;Trusted_Connection=True;Encrypt=True;TrustServerCertificate=True&quot;
+dotnet user-secrets set &quot;Jwt:SigningKey&quot; &quot;$(openssl rand -base64 48)&quot;
+dotnet user-secrets list
+</code></pre>
+<ul>
+<li>Stored as plain JSON under <code>%APPDATA%\Microsoft\UserSecrets\&lt;id&gt;\secrets.json</code> (Windows) or <code>~/.microsoft/usersecrets/&lt;id&gt;/secrets.json</code>. <strong>Not encrypted</strong>; it only keeps secrets out of the repo.</li>
+<li>Use development-only values (local SQL, test API keys). Never copy production secrets to laptops.</li>
+</ul>
+<p><strong>Environment variables</strong> are read by the default configuration (<code>__</code> maps to <code>:</code>):</p>
+<pre><code class="language-bash">export ConnectionStrings__ClaimsDb=&quot;Server=localhost;Database=TechNotesDb;...&quot;
+export Jwt__SigningKey=&quot;dev-only-key&quot;
+</code></pre>
+<p><strong><code>.env</code> files</strong> (Node, Docker Compose, front-end tooling) must be git-ignored, with a committed template:</p>
+<pre><code class="language-text"># .gitignore
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+secrets.json
+</code></pre>
+<pre><code class="language-text"># .env.example (committed, no real values)
+SMS_API_KEY=
+DB_PASSWORD=
+</code></pre>
+<p>Pre-commit secret scanning (section 8) catches the cases where <code>.gitignore</code> is forgotten.</p>
+<h2>5. Production: Azure Key Vault and Managed Identities</h2>
+<p><strong>Key Vault as a configuration provider</strong> loads secrets into <code>IConfiguration</code> so code reads <code>builder.Configuration[&quot;Jwt:SigningKey&quot;]</code> as usual.</p>
+<pre><code class="language-csharp">// Packages: Azure.Extensions.AspNetCore.Configuration.Secrets, Azure.Identity
+var builder = WebApplication.CreateBuilder(args);
+
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(builder.Configuration[&quot;KeyVault:Uri&quot;]!),
+        new DefaultAzureCredential(),
+        new AzureKeyVaultConfigurationOptions
+        {
+            ReloadInterval = TimeSpan.FromMinutes(30)    // pick up rotated values
+        });
+}
+</code></pre>
+<p>Key Vault secret names can&#39;t contain <code>:</code>, so use <code>--</code>: a secret named <code>Jwt--SigningKey</code> maps to <code>Jwt:SigningKey</code>, and <code>ConnectionStrings--ClaimsDb</code> to <code>ConnectionStrings:ClaimsDb</code>.</p>
+<p><strong>Managed identity: no secret to store.</strong> The best secret is the one that doesn&#39;t exist. Azure gives your App Service / Container App / VM an identity; <code>DefaultAzureCredential</code> gets tokens for it automatically. Grant that identity access to Key Vault, SQL and Storage, and there&#39;s no password anywhere.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant App as Claims API (managed identity)
+    participant IMDS as Azure identity endpoint
+    participant EntraID as Microsoft Entra ID
+    participant SQL as Azure SQL
+    App-&gt;&gt;IMDS: Request token for database.windows.net
+    IMDS-&gt;&gt;EntraID: (platform-managed credential)
+    EntraID--&gt;&gt;App: Short-lived access token
+    App-&gt;&gt;SQL: Connect with token (no password)
+</code></pre>
+<pre><code class="language-text">Passwordless connection strings:
+SQL:     Server=tcp:claims-sql.database.windows.net;Database=TechNotesDb;Authentication=Active Directory Default;Encrypt=True
+Storage: new BlobServiceClient(new Uri(&quot;https://claimsdocs.blob.core.windows.net&quot;), new DefaultAzureCredential())
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Practice</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>One vault per app per environment</td>
+<td>Blast radius; dev can&#39;t read prod</td>
+</tr>
+<tr>
+<td>Azure RBAC on the vault, least privilege (e.g. &quot;Key Vault Secrets User&quot; for read; check current role names)</td>
+<td>App can read, not delete or list everything</td>
+</tr>
+<tr>
+<td>Soft delete + purge protection</td>
+<td>Recover from accidental deletion</td>
+</tr>
+<tr>
+<td>Private endpoint / firewall</td>
+<td>Vault not reachable from the internet</td>
+</tr>
+<tr>
+<td>Diagnostic logs to your SIEM</td>
+<td>Detect unusual secret reads</td>
+</tr>
+<tr>
+<td>Expiry dates on secrets</td>
+<td>Forces rotation</td>
+</tr>
+</tbody></table>
+<p><code>DefaultAzureCredential</code> tries several sources in order (environment, workload identity, managed identity, developer tools). In production consider <code>ManagedIdentityCredential</code> explicitly so it can&#39;t silently fall back to something unexpected.</p>
+<p>Other clouds have equivalents (AWS Secrets Manager / IAM roles, Google Secret Manager / service accounts, HashiCorp Vault).</p>
+<h2>6. Kubernetes Secrets Caveats</h2>
+<table>
+<thead>
+<tr>
+<th>Myth</th>
+<th>Reality</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Kubernetes Secrets are encrypted&quot;</td>
+<td>Values are only <strong>Base64-encoded</strong> in the manifest. Encryption at rest in etcd must be configured (managed clusters often enable it; check)</td>
+</tr>
+<tr>
+<td>&quot;Only my pod can read it&quot;</td>
+<td>Anyone with <code>get secrets</code> RBAC in the namespace, or who can create a pod there, can read it</td>
+</tr>
+<tr>
+<td>&quot;Committing the YAML is fine&quot;</td>
+<td>A <code>Secret</code> manifest in git is a plaintext secret in git</td>
+</tr>
+</tbody></table>
+<p>Better options:</p>
+<ul>
+<li><strong>Secrets Store CSI Driver</strong> with the Azure Key Vault provider: mounts Key Vault secrets into pods; source of truth stays in Key Vault.</li>
+<li><strong>Workload identity</strong> (federated identity for pods) so pods get Azure tokens with no stored credentials.</li>
+<li>If secrets must be in git for GitOps, encrypt them (Sealed Secrets, SOPS) and keep the decryption key out of git.</li>
+<li>Tight RBAC on secrets; avoid passing secrets as environment variables when files are an option (env vars leak into crash dumps and child processes).</li>
+</ul>
+<p>See Cloud &amp; Container Security Basics.</p>
+<h2>7. CI/CD: GitHub Actions Secrets and OIDC Federation</h2>
+<p><strong>Repository/environment secrets</strong> are encrypted, masked in logs, and not passed to workflows triggered from forks. Scope production secrets to a protected <strong>environment</strong> with required reviewers.</p>
+<p>Even better: <strong>don&#39;t store long-lived cloud credentials at all.</strong> With <strong>OIDC federation</strong>, GitHub issues a short-lived token per workflow run; Azure trusts it via a federated credential on an app registration or user-assigned managed identity, scoped to your repo and branch/environment.</p>
+<pre><code class="language-yaml">name: deploy-claims-api
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write      # allow requesting the OIDC token
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production          # protection rules + environment-scoped federated credential
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}          # identifiers, not secrets
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az webapp deploy --resource-group rg-claims --name claims-api --src-path ./publish.zip
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Secret stored in GitHub?</th>
+<th>Lifetime</th>
+<th>Leak impact</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Service principal client secret in <code>secrets.AZURE_CREDENTIALS</code></td>
+<td>Yes</td>
+<td>Months/years</td>
+<td>Usable from anywhere until rotated</td>
+</tr>
+<tr>
+<td><strong>OIDC federation</strong></td>
+<td>No</td>
+<td>Minutes, per run</td>
+<td>Token only valid for that run; trust limited to repo + branch/environment</td>
+</tr>
+</tbody></table>
+<p>Other CI rules: never <code>echo</code> secrets; pin third-party actions to a commit SHA; avoid <code>pull_request_target</code> workflows that check out untrusted code with secrets available; restrict who can edit workflows. Action versions shown here change; check current releases. More in DevSecOps &amp; CI/CD Security.</p>
+<h2>8. Detecting Leaks</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Where it runs</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>GitHub secret scanning</strong></td>
+<td>GitHub (public repos free; private via GitHub Advanced Security / Secret Protection; check current plans)</td>
+<td>Detects known token formats in history; many providers are notified and may revoke automatically</td>
+</tr>
+<tr>
+<td><strong>Push protection</strong></td>
+<td>GitHub, on <code>git push</code></td>
+<td>Blocks pushes containing detected secrets before they land</td>
+</tr>
+<tr>
+<td><strong>gitleaks</strong></td>
+<td>Local pre-commit, CI</td>
+<td>Regex/entropy scanning of commits and files</td>
+</tr>
+<tr>
+<td>Other scanners</td>
+<td>trufflehog, detect-secrets, Azure DevOps / cloud-native scanners</td>
+<td>Similar; some verify whether found keys are live</td>
+</tr>
+</tbody></table>
+<pre><code class="language-bash"># Scan the repository history (command names vary by gitleaks version; check `gitleaks --help`)
+gitleaks git -v .
+# Older versions:
+gitleaks detect --source . -v
+
+# Scan staged changes in a pre-commit hook (older versions: gitleaks protect --staged)
+gitleaks git --pre-commit --staged -v .
+</code></pre>
+<pre><code class="language-yaml"># CI: fail the build on new secrets
+- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }
+- uses: gitleaks/gitleaks-action@v2
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+</code></pre>
+<p>Also scan container images and build artifacts, and review CI logs. Only scan repositories you own or are authorised to scan.</p>
+<h2>9. Rotation and What To Do When a Secret Leaks</h2>
+<p><strong>Rotation strategies</strong></p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Two-secret overlap</strong></td>
+<td>Keep two valid credentials (primary/secondary); move clients to the new one, then revoke the old</td>
+<td>Storage keys, API keys, DB passwords</td>
+</tr>
+<tr>
+<td><strong>Key ring with ids</strong></td>
+<td>Publish multiple signing keys with <code>kid</code>; sign with new, accept old until tokens expire</td>
+<td>JWT signing keys (JWKS), Data Protection</td>
+</tr>
+<tr>
+<td><strong>Versioned secrets</strong></td>
+<td>Key Vault versions; apps reload via <code>ReloadInterval</code> or restart</td>
+<td>Connection strings, third-party keys</td>
+</tr>
+<tr>
+<td><strong>Dynamic/short-lived credentials</strong></td>
+<td>Managed identity tokens, OIDC, Vault dynamic DB users</td>
+<td>Everything possible</td>
+</tr>
+<tr>
+<td><strong>Automated rotation</strong></td>
+<td>Key Vault rotation policies / Event Grid near-expiry events triggering a function</td>
+<td>Keys and secrets with expiry</td>
+</tr>
+</tbody></table>
+<p>Rotation you have never practised will fail during an incident. Rehearse it.</p>
+<p><strong>When a secret leaks: rotate first, then clean history.</strong></p>
+<pre><code class="language-mermaid">graph TD
+    A[&quot;Secret found in a commit, log or bundle&quot;] --&gt; B[&quot;1. Revoke / rotate immediately&quot;]
+    B --&gt; C[&quot;2. Deploy the new secret; confirm the old one no longer works&quot;]
+    C --&gt; D[&quot;3. Investigate: provider and Key Vault logs for use of the old secret&quot;]
+    D --&gt; E[&quot;4. Remove from code; move to vault / managed identity&quot;]
+    E --&gt; F[&quot;5. Optionally rewrite history (git filter-repo / BFG) and purge caches&quot;]
+    F --&gt; G[&quot;6. Post-incident: add scanning, push protection, fix root cause&quot;]
+</code></pre>
+<ul>
+<li>Rewriting history alone is <strong>not</strong> a fix: the secret is already in clones, forks, CI caches and possibly scanners&#39; databases. Treat it as compromised.</li>
+<li>Making a public repo private does not un-leak it.</li>
+<li>If patient data may have been accessed, follow your incident response and breach notification process (see Logging, Monitoring &amp; Incident Response and Protecting Sensitive Data (PII &amp; PHI)).</li>
+</ul>
+<h2>10. Front-End &quot;Secrets&quot; Are Public</h2>
+<p>Everything shipped to the browser (React/Angular bundles, <code>environment.ts</code>, <code>VITE_*</code>/<code>NG_*</code>/<code>REACT_APP_*</code> variables, source maps, mobile app packages) can be read by any user.</p>
+<pre><code class="language-ts">// VULNERABLE: environment.prod.ts in the Angular Claims Portal
+export const environment = {
+  apiUrl: &#39;https://api.claims.example&#39;,
+  smsApiKey: &#39;sk_live_51Hxxxx&#39;,            // visible in main.js to everyone
+};
+</code></pre>
+<pre><code class="language-ts">// FIXED: the browser calls your API; your API holds the key and calls the SMS provider
+await http.post(&#39;/api/notifications/sms&#39;, { claimId: 1007 });
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>OK in front end?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API base URL, OAuth client id, OIDC authority, public analytics/site keys designed to be public</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Third-party API keys with server privileges, client secrets, signing keys, DB credentials</td>
+<td><strong>No</strong>; keep them server-side (BFF or API proxy)</td>
+</tr>
+</tbody></table>
+<p>If a provider issues &quot;publishable&quot; browser keys, restrict them by origin/referrer and scope, and assume they are public. See Front-End Security (Angular &amp; React).</p>
+<h2>11. Practice</h2>
+<ol>
+<li><strong>Spot the problem.</strong> A Dockerfile has <code>ENV Jwt__SigningKey=abc123...</code>. <strong>Answer:</strong> The key is baked into the image metadata and visible to anyone who can pull it. Inject at runtime from Key Vault / the platform.</li>
+<li><strong>Spot the problem.</strong> A developer leaked a storage key in a public commit, then force-pushed to remove it. <strong>Answer:</strong> The key is compromised regardless. Rotate it first, check storage logs for misuse, then clean history; move to managed identity.</li>
+<li><strong>Choose.</strong> The GitHub workflow deploying the Claims API uses a client secret in <code>AZURE_CREDENTIALS</code> that expires in 2 years. <strong>Answer:</strong> Switch to OIDC federation with a federated credential scoped to the repo and <code>production</code> environment.</li>
+<li><strong>Spot the problem.</strong> The React portal&#39;s <code>.env.production</code> contains <code>VITE_HOSPITAL_API_KEY=...</code> for a partner API with full read access. <strong>Answer:</strong> It ends up in the bundle. Call the partner API from the backend.</li>
+<li><strong>Design.</strong> Rotate the HS256 JWT signing key without logging everyone out. <strong>Answer:</strong> Move to a key ring: add the new key, sign new tokens with it, accept both until old tokens expire, then remove the old one (or move to asymmetric RS256/ES256 with JWKS).</li>
+</ol>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Secrets are anything that grants access: connection strings, signing keys, API keys, certificates, cloud credentials.</li>
+<li>Never commit secrets; git history, forks and caches keep them forever.</li>
+<li>Local: user secrets or env vars, git-ignored <code>.env</code> with a committed <code>.env.example</code>, dev-only values.</li>
+<li>Production: Key Vault via the configuration provider, accessed by managed identity; best of all, passwordless connections with no secret.</li>
+<li>Kubernetes Secrets are Base64, not encryption; prefer CSI driver + Key Vault and workload identity.</li>
+<li>CI: environment-scoped secrets, OIDC federation instead of long-lived cloud keys, never echo secrets.</li>
+<li>Scan for leaks with push protection, GitHub secret scanning and gitleaks.</li>
+<li>On a leak: rotate first, verify, investigate, then clean history.</li>
+<li>Anything in a front-end bundle is public.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash">dotnet user-secrets init
+dotnet user-secrets set &quot;Jwt:SigningKey&quot; &quot;&lt;dev value&gt;&quot;
+export ConnectionStrings__ClaimsDb=&quot;...&quot;          # env var: __ = :
+gitleaks git -v .                                  # or: gitleaks detect --source . (older)
+git filter-repo --path appsettings.Production.json --invert-paths   # AFTER rotating
+</code></pre>
+<pre><code class="language-csharp">builder.Configuration.AddAzureKeyVault(new Uri(kvUri), new DefaultAzureCredential(),
+    new AzureKeyVaultConfigurationOptions { ReloadInterval = TimeSpan.FromMinutes(30) });
+// Key Vault secret &quot;Jwt--SigningKey&quot; -&gt; configuration key &quot;Jwt:SigningKey&quot;
+// SQL: Authentication=Active Directory Default (managed identity, no password)
+</code></pre>
+<pre><code class="language-yaml">permissions: { id-token: write, contents: read }
+- uses: azure/login@v2
+  with: { client-id: ..., tenant-id: ..., subscription-id: ... }   # OIDC, no stored secret
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> No secrets in source, <code>appsettings*.json</code>, Dockerfiles, front-end code or CI logs</li>
+<li><input disabled="" type="checkbox"> <code>.gitignore</code> covers <code>.env</code>, local settings, <code>*.pfx</code>; <code>.env.example</code> committed</li>
+<li><input disabled="" type="checkbox"> Developers use user secrets with dev-only values</li>
+<li><input disabled="" type="checkbox"> Production reads secrets from Key Vault using managed identity</li>
+<li><input disabled="" type="checkbox"> SQL and Storage use passwordless (managed identity) connections where possible</li>
+<li><input disabled="" type="checkbox"> CI deploys via OIDC federation; production secrets scoped to protected environments</li>
+<li><input disabled="" type="checkbox"> Push protection and secret scanning enabled; gitleaks in pre-commit or CI</li>
+<li><input disabled="" type="checkbox"> Every secret has an owner, expiry and a rehearsed rotation procedure</li>
+<li><input disabled="" type="checkbox"> Leak runbook: rotate, verify, investigate, clean, improve</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a secret?</strong> Any value that grants access or proves identity, such as passwords, keys, tokens and certificates.</li>
+<li><strong>Why not store secrets in <code>appsettings.json</code>?</strong> It&#39;s committed to source control and copied into builds; history keeps it forever.</li>
+<li><strong>What are user secrets?</strong> A dev-time store outside the project folder, loaded in Development; not encrypted.</li>
+<li><strong>How does ASP.NET Core read Key Vault secrets?</strong> Via <code>AddAzureKeyVault</code> as a configuration provider; <code>--</code> in names maps to <code>:</code>.</li>
+<li><strong>What is a managed identity?</strong> A cloud-managed identity for your app that gets tokens automatically, removing stored credentials.</li>
+<li><strong>What is passwordless database access?</strong> Connecting with a managed identity token (<code>Authentication=Active Directory Default</code>) instead of a password.</li>
+<li><strong>Are Kubernetes Secrets encrypted?</strong> Only Base64-encoded by default; etcd encryption at rest and RBAC must be configured.</li>
+<li><strong>What is OIDC federation in GitHub Actions?</strong> The workflow exchanges a short-lived GitHub-issued token for cloud access, so no long-lived cloud secret is stored.</li>
+<li><strong>What is push protection?</strong> GitHub blocking a push that contains a detected secret.</li>
+<li><strong>First step when a secret leaks?</strong> Revoke or rotate it, then investigate and clean up.</li>
+<li><strong>Why isn&#39;t rewriting git history enough?</strong> Copies exist in clones, forks, caches and scanners; the secret must be treated as compromised.</li>
+<li><strong>How do you rotate a JWT signing key safely?</strong> Use multiple keys identified by <code>kid</code>: sign with the new, accept the old until its tokens expire.</li>
+<li><strong>Can a front end keep an API key secret?</strong> No; everything in the bundle is public. Keep secrets on the server.</li>
+<li><strong>Why avoid secrets in environment variables in containers when possible?</strong> They leak via <code>docker inspect</code>, crash dumps, child processes and logs; mounted files from a vault are safer.</li>
+<li><strong>What is the most secure secret?</strong> One that doesn&#39;t exist: replace it with managed identity or short-lived federated tokens.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/encryption-in-transit-and-at-rest/"><small>← Previous</small>Encryption in Transit &amp; at Rest</a>
+          <a class="next" href="../../security/protecting-sensitive-data-pii-and-phi/"><small>Next →</small>Protecting Sensitive Data (PII &amp; PHI)</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

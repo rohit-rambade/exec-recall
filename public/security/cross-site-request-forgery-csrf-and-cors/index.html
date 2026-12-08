@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cross-Site Request Forgery (CSRF) &amp; CORS · Security for Developers · Exec Recall</title>
+  <meta name="description" content="How CSRF abuses cookies that browsers attach automatically, when a bearer-token API is not exposed to it, and the defences (SameSite cookies, ASP.NET Core…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/cross-site-request-forgery-csrf-and-cors/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Cross-Site Request Forgery (CSRF) &amp; CORS · Security for Developers · Exec Recall">
+  <meta property="og:description" content="How CSRF abuses cookies that browsers attach automatically, when a bearer-token API is not exposed to it, and the defences (SameSite cookies, ASP.NET Core…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/cross-site-request-forgery-csrf-and-cors/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Cross-Site Request Forgery (CSRF) &amp; CORS · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="How CSRF abuses cookies that browsers attach automatically, when a bearer-token API is not exposed to it, and the defences (SameSite cookies, ASP.NET Core…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Cross-Site Request Forgery (CSRF) & CORS","item":"https://execrecall.vercel.app/security/cross-site-request-forgery-csrf-and-cors/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Cross-Site Request Forgery (CSRF) & CORS","description":"How CSRF abuses cookies that browsers attach automatically, when a bearer-token API is not exposed to it, and the defences (SameSite cookies, ASP.NET Core…","url":"https://execrecall.vercel.app/security/cross-site-request-forgery-csrf-and-cors/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/" class="active"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></div>
+          <article class="md" id="md"><h1>Cross-Site Request Forgery (CSRF) &amp; CORS</h1>
+<p>How CSRF abuses cookies that browsers attach automatically, when a bearer-token API is not exposed to it, and the defences (SameSite cookies, ASP.NET Core antiforgery, the XSRF cookie-to-header pattern). Then CORS: what it really is, how preflight works, how to configure it in ASP.NET Core and the misconfigurations that turn it into a vulnerability. Test only applications you own or are authorised to test.</p>
+<h2>1. How CSRF Works</h2>
+<p><strong>Cross-Site Request Forgery</strong>: a malicious site makes the victim&#39;s browser send a request to your app. Because the browser attaches the victim&#39;s cookies automatically, your app sees an authenticated request it never intended to accept.</p>
+<p>Conditions for CSRF:</p>
+<ol>
+<li>The app authenticates with something the browser sends <strong>automatically</strong> (cookies, HTTP Basic, client certificates, sometimes Windows auth).</li>
+<li>There is a state-changing action (approve a claim, change an email address).</li>
+<li>The request has no unpredictable value the attacker can&#39;t know or set (an antiforgery token or a custom header).</li>
+</ol>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant V as Victim browser
+    participant C as Claims Portal (cookie session)
+    participant E as evil.example
+    V-&gt;&gt;C: Log in, receives .Claims.Auth cookie
+    V-&gt;&gt;E: Visits page while still logged in
+    E--&gt;&gt;V: HTML with auto-submitting form to Claims Portal
+    V-&gt;&gt;C: POST /claims/1007/approve + cookie (sent automatically)
+    C--&gt;&gt;V: 200 OK, claim approved as the victim
+</code></pre>
+<p>The attacker never sees the response (same-origin policy blocks reading it). CSRF is about <strong>causing a side effect</strong>, not stealing data.</p>
+<p><strong>Vulnerable endpoint (cookie-authenticated MVC app)</strong></p>
+<pre><code class="language-csharp">[Authorize(Roles = &quot;ClaimsOfficer&quot;)]
+public class ClaimsController(ClaimsDbContext db) : Controller
+{
+    [HttpPost(&quot;/claims/{id:int}/approve&quot;)]
+    public async Task&lt;IActionResult&gt; Approve(int id)          // no antiforgery check
+    {
+        var claim = await db.Claims.FindAsync(id);
+        if (claim is null) return NotFound();
+        claim.Status = ClaimStatus.Approved;
+        await db.SaveChangesAsync();
+        return RedirectToAction(&quot;Details&quot;, new { id });
+    }
+}
+</code></pre>
+<p>A cross-site page could contain a minimal form like this (illustrative only):</p>
+<pre><code class="language-html">&lt;form action=&quot;https://portal.claims.example/claims/1007/approve&quot; method=&quot;post&quot;&gt;
+  &lt;button&gt;Click to win&lt;/button&gt;
+&lt;/form&gt;
+</code></pre>
+<p>Even worse: a <code>GET</code> that changes state (<code>GET /claims/1007/approve</code>) can be triggered by an <code>&lt;img src&gt;</code>. <strong>Never change state on <code>GET</code>.</strong></p>
+<h2>2. When Bearer-Token APIs Are Not Vulnerable</h2>
+<p>The Claims API uses JWTs sent in the <code>Authorization: Bearer ...</code> header. Browsers never add that header on their own; only your JavaScript does, and a cross-site page can&#39;t read your token or make your page&#39;s script send it.</p>
+<table>
+<thead>
+<tr>
+<th>How the API authenticates</th>
+<th>CSRF exposure</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Authorization: Bearer</code> set by JS</td>
+<td>Not vulnerable to classic CSRF</td>
+<td>But the token is readable by any XSS on the page; see &quot;Front-End Security (Angular &amp; React)&quot;</td>
+</tr>
+<tr>
+<td>Cookie (session or JWT in a cookie)</td>
+<td>Vulnerable unless defended</td>
+<td>Includes BFF pattern where the SPA&#39;s backend holds tokens</td>
+</tr>
+<tr>
+<td>Cookie <strong>and</strong> bearer accepted</td>
+<td>Vulnerable via the cookie path</td>
+<td>Make each endpoint accept one scheme</td>
+</tr>
+<tr>
+<td>HTTP Basic / Windows auth / client certs</td>
+<td>Vulnerable (browser resends credentials)</td>
+<td>Common in intranet apps</td>
+</tr>
+</tbody></table>
+<p>Watch for the trap: storing the JWT in a cookie &quot;for safety from XSS&quot; makes it a cookie-authenticated API, so you now need CSRF protection.</p>
+<h2>3. SameSite Cookies</h2>
+<p><code>SameSite</code> tells the browser when to send a cookie on requests initiated by another <strong>site</strong> (registrable domain, e.g. <code>claims.example</code>, not exact origin).</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Sent on cross-site requests?</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Strict</code></td>
+<td>Never; not even on top-level link clicks from another site</td>
+<td>Very sensitive apps; users must navigate inside the app after following an external link</td>
+</tr>
+<tr>
+<td><code>Lax</code></td>
+<td>Only on top-level <code>GET</code> navigations (clicking a link)</td>
+<td>Good default for session cookies; blocks cross-site <code>POST</code> forms, <code>fetch</code>, iframes, images</td>
+</tr>
+<tr>
+<td><code>None</code></td>
+<td>Always (requires <code>Secure</code>)</td>
+<td>Third-party/embedded scenarios, some SSO flows; needs other CSRF defences</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =&gt;
+    {
+        o.Cookie.Name = &quot;__Host-Claims.Auth&quot;;
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        o.Cookie.SameSite = SameSiteMode.Strict;   // or Lax
+        o.SlidingExpiration = true;
+        o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    });
+</code></pre>
+<p><strong>SameSite is not a complete defence:</strong></p>
+<ul>
+<li><code>Lax</code> still allows top-level <code>GET</code> navigations, so state-changing <code>GET</code>s are still exploitable.</li>
+<li>Requests from <strong>same-site</strong> subdomains (e.g. a compromised <code>blog.claims.example</code>) are not cross-site.</li>
+<li>Browser defaults and exceptions have varied over time (some browsers briefly allowed <code>POST</code> shortly after a cookie was set without an explicit <code>SameSite</code>). Set the attribute explicitly and check current browser behaviour.</li>
+</ul>
+<p>Use SameSite <strong>plus</strong> antiforgery tokens for cookie-authenticated apps.</p>
+<h2>4. ASP.NET Core Antiforgery Tokens</h2>
+<p>The antiforgery system issues a token pair: a cookie and a request token (form field or header). The server validates that they match and belong to the current user. An attacker&#39;s page can&#39;t read the token, so it can&#39;t forge the request.</p>
+<p><strong>MVC / Razor Pages</strong></p>
+<pre><code class="language-csharp">builder.Services.AddControllersWithViews(o =&gt;
+{
+    // Validate on all unsafe methods (POST, PUT, PATCH, DELETE) globally
+    o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+
+builder.Services.AddAntiforgery(o =&gt;
+{
+    o.HeaderName = &quot;X-XSRF-TOKEN&quot;;                 // for AJAX calls
+    o.Cookie.Name = &quot;__Host-Claims.Antiforgery&quot;;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+});
+</code></pre>
+<p><strong>Fixed endpoint</strong></p>
+<pre><code class="language-csharp">[HttpPost(&quot;/claims/{id:int}/approve&quot;)]
+[ValidateAntiForgeryToken]                          // explicit; or rely on the global filter
+[Authorize(Policy = &quot;CanApproveClaims&quot;)]
+public async Task&lt;IActionResult&gt; Approve(int id) { /* ... */ }
+</code></pre>
+<pre><code class="language-html">&lt;!-- The form tag helper adds the hidden __RequestVerificationToken automatically for method=&quot;post&quot; --&gt;
+&lt;form asp-action=&quot;Approve&quot; asp-route-id=&quot;@Model.ClaimId&quot; method=&quot;post&quot;&gt;
+    &lt;button type=&quot;submit&quot;&gt;Approve&lt;/button&gt;
+&lt;/form&gt;
+</code></pre>
+<p>Razor Pages validate antiforgery tokens on <code>POST</code> handlers by default.</p>
+<p><strong>Minimal APIs (.NET 8+)</strong></p>
+<p>In .NET 8 and later, minimal API endpoints that bind <strong>form data</strong> (<code>[FromForm]</code>, <code>IFormFile</code>, <code>IFormCollection</code>) get antiforgery validation automatically when <code>app.UseAntiforgery()</code> is in the pipeline. JSON endpoints are not covered by that automatic behaviour. Check the current Microsoft docs, as the details have shifted between releases.</p>
+<pre><code class="language-csharp">builder.Services.AddAntiforgery();
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+// Cookie-authenticated form endpoint: validated automatically
+app.MapPost(&quot;/claims/{id:int}/notes&quot;, ([FromForm] string note, int id) =&gt; Results.Ok());
+
+// Bearer-token API endpoint that accepts files: CSRF not applicable
+app.MapPost(&quot;/api/claims/{id:int}/documents&quot;, UploadDocument)
+   .RequireAuthorization()
+   .DisableAntiforgery();
+</code></pre>
+<p>Only call <code>.DisableAntiforgery()</code> when the endpoint is <strong>not</strong> cookie-authenticated.</p>
+<h2>5. The XSRF Cookie-to-Header Pattern (Angular, axios)</h2>
+<p>For a SPA that uses cookie authentication against its own backend (same site), the common pattern is:</p>
+<ol>
+<li>Server sets a <strong>readable</strong> (non-HttpOnly) cookie <code>XSRF-TOKEN</code> containing the request token.</li>
+<li>The SPA&#39;s HTTP client reads it and sends it back as the <code>X-XSRF-TOKEN</code> header.</li>
+<li>The server validates the header against the antiforgery cookie.</li>
+</ol>
+<p>A cross-site attacker can&#39;t read cookies for your domain, so it can&#39;t set the header.</p>
+<pre><code class="language-csharp">// Issue the readable request token after login / on app load
+app.MapGet(&quot;/api/antiforgery/token&quot;, (IAntiforgery af, HttpContext ctx) =&gt;
+{
+    var tokens = af.GetAndStoreTokens(ctx);
+    ctx.Response.Cookies.Append(&quot;XSRF-TOKEN&quot;, tokens.RequestToken!,
+        new CookieOptions { HttpOnly = false, Secure = true, SameSite = SameSiteMode.Strict });
+    return Results.NoContent();
+}).RequireAuthorization();
+
+// Validate on state-changing JSON endpoints
+app.MapPost(&quot;/api/claims/{id:int}/approve&quot;, async (int id, IAntiforgery af, HttpContext ctx) =&gt;
+{
+    await af.ValidateRequestAsync(ctx);              // throws AntiforgeryValidationException if invalid
+    // ... approve
+    return Results.NoContent();
+}).RequireAuthorization(&quot;CanApproveClaims&quot;);
+</code></pre>
+<p><strong>Angular</strong> — <code>HttpClient</code> has built-in support (reads <code>XSRF-TOKEN</code>, sends <code>X-XSRF-TOKEN</code> on mutating requests to <strong>relative</strong> URLs only):</p>
+<pre><code class="language-ts">// app.config.ts
+provideHttpClient(
+  withXsrfConfiguration({ cookieName: &#39;XSRF-TOKEN&#39;, headerName: &#39;X-XSRF-TOKEN&#39; })
+);
+</code></pre>
+<p><strong>axios</strong> — supports the same cookie/header names; in recent versions it only sends the header to same-origin URLs unless <code>withXSRFToken</code> is set. Check your version&#39;s docs.</p>
+<pre><code class="language-ts">const api = axios.create({
+  baseURL: &#39;/api&#39;,
+  withCredentials: true,
+  xsrfCookieName: &#39;XSRF-TOKEN&#39;,
+  xsrfHeaderName: &#39;X-XSRF-TOKEN&#39;,
+});
+</code></pre>
+<p><strong>Simpler alternative for JSON APIs:</strong> require a custom header (e.g. <code>X-Requested-With</code>) or <code>Content-Type: application/json</code>. Cross-site forms can&#39;t set either, and cross-site <code>fetch</code> with them triggers a CORS preflight your server will reject. This works only if your CORS policy is strict; a token is more robust.</p>
+<h2>6. What CORS Is (and Isn&#39;t)</h2>
+<p>The <strong>same-origin policy</strong> stops script on one origin from reading responses from another. <strong>CORS</strong> lets a server relax that for specific origins: &quot;JavaScript from <code>https://portal.claims.example</code> may read my responses.&quot;</p>
+<table>
+<thead>
+<tr>
+<th>Myth</th>
+<th>Reality</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;CORS protects my API&quot;</td>
+<td>CORS is enforced by <strong>browsers</strong>; curl, Postman and server scripts ignore it. Protection comes from authentication and authorization</td>
+</tr>
+<tr>
+<td>&quot;CORS stops CSRF&quot;</td>
+<td>A simple cross-site <code>POST</code> form is sent <strong>before</strong> CORS has any say; CORS only controls whether the response can be <strong>read</strong> (and whether preflighted requests are sent)</td>
+</tr>
+<tr>
+<td>&quot;A CORS error means the request didn&#39;t reach the server&quot;</td>
+<td>Simple requests do reach the server and run; only the response is hidden</td>
+</tr>
+<tr>
+<td>&quot;<code>*</code> is fine everywhere&quot;</td>
+<td>Fine for public, unauthenticated, read-only data; wrong for patient data</td>
+</tr>
+</tbody></table>
+<p>Misconfigured CORS <strong>weakens</strong> security: if your API returns <code>Access-Control-Allow-Origin: https://evil.example</code> with <code>Access-Control-Allow-Credentials: true</code>, that site can read the victim&#39;s claims using their cookies.</p>
+<h2>7. Preflight</h2>
+<p>A request is &quot;simple&quot; (no preflight) if it uses <code>GET</code>/<code>HEAD</code>/<code>POST</code>, only CORS-safelisted headers, and <code>Content-Type</code> of <code>text/plain</code>, <code>multipart/form-data</code> or <code>application/x-www-form-urlencoded</code>. Anything else (JSON body, <code>Authorization</code> header, <code>PUT</code>/<code>DELETE</code>) triggers a preflight.</p>
+<pre><code class="language-http">OPTIONS /api/claims/1007/approve HTTP/1.1
+Origin: https://portal.claims.example
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://portal.claims.example
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE
+Access-Control-Allow-Headers: authorization, content-type
+Access-Control-Max-Age: 600
+Vary: Origin
+</code></pre>
+<p>If the preflight fails, the browser never sends the real request. <code>Vary: Origin</code> matters when responses differ per origin, so caches don&#39;t serve one origin&#39;s CORS headers to another.</p>
+<h2>8. <code>AddCors</code> Named Policies</h2>
+<pre><code class="language-csharp">const string Portal = &quot;ClaimsPortal&quot;;
+var origins = builder.Configuration.GetSection(&quot;Cors:AllowedOrigins&quot;).Get&lt;string[]&gt;() ?? [];
+
+builder.Services.AddCors(o =&gt;
+{
+    o.AddPolicy(Portal, p =&gt; p
+        .WithOrigins(origins)                                  // exact origins, no trailing slash
+        .WithMethods(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;)
+        .WithHeaders(&quot;Authorization&quot;, &quot;Content-Type&quot;, &quot;X-XSRF-TOKEN&quot;)
+        .WithExposedHeaders(&quot;Location&quot;, &quot;ETag&quot;)
+        .SetPreflightMaxAge(TimeSpan.FromMinutes(10)));
+    // .AllowCredentials() only if the portal uses cookies against this API
+});
+
+var app = builder.Build();
+app.UseRouting();
+app.UseCors(Portal);
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+</code></pre>
+<p>Keep allowed origins in configuration per environment (<code>http://localhost:5173</code> only in Development).</p>
+<h2>9. Common CORS Misconfigurations</h2>
+<p><strong>Vulnerable: reflecting any origin with credentials</strong></p>
+<pre><code class="language-csharp">// BAD: every site on the internet becomes &quot;trusted&quot;, with cookies
+builder.Services.AddCors(o =&gt; o.AddPolicy(&quot;Open&quot;, p =&gt; p
+    .SetIsOriginAllowed(_ =&gt; true)
+    .AllowAnyHeader().AllowAnyMethod()
+    .AllowCredentials()));
+</code></pre>
+<p><strong>Fixed</strong></p>
+<pre><code class="language-csharp">builder.Services.AddCors(o =&gt; o.AddPolicy(&quot;ClaimsPortal&quot;, p =&gt; p
+    .WithOrigins(&quot;https://portal.claims.example&quot;)
+    .WithHeaders(&quot;Content-Type&quot;, &quot;X-XSRF-TOKEN&quot;)
+    .WithMethods(&quot;GET&quot;, &quot;POST&quot;)
+    .AllowCredentials()));
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Misconfiguration</th>
+<th>Why it&#39;s dangerous</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reflecting <code>Origin</code> back with <code>Allow-Credentials: true</code></td>
+<td>Any site can read authenticated responses</td>
+<td>Explicit allow-list</td>
+</tr>
+<tr>
+<td><code>Access-Control-Allow-Origin: *</code> with credentials</td>
+<td>Not allowed by the spec; browsers refuse it and ASP.NET Core throws when you combine <code>AllowAnyOrigin()</code> and <code>AllowCredentials()</code>. Teams then &quot;fix&quot; it by reflecting the origin (above)</td>
+<td>Explicit origins</td>
+</tr>
+<tr>
+<td>Allowing <code>null</code> origin</td>
+<td>Sandboxed iframes and <code>file://</code> pages send <code>Origin: null</code>; anyone can produce it</td>
+<td>Never allow <code>null</code></td>
+</tr>
+<tr>
+<td>Overly broad patterns</td>
+<td><code>EndsWith(&quot;claims.example&quot;)</code> matches <code>evilclaims.example</code>; regex without anchors matches <code>claims.example.evil.example</code></td>
+<td>Exact match; if wildcards are needed use <code>SetIsOriginAllowedToAllowWildcardSubdomains()</code> with <code>https://*.claims.example</code> and understand that every subdomain is trusted</td>
+</tr>
+<tr>
+<td>Trusting all subdomains</td>
+<td>A takeover or XSS on any subdomain becomes a trusted origin</td>
+<td>List the subdomains you actually use</td>
+</tr>
+<tr>
+<td>Allowing <code>http://</code> origins in production</td>
+<td>Network attackers can inject script on the HTTP origin</td>
+<td>HTTPS only</td>
+</tr>
+<tr>
+<td>Treating CORS as auth</td>
+<td>Non-browser clients ignore it</td>
+<td>Authenticate and authorize every request</td>
+</tr>
+</tbody></table>
+<h2>10. Testing CSRF and CORS in Your Own App</h2>
+<p><strong>CSRF</strong></p>
+<ul>
+<li>Code review: find every state-changing endpoint; confirm it uses <code>POST</code>/<code>PUT</code>/<code>DELETE</code> (never <code>GET</code>), and that cookie-authenticated ones validate antiforgery tokens.</li>
+<li>Integration test: a cookie-authenticated <code>POST</code> without a token must fail.</li>
+<li>ZAP: the passive scanner flags forms without anti-CSRF tokens on your local app.</li>
+</ul>
+<pre><code class="language-csharp">[Fact]
+public async Task Approve_without_antiforgery_token_is_rejected()
+{
+    var client = await _factory.CreateLoggedInCookieClientAsync(&quot;officer@cityCare&quot;); // test helper
+    var res = await client.PostAsync(&quot;/claims/1007/approve&quot;, content: null);
+    Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);       // antiforgery failure
+}
+</code></pre>
+<p><strong>CORS</strong></p>
+<pre><code class="language-bash"># Allowed origin: expect Access-Control-Allow-Origin echoing it
+curl -si -X OPTIONS https://localhost:5001/api/claims \
+  -H &quot;Origin: https://portal.claims.example&quot; \
+  -H &quot;Access-Control-Request-Method: GET&quot; | grep -i access-control
+
+# Disallowed origin: expect NO Access-Control-Allow-Origin header
+curl -si https://localhost:5001/api/claims -H &quot;Origin: https://evil.example&quot; | grep -i access-control
+
+# null origin: expect no ACAO
+curl -si https://localhost:5001/api/claims -H &quot;Origin: null&quot; | grep -i access-control
+</code></pre>
+<pre><code class="language-csharp">[Theory]
+[InlineData(&quot;https://evil.example&quot;)]
+[InlineData(&quot;null&quot;)]
+[InlineData(&quot;https://portal.claims.example.evil.example&quot;)]
+public async Task Untrusted_origins_get_no_cors_headers(string origin)
+{
+    var req = new HttpRequestMessage(HttpMethod.Get, &quot;/api/claims&quot;);
+    req.Headers.Add(&quot;Origin&quot;, origin);
+    var res = await _client.SendAsync(req);
+    Assert.False(res.Headers.Contains(&quot;Access-Control-Allow-Origin&quot;));
+}
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> No state change on <code>GET</code></li>
+<li><input disabled="" type="checkbox"> Cookie-authenticated endpoints validate antiforgery tokens; cookies have <code>SameSite</code>, <code>Secure</code>, <code>HttpOnly</code></li>
+<li><input disabled="" type="checkbox"> <code>.DisableAntiforgery()</code> used only on bearer-token endpoints</li>
+<li><input disabled="" type="checkbox"> CORS uses exact origins from config; no reflection, no <code>null</code>, no <code>http://</code> in production</li>
+<li><input disabled="" type="checkbox"> <code>AllowCredentials()</code> only when cookies are really used cross-origin</li>
+<li><input disabled="" type="checkbox"> Tests cover rejected tokens and untrusted origins</li>
+</ul>
+<h2>11. Practice</h2>
+<ol>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">[HttpGet(&quot;/claims/{id}/approve&quot;)]
+[Authorize(Roles = &quot;ClaimsOfficer&quot;)]
+public async Task&lt;IActionResult&gt; Approve(int id) { ... }
+</code></pre>
+<p><em>Answer:</em> State change on <code>GET</code> in a cookie app: an <code>&lt;img&gt;</code> or link on any site triggers it, and <code>SameSite=Lax</code> still sends cookies on top-level <code>GET</code> navigations. Use <code>POST</code> with antiforgery validation.</p>
+</li>
+<li><p><strong>Is this API vulnerable to CSRF?</strong> The Angular portal stores a JWT in memory and sends it in <code>Authorization</code>; the API has no cookie auth. <em>Answer:</em> No classic CSRF, because browsers don&#39;t attach the header automatically. Focus on XSS and token lifetime instead.</p>
+</li>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">p.SetIsOriginAllowed(o =&gt; o.Contains(&quot;claims.example&quot;)).AllowCredentials();
+</code></pre>
+<p><em>Answer:</em> <code>Contains</code> matches <code>https://claims.example.evil.example</code> and <code>https://notclaims.example</code>. Use an exact allow-list.</p>
+</li>
+<li><p><strong>A developer says &quot;we enabled CORS only for our portal, so CSRF is impossible&quot;.</strong> Why is that wrong for a cookie-authenticated form endpoint? <em>Answer:</em> A cross-site HTML form <code>POST</code> is a simple request; it is sent and processed regardless of CORS. CORS only controls reading the response.</p>
+</li>
+<li><p><strong>The SPA gets &quot;CORS error&quot; on <code>POST /api/claims</code> in production but not locally.</strong> Likely causes? <em>Answer:</em> The production origin isn&#39;t in <code>Cors:AllowedOrigins</code> (or has a trailing slash/wrong scheme), <code>UseCors</code> is in the wrong place, or the preflight is rejected by auth middleware.</p>
+</li>
+</ol>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>CSRF exploits credentials the browser sends automatically (cookies, Basic, client certs) to perform state changes; the attacker can&#39;t read the response.</li>
+<li>Bearer tokens set by JavaScript are not exposed to classic CSRF; a JWT stored in a cookie is.</li>
+<li>Never change state on <code>GET</code>.</li>
+<li><code>SameSite=Lax/Strict</code> greatly reduces CSRF but isn&#39;t complete; add antiforgery tokens for cookie apps.</li>
+<li>ASP.NET Core: <code>AutoValidateAntiforgeryToken</code> / <code>[ValidateAntiForgeryToken]</code>, form tag helpers, <code>UseAntiforgery()</code> for minimal APIs (form binding validated automatically in .NET 8+).</li>
+<li>Angular <code>HttpClient</code> and axios implement the <code>XSRF-TOKEN</code> cookie to <code>X-XSRF-TOKEN</code> header pattern.</li>
+<li>CORS relaxes the same-origin policy; it is enforced by browsers and is not access control.</li>
+<li>Never reflect arbitrary origins with credentials, never allow <code>null</code>, use exact origin matching.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">CSRF needs: auto-sent credential + state-changing request + no unpredictable token
+Defences:   POST/PUT/DELETE only for changes
+            Cookie: HttpOnly; Secure; SameSite=Lax|Strict; __Host- prefix
+            Antiforgery: AddAntiforgery + AutoValidateAntiforgeryToken / UseAntiforgery
+            SPA: XSRF-TOKEN cookie (readable) -&gt; X-XSRF-TOKEN header -&gt; IAntiforgery.ValidateRequestAsync
+            Bearer-only API: .DisableAntiforgery() is fine
+
+CORS:       AddCors(o =&gt; o.AddPolicy(&quot;ClaimsPortal&quot;, p =&gt; p.WithOrigins(&quot;https://portal.claims.example&quot;)
+                .WithMethods(...).WithHeaders(...)));   app.UseCors(&quot;ClaimsPortal&quot;);
+Preflight:  OPTIONS + Origin + Access-Control-Request-Method/Headers
+Never:      SetIsOriginAllowed(_ =&gt; true) + AllowCredentials(); allow &quot;null&quot;; EndsWith/Contains matching
+Test:       curl -H &quot;Origin: https://evil.example&quot; -&gt; no ACAO; POST without token -&gt; 400
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Draw the CSRF sequence for a cookie-authenticated app</li>
+<li><input disabled="" type="checkbox"> Explain why bearer-token APIs aren&#39;t vulnerable to classic CSRF</li>
+<li><input disabled="" type="checkbox"> Configure cookies with <code>SameSite</code>, <code>Secure</code>, <code>HttpOnly</code></li>
+<li><input disabled="" type="checkbox"> Add global antiforgery validation in MVC and <code>UseAntiforgery()</code> for minimal APIs</li>
+<li><input disabled="" type="checkbox"> Implement the XSRF cookie-to-header pattern for Angular or axios</li>
+<li><input disabled="" type="checkbox"> Explain the same-origin policy, CORS and preflight</li>
+<li><input disabled="" type="checkbox"> Configure a named CORS policy from configuration</li>
+<li><input disabled="" type="checkbox"> Recognise reflected-origin, <code>null</code> origin and broad-pattern misconfigurations</li>
+<li><input disabled="" type="checkbox"> Write tests for missing CSRF tokens and untrusted origins</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is CSRF?</strong> An attack where another site makes the victim&#39;s browser send an authenticated request (using auto-attached cookies) that performs an action the user didn&#39;t intend.</li>
+<li><strong>Can CSRF read data?</strong> No; the same-origin policy hides the response. It causes side effects.</li>
+<li><strong>Why aren&#39;t bearer-token APIs vulnerable to CSRF?</strong> Browsers don&#39;t attach the <code>Authorization</code> header automatically; only your own script can.</li>
+<li><strong>What does <code>SameSite=Lax</code> do?</strong> Sends the cookie on same-site requests and cross-site top-level <code>GET</code> navigations only, blocking cross-site <code>POST</code>s, iframes and subresource requests.</li>
+<li><strong>Is SameSite enough?</strong> Not on its own: state-changing <code>GET</code>s, same-site subdomains and browser differences remain. Combine with tokens.</li>
+<li><strong>How do ASP.NET Core antiforgery tokens work?</strong> A cookie token and a request token (form field or header) are issued together and validated as a matching pair for the user.</li>
+<li><strong>What changed for minimal APIs in .NET 8?</strong> Endpoints binding form data are validated automatically when <code>UseAntiforgery()</code> is used; <code>.DisableAntiforgery()</code> opts out.</li>
+<li><strong>Explain the XSRF-TOKEN pattern.</strong> The server sets a readable cookie; the SPA copies it into an <code>X-XSRF-TOKEN</code> header; cross-site pages can&#39;t read the cookie to forge the header.</li>
+<li><strong>What is CORS?</strong> A browser mechanism letting a server allow specific other origins to read its responses.</li>
+<li><strong>Does CORS prevent CSRF?</strong> No; simple cross-site requests are sent anyway. CORS only controls reading responses and whether preflighted requests are sent.</li>
+<li><strong>What triggers a preflight?</strong> Non-simple methods, non-safelisted headers (e.g. <code>Authorization</code>) or content types like <code>application/json</code>.</li>
+<li><strong>Why can&#39;t you combine <code>*</code> with credentials?</strong> The spec forbids it; browsers reject the response because it would let any site make credentialed reads.</li>
+<li><strong>Why is allowing the <code>null</code> origin dangerous?</strong> Any attacker can produce <code>Origin: null</code> from a sandboxed iframe or local file.</li>
+<li><strong>What&#39;s wrong with <code>origin.EndsWith(&quot;claims.example&quot;)</code>?</strong> It matches attacker domains like <code>evilclaims.example</code>; use exact matching.</li>
+<li><strong>How do you test CORS?</strong> Send requests with allowed, disallowed and <code>null</code> <code>Origin</code> headers and assert which responses carry <code>Access-Control-Allow-Origin</code>.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/content-security-policy-and-security-headers/"><small>← Previous</small>Content Security Policy &amp; Security Headers</a>
+          <a class="next" href="../../security/broken-access-control-and-idor/"><small>Next →</small>Broken Access Control &amp; IDOR</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Coding in ASP.NET Core · Security for Developers · Exec Recall</title>
+  <meta name="description" content="A hardening walkthrough of the Claims API Program.cs: transport, authentication and a deny-by-default fallback policy, input validation, safe error output…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/secure-coding-in-aspnet-core/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Secure Coding in ASP.NET Core · Security for Developers · Exec Recall">
+  <meta property="og:description" content="A hardening walkthrough of the Claims API Program.cs: transport, authentication and a deny-by-default fallback policy, input validation, safe error output…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/secure-coding-in-aspnet-core/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Secure Coding in ASP.NET Core · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="A hardening walkthrough of the Claims API Program.cs: transport, authentication and a deny-by-default fallback policy, input validation, safe error output…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Secure Coding in ASP.NET Core","item":"https://execrecall.vercel.app/security/secure-coding-in-aspnet-core/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Secure Coding in ASP.NET Core","description":"A hardening walkthrough of the Claims API Program.cs: transport, authentication and a deny-by-default fallback policy, input validation, safe error output…","url":"https://execrecall.vercel.app/security/secure-coding-in-aspnet-core/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/" class="active"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Secure Coding in ASP.NET Core</span></div>
+          <article class="md" id="md"><h1>Secure Coding in ASP.NET Core</h1>
+<p>A hardening walkthrough of the Claims API <code>Program.cs</code>: transport, authentication and a deny-by-default fallback policy, input validation, safe error output, rate and size limits, antiforgery, CORS, security headers, Data Protection keys, safe logging, cookies, Kestrel limits and health checks. It ends with a full before/after <code>Program.cs</code> and a hardening checklist.</p>
+<p>This page goes deeper than &quot;API Security Essentials&quot; in the Web API section; the defaults and numbers there still apply. Check the current Microsoft docs for API changes between .NET versions, and only test systems you own or are authorised to test.</p>
+<h2>1. The Starting Point: an Unhardened Program.cs</h2>
+<p>Most real-world API weaknesses are not exotic bugs but missing defaults. This is a typical &quot;it works on my machine&quot; Claims API:</p>
+<pre><code class="language-csharp">// BEFORE: works, but almost every line is a security gap
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;TechNotesDb&quot;)));
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+builder.Services.AddCors(o =&gt; o.AddDefaultPolicy(p =&gt;
+    p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));        // any site
+builder.Services.AddAuthentication().AddJwtBearer(o =&gt;
+{
+    o.RequireHttpsMetadata = false;                                 // tokens over HTTP
+    o.TokenValidationParameters = new()
+    {
+        ValidateIssuer = false, ValidateAudience = false,           // any issuer
+        IssuerSigningKey = new SymmetricSecurityKey(&quot;secret&quot;u8.ToArray())  // weak, in code
+    };
+});
+builder.Services.AddAuthorization();                                // no fallback policy
+
+var app = builder.Build();
+
+app.UseDeveloperExceptionPage();                                    // stack traces in prod
+app.MapOpenApi();                                                   // public API map
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();                                               // forgotten [Authorize] = public
+app.MapGet(&quot;/health&quot;, (ClaimsDbContext db) =&gt;
+    new { db.Database.GetConnectionString(), Status = &quot;OK&quot; });      // leaks secrets
+app.Run();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No HTTPS/HSTS, <code>RequireHttpsMetadata = false</code></td>
+<td>Tokens and PHI readable on the network</td>
+</tr>
+<tr>
+<td>Issuer/audience not validated, hard-coded weak key</td>
+<td>Forged or foreign tokens accepted</td>
+</tr>
+<tr>
+<td>No fallback policy</td>
+<td>Any controller without <code>[Authorize]</code> is public</td>
+</tr>
+<tr>
+<td>Developer exception page everywhere</td>
+<td>Stack traces, SQL and file paths leak</td>
+</tr>
+<tr>
+<td><code>AllowAnyOrigin</code></td>
+<td>Any website&#39;s script can call the API from a user&#39;s browser</td>
+</tr>
+<tr>
+<td>OpenAPI mapped in production</td>
+<td>Free reconnaissance for attackers</td>
+</tr>
+<tr>
+<td>No rate, size or time limits</td>
+<td>Brute force, scraping and resource exhaustion</td>
+</tr>
+<tr>
+<td>Health endpoint returns the connection string</td>
+<td>Credential disclosure</td>
+</tr>
+</tbody></table>
+<p>The rest of the page fixes these one at a time.</p>
+<h2>2. HTTPS and HSTS</h2>
+<pre><code class="language-csharp">builder.Services.AddHsts(o =&gt;
+{
+    o.MaxAge = TimeSpan.FromDays(365);
+    o.IncludeSubDomains = true;
+});
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();               // first, if behind a proxy that terminates TLS
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+app.UseHttpsRedirection();
+</code></pre>
+<ul>
+<li>For an API, redirects are a safety net only: a client that called <code>http://</code> has already sent its token. In production, listen on HTTPS only (or behind a proxy that only accepts HTTPS) and treat plain HTTP as an error.</li>
+<li>Behind a load balancer, configure <code>ForwardedHeadersOptions</code> with the <strong>known proxy addresses</strong>; trusting <code>X-Forwarded-*</code> from anyone lets callers spoof their IP (which breaks rate limiting and audit logs) and scheme.</li>
+<li>Keep <code>RequireHttpsMetadata = true</code> (the default) on JWT bearer and OpenID Connect handlers.</li>
+</ul>
+<pre><code class="language-csharp">builder.Services.Configure&lt;ForwardedHeadersOptions&gt;(o =&gt;
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownProxies.Add(IPAddress.Parse(&quot;10.0.0.4&quot;));   // your ingress, not &quot;everyone&quot;
+});
+</code></pre>
+<h2>3. Authentication and a Deny-by-Default Fallback Policy</h2>
+<p><strong>Authentication</strong> - validate everything about the token (see &quot;JWT Security&quot; for the details):</p>
+<pre><code class="language-csharp">builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =&gt;
+    {
+        o.MapInboundClaims = false;                         // keep &quot;sub&quot;, &quot;role&quot; as-is
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = builder.Configuration[&quot;Jwt:Issuer&quot;],
+            ValidAudience = builder.Configuration[&quot;Jwt:Audience&quot;],
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Convert.FromBase64String(builder.Configuration[&quot;Jwt:SigningKey&quot;]!)), // from Key Vault
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            ClockSkew = TimeSpan.FromSeconds(30),
+            RoleClaimType = &quot;role&quot;,
+            NameClaimType = &quot;sub&quot;
+        };
+    });
+</code></pre>
+<p><strong>Authorization</strong> - the <strong>fallback policy</strong> applies to every endpoint that has no authorization metadata of its own. With it, forgetting <code>[Authorize]</code> means &quot;authenticated users only&quot; instead of &quot;public&quot;.</p>
+<pre><code class="language-csharp">builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build())
+    .AddPolicy(&quot;CanApproveClaims&quot;, p =&gt; p.RequireRole(&quot;Admin&quot;, &quot;ClaimsOfficer&quot;))
+    .AddPolicy(&quot;AdminOnly&quot;, p =&gt; p.RequireRole(&quot;Admin&quot;));
+</code></pre>
+<pre><code class="language-csharp">[AllowAnonymous]                                   // explicit, easy to grep and review
+[HttpPost(&quot;api/auth/login&quot;)]
+public Task&lt;IActionResult&gt; Login(LoginRequest req) { ... }
+
+[Authorize(Policy = &quot;CanApproveClaims&quot;)]
+[HttpPost(&quot;api/claims/{id:int}/approve&quot;)]
+public Task&lt;IActionResult&gt; Approve(int id) { ... }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Applies to</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DefaultPolicy</code></td>
+<td>Endpoints with a bare <code>[Authorize]</code></td>
+<td>What &quot;authorized&quot; means by default</td>
+</tr>
+<tr>
+<td><code>FallbackPolicy</code></td>
+<td>Endpoints with <strong>no</strong> auth metadata</td>
+<td>Deny by default</td>
+</tr>
+<tr>
+<td><code>[AllowAnonymous]</code></td>
+<td>Opts out of both</td>
+<td>Login, refresh, liveness probe only</td>
+</tr>
+</tbody></table>
+<p>Role checks are function-level. Object-level checks (an officer may only see claims for their <code>hospital_id</code>) still need resource-based authorization; see &quot;Broken Access Control &amp; IDOR&quot; and &quot;Authorization Models&quot;.</p>
+<h2>4. Input Validation</h2>
+<p>Validation is a security control: it shrinks what an attacker can send. It does <strong>not</strong> replace parameterised queries or output encoding.</p>
+<p><strong>DataAnnotations on request DTOs</strong> (never bind EF entities; see &quot;Insecure Deserialization &amp; Mass Assignment&quot;):</p>
+<pre><code class="language-csharp">public sealed record CreateClaimRequest(
+    [property: Range(1, int.MaxValue)] int PolicyId,
+    [property: Range(1, int.MaxValue)] int HospitalId,
+    [property: Range(typeof(decimal), &quot;1&quot;, &quot;10000000&quot;)] decimal Amount,
+    [property: Required, StringLength(500)] string Description,
+    DateOnly ClaimDate);
+</code></pre>
+<p>With <code>[ApiController]</code>, invalid model state automatically returns <code>400</code> with a <code>ValidationProblemDetails</code> body, before your action runs. For minimal APIs, .NET 10 adds built-in validation via <code>builder.Services.AddValidation()</code> (check the current docs for the exact behaviour); otherwise use an endpoint filter.</p>
+<p><strong>FluentValidation</strong> for richer rules:</p>
+<pre><code class="language-csharp">public sealed class CreateClaimValidator : AbstractValidator&lt;CreateClaimRequest&gt;
+{
+    public CreateClaimValidator(TimeProvider clock)
+    {
+        RuleFor(x =&gt; x.Amount).GreaterThan(0).LessThanOrEqualTo(10_000_000);
+        RuleFor(x =&gt; x.Description).NotEmpty().MaximumLength(500);
+        RuleFor(x =&gt; x.ClaimDate)
+            .LessThanOrEqualTo(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime))
+            .WithMessage(&quot;Claim date cannot be in the future.&quot;);
+    }
+}
+
+builder.Services.AddValidatorsFromAssemblyContaining&lt;CreateClaimValidator&gt;();
+</code></pre>
+<p>Rules of thumb:</p>
+<ul>
+<li>Allow-list (what is valid) beats block-list (what looks evil). Validate type, length, range, format and allowed values.</li>
+<li>Validate on the server even if the React/Angular portal already did; anything in the browser can be bypassed.</li>
+<li>Reject unknown enum values and unexpected properties where it matters (<code>JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow</code>).</li>
+<li>Sort/filter fields must map through an allow-list, never into SQL.</li>
+</ul>
+<h2>5. Safe Error Output: ProblemDetails and UseExceptionHandler</h2>
+<pre><code class="language-csharp">builder.Services.AddProblemDetails(o =&gt;
+{
+    o.CustomizeProblemDetails = ctx =&gt;
+        ctx.ProblemDetails.Extensions[&quot;traceId&quot;] = ctx.HttpContext.TraceIdentifier;
+});
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();     // implicit in Development anyway
+}
+else
+{
+    app.UseExceptionHandler();           // uses ProblemDetails, no stack trace
+}
+app.UseStatusCodePages();                // ProblemDetails for bare 404/405 too
+</code></pre>
+<pre><code class="language-http">HTTP/1.1 500 Internal Server Error
+Content-Type: application/problem+json
+
+{
+  &quot;type&quot;: &quot;https://tools.ietf.org/html/rfc9110#section-15.6.1&quot;,
+  &quot;title&quot;: &quot;An error occurred while processing your request.&quot;,
+  &quot;status&quot;: 500,
+  &quot;traceId&quot;: &quot;00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01&quot;
+}
+</code></pre>
+<ul>
+<li>The <code>traceId</code> lets support find the full exception in the logs without showing it to the caller.</li>
+<li>Never put <code>exception.Message</code> into the response: EF and SQL messages can include table names, column names and values.</li>
+<li>Use an <code>IExceptionHandler</code> to map known domain exceptions (<code>ClaimNotFoundException</code> to 404) while letting everything else become a generic 500.</li>
+</ul>
+<h2>6. Rate Limiting</h2>
+<pre><code class="language-csharp">builder.Services.AddRateLimiter(o =&gt;
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Per-user (or per-IP when anonymous) global limit
+    o.GlobalLimiter = PartitionedRateLimiter.Create&lt;HttpContext, string&gt;(ctx =&gt;
+        RateLimitPartition.GetFixedWindowLimiter(
+            ctx.User.FindFirst(&quot;sub&quot;)?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? &quot;anon&quot;,
+            _ =&gt; new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+
+    // Tight limit for credential endpoints
+    o.AddFixedWindowLimiter(&quot;login&quot;, l =&gt;
+    {
+        l.PermitLimit = 5;
+        l.Window = TimeSpan.FromMinutes(1);
+        l.QueueLimit = 0;
+    });
+
+    o.OnRejected = (ctx, _) =&gt;
+    {
+        ctx.HttpContext.RequestServices.GetRequiredService&lt;ILogger&lt;Program&gt;&gt;()
+            .LogWarning(&quot;Rate limit hit on {Path}&quot;, ctx.HttpContext.Request.Path);
+        return ValueTask.CompletedTask;
+    };
+});
+
+app.UseRateLimiter();                                // after UseAuthentication for per-user keys
+app.MapPost(&quot;/api/auth/login&quot;, Login).AllowAnonymous().RequireRateLimiting(&quot;login&quot;);
+</code></pre>
+<p>In-process limits are per instance; with several replicas, also limit at the gateway (Azure API Management, Front Door, a WAF). Rate limits do not replace account lockout or MFA (see &quot;Authentication Done Right&quot;).</p>
+<h2>7. Request Size Limits, Timeouts and Kestrel Limits</h2>
+<pre><code class="language-csharp">builder.WebHost.ConfigureKestrel(k =&gt;
+{
+    k.AddServerHeader = false;                                   // no &quot;Server: Kestrel&quot;
+    k.Limits.MaxRequestBodySize = 1 * 1024 * 1024;               // 1 MB for JSON
+    k.Limits.MaxRequestHeadersTotalSize = 32 * 1024;
+    k.Limits.MaxRequestHeaderCount = 50;
+    k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(15);
+    k.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(1);
+    k.Limits.MaxConcurrentConnections = 1000;
+    k.Limits.MinRequestBodyDataRate = new MinDataRate(240, TimeSpan.FromSeconds(5)); // slow-body defence
+});
+
+builder.Services.AddRequestTimeouts(o =&gt;
+    o.DefaultPolicy = new RequestTimeoutPolicy { Timeout = TimeSpan.FromSeconds(30) });
+
+builder.Services.Configure&lt;JsonOptions&gt;(o =&gt; o.SerializerOptions.MaxDepth = 32);
+</code></pre>
+<pre><code class="language-csharp">[HttpPost(&quot;api/claims/{id:int}/documents&quot;)]
+[RequestSizeLimit(10 * 1024 * 1024)]                     // larger limit only where needed
+[RequestFormLimits(MultipartBodyLengthLimit = 10 * 1024 * 1024)]
+public Task&lt;IActionResult&gt; Upload(int id, IFormFile file) { ... }
+</code></pre>
+<p>Page sizes are also a limit: clamp <code>pageSize</code> to a maximum (for example 100) in code. File content checks are covered in &quot;File Upload Security&quot;.</p>
+<h2>8. Antiforgery for Cookie-Authenticated Apps</h2>
+<p>The Claims API uses bearer tokens, which browsers do not attach automatically, so CSRF does not apply to it. It <strong>does</strong> apply if you add Razor Pages, MVC views, or a BFF that authenticates the SPA with a cookie.</p>
+<pre><code class="language-csharp">builder.Services.AddAntiforgery(o =&gt;
+{
+    o.HeaderName = &quot;X-XSRF-TOKEN&quot;;                     // Angular&#39;s HttpClient sends this
+    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+});
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();                                  // validates form posts on minimal APIs (.NET 8+)
+
+// MVC/Razor: validate all unsafe methods globally
+builder.Services.AddControllersWithViews(o =&gt;
+    o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+</code></pre>
+<p>See &quot;Cross-Site Request Forgery (CSRF) &amp; CORS&quot; for the full picture.</p>
+<h2>9. CORS Policy</h2>
+<pre><code class="language-csharp">const string Portal = &quot;ClaimsPortal&quot;;
+var origins = builder.Configuration.GetSection(&quot;Cors:AllowedOrigins&quot;).Get&lt;string[]&gt;() ?? [];
+
+builder.Services.AddCors(o =&gt; o.AddPolicy(Portal, p =&gt; p
+    .WithOrigins(origins)                            // https://portal.claims.example
+    .WithMethods(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;)
+    .WithHeaders(&quot;Authorization&quot;, &quot;Content-Type&quot;, &quot;Idempotency-Key&quot;)
+    .WithExposedHeaders(&quot;Location&quot;, &quot;Retry-After&quot;)));
+
+app.UseCors(Portal);
+</code></pre>
+<ul>
+<li>Never <code>SetIsOriginAllowed(_ =&gt; true)</code> with <code>AllowCredentials()</code>.</li>
+<li>Keep <code>http://localhost:5173</code> in <code>appsettings.Development.json</code> only.</li>
+<li>CORS is not authorization: curl ignores it.</li>
+</ul>
+<h2>10. Security Headers Middleware</h2>
+<pre><code class="language-csharp">app.Use(async (ctx, next) =&gt;
+{
+    ctx.Response.OnStarting(() =&gt;
+    {
+        var h = ctx.Response.Headers;
+        h.XContentTypeOptions = &quot;nosniff&quot;;
+        h.XFrameOptions = &quot;DENY&quot;;
+        h.ContentSecurityPolicy = &quot;default-src &#39;none&#39;; frame-ancestors &#39;none&#39;&quot;;
+        h[&quot;Referrer-Policy&quot;] = &quot;no-referrer&quot;;
+        h[&quot;Permissions-Policy&quot;] = &quot;camera=(), microphone=(), geolocation=()&quot;;
+        h[&quot;Cross-Origin-Resource-Policy&quot;] = &quot;same-site&quot;;
+        if (ctx.Request.Path.StartsWithSegments(&quot;/api&quot;))
+            h.CacheControl = &quot;no-store&quot;;                   // PHI must not be cached
+        return Task.CompletedTask;
+    });
+    await next();
+});
+</code></pre>
+<p><code>OnStarting</code> makes sure headers are added even when a later middleware writes the response. For HTML apps, the CSP needs real work; see &quot;Content Security Policy &amp; Security Headers&quot;.</p>
+<h2>11. Data Protection Keys in Production</h2>
+<p>ASP.NET Core Data Protection encrypts auth cookies, antiforgery tokens, TempData and anything you protect with <code>IDataProtector</code>. By default keys live on the local file system (or in-memory in some container setups), which breaks in production:</p>
+<ul>
+<li>multiple instances each generate <strong>different</strong> keys, so a cookie from instance A fails on instance B;</li>
+<li>containers lose keys on restart, logging everyone out;</li>
+<li>keys stored unencrypted on disk can be read by anyone with file access.</li>
+</ul>
+<pre><code class="language-csharp">// Packages: Azure.Extensions.AspNetCore.DataProtection.Blobs, Azure.Extensions.AspNetCore.DataProtection.Keys
+var credential = new DefaultAzureCredential();          // managed identity in Azure
+
+builder.Services.AddDataProtection()
+    .SetApplicationName(&quot;ClaimsPlatform&quot;)               // same name across instances that share keys
+    .PersistKeysToAzureBlobStorage(
+        new Uri(&quot;https://claimsstore.blob.core.windows.net/dataprotection/keys.xml&quot;), credential)
+    .ProtectKeysWithAzureKeyVault(
+        new Uri(&quot;https://claims-kv.vault.azure.net/keys/dataprotection&quot;), credential);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Where keys live</th>
+<th>Encrypted at rest by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Default</td>
+<td>Local folder / user profile</td>
+<td>DPAPI on Windows only</td>
+</tr>
+<tr>
+<td><code>PersistKeysToAzureBlobStorage</code> + <code>ProtectKeysWithAzureKeyVault</code></td>
+<td>Blob container</td>
+<td>Key Vault key</td>
+</tr>
+<tr>
+<td><code>PersistKeysToDbContext</code></td>
+<td>Your database</td>
+<td>Add <code>ProtectKeysWith...</code></td>
+</tr>
+<tr>
+<td><code>PersistKeysToStackExchangeRedis</code></td>
+<td>Redis</td>
+<td>Add <code>ProtectKeysWith...</code></td>
+</tr>
+</tbody></table>
+<p>Data Protection is for short-lived, app-internal secrets. It is not a general-purpose encryption scheme for long-term data; see &quot;Encryption in Transit &amp; at Rest&quot;.</p>
+<h2>12. Secure Cookie Configuration</h2>
+<p>If any part of the platform uses cookies (a BFF, Razor admin pages):</p>
+<pre><code class="language-csharp">builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =&gt;
+    {
+        o.Cookie.Name = &quot;__Host-claims&quot;;                 // __Host-: Secure, Path=/, no Domain
+        o.Cookie.HttpOnly = true;                        // not readable from JavaScript
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        o.Cookie.SameSite = SameSiteMode.Strict;         // or Lax if needed for top-level OIDC returns
+        o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        o.SlidingExpiration = true;
+        o.Events.OnRedirectToLogin = ctx =&gt;              // APIs: 401, not a 302 to a login page
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+    });
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Protects against</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HttpOnly</code></td>
+<td>Cookie theft through XSS</td>
+</tr>
+<tr>
+<td><code>Secure</code></td>
+<td>Sending the cookie over plain HTTP</td>
+</tr>
+<tr>
+<td><code>SameSite=Strict/Lax</code></td>
+<td>Most CSRF</td>
+</tr>
+<tr>
+<td><code>__Host-</code> prefix</td>
+<td>Cookie injection from subdomains</td>
+</tr>
+<tr>
+<td>Short expiry</td>
+<td>Long-lived stolen sessions</td>
+</tr>
+</tbody></table>
+<h2>13. Safe Logging</h2>
+<pre><code class="language-csharp">// BAD
+logger.LogInformation(&quot;Login {User} with password {Password}&quot;, req.Email, req.Password);
+logger.LogInformation(&quot;Claim created: {@Claim}&quot;, claimEntity);   // dumps patient name, diagnosis
+
+// GOOD
+logger.LogInformation(&quot;Claim {ClaimId} created by {UserId} for hospital {HospitalId}&quot;,
+    claim.ClaimId, userId, claim.HospitalId);
+</code></pre>
+<ul>
+<li>Log identifiers, not personal data. Never log passwords, tokens, refresh tokens, API keys or connection strings.</li>
+<li>If you enable <code>AddHttpLogging</code>, keep <code>LoggingFields</code> minimal and do not log request or response bodies on PHI endpoints. Headers not explicitly allow-listed (including <code>Authorization</code>) are redacted.</li>
+<li>Use <code>Microsoft.Extensions.Compliance.Redaction</code> to redact classified fields consistently.</li>
+<li>Log user-controlled strings as structured properties, never concatenated into the message template (avoids log forging and keeps queries reliable).</li>
+</ul>
+<p>Full treatment in &quot;Logging, Monitoring &amp; Incident Response&quot;.</p>
+<h2>14. Data Access: EF Core Parameterisation Recap</h2>
+<pre><code class="language-csharp">// SAFE: LINQ and FromSql with interpolation are parameterised
+var claims = await db.Claims.Where(c =&gt; c.Status == status).ToListAsync(ct);
+var h = await db.Hospitals.FromSql($&quot;SELECT * FROM Hospitals WHERE City = {city}&quot;).ToListAsync(ct);
+
+// VULNERABLE: string built before EF sees it; &#39; OR 1=1 -- changes the query
+var bad = await db.Hospitals.FromSqlRaw(&quot;SELECT * FROM Hospitals WHERE City = &#39;&quot; + city + &quot;&#39;&quot;).ToListAsync(ct);
+</code></pre>
+<p>Plus: least-privilege SQL login (no <code>db_owner</code>), managed identity instead of passwords, and allow-listed sort columns. See &quot;Injection: SQL, NoSQL &amp; Command Injection&quot;.</p>
+<h2>15. Health Checks and Other Endpoints Without Sensitive Information</h2>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddDbContextCheck&lt;ClaimsDbContext&gt;(tags: [&quot;ready&quot;]);
+
+app.MapHealthChecks(&quot;/health/live&quot;, new HealthCheckOptions { Predicate = _ =&gt; false })
+   .AllowAnonymous();                                    // &quot;Healthy&quot; and nothing else
+
+app.MapHealthChecks(&quot;/health/ready&quot;, new HealthCheckOptions { Predicate = c =&gt; c.Tags.Contains(&quot;ready&quot;) })
+   .RequireHost(&quot;*:8081&quot;);                               // internal port only, probes from the platform
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();                                    // API description not public in prod
+}
+</code></pre>
+<ul>
+<li>The default health check response writer returns only <code>Healthy</code>/<code>Unhealthy</code>. Detailed JSON writers (exception messages, server names, versions) belong behind authentication or an internal port.</li>
+<li>Do not expose <code>/metrics</code>, <code>/swagger</code>, <code>/openapi</code>, or debug endpoints on the public listener.</li>
+</ul>
+<h2>16. The Hardened Program.cs</h2>
+<pre><code class="language-csharp">// AFTER: Claims API Program.cs (.NET 10)
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.AspNetCore.HttpOverrides;
+using Azure.Identity;
+
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+var credential = new DefaultAzureCredential();
+
+if (!builder.Environment.IsDevelopment())
+{
+    config.AddAzureKeyVault(new Uri(config[&quot;KeyVault:Uri&quot;]!), credential);   // secrets
+}
+
+// Kestrel
+builder.WebHost.ConfigureKestrel(k =&gt;
+{
+    k.AddServerHeader = false;
+    k.Limits.MaxRequestBodySize = 1 * 1024 * 1024;
+    k.Limits.MaxRequestHeadersTotalSize = 32 * 1024;
+    k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(15);
+});
+
+// Data
+builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(config.GetConnectionString(&quot;TechNotesDb&quot;)));   // Authentication=Active Directory Default
+
+// API, validation, errors
+builder.Services.AddControllers();
+builder.Services.AddValidatorsFromAssemblyContaining&lt;CreateClaimValidator&gt;();
+builder.Services.AddProblemDetails(o =&gt; o.CustomizeProblemDetails = c =&gt;
+    c.ProblemDetails.Extensions[&quot;traceId&quot;] = c.HttpContext.TraceIdentifier);
+builder.Services.AddOpenApi();
+builder.Services.AddRequestTimeouts(o =&gt;
+    o.DefaultPolicy = new RequestTimeoutPolicy { Timeout = TimeSpan.FromSeconds(30) });
+
+// Proxy
+builder.Services.Configure&lt;ForwardedHeadersOptions&gt;(o =&gt;
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    foreach (var ip in config.GetSection(&quot;KnownProxies&quot;).Get&lt;string[]&gt;() ?? [])
+        o.KnownProxies.Add(System.Net.IPAddress.Parse(ip));
+});
+
+// Transport
+builder.Services.AddHsts(o =&gt; { o.MaxAge = TimeSpan.FromDays(365); o.IncludeSubDomains = true; });
+
+// AuthN / AuthZ
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =&gt;
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new()
+        {
+            ValidIssuer = config[&quot;Jwt:Issuer&quot;],
+            ValidAudience = config[&quot;Jwt:Audience&quot;],
+            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(config[&quot;Jwt:SigningKey&quot;]!)),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            ClockSkew = TimeSpan.FromSeconds(30),
+            RoleClaimType = &quot;role&quot;,
+            NameClaimType = &quot;sub&quot;
+        };
+    });
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy(&quot;CanApproveClaims&quot;, p =&gt; p.RequireRole(&quot;Admin&quot;, &quot;ClaimsOfficer&quot;))
+    .AddPolicy(&quot;AdminOnly&quot;, p =&gt; p.RequireRole(&quot;Admin&quot;));
+
+// CORS
+builder.Services.AddCors(o =&gt; o.AddPolicy(&quot;ClaimsPortal&quot;, p =&gt; p
+    .WithOrigins(config.GetSection(&quot;Cors:AllowedOrigins&quot;).Get&lt;string[]&gt;() ?? [])
+    .WithMethods(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;)
+    .WithHeaders(&quot;Authorization&quot;, &quot;Content-Type&quot;, &quot;Idempotency-Key&quot;)));
+
+// Abuse limits
+builder.Services.AddRateLimiter(o =&gt;
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.GlobalLimiter = PartitionedRateLimiter.Create&lt;HttpContext, string&gt;(ctx =&gt;
+        RateLimitPartition.GetFixedWindowLimiter(
+            ctx.User.FindFirst(&quot;sub&quot;)?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? &quot;anon&quot;,
+            _ =&gt; new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+    o.AddFixedWindowLimiter(&quot;login&quot;, l =&gt; { l.PermitLimit = 5; l.Window = TimeSpan.FromMinutes(1); });
+});
+
+// Data Protection keys shared and encrypted
+builder.Services.AddDataProtection()
+    .SetApplicationName(&quot;ClaimsPlatform&quot;)
+    .PersistKeysToAzureBlobStorage(new Uri(config[&quot;DataProtection:BlobUri&quot;]!), credential)
+    .ProtectKeysWithAzureKeyVault(new Uri(config[&quot;DataProtection:KeyUri&quot;]!), credential);
+
+// Health
+builder.Services.AddHealthChecks().AddDbContextCheck&lt;ClaimsDbContext&gt;(tags: [&quot;ready&quot;]);
+
+var app = builder.Build();
+
+// Pipeline (order matters)
+app.UseForwardedHeaders();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+else
+{
+    app.UseExceptionHandler();
+    app.UseHsts();
+}
+app.UseStatusCodePages();
+app.UseHttpsRedirection();
+app.UseMiddleware&lt;SecurityHeadersMiddleware&gt;();     // section 10, as a class
+app.UseCors(&quot;ClaimsPortal&quot;);
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+app.UseRequestTimeouts();
+
+app.MapControllers();
+app.MapHealthChecks(&quot;/health/live&quot;, new HealthCheckOptions { Predicate = _ =&gt; false }).AllowAnonymous();
+app.MapHealthChecks(&quot;/health/ready&quot;, new HealthCheckOptions { Predicate = c =&gt; c.Tags.Contains(&quot;ready&quot;) })
+   .RequireHost(&quot;*:8081&quot;).AllowAnonymous();
+
+app.Run();
+</code></pre>
+<p>Do not copy this blindly: check each option against the current docs for your .NET version, and add only what your app needs (for example the antiforgery and cookie sections apply only if you use cookies).</p>
+<h2>17. How to Test Your Hardening</h2>
+<p>Test only your own app, locally or in an environment you are authorised to test.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fallback policy</td>
+<td>Integration test with <code>WebApplicationFactory</code>: enumerate endpoints via <code>EndpointDataSource</code>, call each anonymously, expect 401 except an allow-list</td>
+</tr>
+<tr>
+<td>No stack traces</td>
+<td>Force an exception in a test endpoint in a <code>Production</code> environment test host; assert body has no <code>at </code> frames or exception text</td>
+</tr>
+<tr>
+<td>Headers</td>
+<td><code>curl -sI https://localhost:5001/api/claims</code> and check <code>nosniff</code>, CSP, no <code>Server</code></td>
+</tr>
+<tr>
+<td>Rate limits</td>
+<td>Loop 6 login attempts in a test; expect 429 on the sixth</td>
+</tr>
+<tr>
+<td>Size limits</td>
+<td>Post a 2 MB JSON body; expect 413</td>
+</tr>
+<tr>
+<td>CORS</td>
+<td>Send <code>Origin: https://evil.example</code> preflight; expect no <code>Access-Control-Allow-Origin</code></td>
+</tr>
+<tr>
+<td>Overall</td>
+<td>ZAP baseline scan against localhost; review findings</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">[Fact]
+public async Task Every_endpoint_requires_auth_unless_allow_listed()
+{
+    using var factory = new WebApplicationFactory&lt;Program&gt;();
+    var client = factory.CreateClient();
+    string[] publicPaths = [&quot;/api/auth/login&quot;, &quot;/api/auth/refresh&quot;, &quot;/health/live&quot;];
+
+    var endpoints = factory.Services.GetRequiredService&lt;EndpointDataSource&gt;().Endpoints
+        .OfType&lt;RouteEndpoint&gt;()
+        .Where(e =&gt; !publicPaths.Contains(&quot;/&quot; + e.RoutePattern.RawText?.TrimStart(&#39;/&#39;)));
+
+    foreach (var e in endpoints.Where(e =&gt; e.RoutePattern.Parameters.Count == 0))
+    {
+        var resp = await client.GetAsync(&quot;/&quot; + e.RoutePattern.RawText!.TrimStart(&#39;/&#39;));
+        Assert.True(resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.MethodNotAllowed,
+            $&quot;{e.RoutePattern.RawText} returned {resp.StatusCode}&quot;);
+    }
+}
+</code></pre>
+<h2>18. Hardening Checklist Table</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Setting</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Transport</td>
+<td><code>UseHsts</code>, HTTPS only, forwarded headers with known proxies</td>
+<td>No HTTP listener in prod; HSTS header present</td>
+</tr>
+<tr>
+<td>Authentication</td>
+<td>Issuer, audience, lifetime, signature, algorithms validated</td>
+<td>Tampered/expired/foreign tokens get 401</td>
+</tr>
+<tr>
+<td>Authorization</td>
+<td>Fallback policy, named policies, resource checks</td>
+<td>Anonymous calls to non-public endpoints get 401</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>DTOs + DataAnnotations/FluentValidation</td>
+<td>Invalid input returns 400 ValidationProblemDetails</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td><code>UseExceptionHandler</code>, <code>AddProblemDetails</code></td>
+<td>No stack traces or exception messages outside Development</td>
+</tr>
+<tr>
+<td>Abuse</td>
+<td>Rate limiter, login limiter, request timeouts</td>
+<td>429 after limits; slow requests time out</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>Kestrel body/header limits, per-endpoint upload limits, page-size cap</td>
+<td>413 for oversized bodies</td>
+</tr>
+<tr>
+<td>CSRF</td>
+<td>Antiforgery + SameSite cookies (cookie apps only)</td>
+<td>Forged form posts rejected</td>
+</tr>
+<tr>
+<td>CORS</td>
+<td>Named policy, explicit origins</td>
+<td>Unknown origins get no CORS headers</td>
+</tr>
+<tr>
+<td>Headers</td>
+<td>nosniff, CSP, frame-ancestors, no-store, no <code>Server</code></td>
+<td>Verified with curl/ZAP</td>
+</tr>
+<tr>
+<td>Keys</td>
+<td>Data Protection keys in Blob + Key Vault</td>
+<td>Restarts and scale-out keep sessions valid</td>
+</tr>
+<tr>
+<td>Cookies</td>
+<td>HttpOnly, Secure, SameSite, <code>__Host-</code></td>
+<td>Verified in browser dev tools</td>
+</tr>
+<tr>
+<td>Logging</td>
+<td>No secrets/PII, structured, correlation IDs</td>
+<td>Log review shows IDs only</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>LINQ / parameterised SQL, least-privilege login</td>
+<td>SAST and code review clean</td>
+</tr>
+<tr>
+<td>Surface</td>
+<td>OpenAPI and detailed health only internal</td>
+<td>Public scan finds only intended endpoints</td>
+</tr>
+</tbody></table>
+<h2>19. Practice</h2>
+<ol>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">builder.Services.AddAuthorization();
+app.MapGet(&quot;/api/admin/employees&quot;, (ClaimsDbContext db) =&gt; db.Employees.ToListAsync());
+</code></pre>
+<p><em>Answer:</em> No fallback policy and no <code>RequireAuthorization</code> on the endpoint, so the employee list is public. Add a fallback policy and <code>.RequireAuthorization(&quot;AdminOnly&quot;)</code>, and return a DTO instead of entities.</p>
+</li>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">app.UseExceptionHandler(e =&gt; e.Run(async ctx =&gt;
+{
+    var ex = ctx.Features.Get&lt;IExceptionHandlerFeature&gt;()!.Error;
+    await ctx.Response.WriteAsJsonAsync(new { error = ex.ToString() });
+}));
+</code></pre>
+<p><em>Answer:</em> <code>ex.ToString()</code> includes the stack trace and inner exception messages (possibly SQL). Return a generic ProblemDetails with a <code>traceId</code> and log the exception server-side.</p>
+</li>
+<li><p><strong>Why do users get logged out every time the BFF container restarts, and why is it also a security smell?</strong> <em>Answer:</em> Data Protection keys are stored in the container&#39;s file system and lost on restart. Persist them to Blob Storage and protect them with Key Vault; unprotected keys on disk can also be read by anyone with file access.</p>
+</li>
+<li><p><strong>Write a rate-limiting policy</strong> that allows 10 claim submissions per user per minute and apply it to <code>POST /api/claims</code>. <em>Answer sketch:</em> <code>o.AddPolicy(&quot;submit&quot;, ctx =&gt; RateLimitPartition.GetFixedWindowLimiter(ctx.User.FindFirst(&quot;sub&quot;)!.Value, _ =&gt; new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));</code> then <code>[EnableRateLimiting(&quot;submit&quot;)]</code>.</p>
+</li>
+<li><p><strong>Spot the vulnerability.</strong> A ready probe at <code>/health</code> returns <code>{&quot;sql&quot;:&quot;Unhealthy&quot;,&quot;error&quot;:&quot;Login failed for user &#39;claims_admin&#39;&quot;,&quot;server&quot;:&quot;sql-prod-01&quot;}</code> to anonymous callers. <em>Answer:</em> Detailed health output leaks the login name and server. Return only status publicly; put details behind auth or an internal port.</p>
+</li>
+</ol>
+<h2>20. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Most API weaknesses are missing defaults: fix them once in <code>Program.cs</code>.</li>
+<li>A fallback policy makes authorization deny-by-default; <code>[AllowAnonymous]</code> should be rare and reviewed.</li>
+<li>Validate token issuer, audience, lifetime, signature and algorithm; keep the key in a vault.</li>
+<li>Validate input with DTOs and allow-lists; validation does not replace parameterised queries.</li>
+<li><code>UseExceptionHandler</code> + ProblemDetails outside Development; never return exception text.</li>
+<li>Limit rate, body size, header size, page size and time.</li>
+<li>Antiforgery and secure cookie flags matter when cookies authenticate; bearer tokens avoid CSRF.</li>
+<li>Persist and encrypt Data Protection keys in production.</li>
+<li>Log IDs, not secrets or PHI; keep OpenAPI and detailed health internal.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">builder.WebHost.ConfigureKestrel(k =&gt; { k.AddServerHeader = false; k.Limits.MaxRequestBodySize = 1_048_576; });
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+builder.Services.AddProblemDetails();
+builder.Services.AddRateLimiter(o =&gt; o.AddFixedWindowLimiter(&quot;login&quot;, l =&gt; { l.PermitLimit = 5; l.Window = TimeSpan.FromMinutes(1); }));
+builder.Services.AddDataProtection().PersistKeysToAzureBlobStorage(blobUri, cred).ProtectKeysWithAzureKeyVault(keyUri, cred);
+
+if (!app.Environment.IsDevelopment()) { app.UseExceptionHandler(); app.UseHsts(); }
+app.UseHttpsRedirection();
+app.UseCors(&quot;ClaimsPortal&quot;);
+app.UseAuthentication(); app.UseAuthorization();
+app.UseRateLimiter();
+app.MapHealthChecks(&quot;/health/live&quot;, new() { Predicate = _ =&gt; false }).AllowAnonymous();
+// cookies: HttpOnly, Secure, SameSite=Strict, &quot;__Host-&quot; prefix
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> HTTPS only in production, HSTS enabled, forwarded headers limited to known proxies</li>
+<li><input disabled="" type="checkbox"> JWT validation checks issuer, audience, lifetime, signature and algorithm</li>
+<li><input disabled="" type="checkbox"> Fallback policy requires an authenticated user; anonymous endpoints are listed and reviewed</li>
+<li><input disabled="" type="checkbox"> Request DTOs validated with DataAnnotations or FluentValidation</li>
+<li><input disabled="" type="checkbox"> Errors are ProblemDetails with a <code>traceId</code>, no stack traces outside Development</li>
+<li><input disabled="" type="checkbox"> Rate limiting globally and tighter on login/refresh</li>
+<li><input disabled="" type="checkbox"> Kestrel, upload and page-size limits configured</li>
+<li><input disabled="" type="checkbox"> CORS allows only the portal origins</li>
+<li><input disabled="" type="checkbox"> Security headers and <code>no-store</code> on API responses; <code>Server</code> header removed</li>
+<li><input disabled="" type="checkbox"> Data Protection keys persisted to Blob/Key Vault; logs free of secrets and PHI</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is an authorization fallback policy?</strong> The policy applied to endpoints with no authorization metadata; setting it to &quot;require authenticated user&quot; makes the app deny by default.</li>
+<li><strong>Fallback policy vs default policy?</strong> Default applies to a bare <code>[Authorize]</code>; fallback applies when there is no <code>[Authorize]</code> or <code>[AllowAnonymous]</code> at all.</li>
+<li><strong>Why is <code>UseHttpsRedirection</code> weak for APIs?</strong> The client has already sent its token over HTTP before the redirect; APIs should not accept HTTP at all.</li>
+<li><strong>How should production errors look?</strong> ProblemDetails with a generic title, status and <code>traceId</code>; details only in server logs.</li>
+<li><strong>What does <code>[ApiController]</code> do for validation?</strong> Automatically returns 400 with <code>ValidationProblemDetails</code> when model state is invalid.</li>
+<li><strong>Why persist Data Protection keys?</strong> So all instances share them and they survive restarts; and so they can be encrypted (Key Vault) instead of sitting in plain files.</li>
+<li><strong>When do you need antiforgery?</strong> When the browser authenticates automatically, i.e. cookies; not for bearer tokens in headers.</li>
+<li><strong>Which cookie flags matter?</strong> <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code>, a <code>__Host-</code> prefix and a short lifetime.</li>
+<li><strong>Why remove the <code>Server</code> header?</strong> It reduces fingerprinting; minor, but free.</li>
+<li><strong>Where should rate limiting run?</strong> In the app for per-user and per-endpoint rules, and at the gateway/WAF for distributed and volumetric limits.</li>
+<li><strong>What Kestrel limits help against slow or large requests?</strong> <code>MaxRequestBodySize</code>, <code>MaxRequestHeadersTotalSize</code>, <code>RequestHeadersTimeout</code>, <code>MinRequestBodyDataRate</code>, plus request timeouts middleware.</li>
+<li><strong>What should a public health endpoint return?</strong> Only a status such as <code>Healthy</code>; no exception messages, versions, server names or connection details.</li>
+<li><strong>Is input validation enough to stop SQL injection?</strong> No. Use parameterised queries; validation is defence in depth.</li>
+<li><strong>Why should OpenAPI not be mapped in production?</strong> It documents every endpoint and model for attackers; publish it internally or behind auth if needed.</li>
+<li><strong>What is the risk of trusting <code>X-Forwarded-For</code> from anyone?</strong> Callers can spoof their IP, defeating rate limits, IP rules and audit logs.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/protecting-sensitive-data-pii-and-phi/"><small>← Previous</small>Protecting Sensitive Data (PII &amp; PHI)</a>
+          <a class="next" href="../../security/front-end-security-angular-and-react/"><small>Next →</small>Front-End Security (Angular &amp; React)</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

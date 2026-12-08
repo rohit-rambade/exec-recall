@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capstone: Securing the Claims Platform · Security for Developers · Exec Recall</title>
+  <meta name="description" content="A step-by-step hardening project that takes the Claims API and portal from &quot;works&quot; to &quot;defensible&quot;: threat model, then twelve fixes with before/after code, a…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/capstone-securing-the-claims-platform/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Capstone: Securing the Claims Platform · Security for Developers · Exec Recall">
+  <meta property="og:description" content="A step-by-step hardening project that takes the Claims API and portal from &quot;works&quot; to &quot;defensible&quot;: threat model, then twelve fixes with before/after code, a…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/capstone-securing-the-claims-platform/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Capstone: Securing the Claims Platform · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="A step-by-step hardening project that takes the Claims API and portal from &quot;works&quot; to &quot;defensible&quot;: threat model, then twelve fixes with before/after code, a…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Capstone: Securing the Claims Platform","item":"https://execrecall.vercel.app/security/capstone-securing-the-claims-platform/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Capstone: Securing the Claims Platform","description":"A step-by-step hardening project that takes the Claims API and portal from \"works\" to \"defensible\": threat model, then twelve fixes with before/after code, a…","url":"https://execrecall.vercel.app/security/capstone-securing-the-claims-platform/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/" class="active"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Capstone: Securing the Claims Platform</span></div>
+          <article class="md" id="md"><h1>Capstone: Securing the Claims Platform</h1>
+<p>A step-by-step hardening project that takes the Claims API and portal from &quot;works&quot; to &quot;defensible&quot;: threat model, then twelve fixes with before/after code, a final review checklist and a map from each milestone to the page that explains it.</p>
+<p>Do this on your own copy of the project, on <code>localhost</code> or a staging environment you control, with the sample data only. Never test these techniques against systems you are not authorised to test.</p>
+<h2>1. Project Overview</h2>
+<p><strong>Starting point:</strong> the ASP.NET Core 10 Claims API with EF Core and SQL Server (<code>TechNotesDb</code>), JWT auth with roles <code>Admin</code>, <code>ClaimsOfficer</code>, <code>Viewer</code> and a <code>hospital_id</code> claim for officers, plus the Angular/React Claims Portal. It passes its functional tests, but a review found these issues:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Finding</th>
+<th>Where</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F1</td>
+<td>Any authenticated user can read any claim by ID</td>
+<td><code>GET /api/claims/{id}</code></td>
+<td>PHI disclosure (IDOR / BOLA)</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Approve endpoint binds the <code>Claim</code> entity</td>
+<td><code>POST /api/claims/{id}/approve</code></td>
+<td>Mass assignment, approving any amount</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Report query built with string concatenation</td>
+<td><code>ReportsRepository</code></td>
+<td>SQL injection</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>Upload trusts file name, type and size</td>
+<td><code>POST /api/claims/{id}/documents</code></td>
+<td>Path traversal, stored XSS, DoS</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>JWT validation disables lifetime/issuer checks; refresh tokens never rotate</td>
+<td><code>Program.cs</code>, <code>AuthService</code></td>
+<td>Token forgery/replay, long-lived sessions</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>No security headers or CSP on the SPA</td>
+<td>Portal hosting</td>
+<td>XSS impact, clickjacking</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>Connection string and signing key in <code>appsettings.json</code></td>
+<td>Repo</td>
+<td>Secret leakage</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>API returns full patient entity; logs contain tokens and names</td>
+<td>Controllers, logging</td>
+<td>PHI over-exposure</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>No rate limit or lockout on login</td>
+<td><code>POST /api/auth/login</code></td>
+<td>Credential stuffing</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>No security tests or scans in CI</td>
+<td>Pipeline</td>
+<td>Regressions</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>No security monitoring or incident plan</td>
+<td>Operations</td>
+<td>Slow detection and response</td>
+</tr>
+</tbody></table>
+<p><strong>How to work:</strong> one branch per step, each with a failing security test first (step 11 collects them), then the fix, then a PR reviewed with the checklist in section 14.</p>
+<h2>2. Step 1: Threat Model</h2>
+<p>Model before fixing, so you fix the most important things first and spot issues the review missed. See Threat Modelling.</p>
+<h3>Data flow diagram</h3>
+<pre><code class="language-mermaid">graph LR
+  User[&quot;Officer / Viewer (browser)&quot;] --&gt;|&quot;HTTPS: login, claims, uploads&quot;| Portal[&quot;Claims Portal SPA&quot;]
+  Portal --&gt;|&quot;HTTPS + Bearer JWT&quot;| API[&quot;Claims API&quot;]
+  subgraph TB1[&quot;Trust boundary: Azure private network&quot;]
+    API --&gt;|&quot;SQL (TLS)&quot;| DB[(&quot;TechNotesDb&lt;br/&gt;Patients, Policies, Claims&quot;)]
+    API --&gt;|&quot;Blob (TLS)&quot;| Docs[(&quot;Claim documents&quot;)]
+    API --&gt;|&quot;secrets&quot;| KV[&quot;Key Vault&quot;]
+  end
+  API --&gt;|&quot;logs&quot;| Logs[&quot;App Insights / Log Analytics&quot;]
+  Admin[&quot;Admin&quot;] --&gt;|&quot;HTTPS + MFA&quot;| API
+</code></pre>
+<p>Trust boundaries: browser to API (untrusted input crosses here), API to data stores, API to logs (data leaves the app&#39;s control).</p>
+<h3>STRIDE table</h3>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Example against the Claims platform</th>
+<th>Mitigation (step)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S</strong>poofing</td>
+<td>Forged or replayed JWT; stolen refresh token; credential stuffing on login</td>
+<td>Strict JWT validation, rotation with reuse detection, rate limit and lockout (6, 10)</td>
+</tr>
+<tr>
+<td><strong>T</strong>ampering</td>
+<td>Client sets <code>status=Approved</code> or a larger <code>approvedAmount</code>; SQL injection modifies data</td>
+<td>DTOs and policy limits; parameterised SQL (3, 4)</td>
+</tr>
+<tr>
+<td><strong>R</strong>epudiation</td>
+<td>Officer denies approving claim 1002</td>
+<td>Audit log of approvals with user, time, amount (12)</td>
+</tr>
+<tr>
+<td><strong>I</strong>nformation disclosure</td>
+<td>Officer reads another hospital&#39;s claim; PHI in logs; secrets in repo</td>
+<td>Resource-based authz, DTOs, log redaction, Key Vault (2, 8, 9)</td>
+</tr>
+<tr>
+<td><strong>D</strong>enial of service</td>
+<td>2 GB uploads; login flood; huge report queries</td>
+<td>Size limits, rate limiting, query limits (5, 10)</td>
+</tr>
+<tr>
+<td><strong>E</strong>levation of privilege</td>
+<td>Viewer calls approve; uploaded HTML runs script in the portal origin</td>
+<td>Policies on every endpoint; safe file serving and CSP (3, 5, 7)</td>
+</tr>
+</tbody></table>
+<p>Rank by likelihood and impact: F1 (IDOR on PHI) and F3 (SQL injection) are the top priorities, followed by F5 and F2.</p>
+<h2>3. Step 2: Fix IDOR on <code>GET /api/claims/{id}</code></h2>
+<p><strong>Before:</strong> authenticated is not the same as authorised.</p>
+<pre><code class="language-csharp">[Authorize]
+[HttpGet(&quot;{id:int}&quot;)]
+public async Task&lt;ActionResult&lt;Claim&gt;&gt; Get(int id)
+{
+    var claim = await db.Claims.Include(c =&gt; c.Policy).ThenInclude(p =&gt; p.Patient)
+                               .FirstOrDefaultAsync(c =&gt; c.ClaimId == id);
+    return claim is null ? NotFound() : Ok(claim);       // any user, any claim
+}
+</code></pre>
+<p><strong>After:</strong> a resource-based policy checks the claim&#39;s hospital against the user&#39;s claim, and the response is a DTO.</p>
+<pre><code class="language-csharp">public record SameHospitalRequirement : IAuthorizationRequirement;
+
+public class SameHospitalHandler : AuthorizationHandler&lt;SameHospitalRequirement, ClaimEntity&gt;
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext ctx,
+        SameHospitalRequirement req, ClaimEntity claim)
+    {
+        if (ctx.User.IsInRole(&quot;Admin&quot;) || ctx.User.IsInRole(&quot;Viewer&quot;))   // business rule: org-wide read
+            ctx.Succeed(req);
+        else if (ctx.User.IsInRole(&quot;ClaimsOfficer&quot;)
+                 &amp;&amp; int.TryParse(ctx.User.FindFirst(&quot;hospital_id&quot;)?.Value, out var h)
+                 &amp;&amp; h == claim.HospitalId)
+            ctx.Succeed(req);
+        return Task.CompletedTask;
+    }
+}
+
+// Program.cs
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(&quot;SameHospital&quot;, p =&gt; p.AddRequirements(new SameHospitalRequirement()))
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+builder.Services.AddSingleton&lt;IAuthorizationHandler, SameHospitalHandler&gt;();
+
+// Controller
+[HttpGet(&quot;{id:int}&quot;)]
+public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; Get(int id, IAuthorizationService authz, CancellationToken ct)
+{
+    var claim = await db.Claims.AsNoTracking().FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null) return NotFound();
+
+    var result = await authz.AuthorizeAsync(User, claim, &quot;SameHospital&quot;);
+    if (!result.Succeeded) return NotFound();             // don&#39;t reveal that the claim exists
+
+    return Ok(ClaimDto.From(claim));
+}
+</code></pre>
+<p><strong>Also fix the list endpoint</strong> by filtering in the query, so officers never receive other hospitals&#39; rows:</p>
+<pre><code class="language-csharp">IQueryable&lt;ClaimEntity&gt; q = db.Claims.AsNoTracking();
+if (User.IsInRole(&quot;ClaimsOfficer&quot;))
+{
+    var hospitalId = int.Parse(User.FindFirst(&quot;hospital_id&quot;)!.Value);
+    q = q.Where(c =&gt; c.HospitalId == hospitalId);
+}
+</code></pre>
+<p><strong>Verify:</strong> an officer with <code>hospital_id=1</code> (City Care) gets <code>404</code> for claim 1002 (Lifeline) and <code>200</code> for 1001 and 1007. See Broken Access Control &amp; IDOR and Authorization Models.</p>
+<h2>4. Step 3: Fix Mass Assignment on Approve</h2>
+<p><strong>Before:</strong> the client controls every field, and any authenticated user can approve.</p>
+<pre><code class="language-csharp">[Authorize]
+[HttpPost(&quot;{id:int}/approve&quot;)]
+public async Task&lt;IActionResult&gt; Approve(int id, Claim input)
+{
+    var claim = await db.Claims.FindAsync(id);
+    db.Entry(claim!).CurrentValues.SetValues(input);    // status, amount, hospital, patient... all from client
+    await db.SaveChangesAsync();
+    return NoContent();
+}
+</code></pre>
+<p>A request body <code>{&quot;status&quot;:&quot;Approved&quot;,&quot;approvedAmount&quot;:1000000,&quot;hospitalId&quot;:1}</code> approves an inflated amount and moves the claim.</p>
+<p><strong>After:</strong> a DTO with only what the approver may set, a role policy, the resource check, business rules on the server, and a limit policy for large approvals.</p>
+<pre><code class="language-csharp">public record ApproveClaimRequest(
+    [Range(1, 10_000_000)] decimal ApprovedAmount,
+    [MaxLength(500)] string? Note);
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(&quot;CanApprove&quot;, p =&gt; p.RequireRole(&quot;ClaimsOfficer&quot;, &quot;Admin&quot;));
+
+[Authorize(Policy = &quot;CanApprove&quot;)]
+[HttpPost(&quot;{id:int}/approve&quot;)]
+public async Task&lt;IActionResult&gt; Approve(int id, ApproveClaimRequest req,
+    IAuthorizationService authz, CancellationToken ct)
+{
+    var claim = await db.Claims.FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null) return NotFound();
+    if (!(await authz.AuthorizeAsync(User, claim, &quot;SameHospital&quot;)).Succeeded) return NotFound();
+
+    if (claim.Status != ClaimStatus.Pending)
+        return Problem(statusCode: 409, title: &quot;Only pending claims can be approved&quot;);
+    if (req.ApprovedAmount &gt; claim.Amount)
+        return Problem(statusCode: 422, title: &quot;Approved amount exceeds claimed amount&quot;);
+    if (req.ApprovedAmount &gt; 100_000 &amp;&amp; !User.IsInRole(&quot;Admin&quot;))
+        return Problem(statusCode: 403, title: &quot;Approvals above 100000 need an Admin&quot;);  // maker-checker limit
+
+    claim.Status = ClaimStatus.Approved;
+    claim.ApprovedAmount = req.ApprovedAmount;
+    claim.ApprovedBy = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    claim.ApprovedAt = DateTimeOffset.UtcNow;
+    await db.SaveChangesAsync(ct);
+
+    audit.ClaimApproved(claim.ClaimId, claim.ApprovedBy!, req.ApprovedAmount);   // step 12
+    return NoContent();
+}
+</code></pre>
+<p>Unknown JSON properties are ignored by default; you can make them an error to surface attempts (<code>JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow</code>). See Insecure Deserialization &amp; Mass Assignment.</p>
+<p><strong>Verify:</strong> claim 1002 (Lifeline, 120000) cannot be approved by a Lifeline officer above 100000; a <code>Viewer</code> gets <code>403</code>; a <code>status</code> field in the body has no effect.</p>
+<h2>5. Step 4: Parameterise the Reporting Query</h2>
+<p><strong>Before:</strong> a &quot;claims by patient and status&quot; report for admins.</p>
+<pre><code class="language-csharp">public async Task&lt;List&lt;ClaimReportRow&gt;&gt; SearchAsync(string patientName, string status, string sortBy)
+{
+    var sql = &quot;SELECT c.ClaimId, p.Name, c.Amount, c.Status FROM Claims c &quot; +
+              &quot;JOIN Policies po ON po.PolicyId = c.PolicyId JOIN Patients p ON p.PatientId = po.PatientId &quot; +
+              $&quot;WHERE p.Name LIKE &#39;%{patientName}%&#39; AND c.Status = &#39;{status}&#39; ORDER BY {sortBy}&quot;;
+    return await db.Database.SqlQueryRaw&lt;ClaimReportRow&gt;(sql).ToListAsync();
+}
+</code></pre>
+<p><code>patientName = &quot;&#39; OR 1=1 --&quot;</code> returns every claim. Worse inputs can change data if the database login allows it.</p>
+<p><strong>After:</strong> values become parameters; identifiers (the sort column) come from an allow-list, because parameters cannot replace column names.</p>
+<pre><code class="language-csharp">public async Task&lt;List&lt;ClaimReportRow&gt;&gt; SearchAsync(string patientName, ClaimStatus status,
+    string sortBy, CancellationToken ct)
+{
+    var like = $&quot;%{patientName}%&quot;;
+    var statusText = status.ToString();          // enum: only known values reach the query
+
+    IQueryable&lt;ClaimReportRow&gt; query = db.Database.SqlQuery&lt;ClaimReportRow&gt;($&quot;&quot;&quot;
+        SELECT c.ClaimId, p.Name, c.Amount, c.Status
+        FROM Claims c
+        JOIN Policies po ON po.PolicyId = c.PolicyId
+        JOIN Patients p  ON p.PatientId = po.PatientId
+        WHERE p.Name LIKE {like} AND c.Status = {statusText}
+        &quot;&quot;&quot;);                                      // {like}, {statusText} become @p0, @p1
+
+    query = sortBy?.ToLowerInvariant() switch      // allow-list: user input never becomes SQL text
+    {
+        &quot;amount&quot;  =&gt; query.OrderByDescending(r =&gt; r.Amount),
+        &quot;patient&quot; =&gt; query.OrderBy(r =&gt; r.Name),
+        _         =&gt; query.OrderBy(r =&gt; r.ClaimId)
+    };
+
+    return await query.Take(500).ToListAsync(ct);
+}
+</code></pre>
+<p><code>SqlQuery</code> with an interpolated string turns <code>{like}</code> and <code>{statusText}</code> into parameters, and EF Core composes the LINQ <code>OrderBy</code>/<code>Take</code> around it. If you ever must append an <code>ORDER BY</code> fragment to raw SQL, build it only from a fixed allow-list (<code>&quot;amount&quot; -&gt; &quot;c.Amount&quot;</code>), never from the input string. Better still, use LINQ (<code>EF.Functions.Like(p.Name, like)</code>), which is parameterised by design. Also run the API under a database user with only <code>SELECT/INSERT/UPDATE</code> on the tables it needs, never <code>db_owner</code>. See Injection: SQL, NoSQL &amp; Command Injection.</p>
+<h2>6. Step 5: Secure the Document Upload Endpoint</h2>
+<p><strong>Before:</strong></p>
+<pre><code class="language-csharp">[HttpPost(&quot;{id:int}/documents&quot;)]
+public async Task&lt;IActionResult&gt; Upload(int id, IFormFile file)
+{
+    var path = Path.Combine(&quot;wwwroot/uploads&quot;, file.FileName);       // &quot;../../appsettings.json&quot;
+    using var stream = System.IO.File.Create(path);
+    await file.CopyToAsync(stream);                                    // any size, any type, served publicly
+    return Ok($&quot;/uploads/{file.FileName}&quot;);
+}
+</code></pre>
+<p>Problems: path traversal via the file name, any type (an <code>.html</code> file served from the app origin is stored XSS), no size limit, no authorization on the claim, files publicly reachable.</p>
+<p><strong>After:</strong></p>
+<pre><code class="language-csharp">private static readonly Dictionary&lt;string, (string Mime, byte[] Magic)&gt; Allowed = new()
+{
+    [&quot;.pdf&quot;] = (&quot;application/pdf&quot;, &quot;%PDF&quot;u8.ToArray()),
+    [&quot;.png&quot;] = (&quot;image/png&quot;, [0x89, 0x50, 0x4E, 0x47]),
+    [&quot;.jpg&quot;] = (&quot;image/jpeg&quot;, [0xFF, 0xD8, 0xFF])
+};
+
+[Authorize(Policy = &quot;CanApprove&quot;)]
+[HttpPost(&quot;{id:int}/documents&quot;)]
+[RequestSizeLimit(10 * 1024 * 1024)]                                  // 10 MB
+public async Task&lt;IActionResult&gt; Upload(int id, IFormFile file, IAuthorizationService authz, CancellationToken ct)
+{
+    var claim = await db.Claims.FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null || !(await authz.AuthorizeAsync(User, claim, &quot;SameHospital&quot;)).Succeeded) return NotFound();
+
+    var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+    if (file.Length == 0 || !Allowed.TryGetValue(ext, out var rule)) return BadRequest(&quot;Unsupported file type&quot;);
+
+    await using var input = file.OpenReadStream();
+    var header = new byte[rule.Magic.Length];
+    await input.ReadExactlyAsync(header, ct);
+    if (!header.AsSpan().SequenceEqual(rule.Magic)) return BadRequest(&quot;File content does not match type&quot;);
+    input.Position = 0;
+
+    var documentId = Guid.NewGuid();                                     // server-generated name
+    var blob = documents.GetBlobClient($&quot;{id}/{documentId}{ext}&quot;);       // private container
+    await blob.UploadAsync(input, new BlobUploadOptions
+    {
+        HttpHeaders = new BlobHttpHeaders { ContentType = rule.Mime },
+        Metadata = new Dictionary&lt;string, string&gt; { [&quot;uploadedBy&quot;] = User.FindFirstValue(ClaimTypes.NameIdentifier)! }
+    }, ct);
+
+    var originalName = Path.GetFileName(file.FileName);                 // metadata only, never a path
+    db.ClaimDocuments.Add(new ClaimDocument
+    {
+        Id = documentId, ClaimId = id,
+        OriginalName = originalName.Length &gt; 100 ? originalName[..100] : originalName,
+        ContentType = rule.Mime, Size = file.Length, Status = ScanStatus.Pending
+    });
+    await db.SaveChangesAsync(ct);
+    return Accepted(new { documentId });                                 // available after malware scan
+}
+</code></pre>
+<p>Downloads go through an authorised endpoint that returns <code>Content-Disposition: attachment</code>, <code>X-Content-Type-Options: nosniff</code> and the stored content type, only after the malware scan (for example Defender for Storage) marks the file clean. Set Kestrel/IIS body limits globally as well. See File Upload Security.</p>
+<h2>7. Step 6: Harden JWT Validation and Rotate Refresh Tokens</h2>
+<p><strong>Before:</strong></p>
+<pre><code class="language-csharp">builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =&gt; o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = false,
+        ValidateAudience = false,
+        ValidateLifetime = false,                                    // expired tokens accepted forever
+        IssuerSigningKey = new SymmetricSecurityKey(&quot;secret123&quot;u8.ToArray())   // short, in source
+    });
+</code></pre>
+<p><strong>After (validation):</strong></p>
+<pre><code class="language-csharp">builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =&gt;
+    {
+        var jwt = builder.Configuration.GetSection(&quot;Jwt&quot;);
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,  ValidIssuer = jwt[&quot;Issuer&quot;],
+            ValidateAudience = true, ValidAudience = jwt[&quot;Audience&quot;],        // &quot;claims-api&quot;
+            ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(30),
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(jwt[&quot;SigningKey&quot;]!)), // 256+ bits, from Key Vault
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],                // reject &quot;none&quot; and alg confusion
+            RoleClaimType = &quot;role&quot;, NameClaimType = &quot;sub&quot;
+        };
+    });
+</code></pre>
+<p>If you use Entra ID or another identity provider, set <code>Authority</code> and <code>Audience</code> instead and let the handler fetch signing keys from the OIDC metadata (asymmetric keys, no shared secret). Access tokens live 5-15 minutes.</p>
+<p><strong>After (refresh token rotation with reuse detection):</strong></p>
+<pre><code class="language-csharp">public async Task&lt;TokenPair?&gt; RefreshAsync(string presentedToken, CancellationToken ct)
+{
+    var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(presentedToken)));  // store hashes only
+    var stored = await db.RefreshTokens.Include(r =&gt; r.User)
+                         .FirstOrDefaultAsync(r =&gt; r.TokenHash == hash, ct);
+    if (stored is null) return null;
+
+    if (stored.RevokedAt is not null)                    // a used token came back: likely theft
+    {
+        await RevokeFamilyAsync(stored.FamilyId, &quot;reuse detected&quot;, ct);
+        security.RefreshTokenReuse(stored.UserId, stored.FamilyId);
+        return null;
+    }
+    if (stored.ExpiresAt &lt; DateTimeOffset.UtcNow) return null;
+
+    var (newRaw, newEntity) = RefreshToken.Create(stored.UserId, stored.FamilyId,
+                                                  absoluteExpiry: stored.FamilyExpiresAt);  // no endless extension
+    stored.RevokedAt = DateTimeOffset.UtcNow;
+    stored.ReplacedByHash = newEntity.TokenHash;
+    db.RefreshTokens.Add(newEntity);
+    await db.SaveChangesAsync(ct);
+
+    return new TokenPair(CreateAccessToken(stored.User), newRaw);
+}
+</code></pre>
+<p>Refresh tokens are 32+ random bytes from <code>RandomNumberGenerator</code>, stored hashed, sent to browsers in an <code>HttpOnly; Secure; SameSite=Strict</code> cookie scoped to <code>/api/auth</code>, rotated on every use, and revoked on logout and password change. See JWT Security and Authentication Done Right.</p>
+<h2>8. Step 7: Security Headers and CSP for the SPA</h2>
+<p><strong>Before:</strong> the portal is served with no security headers, and one component renders claim notes as HTML.</p>
+<pre><code class="language-ts">// Angular: bypasses sanitisation for officer notes
+this.noteHtml = this.sanitizer.bypassSecurityTrustHtml(claim.note);
+</code></pre>
+<p><strong>After (code):</strong> render as text (<code>{{ claim.note }}</code> in Angular, <code>{note}</code> in React), or sanitise with a vetted library if rich text is truly needed. Remove <code>bypassSecurityTrust*</code> and <code>dangerouslySetInnerHTML</code> unless reviewed.</p>
+<p><strong>After (headers):</strong> if the API host also serves the built SPA:</p>
+<pre><code class="language-csharp">app.Use(async (ctx, next) =&gt;
+{
+    var h = ctx.Response.Headers;
+    h.ContentSecurityPolicy =
+        &quot;default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39;; img-src &#39;self&#39; data:; &quot; +
+        &quot;connect-src &#39;self&#39; https://login.microsoftonline.com; frame-ancestors &#39;none&#39;; &quot; +
+        &quot;base-uri &#39;self&#39;; form-action &#39;self&#39;; object-src &#39;none&#39;&quot;;
+    h.XContentTypeOptions = &quot;nosniff&quot;;
+    h[&quot;Referrer-Policy&quot;] = &quot;strict-origin-when-cross-origin&quot;;
+    h[&quot;Permissions-Policy&quot;] = &quot;camera=(), microphone=(), geolocation=()&quot;;
+    h[&quot;Cross-Origin-Opener-Policy&quot;] = &quot;same-origin&quot;;
+    await next();
+});
+app.UseHsts();                    // production only
+app.UseHttpsRedirection();
+</code></pre>
+<p>If the SPA is hosted on Azure Static Web Apps or a CDN, set the same headers in its configuration (<code>staticwebapp.config.json</code> <code>globalHeaders</code>). Roll CSP out with <code>Content-Security-Policy-Report-Only</code> first, fix violations (inline scripts, inline styles from component libraries; Angular can use nonces via <code>ngCspNonce</code>), then enforce. Header and directive support varies by browser; check current docs. See Content Security Policy &amp; Security Headers and Front-End Security (Angular &amp; React).</p>
+<h2>9. Step 8: Secrets to Key Vault with Managed Identity</h2>
+<p><strong>Before:</strong> <code>appsettings.json</code> in git.</p>
+<pre><code class="language-json">{
+  &quot;ConnectionStrings&quot;: { &quot;TechNotesDb&quot;: &quot;Server=sql-claims;Database=TechNotesDb;User Id=sa;Password=P@ssw0rd!&quot; },
+  &quot;Jwt&quot;: { &quot;SigningKey&quot;: &quot;secret123&quot; }
+}
+</code></pre>
+<p><strong>After:</strong></p>
+<ol>
+<li><strong>Rotate</strong> every exposed value first (new SQL password or switch to Entra auth, new signing key). Removing a secret from git does not un-leak it; history and clones keep it.</li>
+<li>Store remaining secrets (JWT signing key, third-party API keys) in Key Vault; use RBAC (<code>Key Vault Secrets User</code> for the app&#39;s managed identity only).</li>
+<li>Use managed identity for SQL so there is no password at all.</li>
+<li>Use user secrets locally; enable secret scanning with push protection.</li>
+</ol>
+<pre><code class="language-csharp">// Program.cs
+if (builder.Environment.IsProduction())
+{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(builder.Configuration[&quot;KeyVault:Uri&quot;]!),
+        new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned));   // Key Vault secret &quot;Jwt--SigningKey&quot; -&gt; Jwt:SigningKey
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;ConnectionStrings&quot;: {
+    &quot;TechNotesDb&quot;: &quot;Server=tcp:sql-claims-prod.database.windows.net;Database=TechNotesDb;Authentication=Active Directory Managed Identity;Encrypt=True;&quot;
+  },
+  &quot;KeyVault&quot;: { &quot;Uri&quot;: &quot;https://kv-claims-prod.vault.azure.net/&quot; }
+}
+</code></pre>
+<pre><code class="language-bash"># Local development: never in appsettings.json
+dotnet user-secrets set &quot;Jwt:SigningKey&quot; &quot;$(openssl rand -base64 32)&quot;
+</code></pre>
+<p>The <code>ManagedIdentityCredential</code> constructor shape has changed across Azure.Identity versions; check the current API. See Secrets Management and Cloud &amp; Container Security Basics.</p>
+<h2>10. Step 9: PHI Minimisation and Log Redaction</h2>
+<p><strong>Before:</strong></p>
+<pre><code class="language-csharp">return Ok(await db.Patients.Include(p =&gt; p.Policies).ThenInclude(p =&gt; p.Claims).FirstAsync(p =&gt; p.PatientId == id));
+
+logger.LogInformation(&quot;User {User} with token {Token} viewed patient {Patient} DOB {Dob} diagnosis {Diagnosis}&quot;,
+    user, token, patient.Name, patient.DateOfBirth, claim.Diagnosis);
+</code></pre>
+<p><strong>After (minimise output):</strong> return only what each screen needs; mask what isn&#39;t needed in full.</p>
+<pre><code class="language-csharp">public record ClaimDto(int ClaimId, string PatientName, string Hospital, decimal Amount, string Status, DateOnly ClaimDate)
+{
+    public static ClaimDto From(ClaimEntity c) =&gt;
+        new(c.ClaimId, c.Policy.Patient.Name, c.Hospital.Name, c.Amount, c.Status.ToString(), c.ClaimDate);
+}
+// No DOB, no diagnosis in the list view; the detail view for officers adds diagnosis, never for Viewers.
+</code></pre>
+<p><strong>After (logs):</strong> log identifiers, not content; redact by data classification.</p>
+<pre><code class="language-csharp">logger.LogInformation(&quot;Claim {ClaimId} viewed by {UserId}&quot;, claim.ClaimId, userId);   // no names, no tokens
+
+// Microsoft.Extensions.Compliance.Redaction: classify and redact automatically
+builder.Services.AddRedaction(r =&gt;
+{
+    r.SetRedactor&lt;ErasingRedactor&gt;(new DataClassificationSet(ClaimsTaxonomy.Phi));
+    r.SetHmacRedactor(o =&gt; { o.Key = builder.Configuration[&quot;Redaction:Key&quot;]; o.KeyId = 1; },
+                      new DataClassificationSet(ClaimsTaxonomy.Pii));   // stable pseudonym for correlation
+});
+builder.Logging.EnableRedaction();
+
+public partial class ClaimLog
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = &quot;Claim {ClaimId} submitted for patient {PatientName}&quot;)]
+    public static partial void ClaimSubmitted(ILogger logger, int claimId, [PhiData] string patientName);
+}
+</code></pre>
+<p><code>ClaimsTaxonomy</code> and <code>[PhiData]</code> are your own classification types built on <code>DataClassification</code>; API details of the redaction packages may change, so check the current Microsoft docs. Also: no request bodies in logs for claim endpoints, turn off <code>EnableSensitiveDataLogging</code> in EF Core outside development, and set <code>Cache-Control: no-store</code> on PHI responses. See Protecting Sensitive Data (PII &amp; PHI).</p>
+<h2>11. Step 10: Rate Limiting and Lockout on Login</h2>
+<p><strong>Before:</strong> unlimited login attempts with different messages for &quot;unknown user&quot; and &quot;wrong password&quot;.</p>
+<p><strong>After:</strong></p>
+<pre><code class="language-csharp">builder.Services.AddRateLimiter(o =&gt;
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(&quot;login&quot;, ctx =&gt; RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? &quot;unknown&quot;,
+        _ =&gt; new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+app.UseRateLimiter();
+
+app.MapPost(&quot;/api/auth/login&quot;, async (LoginRequest req, AuthService auth, CancellationToken ct) =&gt;
+{
+    var result = await auth.LoginAsync(req.Email, req.Password, ct);
+    return result.Succeeded
+        ? Results.Ok(result.Tokens)
+        : Results.Problem(statusCode: 401, title: &quot;Invalid email or password&quot;);   // same message for every failure
+})
+.RequireRateLimiting(&quot;login&quot;)
+.AllowAnonymous();
+</code></pre>
+<pre><code class="language-csharp">// With ASP.NET Core Identity: per-account lockout
+builder.Services.Configure&lt;IdentityOptions&gt;(o =&gt;
+{
+    o.Lockout.MaxFailedAccessAttempts = 5;
+    o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    o.Lockout.AllowedForNewUsers = true;
+});
+var result = await signInManager.PasswordSignInAsync(user, password, isPersistent: false, lockoutOnFailure: true);
+</code></pre>
+<p>Behind Front Door or a proxy, configure forwarded headers correctly before partitioning by IP, or rate limit at the edge (WAF rate-limit rules). Combine per-IP limits (stuffing from one source) with per-account lockout (targeted guessing), but keep lockouts temporary so attackers cannot permanently lock out real officers. MFA is the strongest defence against credential stuffing. Alert on spikes of failures. See Authentication Done Right and API Security.</p>
+<h2>12. Step 11: Security Tests</h2>
+<p><strong>Integration tests per role</strong> turn every fix above into a regression test. Use <code>WebApplicationFactory</code> with a test authentication handler (see Security Testing: SAST, DAST &amp; Code Review).</p>
+<pre><code class="language-csharp">public static TheoryData&lt;string?, string, string, object?, int&gt; Matrix =&gt; new()
+{
+    { null,            &quot;GET&quot;,  &quot;/api/claims/1001&quot;,          null,                                401 },
+    { &quot;Viewer&quot;,        &quot;GET&quot;,  &quot;/api/claims/1001&quot;,          null,                                200 },
+    { &quot;ClaimsOfficer&quot;, &quot;GET&quot;,  &quot;/api/claims/1002&quot;,          null,                                404 }, // IDOR, hospital 1
+    { &quot;Viewer&quot;,        &quot;POST&quot;, &quot;/api/claims/1007/approve&quot;,  new { approvedAmount = 15000 },      403 },
+    { &quot;ClaimsOfficer&quot;, &quot;POST&quot;, &quot;/api/claims/1007/approve&quot;,  new { approvedAmount = 999999 },     422 }, // &gt; claimed
+    { &quot;ClaimsOfficer&quot;, &quot;POST&quot;, &quot;/api/claims/1007/approve&quot;,  new { approvedAmount = 15000, status = &quot;Rejected&quot; }, 204 },
+};
+
+[Theory, MemberData(nameof(Matrix))]
+public async Task Claims_endpoints_enforce_access(string? role, string method, string url, object? body, int expected)
+{
+    var client = role is null ? factory.CreateClient() : factory.AsRole(role, hospitalId: 1);
+    var req = new HttpRequestMessage(new HttpMethod(method), url)
+    { Content = body is null ? null : JsonContent.Create(body) };
+
+    var res = await client.SendAsync(req);
+
+    Assert.Equal(expected, (int)res.StatusCode);
+}
+
+[Fact]
+public async Task Report_search_treats_sql_as_data()
+{
+    var res = await factory.AsRole(&quot;Admin&quot;).GetAsync(&quot;/api/reports/claims?patientName=%27%20OR%201%3D1%20--&quot;);
+    var rows = await res.Content.ReadFromJsonAsync&lt;List&lt;ClaimReportRow&gt;&gt;();
+    Assert.Empty(rows!);
+}
+
+[Fact]
+public async Task Upload_rejects_html_disguised_as_pdf()
+{
+    var content = new MultipartFormDataContent
+    {
+        { new ByteArrayContent(&quot;&lt;html&gt;&lt;script&gt;alert(1)&lt;/script&gt;&quot;u8.ToArray()), &quot;file&quot;, &quot;report.pdf&quot; }
+    };
+    var res = await factory.AsRole(&quot;ClaimsOfficer&quot;, hospitalId: 1).PostAsync(&quot;/api/claims/1001/documents&quot;, content);
+    Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+}
+</code></pre>
+<p>Use a fresh test database per run (Testcontainers SQL Server or a seeded LocalDB) so approvals don&#39;t leak between tests.</p>
+<p><strong>ZAP baseline in CI</strong> against the staging deployment (yours, with test data):</p>
+<pre><code class="language-yaml">zap-baseline:
+  needs: deploy-staging
+  runs-on: ubuntu-latest
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@v4
+    - uses: zaproxy/action-baseline@v0.14.0      # pin by SHA; check current version
+      with:
+        target: https://claims-staging.example.test
+        rules_file_name: .zap/rules.tsv
+        fail_action: true
+</code></pre>
+<p>Add CodeQL, dependency review, <code>dotnet list package --vulnerable</code> and <code>npm audit</code> from DevSecOps &amp; CI/CD Security, and require them on <code>main</code>.</p>
+<h2>13. Step 12: Monitoring and an Incident Playbook</h2>
+<p><strong>Security events to emit</strong> (structured, no PHI, no tokens):</p>
+<pre><code class="language-csharp">public partial class SecurityLog(ILogger&lt;SecurityLog&gt; logger)
+{
+    [LoggerMessage(EventId = 4001, Level = LogLevel.Warning, Message = &quot;Login failed for {UserIdHash} from {Ip}&quot;)]
+    public partial void LoginFailed(string userIdHash, string ip);
+
+    [LoggerMessage(EventId = 4003, Level = LogLevel.Warning, Message = &quot;Access denied: {UserId} to claim {ClaimId}&quot;)]
+    public partial void ClaimAccessDenied(string userId, int claimId);
+
+    [LoggerMessage(EventId = 4010, Level = LogLevel.Critical, Message = &quot;Refresh token reuse for {UserId}, family {FamilyId}&quot;)]
+    public partial void RefreshTokenReuse(string userId, Guid familyId);
+
+    [LoggerMessage(EventId = 5001, Level = LogLevel.Information, Message = &quot;Claim {ClaimId} approved by {UserId} amount {Amount}&quot;)]
+    public partial void ClaimApproved(int claimId, string userId, decimal amount);
+}
+</code></pre>
+<p><strong>Alerts</strong> (Application Insights / Log Analytics, routed to on-call):</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Threshold (example)</th>
+<th>Likely meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Login failures</td>
+<td>&gt; 50 / 5 min overall or &gt; 10 for one account</td>
+<td>Credential stuffing / guessing</td>
+</tr>
+<tr>
+<td><code>ClaimAccessDenied</code></td>
+<td>&gt; 20 / 10 min for one user</td>
+<td>IDOR probing or broken client</td>
+</tr>
+<tr>
+<td>Refresh token reuse</td>
+<td>Any</td>
+<td>Stolen token</td>
+</tr>
+<tr>
+<td>Approvals</td>
+<td>&gt; 3x a user&#39;s normal daily volume</td>
+<td>Compromised officer account or fraud</td>
+</tr>
+<tr>
+<td>Key Vault reads</td>
+<td>From an identity other than the API</td>
+<td>Leaked credential</td>
+</tr>
+<tr>
+<td><code>5xx</code> spike on report endpoint</td>
+<td>Sudden increase</td>
+<td>Injection attempts or outage</td>
+</tr>
+</tbody></table>
+<p><strong>Incident playbook: suspected PHI exposure via the claims API</strong></p>
+<pre><code class="language-text">1. Triage (first hour)
+   - Incident lead and channel; record timeline. Confirm the alert with logs (who, what, when, which claims).
+2. Contain
+   - Disable or lock affected accounts; revoke refresh token families; rotate signing key if forgery suspected.
+   - Block abusive IPs at Front Door; feature-flag off the vulnerable endpoint if needed.
+3. Preserve evidence
+   - Export relevant logs; snapshot configuration; do not delete anything.
+4. Eradicate and recover
+   - Fix the root cause (e.g. missing resource check) with a test; deploy through the pipeline; verify.
+5. Assess and notify
+   - Determine which patients&#39; data was accessed. Involve privacy/legal/compliance early:
+     health-data and privacy laws (HIPAA, GDPR, India&#39;s DPDP Act, local rules) can impose notification deadlines.
+6. Learn
+   - Blameless post-incident review; add detection for this pattern; update threat model and checklist.
+</code></pre>
+<p>Run a tabletop exercise with this playbook before you need it. See Logging, Monitoring &amp; Incident Response.</p>
+<h2>14. Final Security Review Checklist</h2>
+<p><strong>Access control</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Fallback policy requires authentication; anonymous endpoints are explicit and few</li>
+<li><input disabled="" type="checkbox"> Every object access checks ownership/hospital (resource-based authorization); lists are filtered in the query</li>
+<li><input disabled="" type="checkbox"> Function-level policies on approve, upload, admin and report endpoints</li>
+</ul>
+<p><strong>Input and output</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Request DTOs everywhere; no entity binding; validation attributes and server-side business rules</li>
+<li><input disabled="" type="checkbox"> No string-built SQL; identifiers from allow-lists; least-privilege database user</li>
+<li><input disabled="" type="checkbox"> Uploads: size limit, extension + magic-byte check, server-generated names, private storage, malware scan, attachment download</li>
+<li><input disabled="" type="checkbox"> Response DTOs with minimum PHI; <code>Cache-Control: no-store</code> on sensitive responses</li>
+</ul>
+<p><strong>Authentication and sessions</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> JWT: issuer, audience, lifetime, signature, algorithm validated; short access tokens</li>
+<li><input disabled="" type="checkbox"> Refresh tokens: random, hashed, rotated, reuse-detected, revocable, HttpOnly cookie</li>
+<li><input disabled="" type="checkbox"> Login: rate limited, lockout, generic errors, MFA available for officers and admins</li>
+</ul>
+<p><strong>Browser</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> CSP enforced (no <code>unsafe-inline</code> scripts), <code>frame-ancestors &#39;none&#39;</code>, <code>nosniff</code>, HSTS, Referrer-Policy</li>
+<li><input disabled="" type="checkbox"> No unreviewed <code>bypassSecurityTrust*</code> / <code>dangerouslySetInnerHTML</code>; CORS restricted to portal origins</li>
+</ul>
+<p><strong>Secrets and infrastructure</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> No secrets in git (history cleaned and values rotated); Key Vault + managed identity; push protection on</li>
+<li><input disabled="" type="checkbox"> Private endpoints for SQL, Storage, Key Vault; WAF in front; HTTPS only</li>
+</ul>
+<p><strong>Logging and operations</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> No tokens, passwords or PHI in logs; redaction configured; security events emitted</li>
+<li><input disabled="" type="checkbox"> Alerts wired to on-call; incident playbook written and rehearsed</li>
+</ul>
+<p><strong>Pipeline</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Security integration tests, CodeQL, dependency and container scans, ZAP baseline required on <code>main</code></li>
+<li><input disabled="" type="checkbox"> Least-privilege workflow tokens, OIDC deploys, actions pinned by SHA, production approvals</li>
+</ul>
+<h2>15. Milestones and Where to Learn More</h2>
+<table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>What you built</th>
+<th>Pages</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. Threat model</td>
+<td>DFD, STRIDE table, prioritised findings</td>
+<td>Threat Modelling, Security Principles</td>
+</tr>
+<tr>
+<td>2. IDOR fix</td>
+<td>Resource-based <code>SameHospital</code> policy, filtered lists</td>
+<td>Broken Access Control &amp; IDOR, Authorization Models</td>
+</tr>
+<tr>
+<td>3. Mass assignment fix</td>
+<td><code>ApproveClaimRequest</code>, business rules, approval limit</td>
+<td>Insecure Deserialization &amp; Mass Assignment, API Security</td>
+</tr>
+<tr>
+<td>4. SQL injection fix</td>
+<td>Parameterised <code>SqlQuery</code>, allow-listed sort</td>
+<td>Injection: SQL, NoSQL &amp; Command Injection</td>
+</tr>
+<tr>
+<td>5. Upload hardening</td>
+<td>Type/size checks, blob storage, scan, safe download</td>
+<td>File Upload Security</td>
+</tr>
+<tr>
+<td>6. JWT and refresh tokens</td>
+<td>Strict validation, rotation with reuse detection</td>
+<td>JWT Security, Authentication Done Right, OAuth 2.0 &amp; OpenID Connect</td>
+</tr>
+<tr>
+<td>7. Headers and CSP</td>
+<td>Header middleware, CSP rollout, no unsafe HTML</td>
+<td>Content Security Policy &amp; Security Headers, Cross-Site Scripting (XSS), Front-End Security (Angular &amp; React)</td>
+</tr>
+<tr>
+<td>8. Secrets</td>
+<td>Key Vault, managed identity, rotation</td>
+<td>Secrets Management, Cloud &amp; Container Security Basics</td>
+</tr>
+<tr>
+<td>9. PHI minimisation</td>
+<td>DTOs, redaction, no-store</td>
+<td>Protecting Sensitive Data (PII &amp; PHI), Encryption in Transit &amp; at Rest</td>
+</tr>
+<tr>
+<td>10. Login protection</td>
+<td>Rate limiter, lockout, generic errors</td>
+<td>Authentication Done Right, Password Storage &amp; Hashing</td>
+</tr>
+<tr>
+<td>11. Security tests</td>
+<td>Role matrix tests, ZAP baseline in CI</td>
+<td>Security Testing: SAST, DAST &amp; Code Review, DevSecOps &amp; CI/CD Security</td>
+</tr>
+<tr>
+<td>12. Monitoring and response</td>
+<td>Security events, alerts, playbook</td>
+<td>Logging, Monitoring &amp; Incident Response</td>
+</tr>
+</tbody></table>
+<h2>16. Practice</h2>
+<ol>
+<li><p><strong>Extend the threat model.</strong> A new endpoint <code>POST /api/claims/import</code> accepts a URL to a hospital&#39;s CSV file. Which STRIDE categories apply and what do you add?
+<em>Answer:</em> SSRF (information disclosure/elevation: metadata URL <code>http://169.254.169.254/</code>), tampering (malicious CSV, formula injection), DoS (huge files). Prefer uploads to URLs; otherwise allow-list hosts, block private ranges, limit size and time. See Server-Side Request Forgery (SSRF).</p>
+</li>
+<li><p><strong>Find the regression.</strong> A later PR changes the detail query to <code>db.Claims.FindAsync(id)</code> and removes the <code>AuthorizeAsync</code> call &quot;because the list endpoint already filters&quot;. Which test fails?
+<em>Answer:</em> the matrix row <code>ClaimsOfficer GET /api/claims/1002 -&gt; 404</code>. Filtering lists does not protect direct object access.</p>
+</li>
+<li><p><strong>Choose the status code.</strong> Why return <code>404</code> rather than <code>403</code> when an officer requests another hospital&#39;s claim?
+<em>Answer:</em> <code>403</code> confirms the claim exists, which helps enumeration. <code>404</code> reveals nothing; log the denial for monitoring.</p>
+</li>
+<li><p><strong>Prioritise.</strong> You have one day before a demo to real hospitals. Which three steps do you do first?
+<em>Answer:</em> IDOR (step 2), SQL injection (step 4) and secrets rotation (step 8): they expose PHI or the whole database with the least attacker effort.</p>
+</li>
+</ol>
+<h2>17. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Start with a threat model so fixes follow risk, not habit; STRIDE per element of the DFD.</li>
+<li>Authorization is per object: check the claim&#39;s hospital against the user every time, and filter lists in the query.</li>
+<li>Bind DTOs, never entities; the server decides status and enforces approval limits.</li>
+<li>Parameterise values; allow-list identifiers; least-privilege database login.</li>
+<li>Uploads: limit, verify type by content, rename, store privately, scan, serve as attachment.</li>
+<li>Validate every JWT property; rotate refresh tokens with reuse detection.</li>
+<li>CSP and security headers reduce XSS and clickjacking impact; fix the unsafe rendering too.</li>
+<li>Secrets live in Key Vault with managed identity; rotate anything that was ever committed.</li>
+<li>Return and log the minimum PHI; redact by classification.</li>
+<li>Rate limit and lock out logins; alert on reuse, denial spikes and unusual approvals; rehearse the playbook.</li>
+<li>Every fix gets a regression test, and the pipeline enforces them.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">IDOR       authz.AuthorizeAsync(User, claim, &quot;SameHospital&quot;) -&gt; 404 if not; lists: Where(c =&gt; c.HospitalId == userHospital)
+Mass asgn  ApproveClaimRequest(ApprovedAmount, Note); server sets Status/ApprovedBy; &gt; 100000 needs Admin
+SQLi       db.Database.SqlQuery&lt;T&gt;($&quot;... {param} ...&quot;) or LINQ; ORDER BY from allow-list; no db_owner
+Upload     [RequestSizeLimit]; ext + magic bytes; Guid name; private blob; scan; Content-Disposition: attachment
+JWT        ValidateIssuer/Audience/Lifetime/SigningKey = true; ValidAlgorithms; ClockSkew 30s; 5-15 min tokens
+Refresh    random 32B, SHA-256 hash stored, rotate each use, reuse -&gt; revoke family, HttpOnly Secure SameSite cookie
+Headers    CSP default-src &#39;self&#39;; frame-ancestors &#39;none&#39;; nosniff; HSTS; Referrer-Policy; Report-Only first
+Secrets    AddAzureKeyVault + ManagedIdentityCredential; SQL &quot;Authentication=Active Directory Managed Identity&quot;
+PHI        DTOs, no DOB/diagnosis unless needed; AddRedaction + EnableRedaction; Cache-Control: no-store
+Login      AddRateLimiter &quot;login&quot; policy; Identity lockout 5 / 15 min; same error for all failures; MFA
+Tests      role x endpoint matrix; IDOR; mass assignment; SQLi as data; upload type; ZAP baseline on staging
+Respond    triage -&gt; contain -&gt; preserve -&gt; eradicate -&gt; notify (legal) -&gt; learn
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Threat model with DFD and STRIDE table is in the repo and up to date</li>
+<li><input disabled="" type="checkbox"> IDOR fixed on detail, list, approve and upload endpoints, with tests</li>
+<li><input disabled="" type="checkbox"> Approve endpoint uses a DTO, role policy, resource check and amount limits</li>
+<li><input disabled="" type="checkbox"> No string-built SQL remains (CodeQL/Semgrep clean)</li>
+<li><input disabled="" type="checkbox"> Upload endpoint passes size, type, name and storage checks</li>
+<li><input disabled="" type="checkbox"> JWT validation strict; refresh tokens rotated with reuse detection</li>
+<li><input disabled="" type="checkbox"> CSP and security headers enforced on the portal</li>
+<li><input disabled="" type="checkbox"> Secrets moved to Key Vault and rotated; managed identity for SQL</li>
+<li><input disabled="" type="checkbox"> Logs free of tokens and PHI; security events and alerts in place</li>
+<li><input disabled="" type="checkbox"> Security tests and scans required in CI; incident playbook rehearsed</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Where would you start securing an existing API?</strong> Threat model it, then fix the highest-risk findings (broken access control, injection, secrets) first.</li>
+<li><strong>How do you fix IDOR in ASP.NET Core?</strong> Load the resource, call <code>IAuthorizationService.AuthorizeAsync</code> with a resource-based policy, and filter list queries by the user&#39;s scope.</li>
+<li><strong>Why <code>404</code> instead of <code>403</code> for unauthorised objects?</strong> It avoids confirming the object exists.</li>
+<li><strong>How do you prevent mass assignment?</strong> Bind request DTOs containing only client-settable fields; set sensitive fields on the server.</li>
+<li><strong>How do you parameterise dynamic ORDER BY?</strong> You can&#39;t parameterise identifiers; map user input to an allow-list of column names.</li>
+<li><strong>What makes an upload endpoint safe?</strong> Authorization, size limit, allow-listed type checked by content, server-generated name, private storage, malware scan, download as attachment.</li>
+<li><strong>Which JWT validation settings matter?</strong> Issuer, audience, lifetime (small skew), signing key and allowed algorithms.</li>
+<li><strong>What is refresh token reuse detection?</strong> If an already-rotated token is presented, revoke the whole token family because it was probably stolen.</li>
+<li><strong>How do you roll out CSP safely?</strong> Report-Only first, fix violations, then enforce; avoid <code>unsafe-inline</code> for scripts.</li>
+<li><strong>A secret was committed last year. What now?</strong> Rotate it immediately, then remove it from history, move it to Key Vault and enable push protection.</li>
+<li><strong>How do you keep PHI out of logs?</strong> Log IDs not content, use classification-based redaction, never log bodies or tokens.</li>
+<li><strong>Rate limiting vs account lockout?</strong> Rate limiting caps requests per source; lockout caps failures per account; use both, with temporary lockouts.</li>
+<li><strong>How do you stop a fixed vulnerability coming back?</strong> A regression test for it in CI, plus a SAST rule if the pattern is detectable.</li>
+<li><strong>What are the first steps when PHI exposure is suspected?</strong> Contain (revoke, block, disable), preserve evidence, then fix, assess scope and involve legal for notification.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/cloud-and-container-security-basics/"><small>← Previous</small>Cloud &amp; Container Security Basics</a>
+          <a class="next" href="../../security/security-interview-questions-and-practice/"><small>Next →</small>Security Interview Questions &amp; Practice</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

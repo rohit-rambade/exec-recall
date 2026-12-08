@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Insecure Deserialization &amp; Mass Assignment · Security for Developers · Exec Recall</title>
+  <meta name="description" content="Two ways untrusted input shapes your objects in ways you didn&#39;t intend: insecure deserialization (the payload chooses which types get created) and mass…">
+  <link rel="canonical" href="https://execrecall.vercel.app/security/insecure-deserialization-and-mass-assignment/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Insecure Deserialization &amp; Mass Assignment · Security for Developers · Exec Recall">
+  <meta property="og:description" content="Two ways untrusted input shapes your objects in ways you didn&#39;t intend: insecure deserialization (the payload chooses which types get created) and mass…">
+  <meta property="og:url" content="https://execrecall.vercel.app/security/insecure-deserialization-and-mass-assignment/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Insecure Deserialization &amp; Mass Assignment · Security for Developers · Exec Recall">
+  <meta name="twitter:description" content="Two ways untrusted input shapes your objects in ways you didn&#39;t intend: insecure deserialization (the payload chooses which types get created) and mass…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Security for Developers","item":"https://execrecall.vercel.app/security/"},{"@type":"ListItem","position":3,"name":"Insecure Deserialization & Mass Assignment","item":"https://execrecall.vercel.app/security/insecure-deserialization-and-mass-assignment/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Insecure Deserialization & Mass Assignment","description":"Two ways untrusted input shapes your objects in ways you didn't intend: insecure deserialization (the payload chooses which types get created) and mass…","url":"https://execrecall.vercel.app/security/insecure-deserialization-and-mass-assignment/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab active" href="../../security/">Security</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">SEC</span><span><h3>Security for Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../security/introduction-to-application-security/"><span>Introduction to Application Security</span></a></li><li><a href="../../security/security-principles/"><span>Security Principles</span></a></li><li><a href="../../security/threat-modelling/"><span>Threat Modelling</span></a></li><li><a href="../../security/owasp-top-10-overview/"><span>OWASP Top 10 Overview</span></a></li><li><a href="../../security/injection-sql-nosql-and-command-injection/"><span>Injection: SQL, NoSQL &amp; Command Injection</span></a></li><li><a href="../../security/cross-site-scripting-xss/"><span>Cross-Site Scripting (XSS)</span></a></li><li><a href="../../security/content-security-policy-and-security-headers/"><span>Content Security Policy &amp; Security Headers</span></a></li><li><a href="../../security/cross-site-request-forgery-csrf-and-cors/"><span>Cross-Site Request Forgery (CSRF) &amp; CORS</span></a></li><li><a href="../../security/broken-access-control-and-idor/"><span>Broken Access Control &amp; IDOR</span></a></li><li><a href="../../security/server-side-request-forgery-ssrf/"><span>Server-Side Request Forgery (SSRF)</span></a></li><li><a href="../../security/insecure-deserialization-and-mass-assignment/" class="active"><span>Insecure Deserialization &amp; Mass Assignment</span></a></li><li><a href="../../security/file-upload-security/"><span>File Upload Security</span></a></li><li><a href="../../security/security-misconfiguration/"><span>Security Misconfiguration</span></a></li><li><a href="../../security/password-storage-and-hashing/"><span>Password Storage &amp; Hashing</span></a></li><li><a href="../../security/authentication-done-right/"><span>Authentication Done Right</span></a></li><li><a href="../../security/jwt-security/"><span>JWT Security</span></a></li><li><a href="../../security/oauth-2-0-and-openid-connect/"><span>OAuth 2.0 &amp; OpenID Connect</span></a></li><li><a href="../../security/authorization-models/"><span>Authorization Models</span></a></li><li><a href="../../security/cryptography-for-developers/"><span>Cryptography for Developers</span></a></li><li><a href="../../security/encryption-in-transit-and-at-rest/"><span>Encryption in Transit &amp; at Rest</span></a></li><li><a href="../../security/secrets-management/"><span>Secrets Management</span></a></li><li><a href="../../security/protecting-sensitive-data-pii-and-phi/"><span>Protecting Sensitive Data (PII &amp; PHI)</span></a></li><li><a href="../../security/secure-coding-in-aspnet-core/"><span>Secure Coding in ASP.NET Core</span></a></li><li><a href="../../security/front-end-security-angular-and-react/"><span>Front-End Security (Angular &amp; React)</span></a></li><li><a href="../../security/api-security/"><span>API Security</span></a></li><li><a href="../../security/dependency-and-supply-chain-security/"><span>Dependency &amp; Supply Chain Security</span></a></li><li><a href="../../security/logging-monitoring-and-incident-response/"><span>Logging, Monitoring &amp; Incident Response</span></a></li><li><a href="../../security/security-testing-sast-dast-and-code-review/"><span>Security Testing: SAST, DAST &amp; Code Review</span></a></li><li><a href="../../security/devsecops-and-ci-cd-security/"><span>DevSecOps &amp; CI/CD Security</span></a></li><li><a href="../../security/cloud-and-container-security-basics/"><span>Cloud &amp; Container Security Basics</span></a></li><li><a href="../../security/capstone-securing-the-claims-platform/"><span>Capstone: Securing the Claims Platform</span></a></li><li><a href="../../security/security-interview-questions-and-practice/"><span>Security Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../security/">Security for Developers</a><span>/</span><span>Insecure Deserialization &amp; Mass Assignment</span></div>
+          <article class="md" id="md"><h1>Insecure Deserialization &amp; Mass Assignment</h1>
+<p>Two ways untrusted input shapes your objects in ways you didn&#39;t intend: insecure deserialization (the payload chooses which types get created) and mass assignment / over-posting (the payload sets properties it shouldn&#39;t). Covers <code>BinaryFormatter</code>, Newtonsoft <code>TypeNameHandling</code>, System.Text.Json polymorphism, XML/XXE, signing round-tripped data, and binding requests safely to the <code>Claim</code> entity. Test only applications you own or are authorised to test.</p>
+<h2>1. Insecure Deserialization: How It Works</h2>
+<p><strong>Deserialization</strong> turns bytes (JSON, XML, binary) into objects. It becomes dangerous when the <strong>data decides the type</strong> to instantiate. Some types run code in their constructors, property setters, finalizers or callbacks (&quot;gadgets&quot;). If an attacker can pick the type and its property values, they can chain gadgets to read files, call URLs or execute commands.</p>
+<pre><code class="language-mermaid">graph LR
+    P[&quot;Untrusted payload&quot;] --&gt; D[&quot;Deserializer&quot;]
+    D --&gt;|&quot;payload names the type&quot;| G[&quot;Gadget type created&quot;]
+    G --&gt; S[&quot;Side effects: file, network, process&quot;]
+    D --&gt;|&quot;type fixed by your code&quot;| SAFE[&quot;Your DTO only&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Safe-ish pattern</th>
+<th>Dangerous pattern</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deserialize into a <strong>known DTO type</strong> chosen by your code</td>
+<td>Payload carries a type name (<code>$type</code>, <code>__type</code>, binary type info)</td>
+</tr>
+<tr>
+<td>Polymorphism with an explicit allow-list of derived types</td>
+<td>Polymorphism over <code>object</code> or open base types</td>
+</tr>
+<tr>
+<td>Data formats (JSON, Protobuf) with schemas</td>
+<td>Formats that serialize the object graph with type identities</td>
+</tr>
+</tbody></table>
+<p>Other risks even with fixed types: huge or deeply nested payloads (DoS), and trusting deserialized data (e.g. a &quot;role&quot; in a cookie) without integrity protection.</p>
+<h2>2. <code>BinaryFormatter</code> and Other Dangerous Serializers</h2>
+<p><code>BinaryFormatter</code> deserializes arbitrary types from the stream and can&#39;t be made safe for untrusted input. Microsoft marked it obsolete, disabled it by default in ASP.NET Core, and <strong>removed the implementation in .NET 9</strong>: calls throw <code>PlatformNotSupportedException</code> unless you add an unsupported compatibility package. Check the current .NET docs for migration guidance.</p>
+<table>
+<thead>
+<tr>
+<th>Serializer</th>
+<th>Risk with untrusted data</th>
+<th>Guidance</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BinaryFormatter</code></td>
+<td>Arbitrary type instantiation</td>
+<td>Never; removed in .NET 9</td>
+</tr>
+<tr>
+<td><code>SoapFormatter</code>, <code>NetDataContractSerializer</code>, <code>ObjectStateFormatter</code>, <code>LosFormatter</code></td>
+<td>Embed type info</td>
+<td>Don&#39;t use with untrusted input</td>
+</tr>
+<tr>
+<td><code>JavaScriptSerializer</code> with a <code>SimpleTypeResolver</code></td>
+<td>Type names in JSON</td>
+<td>Avoid</td>
+</tr>
+<tr>
+<td>Newtonsoft.Json with <code>TypeNameHandling != None</code></td>
+<td><code>$type</code> chooses the type</td>
+<td>Keep <code>None</code>, or use a strict <code>SerializationBinder</code></td>
+</tr>
+<tr>
+<td><code>DataContractSerializer</code> / <code>XmlSerializer</code></td>
+<td>Type fixed by caller (known types)</td>
+<td>Safer; still limit <code>KnownTypes</code> and watch XML parsing</td>
+</tr>
+<tr>
+<td><code>System.Text.Json</code></td>
+<td>No type names by default; polymorphism only via allow-list</td>
+<td>Recommended default</td>
+</tr>
+</tbody></table>
+<p><strong>Vulnerable legacy code</strong></p>
+<pre><code class="language-csharp">// BAD: deserializing a cached &quot;draft claim&quot; blob that the client can modify
+public DraftClaim LoadDraft(byte[] blob)
+{
+#pragma warning disable SYSLIB0011
+    var f = new BinaryFormatter();
+    return (DraftClaim)f.Deserialize(new MemoryStream(blob));   // the cast happens AFTER the damage
+#pragma warning restore SYSLIB0011
+}
+</code></pre>
+<p><strong>Fixed</strong></p>
+<pre><code class="language-csharp">public DraftClaim? LoadDraft(string json) =&gt;
+    JsonSerializer.Deserialize&lt;DraftClaim&gt;(json, JsonOptions.Strict);   // type chosen by code
+</code></pre>
+<h2>3. <code>TypeNameHandling</code> in Newtonsoft.Json</h2>
+<p>Newtonsoft.Json can emit and honour a <code>$type</code> property. With <code>TypeNameHandling.All</code>, <code>Auto</code> or <code>Objects</code>, the <strong>payload</strong> chooses the .NET type.</p>
+<p><strong>Vulnerable</strong></p>
+<pre><code class="language-csharp">var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto };
+
+public class ClaimEvent
+{
+    public int ClaimId { get; set; }
+    public object? Payload { get; set; }      // object + TypeNameHandling = any type
+}
+
+var evt = JsonConvert.DeserializeObject&lt;ClaimEvent&gt;(body, settings);
+</code></pre>
+<p>An attacker can send <code>{&quot;ClaimId&quot;:1,&quot;Payload&quot;:{&quot;$type&quot;:&quot;Some.Dangerous.Type, Assembly&quot;, ...}}</code> and the deserializer will try to create that type.</p>
+<p><strong>Fixed options</strong></p>
+<pre><code class="language-csharp">// 1) Best: no type names at all
+var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.None };
+
+// 2) If you truly need polymorphism: a binder that allows only your types
+public sealed class ClaimEventBinder : ISerializationBinder
+{
+    private static readonly Dictionary&lt;string, Type&gt; Allowed = new()
+    {
+        [&quot;submitted&quot;] = typeof(ClaimSubmitted),
+        [&quot;approved&quot;]  = typeof(ClaimApproved),
+    };
+
+    public Type BindToType(string? assemblyName, string typeName) =&gt;
+        Allowed.TryGetValue(typeName, out var t) ? t
+        : throw new JsonSerializationException($&quot;Type &#39;{typeName}&#39; not allowed&quot;);
+
+    public void BindToName(Type serializedType, out string? assemblyName, out string? typeName)
+    {
+        assemblyName = null;
+        typeName = Allowed.First(kv =&gt; kv.Value == serializedType).Key;
+    }
+}
+
+var safe = new JsonSerializerSettings
+{
+    TypeNameHandling = TypeNameHandling.Auto,
+    SerializationBinder = new ClaimEventBinder(),
+    MaxDepth = 32
+};
+</code></pre>
+<p>Also avoid <code>object</code>, <code>dynamic</code> and broad base types as property types in DTOs that receive untrusted JSON.</p>
+<h2>4. System.Text.Json Polymorphism with <code>[JsonDerivedType]</code></h2>
+<p>System.Text.Json (STJ) has no <code>$type</code>-chooses-anything mode. Polymorphism (.NET 7+) works only for derived types you <strong>declare</strong> on the base type, with discriminators you choose.</p>
+<pre><code class="language-csharp">[JsonPolymorphic(TypeDiscriminatorPropertyName = &quot;kind&quot;)]
+[JsonDerivedType(typeof(ClaimSubmitted), &quot;submitted&quot;)]
+[JsonDerivedType(typeof(ClaimApproved),  &quot;approved&quot;)]
+public abstract record ClaimEvent(int ClaimId);
+
+public sealed record ClaimSubmitted(int ClaimId, decimal Amount) : ClaimEvent(ClaimId);
+public sealed record ClaimApproved(int ClaimId, decimal ApprovedAmount, int ApprovedBy) : ClaimEvent(ClaimId);
+
+var evt = JsonSerializer.Deserialize&lt;ClaimEvent&gt;(&quot;&quot;&quot;{&quot;kind&quot;:&quot;approved&quot;,&quot;ClaimId&quot;:1007,&quot;ApprovedAmount&quot;:15000,&quot;ApprovedBy&quot;:3}&quot;&quot;&quot;);
+// Unknown &quot;kind&quot; values fail; no arbitrary types can be created
+</code></pre>
+<p>Recommended STJ options for untrusted input:</p>
+<pre><code class="language-csharp">public static class JsonOptions
+{
+    public static readonly JsonSerializerOptions Strict = new(JsonSerializerDefaults.Web)
+    {
+        MaxDepth = 32,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,   // .NET 8+: reject unknown fields
+        AllowTrailingCommas = false,
+        NumberHandling = JsonNumberHandling.Strict,
+    };
+}
+</code></pre>
+<p><code>UnmappedMemberHandling.Disallow</code> also helps with mass assignment detection (section 8).</p>
+<h2>5. Untrusted XML and XXE</h2>
+<p>XML has <strong>DTDs</strong> and <strong>external entities</strong>. A document can define an entity that refers to a local file or URL; a parser that resolves it may leak file contents or make server-side requests (<strong>XXE</strong>, which overlaps with SSRF).</p>
+<p>Illustrative only:</p>
+<pre><code class="language-xml">&lt;!DOCTYPE claim [ &lt;!ENTITY x SYSTEM &quot;file:///etc/hostname&quot;&gt; ]&gt;
+&lt;claim&gt;&lt;note&gt;&amp;x;&lt;/note&gt;&lt;/claim&gt;
+</code></pre>
+<p>In modern .NET (.NET Core and later), <code>XmlReader.Create</code> defaults to <code>DtdProcessing.Prohibit</code> and <code>XmlResolver</code> defaults are safe; older .NET Framework APIs (<code>XmlDocument</code>, <code>XmlTextReader</code> before 4.5.2) were risky by default. Defaults vary by API and version, so <strong>set them explicitly</strong> and check the current docs.</p>
+<p><strong>Vulnerable</strong></p>
+<pre><code class="language-csharp">var settings = new XmlReaderSettings
+{
+    DtdProcessing = DtdProcessing.Parse,           // enables DTDs
+    XmlResolver = new XmlUrlResolver()             // resolves external entities
+};
+using var reader = XmlReader.Create(upload.OpenReadStream(), settings);
+var doc = XDocument.Load(reader);
+</code></pre>
+<p><strong>Fixed</strong></p>
+<pre><code class="language-csharp">var settings = new XmlReaderSettings
+{
+    DtdProcessing = DtdProcessing.Prohibit,        // throw on any DTD
+    XmlResolver = null,                            // never resolve external resources
+    MaxCharactersInDocument = 5_000_000,           // limit size (entity expansion, huge docs)
+    MaxCharactersFromEntities = 0,
+};
+using var reader = XmlReader.Create(upload.OpenReadStream(), settings);
+var doc = XDocument.Load(reader);
+</code></pre>
+<p>For hospital claim batches arriving as XML (e.g. EDI-style feeds), parse with the fixed settings, then validate against an XSD and map into DTOs.</p>
+<h2>6. Signing Data That Must Round-Trip</h2>
+<p>Sometimes you hand data to the client and get it back: a draft claim in a hidden field, a &quot;return URL&quot;, pagination state, a download token. The client can modify it. Don&#39;t trust it unless it&#39;s <strong>integrity-protected</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Opaque token, maybe confidential, with expiry</td>
+<td>ASP.NET Core Data Protection (<code>IDataProtector</code>, <code>ToTimeLimitedDataProtector()</code>)</td>
+</tr>
+<tr>
+<td>Tamper-evident but readable value</td>
+<td>HMAC-SHA256 over the value with a server secret</td>
+</tr>
+<tr>
+<td>Avoid round-tripping at all</td>
+<td>Store server-side, give the client an ID (and check access to that ID)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">public sealed class DraftProtector(IDataProtectionProvider provider)
+{
+    private readonly ITimeLimitedDataProtector _p =
+        provider.CreateProtector(&quot;ClaimsApi.DraftClaim.v1&quot;).ToTimeLimitedDataProtector();
+
+    public string Protect(DraftClaim d) =&gt;
+        _p.Protect(JsonSerializer.Serialize(d, JsonOptions.Strict), TimeSpan.FromHours(2));
+
+    public DraftClaim? Unprotect(string token)
+    {
+        try { return JsonSerializer.Deserialize&lt;DraftClaim&gt;(_p.Unprotect(token), JsonOptions.Strict); }
+        catch (CryptographicException) { return null; }      // tampered or expired
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">// Plain HMAC for a readable value (compare in constant time)
+static string Sign(string value, byte[] key) =&gt;
+    Convert.ToHexString(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(value)));
+
+static bool Verify(string value, string sig, byte[] key) =&gt;
+    CryptographicOperations.FixedTimeEquals(
+        Convert.FromHexString(Sign(value, key)), Convert.FromHexString(sig));
+</code></pre>
+<p>Signing proves integrity, not safety: still deserialize into a fixed type and validate. See &quot;Cryptography for Developers&quot;.</p>
+<h2>7. Mass Assignment / Over-Posting: How It Works</h2>
+<p>Model binding fills every public settable property whose name matches the input. If you bind straight to an <strong>entity</strong>, the client can set fields that only the server should control.</p>
+<pre><code class="language-csharp">public class Claim
+{
+    public int ClaimId { get; set; }
+    public int PolicyId { get; set; }
+    public int HospitalId { get; set; }
+    public DateOnly ClaimDate { get; set; }
+    public decimal Amount { get; set; }
+    public ClaimStatus Status { get; set; }           // server-controlled
+    public decimal? ApprovedAmount { get; set; }      // server-controlled
+    public int? ApprovedByEmployeeId { get; set; }    // server-controlled
+}
+</code></pre>
+<p><strong>Vulnerable</strong></p>
+<pre><code class="language-csharp">[HttpPost]
+[Authorize(Roles = &quot;ClaimsOfficer&quot;)]
+public async Task&lt;IActionResult&gt; Create(Claim claim, CancellationToken ct)
+{
+    db.Claims.Add(claim);                     // whatever the client sent
+    await db.SaveChangesAsync(ct);
+    return CreatedAtAction(nameof(Get), new { id = claim.ClaimId }, claim);
+}
+
+[HttpPut(&quot;{id:int}&quot;)]
+public async Task&lt;IActionResult&gt; Update(int id, Claim claim, CancellationToken ct)
+{
+    db.Entry(claim).State = EntityState.Modified;   // every column overwritten
+    await db.SaveChangesAsync(ct);
+    return NoContent();
+}
+</code></pre>
+<pre><code class="language-http">POST /api/claims HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer ...
+
+{ &quot;policyId&quot;: 12, &quot;hospitalId&quot;: 2, &quot;claimDate&quot;: &quot;2026-11-30&quot;, &quot;amount&quot;: 120000,
+  &quot;status&quot;: &quot;Approved&quot;, &quot;approvedAmount&quot;: 120000, &quot;approvedByEmployeeId&quot;: 1 }
+</code></pre>
+<p>The claim is created already approved, bypassing the approval workflow and its access checks. On <code>PUT</code>, the client could also change <code>HospitalId</code> to move a claim into another hospital. This is <strong>API3 Broken Object Property Level Authorization</strong> in the OWASP API Security Top 10 (2023).</p>
+<h2>8. Fixes for Mass Assignment</h2>
+<p><strong>Fix 1: request DTOs containing only client-settable fields (preferred)</strong></p>
+<pre><code class="language-csharp">public sealed record CreateClaimRequest(
+    [property: Range(1, int.MaxValue)] int PolicyId,
+    [property: Range(1, int.MaxValue)] int HospitalId,
+    DateOnly ClaimDate,
+    [property: Range(1, 10_000_000)] decimal Amount);
+
+public sealed record UpdateClaimRequest(DateOnly ClaimDate, decimal Amount);
+</code></pre>
+<p><strong>Fix 2: explicit mapping, server sets the rest</strong></p>
+<pre><code class="language-csharp">[HttpPost]
+[Authorize(Roles = &quot;ClaimsOfficer&quot;)]
+public async Task&lt;ActionResult&lt;ClaimDto&gt;&gt; Create(CreateClaimRequest req,
+    [FromServices] ICurrentUser me, CancellationToken ct)
+{
+    if (!me.IsAdmin &amp;&amp; req.HospitalId != me.HospitalId) return Forbid();
+
+    var claim = new Claim
+    {
+        PolicyId   = req.PolicyId,
+        HospitalId = req.HospitalId,
+        ClaimDate  = req.ClaimDate,
+        Amount     = req.Amount,
+        Status     = ClaimStatus.Pending,          // server decides
+    };
+    db.Claims.Add(claim);
+    await db.SaveChangesAsync(ct);
+    return CreatedAtAction(nameof(Get), new { id = claim.ClaimId }, ClaimDto.From(claim));
+}
+
+[HttpPut(&quot;{id:int}&quot;)]
+public async Task&lt;IActionResult&gt; Update(int id, UpdateClaimRequest req, CancellationToken ct)
+{
+    var claim = await db.Claims.FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);   // scoped by query filter
+    if (claim is null) return NotFound();
+    if (claim.Status != ClaimStatus.Pending) return Conflict();
+
+    claim.ClaimDate = req.ClaimDate;              // only these two
+    claim.Amount    = req.Amount;
+    await db.SaveChangesAsync(ct);
+    return NoContent();
+}
+</code></pre>
+<p>Mapping libraries (AutoMapper, Mapster) are fine if the <strong>source type</strong> is the restricted DTO; mapping an entity-shaped input with &quot;ignore&quot; rules is error-prone when new properties are added.</p>
+<p><strong>Fix 3: <code>[BindNever]</code> / <code>[Bind]</code> (MVC form binding)</strong></p>
+<pre><code class="language-csharp">public class ClaimFormModel
+{
+    public int PolicyId { get; set; }
+    public decimal Amount { get; set; }
+    [BindNever] public ClaimStatus Status { get; set; }       // ignored by form/query binding
+}
+
+public IActionResult Create([Bind(&quot;PolicyId,Amount&quot;)] ClaimFormModel model) { ... }
+</code></pre>
+<p>Caveat: <code>[BindNever]</code> and <code>[Bind]</code> apply to <strong>model binding from forms, route and query values</strong>. JSON bodies (<code>[FromBody]</code>) are handled by the input formatter (System.Text.Json), which ignores those attributes. For JSON use DTOs, or <code>[JsonIgnore]</code> / <code>init</code>-only/read-only properties. DTOs are the clearer fix.</p>
+<p><strong>Fix 4: reject unknown fields</strong> so over-posting attempts are visible:</p>
+<pre><code class="language-csharp">builder.Services.ConfigureHttpJsonOptions(o =&gt;
+    o.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);   // minimal APIs
+builder.Services.AddControllers().AddJsonOptions(o =&gt;
+    o.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow); // controllers
+</code></pre>
+<p>This turns <code>&quot;status&quot;: &quot;Approved&quot;</code> into a <code>400</code> instead of silently ignoring it. Weigh it against client compatibility (older clients sending extra fields).</p>
+<h2>9. JSON Patch Risks</h2>
+<p><code>JsonPatchDocument&lt;T&gt;</code> lets clients send operations like <code>{&quot;op&quot;:&quot;replace&quot;,&quot;path&quot;:&quot;/status&quot;,&quot;value&quot;:&quot;Approved&quot;}</code>. Applied to an entity, it can change <strong>any</strong> property, including nested ones.</p>
+<p><strong>Vulnerable</strong></p>
+<pre><code class="language-csharp">[HttpPatch(&quot;{id:int}&quot;)]
+public async Task&lt;IActionResult&gt; Patch(int id, JsonPatchDocument&lt;Claim&gt; patch, CancellationToken ct)
+{
+    var claim = await db.Claims.FindAsync([id], ct);
+    patch.ApplyTo(claim!);                 // can set Status, ApprovedAmount, HospitalId...
+    await db.SaveChangesAsync(ct);
+    return NoContent();
+}
+</code></pre>
+<p><strong>Fixed</strong></p>
+<pre><code class="language-csharp">public sealed class ClaimPatchModel
+{
+    public DateOnly ClaimDate { get; set; }
+    public decimal Amount { get; set; }
+}
+
+[HttpPatch(&quot;{id:int}&quot;)]
+public async Task&lt;IActionResult&gt; Patch(int id, JsonPatchDocument&lt;ClaimPatchModel&gt; patch, CancellationToken ct)
+{
+    var claim = await db.Claims.FirstOrDefaultAsync(c =&gt; c.ClaimId == id, ct);
+    if (claim is null) return NotFound();
+
+    var model = new ClaimPatchModel { ClaimDate = claim.ClaimDate, Amount = claim.Amount };
+    patch.ApplyTo(model, ModelState);       // only paths on the patch model exist
+    if (!TryValidateModel(model)) return ValidationProblem(ModelState);
+
+    claim.ClaimDate = model.ClaimDate;
+    claim.Amount = model.Amount;
+    await db.SaveChangesAsync(ct);
+    return NoContent();
+}
+</code></pre>
+<p>Patch a restricted model, validate it, then copy allowed fields. (ASP.NET Core JSON Patch historically relied on Newtonsoft.Json; newer releases add a System.Text.Json-based implementation. Check the current docs for your version.)</p>
+<h2>10. How to Test Your App</h2>
+<p><strong>Mass assignment: send extra fields and assert they&#39;re ignored or rejected</strong></p>
+<pre><code class="language-csharp">[Fact]
+public async Task Create_ignores_or_rejects_server_controlled_fields()
+{
+    var client = _factory.CreateClientAs(role: &quot;ClaimsOfficer&quot;, hospitalId: 2);   // test helper
+    var res = await client.PostAsJsonAsync(&quot;/api/claims&quot;, new
+    {
+        policyId = 12, hospitalId = 2, claimDate = &quot;2026-11-30&quot;, amount = 120000,
+        status = &quot;Approved&quot;, approvedAmount = 120000, approvedByEmployeeId = 1
+    });
+
+    if (res.StatusCode == HttpStatusCode.BadRequest) return;      // strict mode rejected it: good
+
+    res.EnsureSuccessStatusCode();
+    var created = await res.Content.ReadFromJsonAsync&lt;ClaimDto&gt;();
+    Assert.Equal(&quot;Pending&quot;, created!.Status);
+    Assert.Null(created.ApprovedAmount);
+}
+</code></pre>
+<p><strong>Deserialization</strong></p>
+<ul>
+<li>Code review / SAST: search for <code>BinaryFormatter</code>, <code>SoapFormatter</code>, <code>NetDataContractSerializer</code>, <code>LosFormatter</code>, <code>TypeNameHandling</code>, <code>DtdProcessing.Parse</code>, <code>XmlUrlResolver</code>, <code>object</code>/<code>dynamic</code> DTO properties. The .NET analyzers (CA2300-series, CA5360-series) flag many of these.</li>
+<li>Unit test: an XML document with a DOCTYPE must throw <code>XmlException</code>.</li>
+<li>Unit test: a JSON payload with an unknown <code>kind</code> discriminator must fail.</li>
+<li>Unit test: a tampered protected token returns <code>null</code>.</li>
+</ul>
+<pre><code class="language-csharp">[Fact]
+public void Xml_with_dtd_is_rejected()
+{
+    const string xml = &quot;&lt;!DOCTYPE c [&lt;!ENTITY x \&quot;y\&quot;&gt;]&gt;&lt;c&gt;&amp;x;&lt;/c&gt;&quot;;
+    Assert.Throws&lt;XmlException&gt;(() =&gt; ClaimXmlParser.Parse(new StringReader(xml)));
+}
+</code></pre>
+<ul>
+<li>ZAP against your local app: its active scan includes XXE checks on XML endpoints; supplement with the tests above.</li>
+</ul>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> No <code>BinaryFormatter</code> or type-name-carrying serializers on untrusted input</li>
+<li><input disabled="" type="checkbox"> Newtonsoft <code>TypeNameHandling.None</code> (or strict binder)</li>
+<li><input disabled="" type="checkbox"> STJ polymorphism only via <code>[JsonDerivedType]</code>; <code>MaxDepth</code> set</li>
+<li><input disabled="" type="checkbox"> XML: <code>DtdProcessing.Prohibit</code>, <code>XmlResolver = null</code>, size limits</li>
+<li><input disabled="" type="checkbox"> Round-tripped data protected with Data Protection or HMAC</li>
+<li><input disabled="" type="checkbox"> Request DTOs; no entity binding; explicit mapping</li>
+<li><input disabled="" type="checkbox"> JSON Patch applied to restricted models only</li>
+<li><input disabled="" type="checkbox"> Tests send extra fields and assert they have no effect</li>
+</ul>
+<h2>11. Practice</h2>
+<ol>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">services.AddControllers().AddNewtonsoftJson(o =&gt;
+    o.SerializerSettings.TypeNameHandling = TypeNameHandling.Objects);
+</code></pre>
+<p><em>Answer:</em> Every request body can name its own .NET types via <code>$type</code>. Set <code>TypeNameHandling.None</code>; if polymorphism is required, use an allow-list binder or move to STJ <code>[JsonDerivedType]</code>.</p>
+</li>
+<li><p><strong>Spot the vulnerability.</strong></p>
+<pre><code class="language-csharp">public async Task&lt;IActionResult&gt; Edit(int id, [FromForm] Employee e)
+{ db.Update(e); await db.SaveChangesAsync(); return Ok(); }
+</code></pre>
+<p><em>Answer:</em> Over-posting: a user editing their profile can post <code>Role=Admin</code> or <code>Salary</code>. Use an edit DTO with allowed fields and map onto the loaded entity (also check the user may edit <code>id</code>).</p>
+</li>
+<li><p><strong>A teammate adds <code>[BindNever]</code> to <code>Claim.Status</code> and considers the JSON API fixed.</strong> Is it? <em>Answer:</em> No: <code>[BindNever]</code> doesn&#39;t affect <code>[FromBody]</code> JSON input formatters. Use a request DTO (or <code>[JsonIgnore]</code>).</p>
+</li>
+<li><p><strong>Why is <code>catch</code> after <code>(DraftClaim)formatter.Deserialize(...)</code> not a defence?</strong> <em>Answer:</em> The dangerous object is created and its code runs during deserialization, before the cast fails.</p>
+</li>
+<li><p><strong>What test proves your XML parser is safe from XXE?</strong> <em>Answer:</em> Feed a document containing a <code>DOCTYPE</code>/entity declaration and assert it throws (with <code>DtdProcessing.Prohibit</code>) and no external resource is resolved.</p>
+</li>
+</ol>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Insecure deserialization is dangerous when the payload chooses the type; gadget types run code during construction.</li>
+<li><code>BinaryFormatter</code> is removed in .NET 9; never use it or similar formatters for untrusted data.</li>
+<li>Newtonsoft <code>TypeNameHandling</code> other than <code>None</code> lets <code>$type</code> choose types; use a strict binder if you must.</li>
+<li>System.Text.Json polymorphism is allow-listed via <code>[JsonDerivedType]</code>; set <code>MaxDepth</code>, consider <code>UnmappedMemberHandling.Disallow</code>.</li>
+<li>XML: prohibit DTDs and null the resolver to prevent XXE; set it explicitly even where defaults are safe.</li>
+<li>Data that round-trips through the client must be signed (Data Protection or HMAC) or kept server-side.</li>
+<li>Mass assignment: binding to entities lets clients set <code>Status</code>, <code>ApprovedAmount</code>, <code>HospitalId</code>. Use request DTOs and explicit mapping.</li>
+<li><code>[BindNever]</code> doesn&#39;t affect JSON bodies. JSON Patch must target a restricted model.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">Deserialization
+  Never         BinaryFormatter, SoapFormatter, NetDataContractSerializer, LosFormatter on untrusted data
+  Newtonsoft    TypeNameHandling.None   (or SerializationBinder allow-list + MaxDepth)
+  STJ           [JsonPolymorphic] + [JsonDerivedType(typeof(X), &quot;x&quot;)]; MaxDepth = 32;
+                UnmappedMemberHandling = Disallow
+  XML           new XmlReaderSettings { DtdProcessing = Prohibit, XmlResolver = null, MaxCharactersInDocument = ... }
+  Round-trip    IDataProtector (.ToTimeLimitedDataProtector()) or HMACSHA256 + FixedTimeEquals
+
+Mass assignment
+  Bad           Create(Claim claim) / db.Entry(claim).State = Modified / JsonPatchDocument&lt;Claim&gt;
+  Good          Create(CreateClaimRequest req) -&gt; new Claim { ..., Status = Pending }
+                load entity -&gt; copy allowed fields -&gt; SaveChanges
+  MVC forms     [BindNever], [Bind(&quot;A,B&quot;)]   (not for [FromBody] JSON)
+  Test          POST extra fields (status, approvedAmount) -&gt; 400 or ignored
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why type-carrying deserializers are dangerous</li>
+<li><input disabled="" type="checkbox"> Replace <code>BinaryFormatter</code> with a typed JSON contract</li>
+<li><input disabled="" type="checkbox"> Configure Newtonsoft safely or migrate to STJ</li>
+<li><input disabled="" type="checkbox"> Implement STJ polymorphism with <code>[JsonDerivedType]</code></li>
+<li><input disabled="" type="checkbox"> Parse untrusted XML with DTDs prohibited and no resolver</li>
+<li><input disabled="" type="checkbox"> Protect round-tripped data with Data Protection or HMAC</li>
+<li><input disabled="" type="checkbox"> Demonstrate over-posting on <code>POST /api/claims</code> in a local test</li>
+<li><input disabled="" type="checkbox"> Fix it with request DTOs and explicit mapping</li>
+<li><input disabled="" type="checkbox"> Restrict JSON Patch to a patch model</li>
+<li><input disabled="" type="checkbox"> Write tests that send extra fields</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is insecure deserialization?</strong> Deserializing untrusted data in a way that lets it control which types are created or how objects behave, leading to code execution, data tampering or DoS.</li>
+<li><strong>Why was <code>BinaryFormatter</code> removed?</strong> It can instantiate arbitrary types from the stream and can&#39;t be secured for untrusted input; .NET 9 removed the implementation.</li>
+<li><strong>What does <code>TypeNameHandling.Auto</code> do?</strong> Lets Newtonsoft.Json read <code>$type</code> from the payload to choose the .NET type when the declared type isn&#39;t concrete.</li>
+<li><strong>How do you do polymorphism safely in System.Text.Json?</strong> Declare allowed derived types with <code>[JsonDerivedType]</code> and a discriminator; unknown discriminators fail.</li>
+<li><strong>What is a gadget?</strong> An existing type whose construction or property setters have side effects that can be chained by a malicious payload.</li>
+<li><strong>What is XXE?</strong> XML External Entity processing: a DTD entity referencing files or URLs that the parser resolves, leaking data or causing SSRF.</li>
+<li><strong>How do you prevent XXE in .NET?</strong> <code>DtdProcessing.Prohibit</code>, <code>XmlResolver = null</code>, size limits; set them explicitly.</li>
+<li><strong>How do you trust data the client sends back?</strong> Sign or encrypt it (Data Protection, HMAC) or keep it server-side and send an ID.</li>
+<li><strong>What is mass assignment?</strong> Binding client input to an object so the client can set properties it shouldn&#39;t, like <code>Status</code> or <code>Role</code>.</li>
+<li><strong>Best fix for over-posting?</strong> Request DTOs with only client-settable fields and explicit mapping; the server sets the rest.</li>
+<li><strong>Does <code>[BindNever]</code> protect JSON APIs?</strong> No; it affects form/query/route binding, not <code>[FromBody]</code> input formatters.</li>
+<li><strong>Why is JSON Patch risky?</strong> Applied to an entity, operations can change any property path; apply to a restricted model instead.</li>
+<li><strong>What does <code>UnmappedMemberHandling.Disallow</code> do?</strong> Makes System.Text.Json reject unknown JSON properties, surfacing over-posting attempts as 400s.</li>
+<li><strong>Which OWASP API Top 10 (2023) item covers mass assignment?</strong> API3 Broken Object Property Level Authorization.</li>
+<li><strong>How do you test for mass assignment?</strong> Send requests with extra server-controlled fields and assert they&#39;re rejected or have no effect.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../security/server-side-request-forgery-ssrf/"><small>← Previous</small>Server-Side Request Forgery (SSRF)</a>
+          <a class="next" href="../../security/file-upload-security/"><small>Next →</small>File Upload Security</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
