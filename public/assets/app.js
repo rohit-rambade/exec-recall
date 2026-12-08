@@ -76,6 +76,8 @@
     if (over && act) tabs.scrollLeft = Math.max(0, act.offsetLeft - (tabs.clientWidth - act.offsetWidth) / 2);
   }
   addEventListener("resize", () => fitTabs(), { passive: true });
+  addEventListener("load", () => fitTabs());
+  document.fonts?.ready.then(() => fitTabs());
   $("#techTabs")?.addEventListener("scroll", (e) => {
     const t = e.currentTarget;
     t.classList.toggle("at-end", t.scrollLeft + t.clientWidth >= t.scrollWidth - 2);

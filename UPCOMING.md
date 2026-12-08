@@ -23,7 +23,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] 7. **Data Structures & Algorithms in C#** (done 2026-12-02, 37 topics: Big-O to graphs and DP, practice problems on every page, patterns cheat sheet, mini collections library capstone)
 - [x] 8c. **JavaScript** (done 2026-12-08, 39 topics: ES2025 fundamentals to the event loop, DOM, Node.js, tooling, testing, coding challenges and output puzzles)
 - [x] 8a. **React with Redux** (done 2026-11-30, 34 topics: React 19 + TypeScript + Vite, hooks, Router 7, RHF + Zod, Redux Toolkit, RTK Query, testing, Next.js, Claims Portal capstone)
-- [ ] 8b. **Angular**: a second front-end option (Angular fits .NET shops well)
+- [x] 8b. **Angular** (done 2026-12-08, 35 topics: Angular 20/21 standalone, signals, control flow, routing, HttpClient, forms incl. Signal Forms, NgRx SignalStore, SSR, testing, migration, Claims Portal capstone, Angular vs React)
 - [ ] 9. **Blazor**: full-stack C# without JavaScript
 - [ ] 10. **Unit Testing & TDD (standalone)**: xUnit, mocking, test design, coverage, TDD katas
 - [ ] 11. **Microservices & Messaging (deep dive)**: RabbitMQ, Kafka, sagas, event sourcing
@@ -68,6 +68,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [ ] React: auth action names differ between pages (`loggedIn`/`loggedOut` vs `setCredentials`/`logout` on the Authentication page; a note explains it) — could unify
 - [x] Header: below 1020px tabs tighten further so eight tabs fit
 - [x] Header: search stays icon-only up to 1400px, site name hides below 1100px, tabs fade and keep the active tab in view if they ever overflow (nine tabs fit)
+- [x] Header: compact tabs up to 1160px and icon-only search up to 1520px so eleven tabs fit (fade fallback re-checks after fonts load)
 - [ ] Overview page titles read "Projects Notes" / "ASP.NET Core Web API Notes": consider dropping "Notes" for Projects
 - [ ] Job Board project (`content/projects/16-...`) has a deliberate search bug as an exercise: keep or replace with correct code
 
@@ -77,6 +78,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] SQL Server (28 topics)
 - [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
 - [x] Projects (how-to guide + 15 project ideas)
+- [x] Angular (35 topics, Claims Portal front end like the React section)
 - [x] JavaScript (39 topics, Node.js 24 and modern browsers)
 - [x] System Design (40 topics, 152 diagrams, 10 case studies)
 - [x] Data Structures & Algorithms in C# (37 topics, practice problems with C# solutions)

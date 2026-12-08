@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Authentication &amp; Authorization · Angular · Exec Recall</title>
+  <meta name="description" content="How the Claims Portal signs users in against the Claims API, keeps and refreshes JWTs, protects routes, and shows or hides UI by role. It ties together the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/angular/authentication-and-authorization/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Authentication &amp; Authorization · Angular · Exec Recall">
+  <meta property="og:description" content="How the Claims Portal signs users in against the Claims API, keeps and refreshes JWTs, protects routes, and shows or hides UI by role. It ties together the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/angular/authentication-and-authorization/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Authentication &amp; Authorization · Angular · Exec Recall">
+  <meta name="twitter:description" content="How the Claims Portal signs users in against the Claims API, keeps and refreshes JWTs, protects routes, and shows or hides UI by role. It ties together the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Angular","item":"https://execrecall.vercel.app/angular/"},{"@type":"ListItem","position":3,"name":"Authentication & Authorization","item":"https://execrecall.vercel.app/angular/authentication-and-authorization/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Authentication & Authorization","description":"How the Claims Portal signs users in against the Claims API, keeps and refreshes JWTs, protects routes, and shows or hides UI by role. It ties together the…","url":"https://execrecall.vercel.app/angular/authentication-and-authorization/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab active" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">NG</span><span><h3>Angular</h3></span></div>
+      <ul class="side-list"><li><a href="../../angular/introduction-to-angular/"><span>Introduction to Angular</span></a></li><li><a href="../../angular/typescript-for-angular/"><span>TypeScript for Angular</span></a></li><li><a href="../../angular/setup-and-the-angular-cli/"><span>Setup &amp; the Angular CLI</span></a></li><li><a href="../../angular/components-and-templates/"><span>Components &amp; Templates</span></a></li><li><a href="../../angular/data-binding/"><span>Data Binding</span></a></li><li><a href="../../angular/built-in-control-flow-and-directives/"><span>Built-in Control Flow &amp; Directives</span></a></li><li><a href="../../angular/component-communication/"><span>Component Communication</span></a></li><li><a href="../../angular/pipes/"><span>Pipes</span></a></li><li><a href="../../angular/signals/"><span>Signals</span></a></li><li><a href="../../angular/services-and-dependency-injection/"><span>Services &amp; Dependency Injection</span></a></li><li><a href="../../angular/lifecycle-hooks/"><span>Lifecycle Hooks</span></a></li><li><a href="../../angular/change-detection/"><span>Change Detection</span></a></li><li><a href="../../angular/routing-and-navigation/"><span>Routing &amp; Navigation</span></a></li><li><a href="../../angular/route-guards-and-resolvers/"><span>Route Guards &amp; Resolvers</span></a></li><li><a href="../../angular/httpclient-and-calling-rest-apis/"><span>HttpClient &amp; Calling REST APIs</span></a></li><li><a href="../../angular/http-interceptors/"><span>HTTP Interceptors</span></a></li><li><a href="../../angular/rxjs-essentials-for-angular/"><span>RxJS Essentials for Angular</span></a></li><li><a href="../../angular/template-driven-forms/"><span>Template-Driven Forms</span></a></li><li><a href="../../angular/reactive-forms/"><span>Reactive Forms</span></a></li><li><a href="../../angular/state-management/"><span>State Management</span></a></li><li><a href="../../angular/authentication-and-authorization/" class="active"><span>Authentication &amp; Authorization</span></a></li><li><a href="../../angular/custom-directives/"><span>Custom Directives</span></a></li><li><a href="../../angular/dynamic-components-and-deferrable-views/"><span>Dynamic Components &amp; Deferrable Views</span></a></li><li><a href="../../angular/angular-material-and-cdk/"><span>Angular Material &amp; CDK</span></a></li><li><a href="../../angular/styling-and-theming/"><span>Styling &amp; Theming</span></a></li><li><a href="../../angular/performance-optimization/"><span>Performance Optimization</span></a></li><li><a href="../../angular/server-side-rendering-and-hydration/"><span>Server-Side Rendering &amp; Hydration</span></a></li><li><a href="../../angular/testing-angular-apps/"><span>Testing Angular Apps</span></a></li><li><a href="../../angular/accessibility-and-internationalization/"><span>Accessibility &amp; Internationalization</span></a></li><li><a href="../../angular/security-in-angular/"><span>Security in Angular</span></a></li><li><a href="../../angular/building-and-deploying/"><span>Building &amp; Deploying</span></a></li><li><a href="../../angular/migrating-legacy-angular/"><span>Migrating Legacy Angular</span></a></li><li><a href="../../angular/capstone-claims-portal-with-angular/"><span>Capstone: Claims Portal with Angular</span></a></li><li><a href="../../angular/angular-vs-react-side-by-side/"><span>Angular vs React Side by Side</span></a></li><li><a href="../../angular/angular-interview-questions-and-practice/"><span>Angular Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../angular/">Angular</a><span>/</span><span>Authentication &amp; Authorization</span></div>
+          <article class="md" id="md"><h1>Authentication &amp; Authorization</h1>
+<p>How the Claims Portal signs users in against the Claims API, keeps and refreshes JWTs, protects routes, and shows or hides UI by role. It ties together the auth service, interceptor and guards that &quot;HTTP Interceptors&quot; and &quot;Route Guards &amp; Resolvers&quot; cover in detail, and ends with OIDC libraries for real identity providers.</p>
+<h2>1. Authentication vs Authorization</h2>
+<ul>
+<li><strong>Authentication (AuthN):</strong> who are you? The user logs in and receives a token.</li>
+<li><strong>Authorization (AuthZ):</strong> what may you do? Roles or permissions decide which routes, buttons and API calls are allowed.</li>
+</ul>
+<p>In the Claims Portal there are three roles: <code>Admin</code>, <code>ClaimsOfficer</code> (can approve/reject) and <code>Viewer</code>.</p>
+<p><strong>The golden rule:</strong> everything in the browser can be read and changed by the user. Hiding a button or guarding a route is <strong>user experience</strong>, not security. The <strong>Claims API must enforce authorization</strong> on every endpoint (<code>[Authorize(Roles = &quot;ClaimsOfficer&quot;)]</code> on <code>POST /api/claims/{id}/approve</code>). Angular only reflects what the server allows.</p>
+<h2>2. The Login Flow</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant U as User
+  participant L as LoginComponent
+  participant A as AuthService
+  participant I as authInterceptor
+  participant API as Claims API
+  U-&gt;&gt;L: Enter username and password
+  L-&gt;&gt;A: login(credentials)
+  A-&gt;&gt;API: POST /api/auth/login
+  API--&gt;&gt;A: accessToken, refreshToken, expiresIn
+  A-&gt;&gt;A: Store tokens, decode roles, set currentUser
+  L-&gt;&gt;L: Navigate to returnUrl
+  U-&gt;&gt;API: Later: GET /api/claims (via I, adds Bearer token)
+  API--&gt;&gt;I: 401 (token expired)
+  I-&gt;&gt;API: POST /api/auth/refresh
+  API--&gt;&gt;I: New tokens
+  I-&gt;&gt;API: Retry GET /api/claims
+</code></pre>
+<p>The refresh endpoint is not in the Web API section&#39;s listed endpoints; this page assumes <code>POST /api/auth/refresh</code> with body <code>{ refreshToken }</code> returning the same shape as login. Adapt it to your API.</p>
+<h2>3. <code>AuthService</code> with Signals</h2>
+<pre><code class="language-ts">// core/auth.service.ts
+import { Injectable, computed, inject, signal } from &#39;@angular/core&#39;;
+import { HttpClient } from &#39;@angular/common/http&#39;;
+import { Router } from &#39;@angular/router&#39;;
+import { Observable, tap } from &#39;rxjs&#39;;
+import { environment } from &#39;../../environments/environment&#39;;
+
+export type Role = &#39;Admin&#39; | &#39;ClaimsOfficer&#39; | &#39;Viewer&#39;;
+export interface LoginRequest { username: string; password: string; }
+export interface TokenResponse { accessToken: string; refreshToken: string; expiresIn: number; }
+export interface CurrentUser { id: string; name: string; roles: Role[]; expiresAt: number; }
+
+@Injectable({ providedIn: &#39;root&#39; })
+export class AuthService {
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private base = `${environment.apiUrl}/api/auth`;
+
+  private accessToken: string | null = null;          // in memory (see section 4)
+  private refreshToken: string | null = null;
+  private readonly _user = signal&lt;CurrentUser | null&gt;(null);
+
+  readonly currentUser = this._user.asReadonly();
+  readonly isLoggedIn = computed(() =&gt; this._user() !== null);
+  readonly roles = computed(() =&gt; this._user()?.roles ?? []);
+
+  hasRole(...required: Role[]): boolean {
+    const mine = this.roles();
+    return required.some((r) =&gt; mine.includes(r));
+  }
+
+  getAccessToken() { return this.accessToken; }
+
+  login(body: LoginRequest): Observable&lt;TokenResponse&gt; {
+    return this.http.post&lt;TokenResponse&gt;(`${this.base}/login`, body).pipe(tap((t) =&gt; this.setSession(t)));
+  }
+
+  refresh(): Observable&lt;TokenResponse&gt; {
+    return this.http.post&lt;TokenResponse&gt;(`${this.base}/refresh`, { refreshToken: this.refreshToken })
+      .pipe(tap((t) =&gt; this.setSession(t)));
+  }
+
+  logout(reason?: &#39;expired&#39;) {
+    this.accessToken = this.refreshToken = null;
+    this._user.set(null);
+    sessionStorage.removeItem(&#39;rt&#39;);
+    this.router.navigate([&#39;/login&#39;], { queryParams: reason ? { reason } : {} });
+  }
+
+  private setSession(t: TokenResponse) {
+    this.accessToken = t.accessToken;
+    this.refreshToken = t.refreshToken;
+    this._user.set(userFromToken(t.accessToken));
+  }
+}
+</code></pre>
+<p>Components read signals directly:</p>
+<pre><code class="language-ts">@Component({
+  selector: &#39;app-toolbar&#39;,
+  template: `
+    @if (auth.currentUser(); as u) {
+      &lt;span&gt;{{ u.name }} ({{ u.roles.join(&#39;, &#39;) }})&lt;/span&gt;
+      &lt;button (click)=&quot;auth.logout()&quot;&gt;Log out&lt;/button&gt;
+    } @else {
+      &lt;a routerLink=&quot;/login&quot;&gt;Log in&lt;/a&gt;
+    }
+  `,
+  imports: [RouterLink],
+})
+export class ToolbarComponent { auth = inject(AuthService); }
+</code></pre>
+<p><strong>Login component</strong> (reactive form, see &quot;Reactive Forms&quot;):</p>
+<pre><code class="language-ts">@Component({
+  selector: &#39;app-login&#39;,
+  imports: [ReactiveFormsModule],
+  template: `
+    &lt;form [formGroup]=&quot;form&quot; (ngSubmit)=&quot;submit()&quot;&gt;
+      &lt;input formControlName=&quot;username&quot; autocomplete=&quot;username&quot; /&gt;
+      &lt;input formControlName=&quot;password&quot; type=&quot;password&quot; autocomplete=&quot;current-password&quot; /&gt;
+      @if (error()) { &lt;p role=&quot;alert&quot;&gt;{{ error() }}&lt;/p&gt; }
+      &lt;button [disabled]=&quot;form.invalid || busy()&quot;&gt;Log in&lt;/button&gt;
+    &lt;/form&gt;
+  `,
+})
+export class LoginComponent {
+  private auth = inject(AuthService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  form = inject(NonNullableFormBuilder).group({ username: [&#39;&#39;, Validators.required], password: [&#39;&#39;, Validators.required] });
+  busy = signal(false);
+  error = signal&lt;string | null&gt;(null);
+
+  submit() {
+    this.busy.set(true);
+    this.auth.login(this.form.getRawValue()).subscribe({
+      next: () =&gt; this.router.navigateByUrl(this.route.snapshot.queryParamMap.get(&#39;returnUrl&#39;) ?? &#39;/claims&#39;),
+      error: () =&gt; { this.error.set(&#39;Invalid username or password&#39;); this.busy.set(false); },
+    });
+  }
+}
+</code></pre>
+<p>Show one generic message for bad credentials; do not tell the attacker whether the username exists.</p>
+<p><strong>Coming from C#:</strong> <code>AuthService.currentUser</code> plays the role of <code>HttpContext.User</code>, and <code>hasRole</code> mirrors <code>User.IsInRole</code>. The difference is that here it is only a hint for the UI.</p>
+<h2>4. Token Storage Trade-offs</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>XSS exposure</th>
+<th>CSRF exposure</th>
+<th>Survives reload</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Memory (service field)</td>
+<td>Lowest: only while the page runs</td>
+<td>None</td>
+<td>No (need silent refresh)</td>
+<td>Pair with a refresh token cookie or re-login</td>
+</tr>
+<tr>
+<td><code>sessionStorage</code></td>
+<td>Readable by any injected script</td>
+<td>None</td>
+<td>Per tab, until tab closes</td>
+<td>Simple; same XSS risk as localStorage</td>
+</tr>
+<tr>
+<td><code>localStorage</code></td>
+<td>Readable by any injected script</td>
+<td>None</td>
+<td>Yes, until removed</td>
+<td>Most common in tutorials; long-lived theft risk</td>
+</tr>
+<tr>
+<td>httpOnly cookie + BFF</td>
+<td>Not readable by JS</td>
+<td>Needs SameSite + anti-forgery token</td>
+<td>Yes</td>
+<td>Recommended for high-security apps</td>
+</tr>
+</tbody></table>
+<p><strong>Backend for Frontend (BFF):</strong> a small server (for example ASP.NET Core with YARP, or Duende BFF) handles the OIDC login, keeps tokens server-side, and gives the browser only an httpOnly, <code>Secure</code>, <code>SameSite=Strict</code> session cookie. Angular calls <code>/api/...</code> on the same origin and never sees a token. This removes token theft via XSS (although XSS can still make requests while the page is open).</p>
+<p>A pragmatic middle ground used in this section: access token <strong>in memory</strong>, refresh token in <code>sessionStorage</code> (or, better, an httpOnly cookie set by the API). On app start, try a refresh to restore the session:</p>
+<pre><code class="language-ts">// app.config.ts
+provideAppInitializer(() =&gt; {
+  const auth = inject(AuthService);
+  return firstValueFrom(auth.tryRestore()).catch(() =&gt; null);   // not logged in is fine
+}),
+</code></pre>
+<p><code>provideAppInitializer</code> exists from v19; older code uses the <code>APP_INITIALIZER</code> token with a factory. <code>tryRestore()</code> is a small method that reads the stored refresh token and calls <code>refresh()</code> (or returns <code>of(null)</code> if none).</p>
+<h2>5. Decoding the JWT for Roles</h2>
+<p>A JWT is <code>header.payload.signature</code>, each part base64url encoded. The client can <strong>read</strong> the payload but cannot <strong>verify</strong> the signature (that needs the server&#39;s key). Use it only for display and UI decisions.</p>
+<pre><code class="language-ts">// core/jwt.ts
+export function decodeJwt&lt;T = Record&lt;string, unknown&gt;&gt;(token: string): T {
+  const payload = token.split(&#39;.&#39;)[1].replace(/-/g, &#39;+&#39;).replace(/_/g, &#39;/&#39;);
+  const json = decodeURIComponent(
+    atob(payload).split(&#39;&#39;).map((c) =&gt; &#39;%&#39; + c.charCodeAt(0).toString(16).padStart(2, &#39;0&#39;)).join(&#39;&#39;));
+  return JSON.parse(json) as T;
+}
+
+const ROLE_CLAIM = &#39;http://schemas.microsoft.com/ws/2008/06/identity/claims/role&#39;;
+
+export function userFromToken(token: string): CurrentUser {
+  const p = decodeJwt&lt;Record&lt;string, any&gt;&gt;(token);
+  const raw = p[&#39;role&#39;] ?? p[&#39;roles&#39;] ?? p[ROLE_CLAIM] ?? [];
+  return {
+    id: p[&#39;sub&#39;],
+    name: p[&#39;name&#39;] ?? p[&#39;unique_name&#39;] ?? p[&#39;sub&#39;],
+    roles: (Array.isArray(raw) ? raw : [raw]) as Role[],
+    expiresAt: p[&#39;exp&#39;] * 1000,                       // exp is in seconds
+  };
+}
+</code></pre>
+<p>Points:</p>
+<ul>
+<li>ASP.NET Core&#39;s <code>JwtSecurityTokenHandler</code> often writes roles under the long Microsoft claim URI; the newer <code>JsonWebTokenHandler</code> or a custom setup may use <code>role</code>. Handle both.</li>
+<li>A single role is a string, several are an array.</li>
+<li>The <code>jwt-decode</code> npm package does the same in one line if you prefer a dependency.</li>
+</ul>
+<h2>6. The Auth Interceptor and Refresh Flow</h2>
+<p>Full detail is in &quot;HTTP Interceptors&quot;. The essential shape:</p>
+<pre><code class="language-ts">// core/auth.interceptor.ts
+import { HttpErrorResponse, HttpInterceptorFn } from &#39;@angular/common/http&#39;;
+import { inject } from &#39;@angular/core&#39;;
+import { catchError, switchMap, throwError } from &#39;rxjs&#39;;
+import { AuthService } from &#39;./auth.service&#39;;
+import { environment } from &#39;../../environments/environment&#39;;
+
+export const authInterceptor: HttpInterceptorFn = (req, next) =&gt; {
+  const auth = inject(AuthService);
+  if (!req.url.startsWith(environment.apiUrl)) return next(req);   // never leak tokens to other hosts
+  if (req.url.includes(&#39;/api/auth/&#39;)) return next(req);            // login/refresh need no bearer
+
+  const withToken = (t: string | null) =&gt;
+    t ? req.clone({ setHeaders: { Authorization: `Bearer ${t}` } }) : req;
+
+  return next(withToken(auth.getAccessToken())).pipe(
+    catchError((err: HttpErrorResponse) =&gt; {
+      if (err.status !== 401) return throwError(() =&gt; err);
+      return auth.refresh().pipe(                                  // retry once
+        switchMap(() =&gt; next(withToken(auth.getAccessToken()))),
+        catchError((e) =&gt; { auth.logout(&#39;expired&#39;); return throwError(() =&gt; e); }),
+      );
+    }),
+  );
+};
+
+// app.config.ts
+provideHttpClient(withInterceptors([authInterceptor]))
+</code></pre>
+<p>If several requests fail with 401 at the same moment, each would call <code>refresh()</code>. Share one refresh: keep an in-flight <code>Observable</code> in <code>AuthService</code> (<code>refresh$ ??= this.http.post(...).pipe(shareReplay(1), finalize(() =&gt; this.refresh$ = null))</code>). &quot;HTTP Interceptors&quot; shows the complete version.</p>
+<p><strong>401 vs 403:</strong> 401 means &quot;not authenticated or token expired&quot; (refresh or log in). 403 means &quot;authenticated but not allowed&quot; (show an access-denied message; refreshing will not help).</p>
+<h2>7. Guards: <code>authGuard</code> and <code>roleGuard</code></h2>
+<p>Detail is in &quot;Route Guards &amp; Resolvers&quot;. Functional guards read the same signals:</p>
+<pre><code class="language-ts">// core/auth.guard.ts
+import { CanActivateFn, Router } from &#39;@angular/router&#39;;
+
+export const authGuard: CanActivateFn = (_route, state) =&gt; {
+  const auth = inject(AuthService);
+  return auth.isLoggedIn()
+    ? true
+    : inject(Router).createUrlTree([&#39;/login&#39;], { queryParams: { returnUrl: state.url } });
+};
+
+export const roleGuard = (...roles: Role[]): CanActivateFn =&gt; () =&gt; {
+  const auth = inject(AuthService);
+  return auth.hasRole(...roles) ? true : inject(Router).createUrlTree([&#39;/forbidden&#39;]);
+};
+
+// app.routes.ts
+{ path: &#39;claims&#39;, canActivate: [authGuard], loadChildren: () =&gt; import(&#39;./features/claims/claims.routes&#39;) },
+{ path: &#39;admin&#39;, canMatch: [authGuard, roleGuard(&#39;Admin&#39;)], loadComponent: () =&gt; import(&#39;./admin/admin.component&#39;) },
+</code></pre>
+<p>Use <code>canMatch</code> for role-only areas so the lazy chunk is not even downloaded for users without the role.</p>
+<h2>8. Role-Based UI</h2>
+<p><strong>With control flow</strong> (simplest):</p>
+<pre><code class="language-html">@if (auth.hasRole(&#39;ClaimsOfficer&#39;, &#39;Admin&#39;)) {
+  &lt;button (click)=&quot;approve(claim)&quot;&gt;Approve&lt;/button&gt;
+  &lt;button (click)=&quot;reject(claim)&quot;&gt;Reject&lt;/button&gt;
+} @else {
+  &lt;span class=&quot;muted&quot;&gt;Read-only&lt;/span&gt;
+}
+</code></pre>
+<p><code>hasRole</code> reads the <code>roles</code> computed signal, so the template updates automatically after login, logout or refresh.</p>
+<p><strong>With a structural directive</strong> (preview; built fully in &quot;Custom Directives&quot;):</p>
+<pre><code class="language-html">&lt;button *appHasRole=&quot;[&#39;ClaimsOfficer&#39;, &#39;Admin&#39;]&quot; (click)=&quot;approve(claim)&quot;&gt;Approve&lt;/button&gt;
+</code></pre>
+<pre><code class="language-ts">@Directive({ selector: &#39;[appHasRole]&#39; })
+export class HasRoleDirective {
+  private tpl = inject(TemplateRef&lt;unknown&gt;);
+  private vcr = inject(ViewContainerRef);
+  private auth = inject(AuthService);
+  appHasRole = input.required&lt;Role[]&gt;();
+
+  constructor() {
+    effect(() =&gt; {
+      this.vcr.clear();
+      if (this.auth.hasRole(...this.appHasRole())) this.vcr.createEmbeddedView(this.tpl);
+    });
+  }
+}
+</code></pre>
+<p>Use the directive when the same check appears in many templates; use <code>@if</code> when it is a one-off or needs an <code>@else</code>.</p>
+<p><strong>Disable vs hide:</strong> hide actions the user can never perform (Viewer never approves). Disable, with a tooltip, actions that are temporarily unavailable (claim already settled).</p>
+<h2>9. Logout and Token Expiry</h2>
+<p>What logout must do:</p>
+<ol>
+<li>Clear tokens and <code>currentUser</code>.</li>
+<li>Tell the server to revoke the refresh token if it supports it (<code>POST /api/auth/logout</code>).</li>
+<li>Clear cached user data: reset stores (<code>patchState(store, initialState)</code> or a <code>reset()</code> method; see &quot;State Management&quot;), so the next user does not see the previous user&#39;s claims.</li>
+<li>Navigate to <code>/login</code>.</li>
+</ol>
+<p><strong>Proactive expiry handling.</strong> Instead of waiting for a 401, schedule a refresh shortly before <code>exp</code>:</p>
+<pre><code class="language-ts">// inside AuthService
+private refreshTimer?: ReturnType&lt;typeof setTimeout&gt;;
+
+private scheduleRefresh(expiresAt: number) {
+  clearTimeout(this.refreshTimer);
+  const delay = Math.max(expiresAt - Date.now() - 60_000, 0);     // one minute early
+  this.refreshTimer = setTimeout(() =&gt; this.refresh().subscribe({ error: () =&gt; this.logout(&#39;expired&#39;) }), delay);
+}
+</code></pre>
+<p>Call it from <code>setSession</code>. With SSR, guard browser-only APIs (<code>setTimeout</code> loops, <code>sessionStorage</code>) with <code>isPlatformBrowser</code> or <code>afterNextRender</code> (see &quot;Server-Side Rendering &amp; Hydration&quot;).</p>
+<p><strong>Multiple tabs.</strong> Logging out in one tab should log out the others. Listen to the <code>storage</code> event or use a <code>BroadcastChannel(&#39;auth&#39;)</code> and call <code>logout()</code> when a &quot;logout&quot; message arrives.</p>
+<p><strong>Idle timeout.</strong> Some insurance and banking apps require auto-logout after N minutes of inactivity. Track <code>mousemove</code>/<code>keydown</code> with a debounced timer outside the token logic.</p>
+<h2>10. OIDC Libraries</h2>
+<p>For real identity providers (Microsoft Entra ID, Auth0, Okta, Keycloak, Duende IdentityServer) do not hand-roll login. Use the <strong>Authorization Code flow with PKCE</strong> through a certified library.</p>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>For</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>angular-auth-oidc-client</code></td>
+<td>Any OIDC provider</td>
+<td>Standalone-friendly <code>provideAuth({ config })</code>, silent renew, <code>authInterceptor()</code>, guards</td>
+</tr>
+<tr>
+<td><code>@azure/msal-angular</code> + <code>@azure/msal-browser</code></td>
+<td>Microsoft Entra ID (Azure AD), B2C / External ID</td>
+<td><code>MsalService</code>, <code>MsalGuard</code>, <code>MsalInterceptor</code> with a protected-resource map</td>
+</tr>
+<tr>
+<td><code>angular-oauth2-oidc</code></td>
+<td>Any OIDC provider</td>
+<td>Older but widely used</td>
+</tr>
+</tbody></table>
+<p>Sketch with <code>angular-auth-oidc-client</code> (check the library docs for the exact config for your version):</p>
+<pre><code class="language-ts">// app.config.ts
+provideAuth({
+  config: {
+    authority: &#39;https://login.example.com&#39;,
+    redirectUrl: window.location.origin,
+    clientId: &#39;claims-portal-ng&#39;,
+    scope: &#39;openid profile offline_access claims.api&#39;,
+    responseType: &#39;code&#39;,
+    silentRenew: true,
+    useRefreshToken: true,
+  },
+}),
+
+// a component
+private oidc = inject(OidcSecurityService);
+login() { this.oidc.authorize(); }
+ngOnInit() { this.oidc.checkAuth().subscribe(({ isAuthenticated, userData }) =&gt; { /* ... */ }); }
+</code></pre>
+<p>With MSAL, the <code>MsalInterceptor</code> attaches tokens for URLs listed in <code>protectedResourceMap</code> (for example <code>https://localhost:7080/api/</code> → <code>[&#39;api://claims-api/Claims.ReadWrite&#39;]</code>), and <code>MsalGuard</code> protects routes. Roles come from <strong>app roles</strong> assigned in Entra ID and appear in the token&#39;s <code>roles</code> claim.</p>
+<p>Even with OIDC, keep a thin <code>AuthService</code> facade that exposes <code>currentUser</code>, <code>isLoggedIn</code> and <code>hasRole()</code> signals, so components do not depend on the library directly.</p>
+<h2>11. Backend Must Enforce Authorization</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Purpose</th>
+<th>Can a user bypass it?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hidden button / <code>*appHasRole</code></td>
+<td>Clean UI</td>
+<td>Yes (DevTools, edit DOM)</td>
+</tr>
+<tr>
+<td>Route guard</td>
+<td>Navigation UX</td>
+<td>Yes (change JS, call API directly)</td>
+</tr>
+<tr>
+<td>Interceptor adds token</td>
+<td>Identifies the caller</td>
+<td>Not a check at all</td>
+</tr>
+<tr>
+<td><strong>API <code>[Authorize]</code> / policies</strong></td>
+<td><strong>Real enforcement</strong></td>
+<td>No (if implemented correctly)</td>
+</tr>
+<tr>
+<td>Data-level checks in API</td>
+<td>Per-record rules (only own claims)</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p>Also: the API must check that a <code>ClaimsOfficer</code> cannot approve a claim above their limit or their own claim, which the UI cannot reliably prevent. See &quot;Security in Angular&quot; for XSS, CSP and CSRF.</p>
+<p><strong>Angular vs React:</strong> the shape is the same as the React page &quot;Authentication &amp; Authorization&quot;: a context/slice there, a service with signals here; <code>ProtectedRoute</code> components there, functional guards here; an Axios/<code>fetchBaseQuery</code> wrapper there, a functional interceptor here.</p>
+<h2>12. Practice</h2>
+<p><strong>1. <code>hasAnyRole</code> vs <code>hasAllRoles</code>.</strong> Add <code>hasAllRoles(...roles)</code>.</p>
+<pre><code class="language-ts">hasAllRoles(...required: Role[]) { const mine = this.roles(); return required.every((r) =&gt; mine.includes(r)); }
+</code></pre>
+<p><strong>2. Return URL.</strong> A user opens <code>/claims/1002</code> while logged out. What happens? Answer: <code>authGuard</code> returns a <code>UrlTree</code> to <code>/login?returnUrl=%2Fclaims%2F1002</code>; after login, <code>LoginComponent</code> calls <code>navigateByUrl(returnUrl)</code>. Validate that <code>returnUrl</code> starts with <code>/</code> to avoid open redirects.</p>
+<p><strong>3. Expired-session message.</strong> Show &quot;Your session expired, please log in again&quot; on the login page.</p>
+<pre><code class="language-ts">reason = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) =&gt; p.get(&#39;reason&#39;))));
+// template: @if (reason() === &#39;expired&#39;) { &lt;p role=&quot;status&quot;&gt;Your session expired, please log in again.&lt;/p&gt; }
+</code></pre>
+<p><strong>4. 403 handling.</strong> Add to the interceptor: on 403, navigate to <code>/forbidden</code> and rethrow.</p>
+<pre><code class="language-ts">if (err.status === 403) { inject(Router).navigate([&#39;/forbidden&#39;]); return throwError(() =&gt; err); }
+</code></pre>
+<p>Note: call <code>inject(Router)</code> at the top of the interceptor (in its injection context), not inside the <code>catchError</code> callback, which runs later outside it. Store it in a <code>const router</code> first.</p>
+<p><strong>5. Role from token.</strong> A token payload has <code>&quot;http://schemas.microsoft.com/ws/2008/06/identity/claims/role&quot;: &quot;Viewer&quot;</code>. What does <code>userFromToken</code> return for roles? Answer: <code>[&#39;Viewer&#39;]</code>, because a single string is wrapped in an array.</p>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>AuthN is who you are; AuthZ is what you may do. Angular only reflects authorization; the API enforces it.</li>
+<li>Keep auth state in a root <code>AuthService</code> with signals: <code>currentUser</code>, <code>isLoggedIn</code>, <code>roles</code>, <code>hasRole()</code>.</li>
+<li>Prefer access tokens in memory; localStorage is convenient but exposed to XSS; httpOnly cookies with a BFF are the most secure.</li>
+<li>Decode the JWT only for display; the browser cannot verify it. Handle both <code>role</code> and the Microsoft role claim URI.</li>
+<li>The interceptor adds the bearer token only for your API&#39;s URL and refreshes once on 401 (sharing one refresh call).</li>
+<li><code>authGuard</code> redirects with a <code>returnUrl</code>; <code>roleGuard</code> with <code>canMatch</code> avoids loading chunks for unauthorised users.</li>
+<li>Logout clears tokens, user, cached stores, and other tabs.</li>
+<li>Use a certified OIDC library (angular-auth-oidc-client, MSAL Angular) for real identity providers, with Code + PKCE.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-ts">readonly currentUser = this._user.asReadonly();
+readonly isLoggedIn = computed(() =&gt; this._user() !== null);
+readonly roles = computed(() =&gt; this._user()?.roles ?? []);
+hasRole = (...r: Role[]) =&gt; r.some((x) =&gt; this.roles().includes(x));
+
+login(b) { return this.http.post&lt;TokenResponse&gt;(`${api}/api/auth/login`, b).pipe(tap(t =&gt; this.setSession(t))); }
+const p = JSON.parse(atob(token.split(&#39;.&#39;)[1].replace(/-/g, &#39;+&#39;).replace(/_/g, &#39;/&#39;)));   // exp in seconds
+
+export const authInterceptor: HttpInterceptorFn = (req, next) =&gt; { /* add Bearer; on 401 refresh + retry once */ };
+export const authGuard: CanActivateFn = (_r, s) =&gt; inject(AuthService).isLoggedIn() || inject(Router).createUrlTree([&#39;/login&#39;], { queryParams: { returnUrl: s.url } });
+export const roleGuard = (...roles: Role[]): CanActivateFn =&gt; () =&gt; inject(AuthService).hasRole(...roles) || inject(Router).createUrlTree([&#39;/forbidden&#39;]);
+
+provideHttpClient(withInterceptors([authInterceptor]));
+provideAppInitializer(() =&gt; firstValueFrom(inject(AuthService).tryRestore()).catch(() =&gt; null));
+// template: @if (auth.hasRole(&#39;ClaimsOfficer&#39;)) { &lt;button&gt;Approve&lt;/button&gt; }   or   &lt;button *appHasRole=&quot;[&#39;ClaimsOfficer&#39;]&quot;&gt;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Build <code>AuthService</code> with signal-based <code>currentUser</code>, <code>isLoggedIn</code>, <code>roles</code>, <code>hasRole()</code></li>
+<li><input disabled="" type="checkbox"> Build the login form and redirect to <code>returnUrl</code></li>
+<li><input disabled="" type="checkbox"> Decide on token storage and write down why</li>
+<li><input disabled="" type="checkbox"> Decode roles from the JWT, handling both claim names</li>
+<li><input disabled="" type="checkbox"> Add the auth interceptor with single-flight refresh on 401</li>
+<li><input disabled="" type="checkbox"> Protect routes with <code>authGuard</code> and <code>roleGuard</code> (<code>canMatch</code> for role areas)</li>
+<li><input disabled="" type="checkbox"> Show Approve/Reject only for <code>ClaimsOfficer</code>/<code>Admin</code></li>
+<li><input disabled="" type="checkbox"> Clear stores and tabs on logout; handle expiry proactively</li>
+<li><input disabled="" type="checkbox"> Confirm the API rejects approve calls from a <code>Viewer</code> token</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Authentication vs authorization?</strong> Authentication verifies identity; authorization decides what that identity may do.</li>
+<li><strong>Are route guards security?</strong> No. They improve UX; the API must enforce authorization.</li>
+<li><strong>Where should an SPA store tokens?</strong> Memory is safest for access tokens; httpOnly cookies via a BFF are the most secure overall; localStorage is exposed to XSS.</li>
+<li><strong>What is a BFF?</strong> A server-side component that handles OIDC and tokens and gives the SPA only a secure session cookie.</li>
+<li><strong>Can Angular verify a JWT?</strong> It can decode it but not verify the signature; only the server can.</li>
+<li><strong>How does the interceptor handle expired tokens?</strong> On 401 it calls refresh once, retries the request with the new token, and logs out if refresh fails.</li>
+<li><strong>How do you prevent multiple simultaneous refresh calls?</strong> Share one in-flight refresh observable with <code>shareReplay(1)</code> and reset it when done.</li>
+<li><strong>401 vs 403?</strong> 401 is unauthenticated or expired; 403 is authenticated but forbidden.</li>
+<li><strong>Why <code>canMatch</code> for role-restricted lazy routes?</strong> The route does not match, so its lazy chunk is never downloaded.</li>
+<li><strong>How do you show UI by role?</strong> <code>@if (auth.hasRole(...))</code> or a structural <code>*appHasRole</code> directive driven by signals.</li>
+<li><strong>What must logout do?</strong> Clear tokens and user, revoke the refresh token, reset cached data, notify other tabs and navigate to login.</li>
+<li><strong>Why use an OIDC library?</strong> Code + PKCE, silent renew, discovery and token validation are easy to get wrong by hand.</li>
+<li><strong>What is MSAL Angular for?</strong> Signing in with Microsoft Entra ID and attaching tokens to protected APIs via <code>MsalInterceptor</code>.</li>
+<li><strong>Why only attach tokens to your API&#39;s URL?</strong> To avoid leaking bearer tokens to third-party hosts.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../angular/state-management/"><small>← Previous</small>State Management</a>
+          <a class="next" href="../../angular/custom-directives/"><small>Next →</small>Custom Directives</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

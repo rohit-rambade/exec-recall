@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server-Side Rendering &amp; Hydration · Angular · Exec Recall</title>
+  <meta name="description" content="How Angular renders pages on the server and then hydrates them in the browser: CSR vs SSR vs prerendering, setting up @angular/ssr, full and incremental…">
+  <link rel="canonical" href="https://execrecall.vercel.app/angular/server-side-rendering-and-hydration/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Server-Side Rendering &amp; Hydration · Angular · Exec Recall">
+  <meta property="og:description" content="How Angular renders pages on the server and then hydrates them in the browser: CSR vs SSR vs prerendering, setting up @angular/ssr, full and incremental…">
+  <meta property="og:url" content="https://execrecall.vercel.app/angular/server-side-rendering-and-hydration/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Server-Side Rendering &amp; Hydration · Angular · Exec Recall">
+  <meta name="twitter:description" content="How Angular renders pages on the server and then hydrates them in the browser: CSR vs SSR vs prerendering, setting up @angular/ssr, full and incremental…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Angular","item":"https://execrecall.vercel.app/angular/"},{"@type":"ListItem","position":3,"name":"Server-Side Rendering & Hydration","item":"https://execrecall.vercel.app/angular/server-side-rendering-and-hydration/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Server-Side Rendering & Hydration","description":"How Angular renders pages on the server and then hydrates them in the browser: CSR vs SSR vs prerendering, setting up @angular/ssr, full and incremental…","url":"https://execrecall.vercel.app/angular/server-side-rendering-and-hydration/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab active" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">NG</span><span><h3>Angular</h3></span></div>
+      <ul class="side-list"><li><a href="../../angular/introduction-to-angular/"><span>Introduction to Angular</span></a></li><li><a href="../../angular/typescript-for-angular/"><span>TypeScript for Angular</span></a></li><li><a href="../../angular/setup-and-the-angular-cli/"><span>Setup &amp; the Angular CLI</span></a></li><li><a href="../../angular/components-and-templates/"><span>Components &amp; Templates</span></a></li><li><a href="../../angular/data-binding/"><span>Data Binding</span></a></li><li><a href="../../angular/built-in-control-flow-and-directives/"><span>Built-in Control Flow &amp; Directives</span></a></li><li><a href="../../angular/component-communication/"><span>Component Communication</span></a></li><li><a href="../../angular/pipes/"><span>Pipes</span></a></li><li><a href="../../angular/signals/"><span>Signals</span></a></li><li><a href="../../angular/services-and-dependency-injection/"><span>Services &amp; Dependency Injection</span></a></li><li><a href="../../angular/lifecycle-hooks/"><span>Lifecycle Hooks</span></a></li><li><a href="../../angular/change-detection/"><span>Change Detection</span></a></li><li><a href="../../angular/routing-and-navigation/"><span>Routing &amp; Navigation</span></a></li><li><a href="../../angular/route-guards-and-resolvers/"><span>Route Guards &amp; Resolvers</span></a></li><li><a href="../../angular/httpclient-and-calling-rest-apis/"><span>HttpClient &amp; Calling REST APIs</span></a></li><li><a href="../../angular/http-interceptors/"><span>HTTP Interceptors</span></a></li><li><a href="../../angular/rxjs-essentials-for-angular/"><span>RxJS Essentials for Angular</span></a></li><li><a href="../../angular/template-driven-forms/"><span>Template-Driven Forms</span></a></li><li><a href="../../angular/reactive-forms/"><span>Reactive Forms</span></a></li><li><a href="../../angular/state-management/"><span>State Management</span></a></li><li><a href="../../angular/authentication-and-authorization/"><span>Authentication &amp; Authorization</span></a></li><li><a href="../../angular/custom-directives/"><span>Custom Directives</span></a></li><li><a href="../../angular/dynamic-components-and-deferrable-views/"><span>Dynamic Components &amp; Deferrable Views</span></a></li><li><a href="../../angular/angular-material-and-cdk/"><span>Angular Material &amp; CDK</span></a></li><li><a href="../../angular/styling-and-theming/"><span>Styling &amp; Theming</span></a></li><li><a href="../../angular/performance-optimization/"><span>Performance Optimization</span></a></li><li><a href="../../angular/server-side-rendering-and-hydration/" class="active"><span>Server-Side Rendering &amp; Hydration</span></a></li><li><a href="../../angular/testing-angular-apps/"><span>Testing Angular Apps</span></a></li><li><a href="../../angular/accessibility-and-internationalization/"><span>Accessibility &amp; Internationalization</span></a></li><li><a href="../../angular/security-in-angular/"><span>Security in Angular</span></a></li><li><a href="../../angular/building-and-deploying/"><span>Building &amp; Deploying</span></a></li><li><a href="../../angular/migrating-legacy-angular/"><span>Migrating Legacy Angular</span></a></li><li><a href="../../angular/capstone-claims-portal-with-angular/"><span>Capstone: Claims Portal with Angular</span></a></li><li><a href="../../angular/angular-vs-react-side-by-side/"><span>Angular vs React Side by Side</span></a></li><li><a href="../../angular/angular-interview-questions-and-practice/"><span>Angular Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../angular/">Angular</a><span>/</span><span>Server-Side Rendering &amp; Hydration</span></div>
+          <article class="md" id="md"><h1>Server-Side Rendering &amp; Hydration</h1>
+<p>How Angular renders pages on the server and then hydrates them in the browser: CSR vs SSR vs prerendering, setting up <code>@angular/ssr</code>, full and incremental hydration, event replay, route-level render modes, browser-only code, transfer state, SEO tags, deployment, and when SSR is worth it for a Claims Portal.</p>
+<h2>1. CSR vs SSR vs SSG (Prerendering)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CSR (client-side rendering)</th>
+<th>SSR (server-side rendering)</th>
+<th>SSG / prerendering</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTML sent</td>
+<td>Empty shell (<code>&lt;app-root&gt;&lt;/app-root&gt;</code>)</td>
+<td>Fully rendered page per request</td>
+<td>Fully rendered page built at build time</td>
+</tr>
+<tr>
+<td>First content visible</td>
+<td>After JS downloads and runs</td>
+<td>Immediately</td>
+<td>Immediately</td>
+</tr>
+<tr>
+<td>Server needed</td>
+<td>Static host only</td>
+<td>Node.js (or edge) server</td>
+<td>Static host only</td>
+</tr>
+<tr>
+<td>Data freshness</td>
+<td>Live</td>
+<td>Live per request</td>
+<td>As of the last build</td>
+</tr>
+<tr>
+<td>SEO / link previews</td>
+<td>Weaker (crawlers must run JS)</td>
+<td>Strong</td>
+<td>Strong</td>
+</tr>
+<tr>
+<td>Server cost</td>
+<td>None</td>
+<td>CPU per request</td>
+<td>None at runtime</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Logged-in dashboards, internal tools</td>
+<td>Public pages with changing data</td>
+<td>Marketing, docs, help pages, blog</td>
+</tr>
+</tbody></table>
+<p><strong>Angular vs React:</strong> Angular&#39;s <code>@angular/ssr</code> plays the role that Next.js plays for React, but it is part of the framework rather than a separate meta-framework. React&#39;s <code>hydrateRoot</code> is the equivalent of Angular&#39;s hydration.</p>
+<p><strong>Coming from C#:</strong> SSR is like a Razor Page rendering HTML on the server, except the same Angular components then &quot;take over&quot; in the browser and become interactive.</p>
+<h2>2. Adding SSR</h2>
+<pre><code class="language-bash"># New project with SSR
+ng new claims-portal-ng --ssr
+
+# Add to an existing project (the Claims Portal was created with --ssr=false)
+ng add @angular/ssr
+</code></pre>
+<p><code>ng add @angular/ssr</code> creates or updates (file names for v19+/v20; hedge, older versions differ):</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/main.server.ts</code></td>
+<td>Bootstraps the app on the server</td>
+</tr>
+<tr>
+<td><code>src/app/app.config.server.ts</code></td>
+<td>Server providers merged with <code>appConfig</code> (<code>provideServerRendering</code>)</td>
+</tr>
+<tr>
+<td><code>src/app/app.routes.server.ts</code></td>
+<td>Render mode per route (v19+)</td>
+</tr>
+<tr>
+<td><code>src/server.ts</code></td>
+<td>Node/Express server that serves static files and renders pages</td>
+</tr>
+<tr>
+<td><code>angular.json</code></td>
+<td><code>server</code>, <code>ssr.entry</code>, <code>outputMode</code> options</td>
+</tr>
+<tr>
+<td><code>app.config.ts</code></td>
+<td>Adds <code>provideClientHydration(withEventReplay())</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-ts">// src/app/app.config.server.ts (v20 shape; hedge)
+import { mergeApplicationConfig, ApplicationConfig } from &#39;@angular/core&#39;;
+import { provideServerRendering, withRoutes } from &#39;@angular/ssr&#39;;
+import { appConfig } from &#39;./app.config&#39;;
+import { serverRoutes } from &#39;./app.routes.server&#39;;
+
+const serverConfig: ApplicationConfig = {
+  providers: [provideServerRendering(withRoutes(serverRoutes))],
+};
+
+export const config = mergeApplicationConfig(appConfig, serverConfig);
+</code></pre>
+<pre><code class="language-bash">ng serve                          # dev server renders on the server too (v17+)
+ng build                          # outputs dist/claims-portal-ng/browser and /server
+node dist/claims-portal-ng/server/server.mjs   # run the production server (default port 4000)
+</code></pre>
+<h2>3. How Angular SSR Works</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant B as Browser
+  participant S as Node server
+  participant A as Claims API
+  B-&gt;&gt;S: GET /help/claim-process
+  S-&gt;&gt;A: HTTP calls made during render
+  A--&gt;&gt;S: JSON
+  S--&gt;&gt;B: Full HTML + serialized state + script tags
+  Note over B: User sees content (fast LCP)
+  B-&gt;&gt;B: Download and run JS bundles
+  B-&gt;&gt;B: Hydrate: reuse existing DOM, attach listeners
+  Note over B: Page is interactive
+</code></pre>
+<ol>
+<li>The server runs the same Angular app in Node, renders the requested route to an HTML string and waits for the app to become <strong>stable</strong> (pending HTTP requests and pending tasks done).</li>
+<li>The HTML includes the rendered markup, inline critical CSS, and a JSON script with cached HTTP responses (transfer state).</li>
+<li>The browser shows the HTML immediately.</li>
+<li>The JS bundles load, Angular bootstraps and <strong>hydrates</strong>: it walks the existing DOM, matches it to the component tree and attaches event listeners, instead of destroying and re-creating the DOM.</li>
+</ol>
+<p><strong>Without hydration</strong> (the old pre-v16 behaviour) Angular threw away the server DOM and rendered again, which caused a visible flicker and wasted work.</p>
+<h2>4. Full Hydration</h2>
+<pre><code class="language-ts">// src/app/app.config.ts
+import { ApplicationConfig } from &#39;@angular/core&#39;;
+import { provideClientHydration, withEventReplay } from &#39;@angular/platform-browser&#39;;
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),   // withFetch recommended for SSR
+    provideClientHydration(withEventReplay()),
+  ],
+};
+</code></pre>
+<p><strong>Hydration requirements</strong></p>
+<ul>
+<li>The DOM produced on the server must match what the client would render. Avoid direct DOM manipulation (<code>element.innerHTML = ...</code>, <code>appendChild</code>) that Angular does not know about.</li>
+<li>Valid HTML structure: browsers &quot;fix&quot; invalid nesting (a <code>&lt;div&gt;</code> inside a <code>&lt;p&gt;</code>, a <code>&lt;tr&gt;</code> without <code>&lt;tbody&gt;</code>), which then mismatches. Angular reports hydration errors such as NG0500 in the console.</li>
+<li>Skip a component that cannot hydrate with the <code>ngSkipHydration</code> attribute: <code>&lt;app-legacy-widget ngSkipHydration /&gt;</code>. It renders fresh on the client instead. Treat it as a temporary workaround.</li>
+</ul>
+<p>In dev mode, Angular logs a hydration summary and Angular DevTools can show which components were hydrated.</p>
+<h2>5. Event Replay</h2>
+<p>Between the HTML appearing and hydration finishing, a user may click a button. Without event replay that click is lost.</p>
+<p><code>withEventReplay()</code> (developer preview in v18, stable in v19; default in new projects) installs a tiny inline script that records events on the server-rendered DOM and replays them on the right handlers once hydration completes. It uses the same library (<code>jsaction</code>) that Google uses in Search.</p>
+<h2>6. Incremental Hydration with <code>@defer (hydrate ...)</code></h2>
+<p>Full hydration still downloads and runs the JavaScript for the whole page. <strong>Incremental hydration</strong> (developer preview in v19, stable in v20; hedge) leaves parts of the server-rendered HTML &quot;dehydrated&quot; until a trigger fires. The content is visible immediately (it is real server HTML), but its code is loaded and hydrated later.</p>
+<pre><code class="language-ts">provideClientHydration(withIncrementalHydration())   // includes event replay
+</code></pre>
+<pre><code class="language-html">&lt;!-- Help page: FAQ is visible immediately, its JS loads only when scrolled to --&gt;
+&lt;app-help-hero /&gt;
+
+@defer (hydrate on viewport) {
+  &lt;app-faq-accordion [items]=&quot;faqs()&quot; /&gt;
+}
+
+@defer (hydrate on interaction) {
+  &lt;app-contact-form /&gt;
+}
+
+@defer (hydrate never) {
+  &lt;app-static-footer /&gt;          &lt;!-- never hydrated: pure HTML forever --&gt;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Hydrate trigger</th>
+<th>Hydrates when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>hydrate on idle</code></td>
+<td>Browser is idle</td>
+</tr>
+<tr>
+<td><code>hydrate on viewport</code></td>
+<td>Block scrolls into view</td>
+</tr>
+<tr>
+<td><code>hydrate on interaction</code> / <code>on hover</code></td>
+<td>User interacts (the event is replayed)</td>
+</tr>
+<tr>
+<td><code>hydrate on immediate</code> / <code>on timer(2s)</code></td>
+<td>Right away / after a delay</td>
+</tr>
+<tr>
+<td><code>hydrate when cond()</code></td>
+<td>Condition becomes true (only checked from an already hydrated parent)</td>
+</tr>
+<tr>
+<td><code>hydrate never</code></td>
+<td>Never: stays static HTML</td>
+</tr>
+</tbody></table>
+<ul>
+<li>On the server the deferred block&#39;s <strong>main content</strong> is rendered (not the placeholder), unlike a normal <code>@defer</code>.</li>
+<li>On client-side navigation (not the first load), the block behaves like a normal <code>@defer</code> using its regular triggers.</li>
+<li>You can combine: <code>@defer (on viewport; hydrate on interaction)</code>.</li>
+</ul>
+<h2>7. Route-Level Render Modes</h2>
+<p>From v19 (developer preview, stable in v20; hedge) you choose per route whether it is server-rendered, prerendered or client-only.</p>
+<pre><code class="language-ts">// src/app/app.routes.server.ts
+import { RenderMode, ServerRoute } from &#39;@angular/ssr&#39;;
+
+export const serverRoutes: ServerRoute[] = [
+  { path: &#39;&#39;, renderMode: RenderMode.Prerender },                 // landing page: built once
+  { path: &#39;help/**&#39;, renderMode: RenderMode.Prerender },          // static help pages
+  { path: &#39;hospitals&#39;, renderMode: RenderMode.Server },           // public, data changes daily
+  { path: &#39;login&#39;, renderMode: RenderMode.Client },               // no benefit from SSR
+  { path: &#39;claims/**&#39;, renderMode: RenderMode.Client },           // behind login: plain CSR
+  {
+    path: &#39;hospitals/:id&#39;,
+    renderMode: RenderMode.Prerender,
+    async getPrerenderParams() {                                  // which ids to prerender
+      const ids = await inject(HospitalService).getIdsForPrerender();
+      return ids.map((id) =&gt; ({ id: String(id) }));
+    },
+  },
+  { path: &#39;**&#39;, renderMode: RenderMode.Server },
+];
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Rendered</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>RenderMode.Prerender</code></td>
+<td>At build time</td>
+<td>Static <code>.html</code> files</td>
+</tr>
+<tr>
+<td><code>RenderMode.Server</code></td>
+<td>Per request on the server</td>
+<td>Dynamic HTML</td>
+</tr>
+<tr>
+<td><code>RenderMode.Client</code></td>
+<td>In the browser</td>
+<td>App shell, like CSR</td>
+</tr>
+</tbody></table>
+<p>Server routes can also set <code>headers</code> and <code>status</code> (for example a 404 for the <code>**</code> route). In <code>angular.json</code>, <code>&quot;outputMode&quot;: &quot;server&quot;</code> builds a server; <code>&quot;outputMode&quot;: &quot;static&quot;</code> builds only prerendered/client files for a static host.</p>
+<h2>8. Browser-Only APIs and <code>isPlatformBrowser</code></h2>
+<p>On the server there is no <code>window</code>, <code>document</code> (only Angular&#39;s server DOM), <code>localStorage</code>, <code>navigator</code>, <code>matchMedia</code> or <code>IntersectionObserver</code>. Code that touches them during render will crash or behave wrongly.</p>
+<p><strong>Option 1: lifecycle hooks that only run in the browser (preferred)</strong></p>
+<pre><code class="language-ts">import { Component, afterNextRender, signal } from &#39;@angular/core&#39;;
+
+@Component({ selector: &#39;app-recent-claims&#39;, template: `...` })
+export class RecentClaimsComponent {
+  recentIds = signal&lt;number[]&gt;([]);
+
+  constructor() {
+    afterNextRender(() =&gt; {
+      // Browser only, after the first render
+      const raw = localStorage.getItem(&#39;recentClaims&#39;);
+      this.recentIds.set(raw ? JSON.parse(raw) : []);
+    });
+  }
+}
+</code></pre>
+<p><strong>Option 2: check the platform</strong></p>
+<pre><code class="language-ts">import { Injectable, PLATFORM_ID, inject } from &#39;@angular/core&#39;;
+import { isPlatformBrowser } from &#39;@angular/common&#39;;
+
+@Injectable({ providedIn: &#39;root&#39; })
+export class TokenStorage {
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  get(): string | null {
+    return this.isBrowser ? sessionStorage.getItem(&#39;accessToken&#39;) : null;
+  }
+}
+</code></pre>
+<p><strong>Option 3: inject <code>DOCUMENT</code></strong> instead of using the global <code>document</code>; it works on both platforms for basic DOM reads.</p>
+<p><strong>Other gotchas</strong></p>
+<ul>
+<li>Long-running timers or intervals (polling every 30 s) keep the server render from becoming stable. Start them in <code>afterNextRender</code>, or only in the browser.</li>
+<li>Auth: the server does not have the user&#39;s token in <code>sessionStorage</code>. Either render logged-in pages on the client (<code>RenderMode.Client</code>) or use cookie-based auth that the server can read. For the Claims Portal, client rendering for <code>claims/**</code> is simplest.</li>
+<li><code>ngOnInit</code> and <code>constructor</code> run on both platforms; <code>afterNextRender</code>/<code>afterEveryRender</code> run only in the browser.</li>
+</ul>
+<h2>9. Transfer State and HTTP Caching During Hydration</h2>
+<p>If the server fetched <code>/api/hospitals</code> during render, the browser should not fetch it again on hydration. Angular does this automatically: <code>provideClientHydration()</code> enables <strong>HTTP transfer cache</strong>. <code>GET</code> and <code>HEAD</code> responses made during SSR are serialised into the page and reused by <code>HttpClient</code> on the client until the app becomes stable.</p>
+<pre><code class="language-ts">provideClientHydration(
+  withHttpTransferCacheOptions({
+    includePostRequests: false,                 // default
+    includeRequestsWithAuthHeaders: false,      // default: don&#39;t cache authenticated responses in the HTML
+    filter: (req) =&gt; !req.url.includes(&#39;/api/auth&#39;),
+  }),
+)
+</code></pre>
+<p><strong>Manual <code>TransferState</code></strong> for data not fetched through <code>HttpClient</code>:</p>
+<pre><code class="language-ts">import { TransferState, makeStateKey } from &#39;@angular/core&#39;;
+
+const STATS_KEY = makeStateKey&lt;{ total: number; pending: number }&gt;(&#39;claimStats&#39;);
+
+export class StatsService {
+  private ts = inject(TransferState);
+  private isServer = isPlatformServer(inject(PLATFORM_ID));
+
+  async getStats() {
+    const cached = this.ts.get(STATS_KEY, null);
+    if (cached) return cached;                         // browser: reuse server value
+    const stats = await computeStatsSomehow();          // e.g. { total: 605000, pending: 135000 }
+    if (this.isServer) this.ts.set(STATS_KEY, stats);   // server: embed in page
+    return stats;
+  }
+}
+</code></pre>
+<p><strong>Security note:</strong> transfer state is visible in the page source. Never put secrets or another user&#39;s data in it. That is why authenticated requests are excluded by default.</p>
+<h2>10. SEO Meta with <code>Meta</code> and <code>Title</code></h2>
+<p>SSR only helps SEO if the right tags are in the server HTML.</p>
+<pre><code class="language-ts">import { Component, inject, input, effect } from &#39;@angular/core&#39;;
+import { Meta, Title } from &#39;@angular/platform-browser&#39;;
+
+@Component({ selector: &#39;app-hospital-page&#39;, template: `&lt;h1&gt;{{ hospital().name }}&lt;/h1&gt;` })
+export class HospitalPageComponent {
+  hospital = input.required&lt;Hospital&gt;();              // from a resolver + withComponentInputBinding
+  private title = inject(Title);
+  private meta = inject(Meta);
+
+  constructor() {
+    effect(() =&gt; {
+      const h = this.hospital();
+      this.title.setTitle(`${h.name} | Network Hospitals | Claims Portal`);
+      this.meta.updateTag({ name: &#39;description&#39;, content: `Cashless claim details for ${h.name}.` });
+      this.meta.updateTag({ property: &#39;og:title&#39;, content: h.name });
+    });
+  }
+}
+</code></pre>
+<ul>
+<li>Static titles: use the route <code>title</code> property (<code>{ path: &#39;help&#39;, title: &#39;Help&#39;, ... }</code>) or a custom <code>TitleStrategy</code>.</li>
+<li>Add a canonical link with <code>DOCUMENT</code> (<code>link rel=&quot;canonical&quot;</code>) for pages reachable by several URLs.</li>
+<li>Return a real 404 status for unknown routes via the server route <code>status: 404</code>.</li>
+</ul>
+<h2>11. Deploying SSR</h2>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>How (hedge: check each platform&#39;s current Angular docs)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Node server / container</td>
+<td><code>node dist/claims-portal-ng/server/server.mjs</code>; put behind Nginx or a cloud load balancer; set <code>PORT</code></td>
+</tr>
+<tr>
+<td>Azure App Service / AWS / GCP</td>
+<td>Deploy as a Node app or Docker image</td>
+</tr>
+<tr>
+<td>Vercel / Netlify</td>
+<td>Detect Angular SSR and use their adapters or functions; the server entry may need <code>AngularAppEngine</code> / <code>createRequestHandler</code> exports</td>
+</tr>
+<tr>
+<td>Firebase App Hosting / Cloudflare</td>
+<td>Supported via their Angular integrations / <code>AngularAppEngine</code> on edge runtimes</td>
+</tr>
+<tr>
+<td>Static host only</td>
+<td>Use <code>outputMode: &quot;static&quot;</code> with only <code>Prerender</code> and <code>Client</code> routes</td>
+</tr>
+</tbody></table>
+<pre><code class="language-ts">// src/server.ts (v20 shape, simplified; hedge)
+import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResponseToNodeResponse } from &#39;@angular/ssr/node&#39;;
+import express from &#39;express&#39;;
+
+const app = express();
+const angularApp = new AngularNodeAppEngine();
+
+app.use(express.static(browserDistFolder, { maxAge: &#39;1y&#39;, index: false }));
+app.use((req, res, next) =&gt; {
+  angularApp.handle(req)
+    .then((response) =&gt; (response ? writeResponseToNodeResponse(response, res) : next()))
+    .catch(next);
+});
+
+if (isMainModule(import.meta.url)) {
+  app.listen(process.env[&#39;PORT&#39;] || 4000);
+}
+export const reqHandler = createNodeRequestHandler(app);   // used by hosting adapters
+</code></pre>
+<p><strong>Operational notes:</strong> the server makes API calls, so it needs network access to <code>environment.apiUrl</code> (an internal URL may differ from the browser one); add caching headers for static assets; monitor render time and memory; the v20 engine validates allowed hosts, so configure them (hedge: <code>allowedHosts</code> option, check your version).</p>
+<h2>12. Is SSR Worth It for a Claims Portal?</h2>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Audience</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Landing, &quot;how to file a claim&quot;, FAQ</td>
+<td>Public, search engines</td>
+<td><strong>Prerender</strong></td>
+</tr>
+<tr>
+<td>Network hospital directory</td>
+<td>Public, changes occasionally</td>
+<td><strong>Server</strong> or prerender with periodic rebuilds</td>
+</tr>
+<tr>
+<td>Login</td>
+<td>Anyone</td>
+<td>Client</td>
+</tr>
+<tr>
+<td>Claims list, details, approve/reject</td>
+<td>Logged-in officers</td>
+<td><strong>Client</strong> (CSR)</td>
+</tr>
+<tr>
+<td>Reports dashboard</td>
+<td>Logged-in</td>
+<td>Client</td>
+</tr>
+</tbody></table>
+<p><strong>Why mostly not for the logged-in part</strong></p>
+<ul>
+<li>No SEO value behind a login.</li>
+<li>Data is per-user and needs a token the server would have to handle securely (cookies, CSRF).</li>
+<li>Officers use the app all day on desktops: first-load time matters less than interaction speed.</li>
+<li>SSR adds a Node server to run, monitor and secure.</li>
+</ul>
+<p><strong>Why yes for public pages:</strong> fast first paint on phones, search visibility, and link previews in WhatsApp/Teams. Hybrid rendering (section 7) lets one Angular app do both.</p>
+<h2>13. Practice</h2>
+<p><strong>1. A component calls <code>window.scrollTo(0, 0)</code> in <code>ngOnInit</code> and SSR crashes. Fix it.</strong></p>
+<pre><code class="language-ts">constructor() {
+  afterNextRender(() =&gt; window.scrollTo(0, 0));
+}
+</code></pre>
+<p><strong>2. Make <code>/help/**</code> prerendered and <code>/claims/**</code> client-only.</strong></p>
+<pre><code class="language-ts">export const serverRoutes: ServerRoute[] = [
+  { path: &#39;help/**&#39;, renderMode: RenderMode.Prerender },
+  { path: &#39;claims/**&#39;, renderMode: RenderMode.Client },
+  { path: &#39;**&#39;, renderMode: RenderMode.Server },
+];
+</code></pre>
+<p><strong>3. The hospital list is fetched twice (server and client). What is missing?</strong> <code>provideClientHydration()</code> in <code>app.config.ts</code>, which enables the HTTP transfer cache. Also check the request has no auth header (excluded by default).</p>
+<p><strong>4. Make a below-the-fold FAQ hydrate only when visible.</strong></p>
+<pre><code class="language-html">@defer (hydrate on viewport) { &lt;app-faq-accordion [items]=&quot;faqs()&quot; /&gt; }
+</code></pre>
+<p>With <code>provideClientHydration(withIncrementalHydration())</code>.</p>
+<p><strong>5. Set a page title and description for <code>/hospitals</code>.</strong></p>
+<pre><code class="language-ts">{ path: &#39;hospitals&#39;, title: &#39;Network Hospitals | Claims Portal&#39;, loadComponent: () =&gt; import(&#39;./hospitals.component&#39;).then(m =&gt; m.HospitalsComponent) }
+// in the component: inject(Meta).updateTag({ name: &#39;description&#39;, content: &#39;Cashless network hospitals&#39; });
+</code></pre>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>CSR sends an empty shell; SSR renders per request; prerendering renders at build time.</li>
+<li><code>ng add @angular/ssr</code> adds server bootstrap, server config, server routes and an Express server.</li>
+<li>Hydration reuses server DOM instead of re-rendering; enable with <code>provideClientHydration()</code>.</li>
+<li><code>withEventReplay()</code> replays clicks made before hydration finishes.</li>
+<li>Incremental hydration uses <code>@defer (hydrate on ...)</code> with <code>withIncrementalHydration()</code> (v19+ preview, stable v20).</li>
+<li><code>app.routes.server.ts</code> sets <code>RenderMode.Prerender</code>, <code>Server</code> or <code>Client</code> per route.</li>
+<li>Browser APIs belong in <code>afterNextRender</code> or behind <code>isPlatformBrowser</code>.</li>
+<li>HTTP transfer cache avoids double-fetching; authenticated requests are excluded by default.</li>
+<li>Set titles and meta tags so they appear in the server HTML.</li>
+<li>For a login-only claims workflow, CSR is usually right; prerender the public pages.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-ts">// ng add @angular/ssr   |   ng new app --ssr
+provideClientHydration(withEventReplay());                 // full hydration + replay
+provideClientHydration(withIncrementalHydration());        // + @defer (hydrate on viewport)
+provideHttpClient(withFetch());
+provideServerRendering(withRoutes(serverRoutes));          // app.config.server.ts (v20)
+export const serverRoutes: ServerRoute[] = [
+  { path: &#39;help/**&#39;, renderMode: RenderMode.Prerender },
+  { path: &#39;claims/**&#39;, renderMode: RenderMode.Client },
+  { path: &#39;**&#39;, renderMode: RenderMode.Server },
+];
+afterNextRender(() =&gt; localStorage.getItem(&#39;x&#39;));          // browser only
+const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+const KEY = makeStateKey&lt;T&gt;(&#39;k&#39;); inject(TransferState).get(KEY, null);
+inject(Title).setTitle(&#39;...&#39;); inject(Meta).updateTag({ name: &#39;description&#39;, content: &#39;...&#39; });
+// &lt;app-widget ngSkipHydration /&gt;   @defer (hydrate never) { ... }
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain CSR, SSR and prerendering and pick one per Claims Portal page</li>
+<li><input disabled="" type="checkbox"> Add SSR with <code>ng add @angular/ssr</code> and run the server build</li>
+<li><input disabled="" type="checkbox"> Enable hydration with event replay</li>
+<li><input disabled="" type="checkbox"> Configure server routes with render modes</li>
+<li><input disabled="" type="checkbox"> Move <code>localStorage</code>/<code>window</code> code into <code>afterNextRender</code></li>
+<li><input disabled="" type="checkbox"> Verify no duplicate API calls thanks to the transfer cache</li>
+<li><input disabled="" type="checkbox"> Set route titles and meta description tags</li>
+<li><input disabled="" type="checkbox"> Try incremental hydration on a below-the-fold block</li>
+<li><input disabled="" type="checkbox"> Fix a hydration mismatch caused by invalid HTML nesting</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is hydration?</strong> Reusing server-rendered DOM on the client by attaching Angular&#39;s component tree and listeners instead of re-rendering.</li>
+<li><strong>SSR vs prerendering?</strong> SSR renders on each request; prerendering renders at build time into static files.</li>
+<li><strong>How do you add SSR to an existing app?</strong> <code>ng add @angular/ssr</code>.</li>
+<li><strong>What does event replay solve?</strong> Clicks before hydration completes are recorded and replayed instead of lost.</li>
+<li><strong>What is incremental hydration?</strong> Hydrating <code>@defer</code> blocks only when a trigger fires, while their HTML is shown immediately.</li>
+<li><strong>What does <code>hydrate never</code> do?</strong> Keeps the block as static server HTML; its code never loads.</li>
+<li><strong>How do you set render mode per route?</strong> <code>ServerRoute[]</code> in <code>app.routes.server.ts</code> with <code>RenderMode.Server</code>, <code>Client</code> or <code>Prerender</code>.</li>
+<li><strong>How do you run browser-only code?</strong> In <code>afterNextRender</code>/<code>afterEveryRender</code>, or guarded by <code>isPlatformBrowser(PLATFORM_ID)</code>.</li>
+<li><strong>Why does the server render hang?</strong> Pending timers, intervals or never-completing observables keep the app from becoming stable.</li>
+<li><strong>What is the HTTP transfer cache?</strong> Server <code>GET</code> responses embedded in the HTML and reused by <code>HttpClient</code> during hydration.</li>
+<li><strong>Why are authenticated requests excluded from transfer cache?</strong> The data would be embedded in HTML that could be cached or shared.</li>
+<li><strong>What causes hydration mismatch errors?</strong> Direct DOM manipulation, invalid HTML nesting, or different output on server vs client.</li>
+<li><strong>What is <code>ngSkipHydration</code>?</strong> An attribute that makes a component render fresh on the client instead of hydrating.</li>
+<li><strong>Does SSR help SEO?</strong> Yes, crawlers and link previews get full HTML with titles and meta tags.</li>
+<li><strong>Should a logged-in claims workflow use SSR?</strong> Usually not; it adds complexity with no SEO benefit. Use CSR there and SSR/prerendering for public pages.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../angular/performance-optimization/"><small>← Previous</small>Performance Optimization</a>
+          <a class="next" href="../../angular/testing-angular-apps/"><small>Next →</small>Testing Angular Apps</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

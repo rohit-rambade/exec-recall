@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Change Detection · Angular · Exec Recall</title>
+  <meta name="description" content="Change detection is how Angular keeps the DOM in sync with component state. This page explains Zone.js-based detection, the component tree check, OnPush…">
+  <link rel="canonical" href="https://execrecall.vercel.app/angular/change-detection/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Change Detection · Angular · Exec Recall">
+  <meta property="og:description" content="Change detection is how Angular keeps the DOM in sync with component state. This page explains Zone.js-based detection, the component tree check, OnPush…">
+  <meta property="og:url" content="https://execrecall.vercel.app/angular/change-detection/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Change Detection · Angular · Exec Recall">
+  <meta name="twitter:description" content="Change detection is how Angular keeps the DOM in sync with component state. This page explains Zone.js-based detection, the component tree check, OnPush…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-08">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Angular","item":"https://execrecall.vercel.app/angular/"},{"@type":"ListItem","position":3,"name":"Change Detection","item":"https://execrecall.vercel.app/angular/change-detection/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Change Detection","description":"Change detection is how Angular keeps the DOM in sync with component state. This page explains Zone.js-based detection, the component tree check, OnPush…","url":"https://execrecall.vercel.app/angular/change-detection/","dateModified":"2026-12-08","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab active" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">NG</span><span><h3>Angular</h3></span></div>
+      <ul class="side-list"><li><a href="../../angular/introduction-to-angular/"><span>Introduction to Angular</span></a></li><li><a href="../../angular/typescript-for-angular/"><span>TypeScript for Angular</span></a></li><li><a href="../../angular/setup-and-the-angular-cli/"><span>Setup &amp; the Angular CLI</span></a></li><li><a href="../../angular/components-and-templates/"><span>Components &amp; Templates</span></a></li><li><a href="../../angular/data-binding/"><span>Data Binding</span></a></li><li><a href="../../angular/built-in-control-flow-and-directives/"><span>Built-in Control Flow &amp; Directives</span></a></li><li><a href="../../angular/component-communication/"><span>Component Communication</span></a></li><li><a href="../../angular/pipes/"><span>Pipes</span></a></li><li><a href="../../angular/signals/"><span>Signals</span></a></li><li><a href="../../angular/services-and-dependency-injection/"><span>Services &amp; Dependency Injection</span></a></li><li><a href="../../angular/lifecycle-hooks/"><span>Lifecycle Hooks</span></a></li><li><a href="../../angular/change-detection/" class="active"><span>Change Detection</span></a></li><li><a href="../../angular/routing-and-navigation/"><span>Routing &amp; Navigation</span></a></li><li><a href="../../angular/route-guards-and-resolvers/"><span>Route Guards &amp; Resolvers</span></a></li><li><a href="../../angular/httpclient-and-calling-rest-apis/"><span>HttpClient &amp; Calling REST APIs</span></a></li><li><a href="../../angular/http-interceptors/"><span>HTTP Interceptors</span></a></li><li><a href="../../angular/rxjs-essentials-for-angular/"><span>RxJS Essentials for Angular</span></a></li><li><a href="../../angular/template-driven-forms/"><span>Template-Driven Forms</span></a></li><li><a href="../../angular/reactive-forms/"><span>Reactive Forms</span></a></li><li><a href="../../angular/state-management/"><span>State Management</span></a></li><li><a href="../../angular/authentication-and-authorization/"><span>Authentication &amp; Authorization</span></a></li><li><a href="../../angular/custom-directives/"><span>Custom Directives</span></a></li><li><a href="../../angular/dynamic-components-and-deferrable-views/"><span>Dynamic Components &amp; Deferrable Views</span></a></li><li><a href="../../angular/angular-material-and-cdk/"><span>Angular Material &amp; CDK</span></a></li><li><a href="../../angular/styling-and-theming/"><span>Styling &amp; Theming</span></a></li><li><a href="../../angular/performance-optimization/"><span>Performance Optimization</span></a></li><li><a href="../../angular/server-side-rendering-and-hydration/"><span>Server-Side Rendering &amp; Hydration</span></a></li><li><a href="../../angular/testing-angular-apps/"><span>Testing Angular Apps</span></a></li><li><a href="../../angular/accessibility-and-internationalization/"><span>Accessibility &amp; Internationalization</span></a></li><li><a href="../../angular/security-in-angular/"><span>Security in Angular</span></a></li><li><a href="../../angular/building-and-deploying/"><span>Building &amp; Deploying</span></a></li><li><a href="../../angular/migrating-legacy-angular/"><span>Migrating Legacy Angular</span></a></li><li><a href="../../angular/capstone-claims-portal-with-angular/"><span>Capstone: Claims Portal with Angular</span></a></li><li><a href="../../angular/angular-vs-react-side-by-side/"><span>Angular vs React Side by Side</span></a></li><li><a href="../../angular/angular-interview-questions-and-practice/"><span>Angular Interview Questions &amp; Practice</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../angular/">Angular</a><span>/</span><span>Change Detection</span></div>
+          <article class="md" id="md"><h1>Change Detection</h1>
+<p>Change detection is how Angular keeps the DOM in sync with component state. This page explains Zone.js-based detection, the component tree check, <code>OnPush</code>, <code>ChangeDetectorRef</code>, zoneless Angular with signals, profiling with Angular DevTools and the most common performance pitfalls.</p>
+<h2>1. What Change Detection Is</h2>
+<p>A template binds expressions: <code>{{ claim.patientName }}</code>, <code>[disabled]=&quot;saving()&quot;</code>, <code>@for (c of claims(); ...)</code>. When state changes, the DOM must be updated. Angular does this in two steps:</p>
+<ol>
+<li><strong>Scheduling:</strong> something tells Angular &quot;state may have changed, run a check&quot;.</li>
+<li><strong>Checking (refresh):</strong> Angular walks the component tree, re-evaluates each template&#39;s bindings, compares with the previous values, and updates only the DOM nodes whose values differ.</li>
+</ol>
+<pre><code class="language-ts">@Component({
+  selector: &#39;app-claim-status&#39;,
+  template: `&lt;p&gt;Claim {{ claim.claimId }} is {{ claim.status }}&lt;/p&gt;
+             &lt;button (click)=&quot;approve()&quot;&gt;Approve&lt;/button&gt;`,
+})
+export class ClaimStatusComponent {
+  claim: Claim = { claimId: 1002, status: &#39;Pending&#39; } as Claim;
+  approve() { this.claim = { ...this.claim, status: &#39;Approved&#39; }; }   // after the click, a check runs and the &lt;p&gt; updates
+}
+</code></pre>
+<p>There is no virtual DOM. Angular&#39;s compiler turns each template into instructions that store the last value of every binding and update the real DOM node directly when it changes.</p>
+<p>The two big questions are <strong>when</strong> a check runs (Zone.js or signals/explicit notifications) and <strong>which</strong> components get checked (Default or OnPush).</p>
+<h2>2. Zone.js-Based Change Detection</h2>
+<p>Until zoneless became the default for new apps, every Angular app loaded <strong>Zone.js</strong>. Zone.js monkey-patches async browser APIs (<code>addEventListener</code>, <code>setTimeout</code>, <code>setInterval</code>, <code>Promise.then</code>, <code>XMLHttpRequest</code>/<code>fetch</code>) so that Angular learns when any async task finishes.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant User
+    participant Zone as Zone.js (patched APIs)
+    participant NgZone
+    participant App as ApplicationRef
+    User-&gt;&gt;Zone: click / timer / HTTP response
+    Zone-&gt;&gt;Zone: run the callback (your handler)
+    Zone-&gt;&gt;NgZone: task done, microtask queue empty
+    NgZone-&gt;&gt;App: onMicrotaskEmpty
+    App-&gt;&gt;App: tick(): check the component tree from the root
+</code></pre>
+<ul>
+<li>Any event, timer or HTTP response inside Angular&#39;s zone triggers a <strong>full app check</strong> (<code>ApplicationRef.tick()</code>), whether or not anything changed.</li>
+<li>Code run with <code>inject(NgZone).runOutsideAngular(() =&gt; ...)</code> does not trigger checks; used for high-frequency events (mousemove, scroll, animation loops).</li>
+<li>Third-party callbacks that Zone.js cannot see (some WebSocket libraries, code loaded before Zone.js) leave the UI stale until something else triggers a check.</li>
+</ul>
+<p>Zone.js made Angular &quot;just work&quot; with plain mutable fields, at the cost of bundle size (around 30 KB+), extra checks, harder stack traces, and incompatibility with native <code>async</code>/<code>await</code> (the CLI downlevels async functions for zone-based apps).</p>
+<h2>3. Checking the Component Tree</h2>
+<p>In the Default strategy, every check visits <strong>every component</strong>, top to bottom.</p>
+<pre><code class="language-mermaid">flowchart TD
+    App[&quot;AppComponent (checked)&quot;] --&gt; Header[&quot;HeaderComponent (checked)&quot;]
+    App --&gt; List[&quot;ClaimsListComponent (checked)&quot;]
+    List --&gt; Table[&quot;ClaimsTableComponent (checked)&quot;]
+    Table --&gt; R1[&quot;ClaimRow 1001 (checked)&quot;]
+    Table --&gt; R2[&quot;ClaimRow 1002 (checked)&quot;]
+    Table --&gt; R3[&quot;... 1007 (checked)&quot;]
+    App --&gt; Footer[&quot;FooterComponent (checked)&quot;]
+</code></pre>
+<p>Properties of the check:</p>
+<ul>
+<li><strong>Top-down, one direction.</strong> Data flows parent to child within a pass (unidirectional data flow).</li>
+<li><strong>Dev mode double check.</strong> In development, Angular runs a second verification pass; if a binding&#39;s value changed between passes it throws <code>NG0100: ExpressionChangedAfterItHasBeenCheckedError</code>. This catches code that changes parent state while children are being checked.</li>
+<li><strong>Cost = number of bindings x number of checks.</strong> Checking is fast per binding, but a large table with thousands of bindings checked on every mouse click adds up.</li>
+</ul>
+<h2>4. <code>ChangeDetectionStrategy.OnPush</code></h2>
+<p>OnPush tells Angular: <strong>skip this component (and its subtree) unless it is marked dirty.</strong></p>
+<pre><code class="language-ts">import { ChangeDetectionStrategy, Component, input, output } from &#39;@angular/core&#39;;
+
+@Component({
+  selector: &#39;tr[app-claim-row]&#39;,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    &lt;td&gt;{{ claim().claimId }}&lt;/td&gt;&lt;td&gt;{{ claim().patientName }}&lt;/td&gt;&lt;td&gt;{{ claim().status }}&lt;/td&gt;
+    &lt;td&gt;&lt;button (click)=&quot;approve.emit(claim().claimId)&quot;&gt;Approve&lt;/button&gt;&lt;/td&gt;
+  `,
+})
+export class ClaimRowComponent {
+  claim = input.required&lt;Claim&gt;();
+  approve = output&lt;number&gt;();
+}
+</code></pre>
+<p><strong>What marks an OnPush component dirty (so it is checked on the next pass)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>An input gets a new value (by reference, <code>Object.is</code>)</td>
+<td>Parent passes a new <code>claim</code> object</td>
+</tr>
+<tr>
+<td>An event bound in its template (or a host listener) fires</td>
+<td><code>(click)=&quot;approve.emit(...)&quot;</code></td>
+</tr>
+<tr>
+<td>The <code>async</code> pipe in its template receives a value</td>
+<td><code>claims$ | async</code> emits</td>
+</tr>
+<tr>
+<td>A signal read in its template changes</td>
+<td><code>claims()</code> updated with <code>set</code>/<code>update</code></td>
+</tr>
+<tr>
+<td><code>ChangeDetectorRef.markForCheck()</code> is called</td>
+<td>After a callback Angular cannot see</td>
+</tr>
+<tr>
+<td>A child marks itself dirty</td>
+<td>Dirtiness propagates to ancestors so the path is checked</td>
+</tr>
+</tbody></table>
+<p><strong>What does NOT trigger an OnPush check</strong></p>
+<ul>
+<li>Mutating an input object (<code>claim.status = &#39;Approved&#39;</code>): same reference.</li>
+<li>A <code>setTimeout</code> or <code>subscribe</code> callback setting a plain field (with Zone.js the app ticks, but this component is skipped because it was not marked).</li>
+<li>Changes in a service unless exposed via signals, <code>async</code>, or <code>markForCheck</code>.</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TD
+    App[&quot;AppComponent (Default: checked)&quot;] --&gt; List[&quot;ClaimsList (OnPush: dirty, checked)&quot;]
+    App --&gt; Header[&quot;Header (OnPush: not dirty, skipped)&quot;]
+    List --&gt; Table[&quot;ClaimsTable (OnPush: new input, checked)&quot;]
+    Table --&gt; R1[&quot;Row 1001 (OnPush: same input, skipped)&quot;]
+    Table --&gt; R2[&quot;Row 1002 (OnPush: new object, checked)&quot;]
+</code></pre>
+<p>With signals, Angular goes further: when a signal changes, only components whose templates read it are marked for refresh, and ancestors are traversed but not re-checked (&quot;local change detection&quot;, v17+).</p>
+<p><strong>Recommendation:</strong> use OnPush for every component (set it as the CLI default with <code>&quot;@schematics/angular:component&quot;: { &quot;changeDetection&quot;: &quot;OnPush&quot; }</code> in <code>angular.json</code>). It pairs naturally with signals and immutable data.</p>
+<h2>5. Immutability with OnPush</h2>
+<p>OnPush compares input references, so updates must create new objects or arrays.</p>
+<pre><code class="language-ts">// Parent: ClaimsListComponent (approving 1002)
+
+// WRONG: mutation; ClaimsTable and Row 1002 keep the same references -&gt; skipped, UI stale
+const c = this.claims.find(x =&gt; x.claimId === 1002)!;
+c.status = &#39;Approved&#39;;
+
+// RIGHT: new array, new object for the changed claim, same objects for the rest
+this.claims = this.claims.map(x =&gt; x.claimId === 1002 ? { ...x, status: &#39;Approved&#39;, approvedAmount: 120000 } : x);
+
+// RIGHT with signals
+this.claims.update(list =&gt; list.map(x =&gt; x.claimId === 1002 ? { ...x, status: &#39;Approved&#39; as const, approvedAmount: 120000 } : x));
+</code></pre>
+<p>Only the table (new array) and row 1002 (new object) are checked; the other six rows keep their references and are skipped. Combined with <code>@for (...; track c.claimId)</code>, Angular also reuses the DOM rows instead of recreating them.</p>
+<p><strong>Coming from C#:</strong> think of records with <code>with</code> expressions: <code>claim with { Status = &quot;Approved&quot; }</code> creates a new instance; equality checks become cheap reference comparisons.</p>
+<h2>6. <code>ChangeDetectorRef</code></h2>
+<p>Inject <code>ChangeDetectorRef</code> to control checks for one component.</p>
+<pre><code class="language-ts">import { ChangeDetectorRef, inject } from &#39;@angular/core&#39;;
+
+export class LegacyTickerComponent {
+  private cdr = inject(ChangeDetectorRef);
+  lastUpdated = &#39;&#39;;
+
+  constructor() {
+    thirdPartySocket.on(&#39;claimUpdated&#39;, () =&gt; {
+      this.lastUpdated = new Date().toLocaleTimeString(&#39;en-IN&#39;);
+      this.cdr.markForCheck();              // OnPush / zoneless: schedule a check of this component and ancestors
+    });
+  }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>markForCheck()</code></td>
+<td>Marks this component and its ancestors dirty; checked on the next pass (and in zoneless, schedules one)</td>
+<td>Plain field changed in a callback Angular cannot see</td>
+</tr>
+<tr>
+<td><code>detectChanges()</code></td>
+<td>Synchronously checks this component and its children now</td>
+<td>Rare: need DOM updated before the next line runs; tests</td>
+</tr>
+<tr>
+<td><code>detach()</code></td>
+<td>Removes the component from the tree&#39;s checks</td>
+<td>Very high-frequency data you refresh manually</td>
+</tr>
+<tr>
+<td><code>reattach()</code></td>
+<td>Re-includes a detached component</td>
+<td>Undo <code>detach</code></td>
+</tr>
+<tr>
+<td><code>checkNoChanges()</code></td>
+<td>Dev-mode verification pass</td>
+<td>Rarely used directly</td>
+</tr>
+</tbody></table>
+<p><code>ApplicationRef.tick()</code> checks the whole app. With signals you rarely need any of these: writing to a signal read by the template does what <code>markForCheck()</code> does.</p>
+<h2>7. Zoneless Change Detection</h2>
+<p>Zoneless Angular removes Zone.js. Angular schedules change detection only when it is <strong>notified</strong>:</p>
+<ul>
+<li>A signal read in a template changes</li>
+<li><code>ChangeDetectorRef.markForCheck()</code> is called (the <code>async</code> pipe does this internally)</li>
+<li>A template or host event listener runs</li>
+<li>A component is attached/created (<code>ComponentRef.setInput</code>, view attached to <code>ApplicationRef</code>)</li>
+</ul>
+<p><strong>Status (hedge by version):</strong> experimental in v18 (<code>provideExperimentalZonelessChangeDetection</code>), developer preview in v20.0 and stable during v20 as <code>provideZonelessChangeDetection()</code>; in <strong>v21 new projects are zoneless by default</strong> (no <code>zone.js</code> in <code>polyfills</code>). Existing apps keep Zone.js until migrated.</p>
+<p><strong>Enabling it</strong></p>
+<pre><code class="language-ts">// src/app/app.config.ts
+import { ApplicationConfig, provideZonelessChangeDetection } from &#39;@angular/core&#39;;
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideZonelessChangeDetection(),
+    provideRouter(routes),
+    provideHttpClient(withInterceptors([authInterceptor])),
+  ],
+};
+</code></pre>
+<pre><code class="language-json">// angular.json (build and test targets): remove zone.js
+&quot;polyfills&quot;: []
+</code></pre>
+<p>To keep Zone.js but make it more efficient, use <code>provideZoneChangeDetection({ eventCoalescing: true })</code>.</p>
+<p><strong>What breaks without Zone.js</strong></p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Why it breaks</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>setTimeout(() =&gt; this.msg = &#39;Saved&#39;, 1000)</code> with a plain field</td>
+<td>Nothing notifies Angular</td>
+<td>Use a signal: <code>this.msg.set(&#39;Saved&#39;)</code></td>
+</tr>
+<tr>
+<td><code>this.http.get(...).subscribe(r =&gt; this.claims = r)</code> with a plain field</td>
+<td>Same</td>
+<td>Signal, <code>toSignal</code>, <code>async</code>, or <code>httpResource</code></td>
+</tr>
+<tr>
+<td><code>NgZone.onStable</code> / <code>onMicrotaskEmpty</code> / <code>isStable</code></td>
+<td>Never emit</td>
+<td><code>afterNextRender</code> / <code>afterEveryRender</code></td>
+</tr>
+<tr>
+<td>Tests with <code>fakeAsync</code>/<code>tick</code> from zone testing</td>
+<td>Need Zone.js</td>
+<td>Real async / <code>await fixture.whenStable()</code>, Vitest fake timers</td>
+</tr>
+<tr>
+<td>Libraries relying on Zone.js for updates</td>
+<td>Same</td>
+<td>Update library or wrap callbacks with signals/<code>markForCheck</code></td>
+</tr>
+<tr>
+<td>SSR waiting for Zone stability before serialising</td>
+<td>Angular must know about pending work</td>
+<td><code>PendingTasks</code> service, <code>HttpClient</code> already registers its requests</td>
+</tr>
+</tbody></table>
+<p><code>NgZone.run</code> and <code>runOutsideAngular</code> still exist and are harmless no-ops for scheduling purposes, so library code using them keeps working.</p>
+<p><strong>Migration path:</strong> make components OnPush-compatible (signals, <code>async</code>, immutable inputs) first; an app that works fully with OnPush everywhere generally works zoneless. Then switch the provider and remove <code>zone.js</code>.</p>
+<h2>8. How Signals Schedule Updates</h2>
+<pre><code class="language-mermaid">flowchart LR
+    W[&quot;claims.update(...)&quot;] --&gt; N[&quot;Reactive graph: find consumers&quot;]
+    N --&gt; T[&quot;Template of ClaimsTable marked for refresh&quot;]
+    N --&gt; C[&quot;computed pendingCount marked stale&quot;]
+    C --&gt; H[&quot;Header template marked for refresh&quot;]
+    T --&gt; S[&quot;Scheduler: one change detection pass (batched)&quot;]
+    H --&gt; S
+    S --&gt; R[&quot;Refresh only marked views; run effects; afterRender hooks&quot;]
+</code></pre>
+<ul>
+<li>Each template is a <strong>reactive consumer</strong>. Reading <code>claims()</code> inside it registers a dependency.</li>
+<li>Writing a signal marks the consuming views dirty and asks the scheduler to run a pass (in zoneless apps the scheduler uses a microtask/<code>requestAnimationFrame</code>-style race, so several writes in one handler produce <strong>one</strong> render).</li>
+<li>The pass refreshes only marked views; ancestors are traversed to reach them but not re-checked if they are OnPush and unchanged.</li>
+<li>Component effects run as part of that pass; <code>afterRender</code> hooks run after it.</li>
+</ul>
+<p>This is why signals + OnPush + zoneless is the target architecture: Angular does work proportional to what changed, not to the size of the app.</p>
+<h2>9. Debugging with Angular DevTools</h2>
+<p>Install <strong>Angular DevTools</strong> (Chrome/Firefox extension). Run the app in development mode.</p>
+<ul>
+<li><strong>Components tab:</strong> inspect the tree, see inputs/outputs/signals, edit values, see the change detection strategy of each component.</li>
+<li><strong>Profiler tab:</strong> click Record, interact (filter claims, approve), stop. You get a bar per change detection cycle showing:<ul>
+<li>what triggered it (event, timer, signal)</li>
+<li>time spent per component and per hook</li>
+<li>which components were checked</li>
+</ul>
+</li>
+<li><strong>Injector tree</strong> (v17+) and <strong>signal graph</strong> view (newer versions, hedge) help debug DI and reactive dependencies.</li>
+</ul>
+<p>Things to look for: cycles triggered by <code>mousemove</code>/<code>scroll</code>, components checked on every cycle that never change (candidates for OnPush), and single components taking many milliseconds (expensive template expressions).</p>
+<p>Quick console check in dev mode: <code>ng.getComponent($0)</code> returns the component instance for the selected element; <code>ng.applyChanges(comp)</code> triggers a check.</p>
+<h2>10. Common Performance Pitfalls</h2>
+<p><strong>1. Function calls in templates</strong></p>
+<pre><code class="language-html">&lt;!-- runs on every check of this component --&gt;
+&lt;td&gt;{{ formatAmount(c.amount) }}&lt;/td&gt;
+&lt;p&gt;{{ getPendingTotal() }}&lt;/p&gt;
+</code></pre>
+<p>Fix: pure pipes for formatting (<code>| inr</code>), <code>computed()</code> for derived values. Calling <strong>signals</strong> (<code>claims()</code>) is fine; they are cached getters.</p>
+<p><strong>2. Large lists without proper <code>track</code></strong></p>
+<pre><code class="language-html">@for (c of claims(); track $index) { ... }       &lt;!-- reorders/refreshes recreate rows --&gt;
+@for (c of claims(); track c) { ... }            &lt;!-- object identity: new objects from API recreate all rows --&gt;
+@for (c of claims(); track c.claimId) { ... }    &lt;!-- stable id: DOM rows reused --&gt;
+</code></pre>
+<p>For thousands of rows, also paginate (the API supports <code>page</code>/<code>pageSize</code>) or use CDK virtual scrolling (Angular Material &amp; CDK page).</p>
+<p><strong>3. Default strategy everywhere with Zone.js</strong>: every <code>mousemove</code> listener re-checks the whole app. Use OnPush, <code>runOutsideAngular</code> for high-frequency events, or go zoneless.</p>
+<p><strong>4. Mutating inputs with OnPush</strong>: UI looks &quot;stuck&quot;; developers then add <code>detectChanges()</code> everywhere. Fix the data flow with immutable updates instead.</p>
+<p><strong>5. Impure pipes and getters doing work</strong>: <code>get visibleClaims() { return this.claims.filter(...) }</code> runs every check. Use <code>computed</code>.</p>
+<p><strong>6. Calling <code>detectChanges()</code> in loops or <code>ngDoCheck</code></strong>: forces extra synchronous checks.</p>
+<p><strong>7. Too many subscriptions setting fields</strong>: each emission is a separate tick with Zone.js. Combine streams, or use <code>toSignal</code> so writes are batched.</p>
+<h2>11. Angular vs React Re-rendering</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Angular</th>
+<th>React</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unit of update</td>
+<td>Template bindings of a component view</td>
+<td>Component function re-execution</td>
+</tr>
+<tr>
+<td>Diffing</td>
+<td>Compares previous binding values, updates DOM nodes directly</td>
+<td>Builds a new virtual DOM tree and reconciles</td>
+</tr>
+<tr>
+<td>Trigger (classic)</td>
+<td>Zone.js after any async task</td>
+<td><code>setState</code> / store update</td>
+</tr>
+<tr>
+<td>Trigger (modern)</td>
+<td>Signal writes, events, <code>markForCheck</code></td>
+<td><code>setState</code> / store update</td>
+</tr>
+<tr>
+<td>Default scope</td>
+<td>Whole tree (Default) / marked path (OnPush)</td>
+<td>Component and all descendants</td>
+</tr>
+<tr>
+<td>Opt-out</td>
+<td><code>OnPush</code>, signals</td>
+<td><code>React.memo</code>, <code>useMemo</code>, <code>useCallback</code>, React Compiler</td>
+</tr>
+<tr>
+<td>Reference equality matters</td>
+<td>OnPush inputs</td>
+<td><code>memo</code> props, hook dependency arrays</td>
+</tr>
+<tr>
+<td>Lists</td>
+<td><code>@for ... track c.claimId</code></td>
+<td><code>key={c.claimId}</code></td>
+</tr>
+<tr>
+<td>Dev-mode safety check</td>
+<td>NG0100 second pass</td>
+<td>Strict Mode double render</td>
+</tr>
+</tbody></table>
+<p>OnPush is roughly Angular&#39;s <code>React.memo</code>, applied per component with a reference check on inputs. Signals go further than React&#39;s model: instead of re-running a component and diffing, Angular knows exactly which bindings depend on the changed value.</p>
+<h2>12. Practice</h2>
+<p><strong>1. Spot the stale row.</strong> A ClaimsTable with OnPush rows does not update after approval. The parent does <code>claim.status = &#39;Approved&#39;</code>. Fix it.</p>
+<pre><code class="language-ts">this.claims.update(list =&gt; list.map(c =&gt; c.claimId === id ? { ...c, status: &#39;Approved&#39; as const } : c));
+</code></pre>
+<p><strong>2. Zoneless toast.</strong> This message never appears in a zoneless app. Fix it.</p>
+<pre><code class="language-ts">// before
+message = &#39;&#39;;
+save() { this.svc.create(req).subscribe(() =&gt; { this.message = &#39;Claim saved&#39;; }); }
+// after
+message = signal(&#39;&#39;);
+save() { this.svc.create(req).subscribe(() =&gt; this.message.set(&#39;Claim saved&#39;)); }
+</code></pre>
+<p><strong>3. Third-party callback.</strong> A charting library calls back on hover with a plain field update. Make it render in an OnPush component without converting to signals.</p>
+<pre><code class="language-ts">private cdr = inject(ChangeDetectorRef);
+chart.onHover(p =&gt; { this.hovered = p.label; this.cdr.markForCheck(); });
+</code></pre>
+<p><strong>4. High-frequency events.</strong> Track mouse position over a canvas without checking the app on every move; update the UI only on click.</p>
+<pre><code class="language-ts">private zone = inject(NgZone);
+constructor() {
+  afterNextRender(() =&gt; this.zone.runOutsideAngular(() =&gt;
+    this.canvas().nativeElement.addEventListener(&#39;mousemove&#39;, e =&gt; this.last = { x: e.offsetX, y: e.offsetY })));
+}
+onClick() { this.point.set(this.last); }     // signal write: one render
+</code></pre>
+<p><strong>5. Replace template work.</strong> Convert <code>{{ getPendingTotal() | currency:&#39;INR&#39; }}</code> to cached logic.</p>
+<pre><code class="language-ts">pendingTotal = computed(() =&gt; this.claims().filter(c =&gt; c.status === &#39;Pending&#39;).reduce((s, c) =&gt; s + c.amount, 0)); // 135000
+// {{ pendingTotal() | inr }}
+</code></pre>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Change detection re-evaluates template bindings and updates changed DOM nodes; no virtual DOM.</li>
+<li>With Zone.js, any async task triggers a full app check; <code>runOutsideAngular</code> avoids that for noisy events.</li>
+<li>Default strategy checks every component; OnPush checks only components marked dirty.</li>
+<li>OnPush triggers: new input reference, template/host events, <code>async</code> pipe emissions, signal changes, <code>markForCheck()</code>.</li>
+<li>OnPush requires immutable updates; mutating objects leaves the UI stale.</li>
+<li><code>markForCheck</code> schedules a check; <code>detectChanges</code> runs one synchronously; <code>detach</code>/<code>reattach</code> remove/restore a component from checks.</li>
+<li>Zoneless: <code>provideZonelessChangeDetection()</code> (stable in v20; default for new apps in v21), remove <code>zone.js</code> from polyfills; plain-field updates in callbacks stop rendering.</li>
+<li>Signals mark only consuming views dirty and batch updates into one pass.</li>
+<li>Use Angular DevTools Profiler to find what triggers cycles and which components are slow.</li>
+<li>Avoid heavy template functions, impure pipes and missing/poor <code>track</code> keys.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-ts">@Component({ changeDetection: ChangeDetectionStrategy.OnPush, /* ... */ })
+export class ClaimsTableComponent {
+  claims = input.required&lt;Claim[]&gt;();
+  private cdr = inject(ChangeDetectorRef);
+  private zone = inject(NgZone);
+  refreshFromCallback() { this.cdr.markForCheck(); }
+  syncNow() { this.cdr.detectChanges(); }
+  noisy() { this.zone.runOutsideAngular(() =&gt; window.addEventListener(&#39;scroll&#39;, () =&gt; {})); }
+}
+
+// immutable update
+claims.update(l =&gt; l.map(c =&gt; c.claimId === 1002 ? { ...c, status: &#39;Approved&#39; as const } : c));
+
+// app.config.ts
+provideZonelessChangeDetection();                           // v20+ stable; v21 default for new apps
+provideZoneChangeDetection({ eventCoalescing: true });      // if keeping Zone.js
+
+// template
+// @for (c of claims(); track c.claimId) { &lt;tr app-claim-row [claim]=&quot;c&quot;&gt;&lt;/tr&gt; }
+// {{ total() | inr }}   not   {{ calcTotal() }}
+
+// angular.json schematics default
+// &quot;@schematics/angular:component&quot;: { &quot;changeDetection&quot;: &quot;OnPush&quot; }
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain scheduling vs checking</li>
+<li><input disabled="" type="checkbox"> Describe how Zone.js triggers <code>ApplicationRef.tick()</code></li>
+<li><input disabled="" type="checkbox"> Convert components to OnPush and list its triggers</li>
+<li><input disabled="" type="checkbox"> Fix a stale OnPush UI with immutable updates</li>
+<li><input disabled="" type="checkbox"> Use <code>markForCheck()</code> for a third-party callback</li>
+<li><input disabled="" type="checkbox"> Enable zoneless and remove <code>zone.js</code> from polyfills</li>
+<li><input disabled="" type="checkbox"> Fix plain-field updates that stop rendering without Zone.js</li>
+<li><input disabled="" type="checkbox"> Record a profile in Angular DevTools and identify the trigger</li>
+<li><input disabled="" type="checkbox"> Replace template method calls with pipes or <code>computed</code></li>
+<li><input disabled="" type="checkbox"> Use <code>track c.claimId</code> for claim lists</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is change detection?</strong> The process of re-evaluating template bindings and updating the DOM when state changes.</li>
+<li><strong>What does Zone.js do?</strong> Patches async APIs so Angular knows when tasks finish and can run <code>ApplicationRef.tick()</code>.</li>
+<li><strong>What is the Default strategy?</strong> Every component is checked on every change detection pass.</li>
+<li><strong>What does OnPush do?</strong> Skips a component and its subtree unless it is marked dirty by input reference change, events, <code>async</code>, signals or <code>markForCheck</code>.</li>
+<li><strong>Why does mutating an input not update an OnPush child?</strong> The reference is unchanged, so the child is not marked dirty.</li>
+<li><strong><code>markForCheck</code> vs <code>detectChanges</code>?</strong> <code>markForCheck</code> marks the component and ancestors dirty for the next pass; <code>detectChanges</code> checks the component and children immediately.</li>
+<li><strong>What is NG0100?</strong> ExpressionChangedAfterItHasBeenChecked: a binding changed between the check and the dev-mode verification pass.</li>
+<li><strong>What is zoneless change detection?</strong> Running without Zone.js; Angular schedules checks on signal changes, events and <code>markForCheck</code>. Enabled with <code>provideZonelessChangeDetection()</code>.</li>
+<li><strong>What breaks when going zoneless?</strong> Plain-field updates in timers/subscriptions, <code>NgZone.onStable</code> usage, <code>fakeAsync</code> tests and libraries relying on zones.</li>
+<li><strong>How do signals improve change detection?</strong> They mark only the views that read them as dirty and batch updates, so work scales with what changed.</li>
+<li><strong>When use <code>runOutsideAngular</code>?</strong> For high-frequency events or loops that should not trigger checks (zone-based apps).</li>
+<li><strong>How do you profile change detection?</strong> Angular DevTools Profiler: record interactions and inspect cycles, triggers and per-component time.</li>
+<li><strong>Why avoid method calls in templates?</strong> They run on every check of the component.</li>
+<li><strong>Why does <code>track</code> matter?</strong> It lets Angular reuse DOM rows by key instead of recreating them.</li>
+<li><strong>How does Angular differ from React here?</strong> Angular updates bindings in place without a virtual DOM and, with signals, only refreshes dependent views; React re-runs component functions and reconciles.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../angular/lifecycle-hooks/"><small>← Previous</small>Lifecycle Hooks</a>
+          <a class="next" href="../../angular/routing-and-navigation/"><small>Next →</small>Routing &amp; Navigation</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
