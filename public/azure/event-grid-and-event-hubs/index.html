@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event Grid &amp; Event Hubs · Azure for .NET Developers · Exec Recall</title>
+  <meta name="description" content="Azure&#39;s two event services: Event Grid pushes small &quot;something happened&quot; notifications to handlers (for example, a claim document was uploaded), and Event Hubs…">
+  <link rel="canonical" href="https://execrecall.vercel.app/azure/event-grid-and-event-hubs/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Event Grid &amp; Event Hubs · Azure for .NET Developers · Exec Recall">
+  <meta property="og:description" content="Azure&#39;s two event services: Event Grid pushes small &quot;something happened&quot; notifications to handlers (for example, a claim document was uploaded), and Event Hubs…">
+  <meta property="og:url" content="https://execrecall.vercel.app/azure/event-grid-and-event-hubs/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Event Grid &amp; Event Hubs · Azure for .NET Developers · Exec Recall">
+  <meta name="twitter:description" content="Azure&#39;s two event services: Event Grid pushes small &quot;something happened&quot; notifications to handlers (for example, a claim document was uploaded), and Event Hubs…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-09">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Azure for .NET Developers","item":"https://execrecall.vercel.app/azure/"},{"@type":"ListItem","position":3,"name":"Event Grid & Event Hubs","item":"https://execrecall.vercel.app/azure/event-grid-and-event-hubs/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Event Grid & Event Hubs","description":"Azure's two event services: Event Grid pushes small \"something happened\" notifications to handlers (for example, a claim document was uploaded), and Event Hubs…","url":"https://execrecall.vercel.app/azure/event-grid-and-event-hubs/","dateModified":"2026-12-09","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../security/">Security</a><a class="tech-tab active" href="../../azure/">Azure</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">AZ</span><span><h3>Azure for .NET Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../azure/introduction-to-azure-for-dotnet-developers/"><span>Introduction to Azure for .NET Developers</span></a></li><li><a href="../../azure/azure-fundamentals-subscriptions-resource-groups-and-resource-manager/"><span>Azure Fundamentals: Subscriptions, Resource Groups &amp; Resource Manager</span></a></li><li><a href="../../azure/tools-for-dotnet-developers/"><span>Tools for .NET Developers</span></a></li><li><a href="../../azure/cost-management-and-avoiding-surprise-bills/"><span>Cost Management &amp; Avoiding Surprise Bills</span></a></li><li><a href="../../azure/microsoft-entra-id-for-developers/"><span>Microsoft Entra ID for Developers</span></a></li><li><a href="../../azure/managed-identities-and-azure-rbac/"><span>Managed Identities &amp; Azure RBAC</span></a></li><li><a href="../../azure/azure-key-vault/"><span>Azure Key Vault</span></a></li><li><a href="../../azure/azure-app-service/"><span>Azure App Service</span></a></li><li><a href="../../azure/azure-functions/"><span>Azure Functions</span></a></li><li><a href="../../azure/azure-container-apps/"><span>Azure Container Apps</span></a></li><li><a href="../../azure/azure-kubernetes-service-aks-overview/"><span>Azure Kubernetes Service (AKS) Overview</span></a></li><li><a href="../../azure/choosing-a-compute-service/"><span>Choosing a Compute Service</span></a></li><li><a href="../../azure/azure-sql-database/"><span>Azure SQL Database</span></a></li><li><a href="../../azure/azure-cosmos-db/"><span>Azure Cosmos DB</span></a></li><li><a href="../../azure/azure-storage-blobs-queues-and-tables/"><span>Azure Storage: Blobs, Queues &amp; Tables</span></a></li><li><a href="../../azure/azure-cache-for-redis/"><span>Azure Cache for Redis</span></a></li><li><a href="../../azure/azure-service-bus/"><span>Azure Service Bus</span></a></li><li><a href="../../azure/event-grid-and-event-hubs/" class="active"><span>Event Grid &amp; Event Hubs</span></a></li><li><a href="../../azure/api-management/"><span>API Management</span></a></li><li><a href="../../azure/azure-static-web-apps/"><span>Azure Static Web Apps</span></a></li><li><a href="../../azure/networking-basics-for-developers/"><span>Networking Basics for Developers</span></a></li><li><a href="../../azure/application-insights-and-azure-monitor/"><span>Application Insights &amp; Azure Monitor</span></a></li><li><a href="../../azure/configuration-app-configuration-and-feature-flags/"><span>Configuration: App Configuration &amp; Feature Flags</span></a></li><li><a href="../../azure/infrastructure-as-code-with-bicep/"><span>Infrastructure as Code with Bicep</span></a></li><li><a href="../../azure/ci-cd-with-github-actions-and-azure-devops/"><span>CI/CD with GitHub Actions &amp; Azure DevOps</span></a></li><li><a href="../../azure/azure-developer-cli-azd-and-dotnet-aspire-on-azure/"><span>Azure Developer CLI (azd) &amp; .NET Aspire on Azure</span></a></li><li><a href="../../azure/reliability-scaling-and-disaster-recovery/"><span>Reliability, Scaling &amp; Disaster Recovery</span></a></li><li><a href="../../azure/security-best-practices-on-azure/"><span>Security Best Practices on Azure</span></a></li><li><a href="../../azure/azure-ai-services-for-dotnet-developers/"><span>Azure AI Services for .NET Developers</span></a></li><li><a href="../../azure/azure-logic-apps-and-integration-basics/"><span>Azure Logic Apps &amp; Integration Basics</span></a></li><li><a href="../../azure/capstone-deploying-the-claims-platform-to-azure/"><span>Capstone: Deploying the Claims Platform to Azure</span></a></li><li><a href="../../azure/az-204-and-azure-interview-questions/"><span>AZ-204 &amp; Azure Interview Questions</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../azure/">Azure for .NET Developers</a><span>/</span><span>Event Grid &amp; Event Hubs</span></div>
+          <article class="md" id="md"><h1>Event Grid &amp; Event Hubs</h1>
+<p>Azure&#39;s two event services: <strong>Event Grid</strong> pushes small &quot;something happened&quot; notifications to handlers (for example, a claim document was uploaded), and <strong>Event Hubs</strong> ingests high-volume streams of events for many consumers to read at their own pace (for example, claims telemetry). This page covers both, how they differ from Service Bus and Storage Queues, and how to use them from .NET.</p>
+<h2>1. Events vs Messages</h2>
+<p>The first question is always: am I sending an <strong>event</strong> or a <strong>message</strong>?</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Event</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Meaning</td>
+<td>A fact: &quot;blob X was created&quot;, &quot;claim 1002 was approved&quot;</td>
+<td>A command or job: &quot;send approval email for claim 1002&quot;</td>
+</tr>
+<tr>
+<td>Publisher&#39;s expectation</td>
+<td>Doesn&#39;t care who (if anyone) reacts</td>
+<td>Expects a specific consumer to process it</td>
+</tr>
+<tr>
+<td>Payload</td>
+<td>Small, often just a pointer (ID, URL)</td>
+<td>Can carry the full data needed for the work</td>
+</tr>
+<tr>
+<td>Typical service</td>
+<td>Event Grid (discrete events), Event Hubs (streams)</td>
+<td>Service Bus, Storage Queues</td>
+</tr>
+</tbody></table>
+<p>Two kinds of events:</p>
+<ul>
+<li><strong>Discrete events</strong> report a state change you act on, one by one: <code>BlobCreated</code>, <code>ClaimSubmitted</code>. Use <strong>Event Grid</strong>.</li>
+<li><strong>Event streams (telemetry)</strong> are a series of data points you analyse in aggregate: page views, device readings, claim-processing metrics per second. Use <strong>Event Hubs</strong>.</li>
+</ul>
+<blockquote>
+<p>Rule of thumb: if losing ordering and getting at-least-once push delivery is fine and you want fan-out to handlers, use Event Grid. If you need to ingest thousands to millions of events per second and replay them, use Event Hubs. If the receiver must do a piece of work reliably (with sessions, transactions, duplicate detection), use Service Bus (see &quot;Azure Service Bus&quot;).</p>
+</blockquote>
+<h2>2. Event Grid Concepts</h2>
+<p>Event Grid is a fully managed, push-based event routing service. It delivers events over HTTP to handlers, with filtering, retries and dead-lettering.</p>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>What it is</th>
+<th>Claims example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Event source</strong></td>
+<td>Where the event happens</td>
+<td>Storage account <code>stclaimsdocsdev</code>, the Claims API</td>
+</tr>
+<tr>
+<td><strong>System topic</strong></td>
+<td>A topic Azure creates for an Azure service&#39;s built-in events</td>
+<td>Blob events from <code>stclaimsdocsdev</code></td>
+</tr>
+<tr>
+<td><strong>Custom topic</strong></td>
+<td>Your own endpoint you publish application events to</td>
+<td><code>egt-claims-dev</code> for <code>Claims.ClaimSubmitted</code></td>
+</tr>
+<tr>
+<td><strong>Event subscription</strong></td>
+<td>Routing rule: which events go to which handler</td>
+<td>&quot;BlobCreated in <code>claim-documents</code> → <code>func-claims-dev</code>&quot;</td>
+</tr>
+<tr>
+<td><strong>Event handler</strong></td>
+<td>Receives the event</td>
+<td>Azure Function, Service Bus queue/topic, Storage queue, Event Hub, webhook, Logic App</td>
+</tr>
+<tr>
+<td><strong>Filters</strong></td>
+<td>Narrow what a subscription receives</td>
+<td>Event type, subject prefix/suffix, advanced filters on data fields</td>
+</tr>
+<tr>
+<td><strong>Partner topics</strong></td>
+<td>Events from SaaS partners</td>
+<td>Out of scope here</td>
+</tr>
+</tbody></table>
+<p><strong>Event Grid namespaces</strong> are a newer resource type that adds pull delivery and MQTT support on top of the push model described here. Basic topics + push delivery remain the common choice for app integration. Check current Microsoft Learn docs for which features are GA in namespaces.</p>
+<h3>Event schemas</h3>
+<p>Event Grid supports its own <strong>Event Grid schema</strong> and the open <strong>CloudEvents 1.0</strong> schema. Prefer <strong>CloudEvents</strong> for new work: it is a CNCF standard, portable between clouds and tools.</p>
+<pre><code class="language-json">{
+  &quot;specversion&quot;: &quot;1.0&quot;,
+  &quot;type&quot;: &quot;Microsoft.Storage.BlobCreated&quot;,
+  &quot;source&quot;: &quot;/subscriptions/{sub-id}/resourceGroups/rg-claims-dev/providers/Microsoft.Storage/storageAccounts/stclaimsdocsdev&quot;,
+  &quot;id&quot;: &quot;9aeb0fdf-c01e-0131-0922-9eb54906e209&quot;,
+  &quot;time&quot;: &quot;2026-12-09T10:15:00Z&quot;,
+  &quot;subject&quot;: &quot;/blobServices/default/containers/claim-documents/blobs/1002/discharge-summary.pdf&quot;,
+  &quot;datacontenttype&quot;: &quot;application/json&quot;,
+  &quot;data&quot;: {
+    &quot;api&quot;: &quot;PutBlob&quot;,
+    &quot;contentType&quot;: &quot;application/pdf&quot;,
+    &quot;contentLength&quot;: 524288,
+    &quot;url&quot;: &quot;https://stclaimsdocsdev.blob.core.windows.net/claim-documents/1002/discharge-summary.pdf&quot;
+  }
+}
+</code></pre>
+<p>Note the event carries the <strong>URL</strong>, not the file. The handler downloads the blob if it needs it.</p>
+<h3>Delivery, retries and dead-lettering</h3>
+<ul>
+<li>Delivery is <strong>at least once</strong> and <strong>not ordered</strong>. Handlers must be <strong>idempotent</strong> (processing the same event twice must be safe).</li>
+<li>If the handler fails or times out, Event Grid retries with exponential backoff. Defaults (check current docs): up to <strong>30 attempts</strong> over <strong>24 hours</strong> (event time-to-live 1440 minutes). Both are configurable per subscription.</li>
+<li>Some errors are not retried (for example, 400 Bad Request, 413 Payload Too Large); those events go straight to dead-letter if configured.</li>
+<li><strong>Dead-lettering</strong>: configure a storage blob container; undeliverable events are written there as JSON so you can inspect and replay them. Without it, they are dropped.</li>
+<li>Webhook handlers must pass an <strong>endpoint validation handshake</strong> (Event Grid sends a validation event the endpoint must echo or confirm). Azure Functions, Service Bus and Storage queue handlers do this automatically.</li>
+</ul>
+<h2>3. Reacting to BlobCreated on claim-documents</h2>
+<p>Scenario: when the Claims Portal uploads a document to <code>claim-documents/{claimId}/...</code>, run a virus scan and OCR, then record the result against the claim.</p>
+<pre><code class="language-mermaid">graph LR
+  P[&quot;Claims Portal&quot;] --&gt;|upload SAS / API| B[&quot;stclaimsdocsdev / claim-documents&quot;]
+  B --&gt;|BlobCreated| EG[&quot;Event Grid system topic&quot;]
+  EG --&gt;|filtered subscription| F[&quot;func-claims-dev ScanDocument&quot;]
+  F --&gt;|OCR + scan result| SQL[&quot;Azure SQL TechNotesDb&quot;]
+  EG -.-&gt;|undeliverable| DL[&quot;dead-letter container&quot;]
+</code></pre>
+<h3>Create the system topic and subscription (CLI)</h3>
+<pre><code class="language-bash">RG=rg-claims-dev
+STORAGE_ID=$(az storage account show -n stclaimsdocsdev -g $RG --query id -o tsv)
+FUNC_ID=$(az functionapp function show -g $RG -n func-claims-dev \
+  --function-name ScanDocument --query id -o tsv)
+
+# System topic for the storage account&#39;s events
+az eventgrid system-topic create -g $RG -n egst-claimsdocs-dev \
+  --location centralindia \
+  --topic-type Microsoft.Storage.StorageAccounts \
+  --source $STORAGE_ID
+
+# Subscription: only BlobCreated in claim-documents, delivered as CloudEvents
+az eventgrid system-topic event-subscription create -g $RG \
+  --system-topic-name egst-claimsdocs-dev \
+  -n sub-scan-documents \
+  --endpoint-type azurefunction --endpoint $FUNC_ID \
+  --included-event-types Microsoft.Storage.BlobCreated \
+  --subject-begins-with /blobServices/default/containers/claim-documents/ \
+  --event-delivery-schema cloudeventschemav1_0 \
+  --max-delivery-attempts 10 --event-ttl 1440 \
+  --deadletter-endpoint &quot;$STORAGE_ID/blobServices/default/containers/eventgrid-deadletter&quot;
+</code></pre>
+<p>The region can be any region; it should match the storage account&#39;s region for system topics.</p>
+<h3>The same in Bicep</h3>
+<pre><code class="language-bicep">param location string = resourceGroup().location
+param storageAccountName string = &#39;stclaimsdocsdev&#39;
+param functionAppName string = &#39;func-claims-dev&#39;
+
+resource storage &#39;Microsoft.Storage/storageAccounts@2023-05-01&#39; existing = {
+  name: storageAccountName
+}
+
+resource funcApp &#39;Microsoft.Web/sites@2023-12-01&#39; existing = {
+  name: functionAppName
+}
+
+resource systemTopic &#39;Microsoft.EventGrid/systemTopics@2024-06-01-preview&#39; = {
+  name: &#39;egst-claimsdocs-dev&#39;
+  location: location
+  properties: {
+    source: storage.id
+    topicType: &#39;Microsoft.Storage.StorageAccounts&#39;
+  }
+}
+
+resource scanSub &#39;Microsoft.EventGrid/systemTopics/eventSubscriptions@2024-06-01-preview&#39; = {
+  parent: systemTopic
+  name: &#39;sub-scan-documents&#39;
+  properties: {
+    eventDeliverySchema: &#39;CloudEventSchemaV1_0&#39;
+    destination: {
+      endpointType: &#39;AzureFunction&#39;
+      properties: {
+        resourceId: &#39;${funcApp.id}/functions/ScanDocument&#39;
+        maxEventsPerBatch: 1
+      }
+    }
+    filter: {
+      includedEventTypes: [ &#39;Microsoft.Storage.BlobCreated&#39; ]
+      subjectBeginsWith: &#39;/blobServices/default/containers/claim-documents/&#39;
+      subjectEndsWith: &#39;.pdf&#39;
+    }
+    retryPolicy: {
+      maxDeliveryAttempts: 10
+      eventTimeToLiveInMinutes: 1440
+    }
+    deadLetterDestination: {
+      endpointType: &#39;StorageBlob&#39;
+      properties: {
+        resourceId: storage.id
+        blobContainerName: &#39;eventgrid-deadletter&#39;
+      }
+    }
+  }
+}
+</code></pre>
+<p>API versions in Bicep change; use the latest your tooling suggests.</p>
+<h3>The Function (isolated worker)</h3>
+<p>Package: <code>Microsoft.Azure.Functions.Worker.Extensions.EventGrid</code>.</p>
+<pre><code class="language-csharp">using Azure.Messaging;                       // CloudEvent
+using Azure.Storage.Blobs;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Extensions.Logging;
+
+public class ScanDocument(BlobServiceClient blobs, IClaimDocumentRepository repo, ILogger&lt;ScanDocument&gt; log)
+{
+    [Function(nameof(ScanDocument))]
+    public async Task Run([EventGridTrigger] CloudEvent cloudEvent, CancellationToken ct)
+    {
+        var data = cloudEvent.Data!.ToObjectFromJson&lt;BlobCreatedData&gt;()!;
+        var blobUri = new BlobUriBuilder(new Uri(data.Url));
+
+        // subject: /blobServices/default/containers/claim-documents/blobs/1002/discharge-summary.pdf
+        var claimId = int.Parse(blobUri.BlobName.Split(&#39;/&#39;)[0]);
+
+        // Idempotency: Event Grid can deliver the same event twice
+        if (await repo.AlreadyProcessedAsync(cloudEvent.Id, ct))
+        {
+            log.LogInformation(&quot;Event {EventId} already processed&quot;, cloudEvent.Id);
+            return;
+        }
+
+        var blob = blobs.GetBlobContainerClient(blobUri.BlobContainerName).GetBlobClient(blobUri.BlobName);
+        await using var stream = await blob.OpenReadAsync(cancellationToken: ct);
+
+        var scanClean = await VirusScanner.ScanAsync(stream, ct);   // your AV integration
+        var text = scanClean ? await Ocr.ExtractTextAsync(blob.Uri, ct) : null;  // e.g. Document Intelligence
+
+        await repo.SaveScanResultAsync(claimId, blobUri.BlobName, scanClean, text, cloudEvent.Id, ct);
+        log.LogInformation(&quot;Scanned {Blob} for claim {ClaimId}: clean={Clean}&quot;, blobUri.BlobName, claimId, scanClean);
+    }
+
+    private sealed record BlobCreatedData(string Url, string ContentType, long ContentLength);
+}
+</code></pre>
+<p><code>BlobServiceClient</code> is registered in <code>Program.cs</code> with <code>new BlobServiceClient(new Uri(&quot;https://stclaimsdocsdev.blob.core.windows.net&quot;), new DefaultAzureCredential())</code>, and the Function&#39;s managed identity has <strong>Storage Blob Data Reader</strong>.</p>
+<p><strong>Alternative:</strong> the Blob trigger with <code>Source = BlobTriggerSource.EventGrid</code> uses Event Grid under the hood and gives you the blob stream directly. It is the recommended low-latency blob trigger on the Flex Consumption plan. The explicit Event Grid trigger shown above gives more control over filters and dead-lettering. See &quot;Azure Functions&quot;.</p>
+<h2>4. Publishing Custom Events from the Claims API</h2>
+<p>The Claims API publishes <code>Claims.ClaimSubmitted</code> and <code>Claims.ClaimApproved</code> events to a custom topic so other teams can subscribe without the API knowing about them.</p>
+<pre><code class="language-bash">az eventgrid topic create -g rg-claims-dev -n egt-claims-dev -l centralindia \
+  --input-schema cloudeventschemav1_0
+
+# Disable access keys and use Entra ID only (recommended)
+az eventgrid topic update -g rg-claims-dev -n egt-claims-dev --disable-local-auth true
+
+# Let the API&#39;s managed identity publish
+TOPIC_ID=$(az eventgrid topic show -g rg-claims-dev -n egt-claims-dev --query id -o tsv)
+PRINCIPAL_ID=$(az identity show -g rg-claims-dev -n id-claims-api --query principalId -o tsv)
+az role assignment create --assignee-object-id $PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
+  --role &quot;EventGrid Data Sender&quot; --scope $TOPIC_ID
+</code></pre>
+<p>Package: <code>Azure.Messaging.EventGrid</code>.</p>
+<pre><code class="language-csharp">// Program.cs
+builder.Services.AddSingleton(sp =&gt;
+    new EventGridPublisherClient(
+        new Uri(builder.Configuration[&quot;EventGrid:TopicEndpoint&quot;]!),   // https://egt-claims-dev.centralindia-1.eventgrid.azure.net/api/events
+        new DefaultAzureCredential()));
+
+// ClaimsService.cs
+public sealed record ClaimApprovedEvent(int ClaimId, string PatientName, decimal Amount, DateTimeOffset ApprovedAt);
+
+public class ClaimsService(AppDbContext db, EventGridPublisherClient events)
+{
+    public async Task ApproveAsync(int claimId, CancellationToken ct)
+    {
+        var claim = await db.Claims.Include(c =&gt; c.Patient).SingleAsync(c =&gt; c.ClaimId == claimId, ct);
+        claim.Status = &quot;Approved&quot;;
+        await db.SaveChangesAsync(ct);
+
+        var evt = new CloudEvent(
+            source: &quot;/claims-api&quot;,
+            type: &quot;Claims.ClaimApproved&quot;,
+            jsonSerializableData: new ClaimApprovedEvent(claim.ClaimId, claim.Patient.Name, claim.Amount, DateTimeOffset.UtcNow))
+        {
+            Subject = $&quot;claims/{claim.ClaimId}&quot;
+        };
+
+        await events.SendEventAsync(evt, ct);
+    }
+}
+</code></pre>
+<p><strong>Reliability caveat:</strong> saving to SQL and publishing the event are two separate operations. If the publish fails after the commit, the event is lost. For important events use the <strong>transactional outbox pattern</strong> (write the event to an <code>Outbox</code> table in the same transaction, a background worker publishes it). See &quot;Azure Service Bus&quot; and the Microservices pages.</p>
+<p><strong>Subscribing</strong> to the custom topic is the same as for system topics: <code>az eventgrid event-subscription create --source-resource-id $TOPIC_ID --endpoint-type servicebusqueue ...</code> routes <code>Claims.ClaimApproved</code> into the <code>claim-approved</code> queue, for example, so the notification Function keeps reading from Service Bus.</p>
+<h2>5. Event Hubs Concepts</h2>
+<p>Event Hubs is a big-data <strong>streaming</strong> platform: a partitioned, append-only log. Producers append events; consumers read from any position and can <strong>replay</strong>. It is not a queue: reading an event does not delete it.</p>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Namespace</strong></td>
+<td>Container with an FQDN, e.g. <code>evhns-claims-dev.servicebus.windows.net</code></td>
+</tr>
+<tr>
+<td><strong>Event hub</strong></td>
+<td>A stream (like a Kafka topic), e.g. <code>claims-telemetry</code></td>
+</tr>
+<tr>
+<td><strong>Partition</strong></td>
+<td>Ordered sequence of events. Ordering is guaranteed only within a partition. Partition count sets max parallel readers per consumer group</td>
+</tr>
+<tr>
+<td><strong>Partition key</strong></td>
+<td>Hashed to choose a partition; same key → same partition → ordered (e.g. key = <code>hospitalId</code>)</td>
+</tr>
+<tr>
+<td><strong>Consumer group</strong></td>
+<td>An independent view of the stream with its own positions. One per downstream application (<code>$Default</code>, <code>analytics</code>, <code>alerts</code>)</td>
+</tr>
+<tr>
+<td><strong>Offset / sequence number</strong></td>
+<td>Position of an event in a partition</td>
+</tr>
+<tr>
+<td><strong>Checkpoint</strong></td>
+<td>A consumer saving &quot;I&#39;ve processed up to here&quot; (in blob storage) so a restart resumes from there</td>
+</tr>
+<tr>
+<td><strong>Retention</strong></td>
+<td>How long events are kept (time-based, not consumption-based)</td>
+</tr>
+<tr>
+<td><strong>Capture</strong></td>
+<td>Automatically writes the stream to Blob Storage / Data Lake as Avro (or Parquet via other options)</td>
+</tr>
+</tbody></table>
+<h3>Tiers and capacity (hedged)</h3>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Capacity unit</th>
+<th>Notes (check current docs)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Basic</td>
+<td>Throughput units (TU)</td>
+<td>One consumer group, short retention, no Capture, no Kafka</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td>Throughput units, optional auto-inflate</td>
+<td>Multiple consumer groups, Kafka endpoint, Capture (extra cost), retention up to 7 days</td>
+</tr>
+<tr>
+<td>Premium</td>
+<td>Processing units (PU)</td>
+<td>Isolated resources, longer retention, more partitions, private networking features</td>
+</tr>
+<tr>
+<td>Dedicated</td>
+<td>Capacity units (CU)</td>
+<td>Single-tenant clusters for very large workloads</td>
+</tr>
+</tbody></table>
+<p>A Standard <strong>throughput unit</strong> has historically meant roughly 1 MB/s or 1,000 events/s ingress and 2 MB/s egress. Limits and prices change: check Microsoft Learn and the pricing calculator.</p>
+<p><strong>Partitions:</strong> choose enough for your peak parallelism (number of concurrent readers in a consumer group). On lower tiers the partition count cannot be changed after creation.</p>
+<pre><code class="language-bash">az eventhubs namespace create -g rg-claims-dev -n evhns-claims-dev -l centralindia \
+  --sku Standard --capacity 1 --enable-auto-inflate true --maximum-throughput-units 4 \
+  --disable-local-auth true
+
+az eventhubs eventhub create -g rg-claims-dev --namespace-name evhns-claims-dev \
+  -n claims-telemetry --partition-count 4 --retention-time-in-hours 72 --cleanup-policy Delete
+
+az eventhubs eventhub consumer-group create -g rg-claims-dev --namespace-name evhns-claims-dev \
+  --eventhub-name claims-telemetry -n analytics
+
+# RBAC for producer (API) and consumer (worker)
+NS_ID=$(az eventhubs namespace show -g rg-claims-dev -n evhns-claims-dev --query id -o tsv)
+az role assignment create --assignee-object-id $PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
+  --role &quot;Azure Event Hubs Data Sender&quot; --scope $NS_ID
+</code></pre>
+<p>Consumer apps get <strong>Azure Event Hubs Data Receiver</strong> on the hub and <strong>Storage Blob Data Contributor</strong> on the checkpoint container.</p>
+<h2>6. Producing and Consuming from .NET</h2>
+<p>Scenario: the Claims API emits a telemetry event for every claim status change (<code>claimId</code>, <code>hospitalId</code>, <code>status</code>, <code>amount</code>, <code>durationMs</code>). A worker reads the stream and updates a real-time dashboard.</p>
+<h3>Producer: EventHubProducerClient</h3>
+<p>Package: <code>Azure.Messaging.EventHubs</code>.</p>
+<pre><code class="language-csharp">using Azure.Identity;
+using Azure.Messaging.EventHubs;
+using Azure.Messaging.EventHubs.Producer;
+
+// Register once (thread-safe, keep as singleton)
+builder.Services.AddSingleton(_ =&gt; new EventHubProducerClient(
+    &quot;evhns-claims-dev.servicebus.windows.net&quot;,
+    &quot;claims-telemetry&quot;,
+    new DefaultAzureCredential()));
+
+public sealed record ClaimTelemetry(int ClaimId, int HospitalId, string Status, decimal Amount, int DurationMs);
+
+public class TelemetryPublisher(EventHubProducerClient producer)
+{
+    public async Task PublishAsync(IReadOnlyList&lt;ClaimTelemetry&gt; items, CancellationToken ct)
+    {
+        // Group by hospital so each hospital&#39;s events stay ordered in one partition
+        foreach (var group in items.GroupBy(i =&gt; i.HospitalId))
+        {
+            using EventDataBatch batch = await producer.CreateBatchAsync(
+                new CreateBatchOptions { PartitionKey = group.Key.ToString() }, ct);
+
+            foreach (var item in group)
+            {
+                var data = new EventData(BinaryData.FromObjectAsJson(item));
+                data.Properties[&quot;eventType&quot;] = &quot;ClaimStatusChanged&quot;;
+                if (!batch.TryAdd(data))
+                    throw new InvalidOperationException(&quot;Event too large for batch; split into a new batch.&quot;);
+            }
+
+            await producer.SendAsync(batch, ct);
+        }
+    }
+}
+</code></pre>
+<p>For high-volume fire-and-forget sending, <code>EventHubBufferedProducerClient</code> batches and sends in the background.</p>
+<h3>Consumer: EventProcessorClient with blob checkpoints</h3>
+<p>Package: <code>Azure.Messaging.EventHubs.Processor</code>. The processor balances partitions across all running instances (load balancing via ownership records in blob storage) and stores checkpoints there too.</p>
+<pre><code class="language-csharp">using Azure.Identity;
+using Azure.Messaging.EventHubs;
+using Azure.Messaging.EventHubs.Processor;
+using Azure.Storage.Blobs;
+
+public class TelemetryWorker(ILogger&lt;TelemetryWorker&gt; log, IDashboardStore dashboard) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var credential = new DefaultAzureCredential();
+        var checkpoints = new BlobContainerClient(
+            new Uri(&quot;https://stclaimsdocsdev.blob.core.windows.net/eh-checkpoints&quot;), credential);
+
+        var processor = new EventProcessorClient(
+            checkpoints,
+            consumerGroup: &quot;analytics&quot;,
+            fullyQualifiedNamespace: &quot;evhns-claims-dev.servicebus.windows.net&quot;,
+            eventHubName: &quot;claims-telemetry&quot;,
+            credential);
+
+        var sinceCheckpoint = new Dictionary&lt;string, int&gt;();
+
+        processor.ProcessEventAsync += async args =&gt;
+        {
+            if (!args.HasEvent) return;
+            var t = args.Data.EventBody.ToObjectFromJson&lt;ClaimTelemetry&gt;()!;
+            await dashboard.RecordAsync(t, args.CancellationToken);
+
+            // Checkpoint every 50 events per partition, not every event (each checkpoint is a blob write)
+            var p = args.Partition.PartitionId;
+            sinceCheckpoint[p] = sinceCheckpoint.GetValueOrDefault(p) + 1;
+            if (sinceCheckpoint[p] &gt;= 50)
+            {
+                await args.UpdateCheckpointAsync(args.CancellationToken);
+                sinceCheckpoint[p] = 0;
+            }
+        };
+
+        processor.ProcessErrorAsync += args =&gt;
+        {
+            log.LogError(args.Exception, &quot;Event Hubs error on partition {Partition} during {Operation}&quot;,
+                args.PartitionId, args.Operation);
+            return Task.CompletedTask;
+        };
+
+        await processor.StartProcessingAsync(stoppingToken);
+        try { await Task.Delay(Timeout.Infinite, stoppingToken); }
+        catch (TaskCanceledException) { }
+        finally { await processor.StopProcessingAsync(); }
+    }
+}
+</code></pre>
+<p>Key points:</p>
+<ul>
+<li>Checkpointing less often = fewer storage writes but more <strong>reprocessing</strong> after a crash. Your handler must tolerate duplicates either way.</li>
+<li>Exceptions thrown inside <code>ProcessEventAsync</code> are <strong>not</strong> retried by the processor; catch and handle them yourself (log, write to a poison store).</li>
+<li>Run at most one active reader per partition per consumer group. Scale out by adding instances up to the partition count.</li>
+<li>Azure Functions has an <strong>Event Hubs trigger</strong> that does all of this (batching, checkpointing, scaling) for you: <code>[EventHubTrigger(&quot;claims-telemetry&quot;, Connection = &quot;EventHubConnection&quot;, ConsumerGroup = &quot;analytics&quot;)] EventData[] events</code>.</li>
+</ul>
+<h3>Capture</h3>
+<p>Enable Capture to archive the raw stream to <code>stclaimsdocsdev/telemetry-archive</code> every N minutes or N MB. Useful for audits and batch analytics later (Synapse, Fabric, Databricks). Capture has its own cost on Standard.</p>
+<h2>7. Kafka Endpoint (Briefly)</h2>
+<p>Event Hubs exposes an <strong>Apache Kafka-compatible endpoint</strong> (Standard tier and above; check current docs). Existing Kafka producers and consumers can point at <code>evhns-claims-dev.servicebus.windows.net:9093</code> with SASL/OAuth config and work mostly unchanged. An event hub maps to a Kafka topic, a consumer group maps to a Kafka consumer group. Use it to migrate Kafka workloads without running Kafka yourself. Not every Kafka feature is supported; check the compatibility list before migrating.</p>
+<h2>8. Choosing: Service Bus vs Event Grid vs Event Hubs vs Storage Queues</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Service Bus</th>
+<th>Event Grid</th>
+<th>Event Hubs</th>
+<th>Storage Queues</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Model</td>
+<td>Queue / topic (pull)</td>
+<td>Pub/sub push (pull in namespaces)</td>
+<td>Partitioned log / stream (pull)</td>
+<td>Simple queue (pull)</td>
+</tr>
+<tr>
+<td>Payload</td>
+<td>Messages (commands, business data)</td>
+<td>Small discrete events</td>
+<td>High-volume telemetry</td>
+<td>Simple work items</td>
+</tr>
+<tr>
+<td>Ordering</td>
+<td>FIFO with sessions</td>
+<td>No</td>
+<td>Per partition</td>
+<td>No guarantee</td>
+</tr>
+<tr>
+<td>Delivery</td>
+<td>At least once; peek-lock, dead-letter queue</td>
+<td>At least once; retries, dead-letter to blob</td>
+<td>Consumer controls position; replay</td>
+<td>At least once; visibility timeout</td>
+</tr>
+<tr>
+<td>Throughput</td>
+<td>High</td>
+<td>High (per-event)</td>
+<td>Very high (millions/s)</td>
+<td>High, simple</td>
+</tr>
+<tr>
+<td>Extras</td>
+<td>Transactions, duplicate detection, scheduled messages, sessions</td>
+<td>Filters, CloudEvents, Azure system events</td>
+<td>Capture, Kafka endpoint, retention/replay</td>
+<td>Cheapest, huge queue size</td>
+</tr>
+<tr>
+<td>Message size (illustrative)</td>
+<td>256 KB Standard, larger on Premium</td>
+<td>1 MB per event</td>
+<td>1 MB per event (tier-dependent)</td>
+<td>64 KB</td>
+</tr>
+</tbody></table>
+<p><strong>Use when:</strong></p>
+<ul>
+<li><strong>Service Bus</strong>: a business command must be processed reliably, maybe in order, with retries and dead-lettering. <code>ClaimApproved</code> → send notification.</li>
+<li><strong>Event Grid</strong>: react to state changes, especially Azure resource events, with filtering and fan-out. <code>BlobCreated</code> → scan document.</li>
+<li><strong>Event Hubs</strong>: ingest a stream of telemetry or logs for analytics, with replay and multiple independent readers. Claim status telemetry → dashboard.</li>
+<li><strong>Storage Queues</strong>: you need a simple, cheap queue and none of Service Bus&#39;s features (and you are already using the storage account).</li>
+</ul>
+<p>They combine well: Event Grid can route events <strong>into</strong> Service Bus queues or Event Hubs; Event Hubs Capture lands data in Storage.</p>
+<h2>9. Security, Reliability and Cost</h2>
+<p><strong>Security</strong></p>
+<ul>
+<li>Use <strong>Entra ID + managed identity</strong> (<code>DefaultAzureCredential</code>) for publish and consume; disable local auth (SAS keys) where possible.</li>
+<li>Roles: <code>EventGrid Data Sender</code>, <code>Azure Event Hubs Data Sender</code> / <code>Data Receiver</code>.</li>
+<li>Event Grid can deliver to handlers using a <strong>managed identity</strong> (the system topic&#39;s identity sends to Service Bus/Event Hubs/Storage queues), so the destination can block keys.</li>
+<li>Private endpoints are available for custom topics/namespaces and for Event Hubs (tier-dependent). See &quot;Networking Basics for Developers&quot;.</li>
+<li>Never put sensitive data (patient details) in event payloads if you don&#39;t need to; send the claim ID and let handlers fetch.</li>
+</ul>
+<p><strong>Reliability</strong></p>
+<ul>
+<li>Always configure <strong>dead-lettering</strong> on Event Grid subscriptions and monitor the dead-letter container.</li>
+<li>Make every handler <strong>idempotent</strong> (store processed event IDs or use upserts).</li>
+<li>Event Hubs: plan partitions for peak parallelism; use auto-inflate (Standard) to absorb spikes.</li>
+</ul>
+<p><strong>Cost notes (illustrative)</strong></p>
+<ul>
+<li>Event Grid basic charges per million operations (publishes, deliveries, retries); a modest app often costs very little. System topic events from Azure services are typically billed the same way.</li>
+<li>Event Hubs Standard bills per throughput unit-hour plus ingress events; Capture is extra. A namespace with 1 TU runs 24/7 whether you send events or not. Delete dev namespaces you are not using.</li>
+<li>Check the Azure pricing calculator; see &quot;Cost Management &amp; Avoiding Surprise Bills&quot;.</li>
+</ul>
+<h2>10. Common Mistakes</h2>
+<ul>
+<li>Using Event Hubs as a work queue (no per-message completion or dead-letter; you only move a checkpoint).</li>
+<li>Using Event Grid for commands that must not be lost without configuring dead-lettering.</li>
+<li>Non-idempotent handlers that double-process on retries.</li>
+<li>Putting the whole document or large data in the event instead of a URL or ID.</li>
+<li>Choosing too few partitions on a tier where they cannot be increased later.</li>
+<li>Checkpointing every single event (slow and costly) or never checkpointing (full replay on restart).</li>
+<li>Sharing one consumer group between two different applications (they steal partitions from each other).</li>
+<li>A subscription filter on the wrong subject prefix (forgetting <code>/blobServices/default/containers/</code>), so no events arrive.</li>
+<li>Publishing the event before the database commit (handlers see a claim that doesn&#39;t exist yet).</li>
+</ul>
+<h2>11. Practice</h2>
+<ol>
+<li><p><strong>System topic to Function.</strong> Create the <code>egst-claimsdocs-dev</code> system topic and a subscription that sends only <code>.pdf</code> <code>BlobCreated</code> events in <code>claim-documents</code> to a Function that logs the blob URL. Upload a PDF and a PNG; confirm only the PDF triggers.
+<em>Hint:</em> <code>--subject-begins-with /blobServices/default/containers/claim-documents/ --subject-ends-with .pdf</code>. Watch the Function&#39;s log stream or Application Insights traces.</p>
+</li>
+<li><p><strong>Dead-letter test.</strong> Make the Function throw for claim 1007, set <code>--max-delivery-attempts 2</code>, upload <code>1007/bill.pdf</code>, and find the event in the <code>eventgrid-deadletter</code> container.
+<em>Hint:</em> dead-lettered events appear after retries are exhausted; the blob path includes the subscription name and date.</p>
+</li>
+<li><p><strong>Custom topic.</strong> Publish <code>Claims.ClaimApproved</code> for claim 1002 from a console app using <code>EventGridPublisherClient</code> and <code>DefaultAzureCredential</code>, routed to the Service Bus queue <code>claim-approved</code>.
+<em>Hint:</em> give yourself <code>EventGrid Data Sender</code> on the topic; create a subscription with <code>--endpoint-type servicebusqueue --included-event-types Claims.ClaimApproved</code>.</p>
+</li>
+<li><p><strong>Telemetry stream.</strong> Create <code>claims-telemetry</code> with 4 partitions, send 100 events with partition keys = hospital ID, and run two instances of the <code>EventProcessorClient</code> worker. Observe partitions split between them; stop one and watch the other take over.
+<em>Hint:</em> log <code>args.Partition.PartitionId</code> in the handler; ownership rebalances within about a minute.</p>
+</li>
+<li><p><strong>Choose the service.</strong> For each, pick a service and justify: (a) send SMS when a claim is approved, (b) archive every API request for 30 days of analytics, (c) resize uploaded hospital logos, (d) process claims for the same policy strictly in order.
+<em>Answer:</em> (a) Service Bus queue, (b) Event Hubs with Capture, (c) Event Grid <code>BlobCreated</code>, (d) Service Bus sessions keyed by policy ID.</p>
+</li>
+</ol>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Events are facts; messages are commands. Events → Event Grid (discrete) or Event Hubs (streams); messages → Service Bus or Storage Queues.</li>
+<li>Event Grid is push-based, at least once, unordered, with filters, retries (default up to 30 attempts / 24 h, check docs) and blob dead-lettering.</li>
+<li>System topics carry Azure service events (e.g. <code>Microsoft.Storage.BlobCreated</code>); custom topics carry your app&#39;s events.</li>
+<li>Prefer the CloudEvents 1.0 schema for new subscriptions and publishers.</li>
+<li>Event Hubs is a partitioned log: ordering only within a partition, consumers track their own position via checkpoints, data is retained for replay.</li>
+<li>One consumer group per downstream application; partitions cap parallelism per consumer group.</li>
+<li><code>EventProcessorClient</code> handles load balancing and checkpoints in blob storage; the Functions Event Hubs trigger does this for you.</li>
+<li>Use managed identity and RBAC roles; disable SAS/access keys where possible.</li>
+<li>Handlers must be idempotent in every event system.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash"># Event Grid: system topic + filtered subscription to a Function
+az eventgrid system-topic create -g rg-claims-dev -n egst-claimsdocs-dev -l centralindia \
+  --topic-type Microsoft.Storage.StorageAccounts --source $STORAGE_ID
+az eventgrid system-topic event-subscription create -g rg-claims-dev --system-topic-name egst-claimsdocs-dev \
+  -n sub-scan-documents --endpoint-type azurefunction --endpoint $FUNC_ID \
+  --included-event-types Microsoft.Storage.BlobCreated \
+  --subject-begins-with /blobServices/default/containers/claim-documents/ \
+  --event-delivery-schema cloudeventschemav1_0
+
+# Event Grid custom topic
+az eventgrid topic create -g rg-claims-dev -n egt-claims-dev -l centralindia --input-schema cloudeventschemav1_0
+
+# Event Hubs
+az eventhubs namespace create -g rg-claims-dev -n evhns-claims-dev -l centralindia --sku Standard
+az eventhubs eventhub create -g rg-claims-dev --namespace-name evhns-claims-dev -n claims-telemetry --partition-count 4
+az eventhubs eventhub consumer-group create -g rg-claims-dev --namespace-name evhns-claims-dev --eventhub-name claims-telemetry -n analytics
+</code></pre>
+<pre><code class="language-csharp">// Event Grid publish
+var eg = new EventGridPublisherClient(new Uri(topicEndpoint), new DefaultAzureCredential());
+await eg.SendEventAsync(new CloudEvent(&quot;/claims-api&quot;, &quot;Claims.ClaimApproved&quot;, new { ClaimId = 1002 }));
+
+// Event Grid trigger (isolated worker)
+[Function(&quot;ScanDocument&quot;)] public Task Run([EventGridTrigger] CloudEvent e) { /* ... */ }
+
+// Event Hubs produce
+var producer = new EventHubProducerClient(&quot;evhns-claims-dev.servicebus.windows.net&quot;, &quot;claims-telemetry&quot;, new DefaultAzureCredential());
+using var batch = await producer.CreateBatchAsync(new CreateBatchOptions { PartitionKey = &quot;3&quot; });
+batch.TryAdd(new EventData(BinaryData.FromObjectAsJson(telemetry)));
+await producer.SendAsync(batch);
+
+// Event Hubs consume
+var processor = new EventProcessorClient(checkpointContainer, &quot;analytics&quot;, fqns, &quot;claims-telemetry&quot;, new DefaultAzureCredential());
+processor.ProcessEventAsync += async a =&gt; { /* handle */ await a.UpdateCheckpointAsync(); };
+processor.ProcessErrorAsync += a =&gt; Task.CompletedTask;
+await processor.StartProcessingAsync();
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain events vs messages and discrete events vs streams</li>
+<li><input disabled="" type="checkbox"> Create a system topic and a filtered subscription for <code>BlobCreated</code> in <code>claim-documents</code></li>
+<li><input disabled="" type="checkbox"> Configure retry policy and dead-letter destination on a subscription</li>
+<li><input disabled="" type="checkbox"> Write an idempotent Event Grid-triggered Function using <code>CloudEvent</code></li>
+<li><input disabled="" type="checkbox"> Publish custom CloudEvents from the Claims API with managed identity</li>
+<li><input disabled="" type="checkbox"> Create an event hub with partitions and a dedicated consumer group</li>
+<li><input disabled="" type="checkbox"> Produce batches with partition keys and consume with <code>EventProcessorClient</code> + blob checkpoints</li>
+<li><input disabled="" type="checkbox"> Choose between Service Bus, Event Grid, Event Hubs and Storage Queues for a scenario</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Event vs message?</strong> An event is a notification of a fact with no expectation about the consumer; a message is data or a command that a specific consumer is expected to process.</li>
+<li><strong>When do you use Event Grid?</strong> To react to discrete state changes (Azure resource events or your own) with push delivery, filtering and fan-out.</li>
+<li><strong>System topic vs custom topic?</strong> System topics publish built-in Azure service events; custom topics are endpoints for your own application events.</li>
+<li><strong>What happens if an Event Grid handler fails?</strong> Event Grid retries with exponential backoff until max attempts or TTL is reached, then dead-letters the event if a destination is configured, otherwise drops it.</li>
+<li><strong>Does Event Grid guarantee ordering or exactly-once delivery?</strong> Neither; it is at least once and unordered, so handlers must be idempotent.</li>
+<li><strong>Why prefer CloudEvents?</strong> It is an open CNCF standard schema, portable across platforms and supported by SDKs and tooling.</li>
+<li><strong>What is a partition in Event Hubs?</strong> An ordered, append-only sequence of events; ordering is guaranteed only within a partition and partitions define read parallelism.</li>
+<li><strong>What is a consumer group?</strong> An independent view of the stream with its own checkpoints, so multiple applications can read the same data at their own pace.</li>
+<li><strong>What is checkpointing?</strong> Saving the last processed offset per partition (in blob storage) so a restarted consumer resumes from there.</li>
+<li><strong>What is a throughput unit?</strong> The Standard-tier capacity unit for ingress/egress (historically about 1 MB/s in, 2 MB/s out); Premium uses processing units.</li>
+<li><strong>What is Event Hubs Capture?</strong> Automatic archiving of the stream to Blob Storage or Data Lake for batch analytics.</li>
+<li><strong>Can Kafka clients use Event Hubs?</strong> Yes, via the Kafka-compatible endpoint on supported tiers, usually with only configuration changes.</li>
+<li><strong>Event Hubs vs Service Bus?</strong> Event Hubs streams high-volume telemetry with replay; Service Bus delivers business messages with per-message settlement, sessions, transactions and dead-letter queues.</li>
+<li><strong>How do you avoid losing an event when the DB commit succeeds but publishing fails?</strong> Use the transactional outbox pattern.</li>
+<li><strong>How do you secure publishing?</strong> Managed identity with <code>EventGrid Data Sender</code> / <code>Azure Event Hubs Data Sender</code> roles, disable local (key) auth, and use private endpoints where required.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../azure/azure-service-bus/"><small>← Previous</small>Azure Service Bus</a>
+          <a class="next" href="../../azure/api-management/"><small>Next →</small>API Management</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Infrastructure as Code with Bicep · Azure for .NET Developers · Exec Recall</title>
+  <meta name="description" content="Describe Azure resources in code so every environment is created the same way: why IaC matters, Bicep vs ARM JSON vs Terraform, the Bicep language, modules and…">
+  <link rel="canonical" href="https://execrecall.vercel.app/azure/infrastructure-as-code-with-bicep/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Infrastructure as Code with Bicep · Azure for .NET Developers · Exec Recall">
+  <meta property="og:description" content="Describe Azure resources in code so every environment is created the same way: why IaC matters, Bicep vs ARM JSON vs Terraform, the Bicep language, modules and…">
+  <meta property="og:url" content="https://execrecall.vercel.app/azure/infrastructure-as-code-with-bicep/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Infrastructure as Code with Bicep · Azure for .NET Developers · Exec Recall">
+  <meta name="twitter:description" content="Describe Azure resources in code so every environment is created the same way: why IaC matters, Bicep vs ARM JSON vs Terraform, the Bicep language, modules and…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-09">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Azure for .NET Developers","item":"https://execrecall.vercel.app/azure/"},{"@type":"ListItem","position":3,"name":"Infrastructure as Code with Bicep","item":"https://execrecall.vercel.app/azure/infrastructure-as-code-with-bicep/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Infrastructure as Code with Bicep","description":"Describe Azure resources in code so every environment is created the same way: why IaC matters, Bicep vs ARM JSON vs Terraform, the Bicep language, modules and…","url":"https://execrecall.vercel.app/azure/infrastructure-as-code-with-bicep/","dateModified":"2026-12-09","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../security/">Security</a><a class="tech-tab active" href="../../azure/">Azure</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">AZ</span><span><h3>Azure for .NET Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../azure/introduction-to-azure-for-dotnet-developers/"><span>Introduction to Azure for .NET Developers</span></a></li><li><a href="../../azure/azure-fundamentals-subscriptions-resource-groups-and-resource-manager/"><span>Azure Fundamentals: Subscriptions, Resource Groups &amp; Resource Manager</span></a></li><li><a href="../../azure/tools-for-dotnet-developers/"><span>Tools for .NET Developers</span></a></li><li><a href="../../azure/cost-management-and-avoiding-surprise-bills/"><span>Cost Management &amp; Avoiding Surprise Bills</span></a></li><li><a href="../../azure/microsoft-entra-id-for-developers/"><span>Microsoft Entra ID for Developers</span></a></li><li><a href="../../azure/managed-identities-and-azure-rbac/"><span>Managed Identities &amp; Azure RBAC</span></a></li><li><a href="../../azure/azure-key-vault/"><span>Azure Key Vault</span></a></li><li><a href="../../azure/azure-app-service/"><span>Azure App Service</span></a></li><li><a href="../../azure/azure-functions/"><span>Azure Functions</span></a></li><li><a href="../../azure/azure-container-apps/"><span>Azure Container Apps</span></a></li><li><a href="../../azure/azure-kubernetes-service-aks-overview/"><span>Azure Kubernetes Service (AKS) Overview</span></a></li><li><a href="../../azure/choosing-a-compute-service/"><span>Choosing a Compute Service</span></a></li><li><a href="../../azure/azure-sql-database/"><span>Azure SQL Database</span></a></li><li><a href="../../azure/azure-cosmos-db/"><span>Azure Cosmos DB</span></a></li><li><a href="../../azure/azure-storage-blobs-queues-and-tables/"><span>Azure Storage: Blobs, Queues &amp; Tables</span></a></li><li><a href="../../azure/azure-cache-for-redis/"><span>Azure Cache for Redis</span></a></li><li><a href="../../azure/azure-service-bus/"><span>Azure Service Bus</span></a></li><li><a href="../../azure/event-grid-and-event-hubs/"><span>Event Grid &amp; Event Hubs</span></a></li><li><a href="../../azure/api-management/"><span>API Management</span></a></li><li><a href="../../azure/azure-static-web-apps/"><span>Azure Static Web Apps</span></a></li><li><a href="../../azure/networking-basics-for-developers/"><span>Networking Basics for Developers</span></a></li><li><a href="../../azure/application-insights-and-azure-monitor/"><span>Application Insights &amp; Azure Monitor</span></a></li><li><a href="../../azure/configuration-app-configuration-and-feature-flags/"><span>Configuration: App Configuration &amp; Feature Flags</span></a></li><li><a href="../../azure/infrastructure-as-code-with-bicep/" class="active"><span>Infrastructure as Code with Bicep</span></a></li><li><a href="../../azure/ci-cd-with-github-actions-and-azure-devops/"><span>CI/CD with GitHub Actions &amp; Azure DevOps</span></a></li><li><a href="../../azure/azure-developer-cli-azd-and-dotnet-aspire-on-azure/"><span>Azure Developer CLI (azd) &amp; .NET Aspire on Azure</span></a></li><li><a href="../../azure/reliability-scaling-and-disaster-recovery/"><span>Reliability, Scaling &amp; Disaster Recovery</span></a></li><li><a href="../../azure/security-best-practices-on-azure/"><span>Security Best Practices on Azure</span></a></li><li><a href="../../azure/azure-ai-services-for-dotnet-developers/"><span>Azure AI Services for .NET Developers</span></a></li><li><a href="../../azure/azure-logic-apps-and-integration-basics/"><span>Azure Logic Apps &amp; Integration Basics</span></a></li><li><a href="../../azure/capstone-deploying-the-claims-platform-to-azure/"><span>Capstone: Deploying the Claims Platform to Azure</span></a></li><li><a href="../../azure/az-204-and-azure-interview-questions/"><span>AZ-204 &amp; Azure Interview Questions</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../azure/">Azure for .NET Developers</a><span>/</span><span>Infrastructure as Code with Bicep</span></div>
+          <article class="md" id="md"><h1>Infrastructure as Code with Bicep</h1>
+<p>Describe Azure resources in code so every environment is created the same way: why IaC matters, Bicep vs ARM JSON vs Terraform, the Bicep language, modules and <code>.bicepparam</code> files, a full set of core resources for the Claims platform, <code>what-if</code> previews, deployment stacks, Azure Verified Modules and linting.</p>
+<h2>1. Why Infrastructure as Code</h2>
+<p>Clicking resources together in the portal works once. It fails the second time: someone forgets a setting in <code>test</code>, production has a firewall rule nobody remembers adding, and nobody can say what changed last Tuesday.</p>
+<p><strong>Infrastructure as Code (IaC)</strong> means the desired state of your infrastructure lives in files in Git.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>What it gives the Claims team</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Repeatable</strong></td>
+<td><code>dev</code>, <code>test</code> and <code>prod</code> are created from the same template with different parameters</td>
+</tr>
+<tr>
+<td><strong>Reviewable</strong></td>
+<td>Changes go through pull requests; <code>what-if</code> output shows exactly what will change</td>
+</tr>
+<tr>
+<td><strong>Versioned</strong></td>
+<td>Git history shows who changed what and when; roll back by redeploying an older commit</td>
+</tr>
+<tr>
+<td><strong>Self-documenting</strong></td>
+<td>The template is the inventory of what exists and how it is wired</td>
+</tr>
+<tr>
+<td><strong>Automatable</strong></td>
+<td>CI/CD deploys infrastructure the same way it deploys code (see &quot;CI/CD with GitHub Actions &amp; Azure DevOps&quot;)</td>
+</tr>
+<tr>
+<td><strong>Disposable environments</strong></td>
+<td>Spin up a full environment for a feature branch, delete it afterwards</td>
+</tr>
+</tbody></table>
+<p><strong>Declarative, idempotent deployments.</strong> You describe <em>what</em> should exist, not the steps to create it. Azure Resource Manager (ARM) compares the template with what exists and creates or updates resources to match. Deploying the same template twice changes nothing the second time.</p>
+<h2>2. Bicep vs ARM JSON vs Terraform</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Bicep</th>
+<th>ARM JSON templates</th>
+<th>Terraform (AzureRM / AzAPI providers)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Author</td>
+<td>Microsoft</td>
+<td>Microsoft</td>
+<td>HashiCorp (and community)</td>
+</tr>
+<tr>
+<td>Language</td>
+<td>Concise DSL, compiles to ARM JSON</td>
+<td>Verbose JSON with expression strings</td>
+<td>HCL</td>
+</tr>
+<tr>
+<td>State</td>
+<td><strong>No state file</strong>; Azure is the source of truth</td>
+<td>No state file</td>
+<td><strong>State file</strong> you must store and lock (e.g. in a storage account)</td>
+</tr>
+<tr>
+<td>New Azure features</td>
+<td>Available on day one (any API version)</td>
+<td>Day one</td>
+<td>Usually quick, sometimes lags; AzAPI provider covers gaps</td>
+</tr>
+<tr>
+<td>Multi-cloud / SaaS</td>
+<td>Azure only (extensions for some others, e.g. Microsoft Graph, check status)</td>
+<td>Azure only</td>
+<td>Many providers (Azure, AWS, GitHub, Datadog, ...)</td>
+</tr>
+<tr>
+<td>Preview changes</td>
+<td><code>az deployment group what-if</code></td>
+<td><code>what-if</code></td>
+<td><code>terraform plan</code></td>
+</tr>
+<tr>
+<td>Remove resources no longer in code</td>
+<td>Complete mode (rare) or <strong>deployment stacks</strong></td>
+<td>Same</td>
+<td>Built in (state-driven)</td>
+</tr>
+<tr>
+<td>Tooling</td>
+<td>VS Code extension: IntelliSense, type checking, linter</td>
+<td>Weak authoring experience</td>
+<td>Strong ecosystem</td>
+</tr>
+<tr>
+<td>Best fit</td>
+<td>Azure-only teams, .NET shops on Azure</td>
+<td>Legacy templates, generated output</td>
+<td>Multi-cloud or existing Terraform teams</td>
+</tr>
+</tbody></table>
+<p>ARM JSON is what Bicep compiles to; you rarely write it by hand today. <code>az bicep decompile --file template.json</code> converts existing ARM JSON to Bicep as a starting point.</p>
+<h2>3. Bicep Language Essentials</h2>
+<p><strong>Resources.</strong> <code>resource &lt;symbolic name&gt; &#39;&lt;type&gt;@&lt;api version&gt;&#39; = { ... }</code>. The symbolic name is used to reference the resource elsewhere in the file.</p>
+<pre><code class="language-bicep">resource storage &#39;Microsoft.Storage/storageAccounts@2023-05-01&#39; = {
+  name: &#39;stclaimsdocsdev&#39;
+  location: &#39;centralindia&#39;
+  sku: { name: &#39;Standard_LRS&#39; }
+  kind: &#39;StorageV2&#39;
+  properties: {
+    minimumTlsVersion: &#39;TLS1_2&#39;
+    allowBlobPublicAccess: false
+    allowSharedKeyAccess: false        // force Entra ID (managed identity) access
+  }
+}
+
+output storageId string = storage.id
+output blobEndpoint string = storage.properties.primaryEndpoints.blob
+</code></pre>
+<p><strong>Parameters with decorators</strong></p>
+<pre><code class="language-bicep">@description(&#39;Environment name, used in resource names&#39;)
+@allowed([ &#39;dev&#39;, &#39;test&#39;, &#39;prod&#39; ])
+param environmentName string
+
+@description(&#39;Azure region; defaults to the resource group region&#39;)
+param location string = resourceGroup().location
+
+@minLength(3)
+@maxLength(24)
+param storageAccountName string = &#39;stclaimsdocs${environmentName}&#39;
+
+@secure()                                  // not logged in deployment history
+param sqlAdminPassword string = &#39;&#39;         // prefer Entra-only auth; shown for completeness
+
+@minValue(1)
+@maxValue(10)
+param apiMinReplicas int = 1
+
+param tags object = {
+  app: &#39;claims&#39;
+  env: environmentName
+}
+</code></pre>
+<p><strong>Variables, string interpolation and <code>uniqueString</code></strong></p>
+<pre><code class="language-bicep">var suffix = uniqueString(resourceGroup().id)            // deterministic 13-char hash: same RG = same value
+var kvName = &#39;kv-claims-${environmentName}-${take(suffix, 4)}&#39;
+var isProd = environmentName == &#39;prod&#39;
+var queueNames = [ &#39;claim-approved&#39;, &#39;claim-rejected&#39; ]
+</code></pre>
+<p>Globally unique names (storage, Key Vault, SQL server, App Service) collide across all Azure customers. <code>uniqueString(resourceGroup().id)</code> gives a stable suffix per resource group so redeploying does not create new names.</p>
+<p><strong>Referencing existing resources</strong></p>
+<pre><code class="language-bicep">// A Log Analytics workspace owned by the platform team, in another resource group
+resource sharedLogs &#39;Microsoft.OperationalInsights/workspaces@2023-09-01&#39; existing = {
+  name: &#39;log-platform-shared&#39;
+  scope: resourceGroup(&#39;rg-platform-shared&#39;)
+}
+
+output workspaceId string = sharedLogs.id
+</code></pre>
+<p><code>existing</code> does not deploy anything; it lets you read properties and IDs.</p>
+<p><strong>Child resources</strong>: use <code>parent</code> (preferred) or nesting.</p>
+<pre><code class="language-bicep">resource blobService &#39;Microsoft.Storage/storageAccounts/blobServices@2023-05-01&#39; = {
+  parent: storage
+  name: &#39;default&#39;
+  properties: {
+    deleteRetentionPolicy: { enabled: true, days: 14 }
+    isVersioningEnabled: true
+  }
+}
+
+resource docsContainer &#39;Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01&#39; = {
+  parent: blobService
+  name: &#39;claim-documents&#39;
+  properties: { publicAccess: &#39;None&#39; }
+}
+</code></pre>
+<p><strong>Loops and conditions</strong></p>
+<pre><code class="language-bicep">resource queues &#39;Microsoft.ServiceBus/namespaces/queues@2021-11-01&#39; = [for q in queueNames: {
+  parent: serviceBus
+  name: q
+  properties: { maxDeliveryCount: 10, deadLetteringOnMessageExpiration: true }
+}]
+
+// Only production gets a zone-redundant, more expensive cache
+resource redis &#39;Microsoft.Cache/redis@2024-03-01&#39; = if (isProd) {
+  name: &#39;redis-claims-${environmentName}&#39;
+  location: location
+  properties: { sku: { name: &#39;Standard&#39;, family: &#39;C&#39;, capacity: 1 } }
+}
+
+// Loop with index
+output queueIds array = [for (q, i) in queueNames: queues[i].id]
+
+// Ternary
+var sqlSku = isProd ? { name: &#39;GP_Gen5_2&#39;, tier: &#39;GeneralPurpose&#39; } : { name: &#39;GP_S_Gen5_1&#39;, tier: &#39;GeneralPurpose&#39; }
+</code></pre>
+<p><strong>Dependencies.</strong> Bicep infers dependencies when one resource references another (<code>storage.id</code>, <code>parent: storage</code>). You rarely need <code>dependsOn</code>.</p>
+<p><strong>Useful functions</strong></p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Example</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>resourceGroup()</code>, <code>subscription()</code>, <code>tenant()</code></td>
+<td><code>resourceGroup().location</code></td>
+<td>Deployment scope info</td>
+</tr>
+<tr>
+<td><code>uniqueString(...)</code></td>
+<td><code>uniqueString(resourceGroup().id)</code></td>
+<td>Stable hash for names</td>
+</tr>
+<tr>
+<td><code>guid(...)</code></td>
+<td><code>guid(storage.id, identity.id, roleId)</code></td>
+<td>Deterministic GUID (role assignment names)</td>
+</tr>
+<tr>
+<td><code>subscriptionResourceId(...)</code></td>
+<td><code>subscriptionResourceId(&#39;Microsoft.Authorization/roleDefinitions&#39;, id)</code></td>
+<td>Build resource IDs</td>
+</tr>
+<tr>
+<td><code>take</code>, <code>toLower</code>, <code>replace</code>, <code>format</code></td>
+<td><code>toLower(&#39;ST${x}&#39;)</code></td>
+<td>String manipulation</td>
+</tr>
+<tr>
+<td><code>environment()</code></td>
+<td><code>environment().suffixes.sqlServerHostname</code></td>
+<td>Cloud-specific suffixes (public, sovereign clouds)</td>
+</tr>
+<tr>
+<td><code>loadTextContent</code>, <code>loadJsonContent</code></td>
+<td><code>loadJsonContent(&#39;roles.json&#39;)</code></td>
+<td>Load files at compile time</td>
+</tr>
+</tbody></table>
+<p><strong>User-defined types</strong> (newer Bicep) let you describe parameter shapes:</p>
+<pre><code class="language-bicep">type queueConfig = {
+  name: string
+  @minValue(1)
+  maxDeliveryCount: int
+}
+param queues queueConfig[] = [ { name: &#39;claim-approved&#39;, maxDeliveryCount: 10 } ]
+</code></pre>
+<h2>4. Modules</h2>
+<p>A <strong>module</strong> is another Bicep file called from your main file. Use modules to split by component and reuse across environments or apps.</p>
+<pre><code class="language-text">infra/
+  main.bicep                    # orchestrates modules, resource group scope
+  main.dev.bicepparam
+  main.prod.bicepparam
+  bicepconfig.json              # linter settings
+  modules/
+    monitoring.bicep            # Log Analytics + Application Insights
+    keyvault.bicep
+    storage.bicep
+    sql.bicep
+    servicebus.bicep
+    identity.bicep              # user-assigned identity + role assignments
+    containerapp.bicep          # environment + app
+</code></pre>
+<pre><code class="language-bicep">// main.bicep
+module monitoring &#39;modules/monitoring.bicep&#39; = {
+  name: &#39;monitoring&#39;                       // deployment name (optional in recent Bicep versions)
+  params: {
+    environmentName: environmentName
+    location: location
+  }
+}
+
+module api &#39;modules/containerapp.bicep&#39; = {
+  name: &#39;containerapp&#39;
+  params: {
+    location: location
+    logAnalyticsWorkspaceId: monitoring.outputs.workspaceId    // implicit dependency
+    appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
+  }
+}
+</code></pre>
+<p>Modules can target another scope (<code>scope: resourceGroup(&#39;rg-claims-shared&#39;)</code>), and can be published to a private <strong>Bicep registry</strong> (an Azure Container Registry) and consumed as <code>br:acrclaimsdev.azurecr.io/bicep/modules/storage:1.0.0</code>.</p>
+<h2>5. Parameter Files per Environment</h2>
+<p><code>.bicepparam</code> files are typed parameter files tied to a template with <code>using</code>.</p>
+<pre><code class="language-bicep">// main.dev.bicepparam
+using &#39;./main.bicep&#39;
+
+param environmentName = &#39;dev&#39;
+param location = &#39;centralindia&#39;
+param apiMinReplicas = 0                     // scale to zero in dev
+param sqlEntraAdminGroupName = &#39;sg-claims-dev-sqladmins&#39;
+param sqlEntraAdminGroupObjectId = &#39;00000000-0000-0000-0000-000000000000&#39;   // placeholder
+param containerImage = &#39;mcr.microsoft.com/k8se/quickstart:latest&#39;         // placeholder until the first real deploy
+</code></pre>
+<pre><code class="language-bicep">// main.prod.bicepparam
+using &#39;./main.bicep&#39;
+
+param environmentName = &#39;prod&#39;
+param location = &#39;centralindia&#39;
+param apiMinReplicas = 2
+param sqlEntraAdminGroupName = &#39;sg-claims-prod-sqladmins&#39;
+param sqlEntraAdminGroupObjectId = &#39;00000000-0000-0000-0000-000000000000&#39;
+param containerImage = &#39;acrclaimsdev.azurecr.io/claims-api:1.4.0&#39;
+</code></pre>
+<p>Secrets do not belong in parameter files. If a template truly needs one, read it at deploy time with <code>getSecret</code> from an existing Key Vault (<code>az.getSecret(&#39;&lt;subId&gt;&#39;, &#39;&lt;rg&gt;&#39;, &#39;&lt;kv&gt;&#39;, &#39;&lt;secret&gt;&#39;)</code> in <code>.bicepparam</code>) or pass it from a pipeline secret. Better: design it away with managed identity and Entra-only auth.</p>
+<h2>6. Claims Platform Core Resources in Bicep</h2>
+<p>One resource-group-scoped template (shown as a single file for reading; split into modules in practice). API versions are examples; the Bicep linter flags older ones and suggests newer.</p>
+<pre><code class="language-bicep">// infra/main.bicep
+targetScope = &#39;resourceGroup&#39;
+
+@allowed([ &#39;dev&#39;, &#39;test&#39;, &#39;prod&#39; ])
+param environmentName string
+param location string = resourceGroup().location
+param containerImage string
+param apiMinReplicas int = 1
+param sqlEntraAdminGroupName string
+param sqlEntraAdminGroupObjectId string
+
+var suffix = take(uniqueString(resourceGroup().id), 5)
+var tags = { app: &#39;claims&#39;, env: environmentName }
+
+// Built-in role definition IDs (stable GUIDs; verify in Microsoft Learn &quot;Azure built-in roles&quot;)
+var roles = {
+  keyVaultSecretsUser: &#39;4633458b-17de-408a-b874-0445c86b69e6&#39;
+  storageBlobDataContributor: &#39;ba92f5b4-2d11-453d-a403-e96b0029c9fe&#39;
+  serviceBusDataSender: &#39;69a216fc-b8fb-44d8-bc22-1f3c2cd27a39&#39;
+}
+
+// ---------- Monitoring ----------
+resource logs &#39;Microsoft.OperationalInsights/workspaces@2023-09-01&#39; = {
+  name: &#39;log-claims-${environmentName}&#39;
+  location: location
+  tags: tags
+  properties: {
+    sku: { name: &#39;PerGB2018&#39; }
+    retentionInDays: 30
+  }
+}
+
+resource appInsights &#39;Microsoft.Insights/components@2020-02-02&#39; = {
+  name: &#39;appi-claims-${environmentName}&#39;
+  location: location
+  tags: tags
+  kind: &#39;web&#39;
+  properties: {
+    Application_Type: &#39;web&#39;
+    WorkspaceResourceId: logs.id
+    DisableLocalAuth: true            // require Entra auth for ingestion; verify your SDK setup supports it
+  }
+}
+
+// ---------- Identity ----------
+resource apiIdentity &#39;Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31&#39; = {
+  name: &#39;id-claims-api&#39;
+  location: location
+  tags: tags
+}
+
+// ---------- Key Vault ----------
+resource kv &#39;Microsoft.KeyVault/vaults@2023-07-01&#39; = {
+  name: &#39;kv-claims-${environmentName}-${suffix}&#39;
+  location: location
+  tags: tags
+  properties: {
+    tenantId: subscription().tenantId
+    sku: { family: &#39;A&#39;, name: &#39;standard&#39; }
+    enableRbacAuthorization: true
+    enableSoftDelete: true
+    softDeleteRetentionInDays: 90
+    enablePurgeProtection: true
+    publicNetworkAccess: &#39;Enabled&#39;       // &#39;Disabled&#39; + private endpoint in production
+  }
+}
+
+// ---------- Storage ----------
+resource storage &#39;Microsoft.Storage/storageAccounts@2023-05-01&#39; = {
+  name: &#39;stclaimsdocs${environmentName}${suffix}&#39;
+  location: location
+  tags: tags
+  sku: { name: environmentName == &#39;prod&#39; ? &#39;Standard_ZRS&#39; : &#39;Standard_LRS&#39; }
+  kind: &#39;StorageV2&#39;
+  properties: {
+    minimumTlsVersion: &#39;TLS1_2&#39;
+    allowBlobPublicAccess: false
+    allowSharedKeyAccess: false
+    supportsHttpsTrafficOnly: true
+  }
+}
+
+resource blobService &#39;Microsoft.Storage/storageAccounts/blobServices@2023-05-01&#39; = {
+  parent: storage
+  name: &#39;default&#39;
+  properties: {
+    deleteRetentionPolicy: { enabled: true, days: 14 }
+    containerDeleteRetentionPolicy: { enabled: true, days: 14 }
+    isVersioningEnabled: true
+  }
+}
+
+resource docs &#39;Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01&#39; = {
+  parent: blobService
+  name: &#39;claim-documents&#39;
+  properties: { publicAccess: &#39;None&#39; }
+}
+
+// ---------- Azure SQL (Entra-only authentication) ----------
+resource sql &#39;Microsoft.Sql/servers@2021-11-01&#39; = {
+  name: &#39;sql-claims-${environmentName}-${suffix}&#39;
+  location: location
+  tags: tags
+  properties: {
+    minimalTlsVersion: &#39;1.2&#39;
+    publicNetworkAccess: &#39;Enabled&#39;
+    administrators: {
+      administratorType: &#39;ActiveDirectory&#39;
+      azureADOnlyAuthentication: true
+      login: sqlEntraAdminGroupName
+      sid: sqlEntraAdminGroupObjectId
+      principalType: &#39;Group&#39;
+      tenantId: subscription().tenantId
+    }
+  }
+}
+
+resource db &#39;Microsoft.Sql/servers/databases@2021-11-01&#39; = {
+  parent: sql
+  name: &#39;TechNotesDb&#39;
+  location: location
+  tags: tags
+  sku: environmentName == &#39;prod&#39;
+    ? { name: &#39;GP_Gen5_2&#39;, tier: &#39;GeneralPurpose&#39; }
+    : { name: &#39;GP_S_Gen5_1&#39;, tier: &#39;GeneralPurpose&#39; }     // serverless, auto-pause in dev
+  properties: {
+    zoneRedundant: environmentName == &#39;prod&#39;
+  }
+}
+
+// Allow Azure services (simple dev setup; use private endpoints in production)
+resource sqlAllowAzure &#39;Microsoft.Sql/servers/firewallRules@2021-11-01&#39; = if (environmentName != &#39;prod&#39;) {
+  parent: sql
+  name: &#39;AllowAllAzureIps&#39;
+  properties: { startIpAddress: &#39;0.0.0.0&#39;, endIpAddress: &#39;0.0.0.0&#39; }
+}
+
+// ---------- Service Bus ----------
+resource sb &#39;Microsoft.ServiceBus/namespaces@2021-11-01&#39; = {
+  name: &#39;sb-claims-${environmentName}-${suffix}&#39;
+  location: location
+  tags: tags
+  sku: { name: &#39;Standard&#39;, tier: &#39;Standard&#39; }
+  properties: { disableLocalAuth: true }     // managed identity only
+}
+
+resource claimApproved &#39;Microsoft.ServiceBus/namespaces/queues@2021-11-01&#39; = {
+  parent: sb
+  name: &#39;claim-approved&#39;
+  properties: {
+    maxDeliveryCount: 10
+    lockDuration: &#39;PT1M&#39;
+    deadLetteringOnMessageExpiration: true
+  }
+}
+
+// ---------- Role assignments for the API identity ----------
+resource kvSecretsUser &#39;Microsoft.Authorization/roleAssignments@2022-04-01&#39; = {
+  name: guid(kv.id, apiIdentity.id, roles.keyVaultSecretsUser)
+  scope: kv
+  properties: {
+    roleDefinitionId: subscriptionResourceId(&#39;Microsoft.Authorization/roleDefinitions&#39;, roles.keyVaultSecretsUser)
+    principalId: apiIdentity.properties.principalId
+    principalType: &#39;ServicePrincipal&#39;
+  }
+}
+
+resource blobContributor &#39;Microsoft.Authorization/roleAssignments@2022-04-01&#39; = {
+  name: guid(storage.id, apiIdentity.id, roles.storageBlobDataContributor)
+  scope: storage                 // could be scoped to the container only
+  properties: {
+    roleDefinitionId: subscriptionResourceId(&#39;Microsoft.Authorization/roleDefinitions&#39;, roles.storageBlobDataContributor)
+    principalId: apiIdentity.properties.principalId
+    principalType: &#39;ServicePrincipal&#39;
+  }
+}
+
+resource sbSender &#39;Microsoft.Authorization/roleAssignments@2022-04-01&#39; = {
+  name: guid(claimApproved.id, apiIdentity.id, roles.serviceBusDataSender)
+  scope: claimApproved
+  properties: {
+    roleDefinitionId: subscriptionResourceId(&#39;Microsoft.Authorization/roleDefinitions&#39;, roles.serviceBusDataSender)
+    principalId: apiIdentity.properties.principalId
+    principalType: &#39;ServicePrincipal&#39;
+  }
+}
+
+// ---------- Container Apps ----------
+resource caEnv &#39;Microsoft.App/managedEnvironments@2024-03-01&#39; = {
+  name: &#39;cae-claims-${environmentName}&#39;
+  location: location
+  tags: tags
+  properties: {
+    appLogsConfiguration: {
+      destination: &#39;log-analytics&#39;
+      logAnalyticsConfiguration: {
+        customerId: logs.properties.customerId
+        sharedKey: logs.listKeys().primarySharedKey
+      }
+    }
+  }
+}
+
+resource api &#39;Microsoft.App/containerApps@2024-03-01&#39; = {
+  name: &#39;ca-claims-api&#39;
+  location: location
+  tags: union(tags, { &#39;azd-service-name&#39;: &#39;api&#39; })
+  identity: {
+    type: &#39;UserAssigned&#39;
+    userAssignedIdentities: { &#39;${apiIdentity.id}&#39;: {} }
+  }
+  properties: {
+    managedEnvironmentId: caEnv.id
+    configuration: {
+      ingress: { external: true, targetPort: 8080, transport: &#39;auto&#39; }
+      // registries: [ { server: &#39;acrclaimsdev.azurecr.io&#39;, identity: apiIdentity.id } ]   // AcrPull role needed
+    }
+    template: {
+      containers: [
+        {
+          name: &#39;api&#39;
+          image: containerImage
+          resources: { cpu: json(&#39;0.5&#39;), memory: &#39;1Gi&#39; }
+          env: [
+            { name: &#39;ASPNETCORE_ENVIRONMENT&#39;, value: environmentName == &#39;prod&#39; ? &#39;Production&#39; : &#39;Development&#39; }
+            { name: &#39;AZURE_CLIENT_ID&#39;, value: apiIdentity.properties.clientId }
+            { name: &#39;APPLICATIONINSIGHTS_CONNECTION_STRING&#39;, value: appInsights.properties.ConnectionString }
+            { name: &#39;ConnectionStrings__ClaimsDb&#39;, value: &#39;Server=tcp:${sql.properties.fullyQualifiedDomainName},1433;Database=TechNotesDb;Authentication=Active Directory Managed Identity;User Id=${apiIdentity.properties.clientId};Encrypt=True&#39; }
+            { name: &#39;Storage__BlobEndpoint&#39;, value: storage.properties.primaryEndpoints.blob }
+            { name: &#39;ServiceBus__Namespace&#39;, value: &#39;${sb.name}.servicebus.windows.net&#39; }
+            { name: &#39;KeyVault__Uri&#39;, value: kv.properties.vaultUri }
+          ]
+          probes: [
+            { type: &#39;Liveness&#39;, httpGet: { path: &#39;/health/live&#39;, port: 8080 } }
+            { type: &#39;Readiness&#39;, httpGet: { path: &#39;/health/ready&#39;, port: 8080 } }
+          ]
+        }
+      ]
+      scale: {
+        minReplicas: apiMinReplicas
+        maxReplicas: 10
+        rules: [ { name: &#39;http&#39;, http: { metadata: { concurrentRequests: &#39;50&#39; } } } ]
+      }
+    }
+  }
+}
+
+output apiUrl string = &#39;https://${api.properties.configuration.ingress.fqdn}&#39;
+output apiIdentityClientId string = apiIdentity.properties.clientId
+output keyVaultName string = kv.name
+output sqlServerFqdn string = sql.properties.fullyQualifiedDomainName
+</code></pre>
+<p><strong>Things Bicep does not do for you here</strong></p>
+<ul>
+<li><strong>SQL database users for managed identities are not RBAC.</strong> After deployment, an Entra admin runs <code>CREATE USER [id-claims-api] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [id-claims-api]; ...</code> (see &quot;Azure SQL Database&quot;). A deployment script resource or pipeline step can automate it.</li>
+<li>Role assignments take a few minutes to propagate; the first requests after a fresh deployment may get 403.</li>
+<li>The <code>listKeys()</code> call for the Log Analytics shared key is a common pattern for Container Apps logs; newer options (Azure Monitor destination) avoid shared keys. Check current docs.</li>
+<li><code>Application_Type</code>, SKU names and property names vary by API version. Let IntelliSense guide you.</li>
+</ul>
+<h2>7. Deploy: what-if and create</h2>
+<pre><code class="language-bash">az login
+az account set --subscription &quot;&lt;subscription-name-or-id&gt;&quot;
+az group create -n rg-claims-dev -l centralindia --tags app=claims env=dev
+
+# Build and lint locally (catches errors before Azure sees them)
+az bicep build --file infra/main.bicep          # produces main.json
+az bicep lint --file infra/main.bicep
+
+# Preview changes: create, modify, delete (complete mode), no change, ignore
+az deployment group what-if \
+  -g rg-claims-dev \
+  --template-file infra/main.bicep \
+  --parameters infra/main.dev.bicepparam
+
+# Deploy (incremental mode is the default)
+az deployment group create \
+  -g rg-claims-dev \
+  -n claims-$(date +%Y%m%d%H%M) \
+  --template-file infra/main.bicep \
+  --parameters infra/main.dev.bicepparam
+
+# Read outputs
+az deployment group show -g rg-claims-dev -n &lt;deployment-name&gt; --query properties.outputs
+
+# Override a single parameter on the command line
+az deployment group create -g rg-claims-dev --template-file infra/main.bicep \
+  --parameters infra/main.dev.bicepparam --parameters containerImage=acrclaimsdev.azurecr.io/claims-api:1.4.1
+</code></pre>
+<p><strong>Deployment scopes</strong></p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Command</th>
+<th>Typical content</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Resource group</td>
+<td><code>az deployment group create</code></td>
+<td>Application resources</td>
+</tr>
+<tr>
+<td>Subscription</td>
+<td><code>az deployment sub create -l centralindia</code></td>
+<td>Resource groups, policy assignments, budgets</td>
+</tr>
+<tr>
+<td>Management group</td>
+<td><code>az deployment mg create</code></td>
+<td>Policies across subscriptions</td>
+</tr>
+<tr>
+<td>Tenant</td>
+<td><code>az deployment tenant create</code></td>
+<td>Management groups</td>
+</tr>
+</tbody></table>
+<p>A subscription-scoped <code>main.bicep</code> (<code>targetScope = &#39;subscription&#39;</code>) can create <code>rg-claims-dev</code> and then deploy a module into it, so one command builds everything.</p>
+<p><strong>Incremental vs complete mode.</strong> Incremental (default) adds and updates resources but leaves resources not in the template alone. Complete mode deletes resources in the resource group that are not in the template; it is risky and rarely used. For &quot;remove what is no longer in code&quot;, prefer deployment stacks.</p>
+<p><strong>what-if caveats.</strong> It can show noise (properties the service normalises) and cannot always predict values computed at deploy time. Read it as a review aid, not a guarantee.</p>
+<h2>8. Deployment Stacks (Briefly)</h2>
+<p>A <strong>deployment stack</strong> is a deployment that remembers the resources it manages. When you remove a resource from the template, the stack can <strong>detach</strong> or <strong>delete</strong> it, and <strong>deny settings</strong> can prevent changes outside the stack (for example portal edits). Check current Microsoft Learn docs for flag names and status.</p>
+<pre><code class="language-bash">az stack group create \
+  --name stack-claims-dev \
+  --resource-group rg-claims-dev \
+  --template-file infra/main.bicep \
+  --parameters infra/main.dev.bicepparam \
+  --action-on-unmanage deleteResources \
+  --deny-settings-mode none
+
+az stack group delete --name stack-claims-dev --resource-group rg-claims-dev --action-on-unmanage deleteAll
+</code></pre>
+<p>Use <code>--action-on-unmanage detachAll</code> while you are learning; deleting databases by accident is not a lesson you want.</p>
+<h2>9. Azure Verified Modules (Briefly)</h2>
+<p><strong>Azure Verified Modules (AVM)</strong> are Microsoft-maintained Bicep (and Terraform) modules in the public Bicep registry that follow Well-Architected defaults: diagnostic settings, role assignments, private endpoints and locks exposed as parameters.</p>
+<pre><code class="language-bicep">// Versions change; pin to a specific version and check the AVM index for the latest
+module kvAvm &#39;br/public:avm/res/key-vault/vault:0.11.0&#39; = {
+  name: &#39;kv&#39;
+  params: {
+    name: &#39;kv-claims-${environmentName}-${suffix}&#39;
+    location: location
+    enablePurgeProtection: true
+    roleAssignments: [
+      {
+        principalId: apiIdentity.properties.principalId
+        roleDefinitionIdOrName: &#39;Key Vault Secrets User&#39;
+        principalType: &#39;ServicePrincipal&#39;
+      }
+    ]
+    diagnosticSettings: [ { workspaceResourceId: logs.id } ]
+  }
+}
+</code></pre>
+<p>Trade-off: less code and good defaults, but large modules with many parameters and version upgrades to track. Hand-written resources are easier to read when learning.</p>
+<h2>10. Linting and Best Practices</h2>
+<pre><code class="language-json">// infra/bicepconfig.json
+{
+  &quot;analyzers&quot;: {
+    &quot;core&quot;: {
+      &quot;enabled&quot;: true,
+      &quot;rules&quot;: {
+        &quot;no-hardcoded-location&quot;: { &quot;level&quot;: &quot;error&quot; },
+        &quot;secure-secrets-in-params&quot;: { &quot;level&quot;: &quot;error&quot; },
+        &quot;outputs-should-not-contain-secrets&quot;: { &quot;level&quot;: &quot;error&quot; },
+        &quot;use-recent-api-versions&quot;: { &quot;level&quot;: &quot;warning&quot; },
+        &quot;no-unused-params&quot;: { &quot;level&quot;: &quot;warning&quot; }
+      }
+    }
+  }
+}
+</code></pre>
+<p><strong>Best practices</strong></p>
+<ul>
+<li>Parameterise environment differences; keep everything else in the template. Default <code>location</code> to <code>resourceGroup().location</code>.</li>
+<li>Use consistent naming (<code>&lt;type&gt;-&lt;app&gt;-&lt;env&gt;</code>) and tags (<code>app</code>, <code>env</code>, <code>owner</code>, <code>costCenter</code>).</li>
+<li>Never output secrets (<code>listKeys()</code> results, connection strings with keys). Prefer managed identity and <code>disableLocalAuth</code>.</li>
+<li>Use <code>guid()</code> with stable inputs for role assignment names so redeploys are idempotent.</li>
+<li>Keep modules small and focused; avoid one module per property.</li>
+<li>Run <code>what-if</code> in pull requests; deploy from the pipeline, not laptops, for shared environments.</li>
+<li>Add resource locks (<code>CanNotDelete</code>) to production databases and vaults.</li>
+<li>Do not mix portal edits with IaC; drift is overwritten or, worse, silently kept. Deployment stack deny settings or Azure Policy help.</li>
+<li>Pin API versions and module versions; upgrade deliberately.</li>
+</ul>
+<h2>11. Terraform Equivalent (Briefly)</h2>
+<p>For comparison, the storage account and container in Terraform with the AzureRM provider (argument names vary by provider version):</p>
+<pre><code class="language-text"># main.tf
+terraform {
+  required_providers {
+    azurerm = { source = &quot;hashicorp/azurerm&quot;, version = &quot;~&gt; 4.0&quot; }
+  }
+  backend &quot;azurerm&quot; {}                      # state stored in a storage account
+}
+
+provider &quot;azurerm&quot; {
+  features {}
+  storage_use_azuread = true
+}
+
+resource &quot;azurerm_resource_group&quot; &quot;claims&quot; {
+  name     = &quot;rg-claims-dev&quot;
+  location = &quot;centralindia&quot;
+}
+
+resource &quot;azurerm_storage_account&quot; &quot;docs&quot; {
+  name                            = &quot;stclaimsdocsdev&quot;
+  resource_group_name             = azurerm_resource_group.claims.name
+  location                        = azurerm_resource_group.claims.location
+  account_tier                    = &quot;Standard&quot;
+  account_replication_type        = &quot;LRS&quot;
+  min_tls_version                 = &quot;TLS1_2&quot;
+  allow_nested_items_to_be_public = false
+  shared_access_key_enabled       = false
+}
+
+resource &quot;azurerm_storage_container&quot; &quot;claim_documents&quot; {
+  name                  = &quot;claim-documents&quot;
+  storage_account_id    = azurerm_storage_account.docs.id
+  container_access_type = &quot;private&quot;
+}
+</code></pre>
+<pre><code class="language-bash">terraform init &amp;&amp; terraform plan -out tfplan &amp;&amp; terraform apply tfplan
+</code></pre>
+<p>The workflow is similar (<code>plan</code> ≈ <code>what-if</code>), but Terraform keeps a state file that must be stored securely and locked, and it deletes resources removed from code by default.</p>
+<h2>12. Common Mistakes</h2>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hard-coded names that collide globally</td>
+<td><code>uniqueString(resourceGroup().id)</code> suffix</td>
+</tr>
+<tr>
+<td>Secrets in <code>.bicepparam</code> committed to Git</td>
+<td>Managed identity, <code>@secure()</code>, <code>getSecret</code>, pipeline secrets</td>
+</tr>
+<tr>
+<td>Outputting connection strings with keys</td>
+<td>Output endpoints and identity IDs only</td>
+</tr>
+<tr>
+<td>Random <code>guid()</code> (e.g. <code>newGuid()</code>) for role assignment names</td>
+<td>Deterministic <code>guid(scope, principal, role)</code></td>
+</tr>
+<tr>
+<td>Using complete mode to &quot;clean up&quot;</td>
+<td>Deployment stacks, or delete explicitly</td>
+</tr>
+<tr>
+<td>Assuming RBAC covers SQL data access</td>
+<td>Create database users from external provider</td>
+</tr>
+<tr>
+<td>Ignoring <code>what-if</code> deletes and replaces</td>
+<td>Review it in the PR; block merges on unexpected deletes</td>
+</tr>
+<tr>
+<td>Portal changes in IaC-managed environments</td>
+<td>Make the change in code; use deny settings or policy</td>
+</tr>
+</tbody></table>
+<h2>13. Practice</h2>
+<ol>
+<li><strong>First template.</strong> Write <code>storage.bicep</code> with a storage account (no shared key, no public blob access) and a <code>claim-documents</code> container. Deploy to <code>rg-claims-dev</code>, then deploy again and confirm nothing changes.
+<em>Hint:</em> <code>az deployment group what-if</code> the second time should show &quot;NoChange&quot;.</li>
+<li><strong>Parameters per environment.</strong> Add <code>environmentName</code> with <code>@allowed</code>, use <code>Standard_ZRS</code> only for <code>prod</code>, and create <code>main.dev.bicepparam</code> and <code>main.prod.bicepparam</code>.</li>
+<li><strong>Loop.</strong> Create Service Bus queues <code>claim-approved</code> and <code>claim-rejected</code> from an array, and output their IDs.</li>
+<li><strong>Role assignment.</strong> Create <code>id-claims-api</code> and give it Storage Blob Data Contributor on the storage account with a deterministic <code>guid()</code> name. Redeploy and confirm no duplicate assignment error.
+<em>Hint:</em> <code>guid(storage.id, identity.id, roleId)</code>.</li>
+<li><strong>Modules and what-if in review.</strong> Split the template into <code>monitoring</code>, <code>storage</code> and <code>containerapp</code> modules, change the container CPU, and read the <code>what-if</code> output to see only that property change.</li>
+</ol>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>IaC makes environments repeatable, reviewable and versioned; deployments are declarative and idempotent.</li>
+<li>Bicep compiles to ARM JSON, has no state file and supports every Azure API version on day one.</li>
+<li>Core syntax: <code>param</code> with decorators, <code>var</code>, <code>resource</code>, <code>output</code>, <code>existing</code>, <code>parent</code>, loops <code>[for ...]</code>, conditions <code>if (...)</code>, interpolation <code>&#39;${x}&#39;</code>.</li>
+<li><code>uniqueString(resourceGroup().id)</code> for stable unique names; <code>guid()</code> for role assignment names.</li>
+<li>Modules split templates; <code>.bicepparam</code> files hold per-environment values (never secrets).</li>
+<li>Always run <code>what-if</code> before <code>create</code>; incremental mode is the default.</li>
+<li>Deployment stacks manage lifecycle (delete/detach unmanaged resources, deny settings).</li>
+<li>Azure Verified Modules give vetted, Well-Architected defaults.</li>
+<li>Terraform is the multi-cloud alternative with a state file.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash">az bicep install &amp;&amp; az bicep upgrade
+az bicep build --file infra/main.bicep
+az bicep lint --file infra/main.bicep
+az bicep decompile --file template.json
+az group create -n rg-claims-dev -l centralindia
+az deployment group what-if -g rg-claims-dev --template-file infra/main.bicep --parameters infra/main.dev.bicepparam
+az deployment group create  -g rg-claims-dev --template-file infra/main.bicep --parameters infra/main.dev.bicepparam
+az deployment sub create -l centralindia --template-file infra/sub.bicep --parameters environmentName=dev
+az deployment group list -g rg-claims-dev -o table
+az stack group create --name stack-claims-dev -g rg-claims-dev --template-file infra/main.bicep --parameters infra/main.dev.bicepparam --action-on-unmanage detachAll --deny-settings-mode none
+</code></pre>
+<pre><code class="language-bicep">param location string = resourceGroup().location
+var suffix = uniqueString(resourceGroup().id)
+resource x &#39;Microsoft.Storage/storageAccounts@2023-05-01&#39; existing = { name: &#39;stclaimsdocsdev&#39; }
+resource q &#39;Microsoft.ServiceBus/namespaces/queues@2021-11-01&#39; = [for n in names: { parent: sb, name: n }]
+resource r &#39;Microsoft.Cache/redis@2024-03-01&#39; = if (isProd) { /* ... */ }
+module m &#39;modules/storage.bicep&#39; = { name: &#39;storage&#39;, params: { location: location } }
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> All shared environments are deployed from Bicep in Git, not the portal</li>
+<li><input disabled="" type="checkbox"> Location defaults to the resource group; names use a stable unique suffix</li>
+<li><input disabled="" type="checkbox"> Per-environment <code>.bicepparam</code> files; no secrets in them</li>
+<li><input disabled="" type="checkbox"> Managed identity and role assignments in code; <code>disableLocalAuth</code> where supported</li>
+<li><input disabled="" type="checkbox"> Role assignment names use deterministic <code>guid()</code></li>
+<li><input disabled="" type="checkbox"> Linter configured in <code>bicepconfig.json</code>; builds clean</li>
+<li><input disabled="" type="checkbox"> <code>what-if</code> runs on every pull request; deploy runs from the pipeline</li>
+<li><input disabled="" type="checkbox"> Production resources have locks, soft delete, purge protection</li>
+<li><input disabled="" type="checkbox"> Post-deployment steps (SQL users) are automated or documented</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is Infrastructure as Code?</strong> Defining infrastructure in version-controlled files that a tool deploys declaratively, giving repeatable and reviewable environments.</li>
+<li><strong>What is Bicep?</strong> A Microsoft domain-specific language for Azure that compiles to ARM JSON templates and is deployed by Azure Resource Manager.</li>
+<li><strong>Bicep vs Terraform?</strong> Bicep is Azure-only, has no state file and gets new APIs immediately; Terraform is multi-cloud, uses a state file and has a broad provider ecosystem.</li>
+<li><strong>Does Bicep have a state file?</strong> No; Azure Resource Manager is the source of truth.</li>
+<li><strong>What does <code>what-if</code> do?</strong> Previews the creates, modifications and deletes a deployment would make without applying them.</li>
+<li><strong>Incremental vs complete mode?</strong> Incremental adds/updates only; complete also deletes resources in the resource group that are not in the template.</li>
+<li><strong>What is <code>existing</code> for?</strong> Referencing a resource that already exists (possibly in another scope) to read its properties without deploying it.</li>
+<li><strong>How do you make names globally unique but stable?</strong> Append <code>uniqueString(resourceGroup().id)</code> (or a slice of it).</li>
+<li><strong>How do you mark a parameter as secret?</strong> <code>@secure()</code>, which keeps it out of logs and deployment history.</li>
+<li><strong>What is a <code>.bicepparam</code> file?</strong> A typed parameter file bound to a template with <code>using</code>, one per environment.</li>
+<li><strong>How do modules help?</strong> They split large templates into reusable components and can deploy to other scopes or come from a registry.</li>
+<li><strong>Why use <code>guid()</code> for role assignments?</strong> Role assignment names must be GUIDs; a deterministic <code>guid()</code> makes redeployments idempotent.</li>
+<li><strong>What are deployment stacks?</strong> Deployments that track managed resources, can delete or detach resources removed from the template, and can deny out-of-band changes.</li>
+<li><strong>What are Azure Verified Modules?</strong> Microsoft-maintained, versioned Bicep/Terraform modules with Well-Architected defaults published to public registries.</li>
+<li><strong>Can Bicep create Azure SQL database users for a managed identity?</strong> Not through RBAC; you run <code>CREATE USER ... FROM EXTERNAL PROVIDER</code> via a script or pipeline step.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../azure/configuration-app-configuration-and-feature-flags/"><small>← Previous</small>Configuration: App Configuration &amp; Feature Flags</a>
+          <a class="next" href="../../azure/ci-cd-with-github-actions-and-azure-devops/"><small>Next →</small>CI/CD with GitHub Actions &amp; Azure DevOps</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

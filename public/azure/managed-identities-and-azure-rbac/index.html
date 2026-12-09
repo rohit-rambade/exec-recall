@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Managed Identities &amp; Azure RBAC · Azure for .NET Developers · Exec Recall</title>
+  <meta name="description" content="How Azure workloads authenticate without secrets and how access is granted: system-assigned and user-assigned managed identities, the Azure RBAC model, the…">
+  <link rel="canonical" href="https://execrecall.vercel.app/azure/managed-identities-and-azure-rbac/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Managed Identities &amp; Azure RBAC · Azure for .NET Developers · Exec Recall">
+  <meta property="og:description" content="How Azure workloads authenticate without secrets and how access is granted: system-assigned and user-assigned managed identities, the Azure RBAC model, the…">
+  <meta property="og:url" content="https://execrecall.vercel.app/azure/managed-identities-and-azure-rbac/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Managed Identities &amp; Azure RBAC · Azure for .NET Developers · Exec Recall">
+  <meta name="twitter:description" content="How Azure workloads authenticate without secrets and how access is granted: system-assigned and user-assigned managed identities, the Azure RBAC model, the…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-09">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Azure for .NET Developers","item":"https://execrecall.vercel.app/azure/"},{"@type":"ListItem","position":3,"name":"Managed Identities & Azure RBAC","item":"https://execrecall.vercel.app/azure/managed-identities-and-azure-rbac/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Managed Identities & Azure RBAC","description":"How Azure workloads authenticate without secrets and how access is granted: system-assigned and user-assigned managed identities, the Azure RBAC model, the…","url":"https://execrecall.vercel.app/azure/managed-identities-and-azure-rbac/","dateModified":"2026-12-09","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../security/">Security</a><a class="tech-tab active" href="../../azure/">Azure</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">AZ</span><span><h3>Azure for .NET Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../azure/introduction-to-azure-for-dotnet-developers/"><span>Introduction to Azure for .NET Developers</span></a></li><li><a href="../../azure/azure-fundamentals-subscriptions-resource-groups-and-resource-manager/"><span>Azure Fundamentals: Subscriptions, Resource Groups &amp; Resource Manager</span></a></li><li><a href="../../azure/tools-for-dotnet-developers/"><span>Tools for .NET Developers</span></a></li><li><a href="../../azure/cost-management-and-avoiding-surprise-bills/"><span>Cost Management &amp; Avoiding Surprise Bills</span></a></li><li><a href="../../azure/microsoft-entra-id-for-developers/"><span>Microsoft Entra ID for Developers</span></a></li><li><a href="../../azure/managed-identities-and-azure-rbac/" class="active"><span>Managed Identities &amp; Azure RBAC</span></a></li><li><a href="../../azure/azure-key-vault/"><span>Azure Key Vault</span></a></li><li><a href="../../azure/azure-app-service/"><span>Azure App Service</span></a></li><li><a href="../../azure/azure-functions/"><span>Azure Functions</span></a></li><li><a href="../../azure/azure-container-apps/"><span>Azure Container Apps</span></a></li><li><a href="../../azure/azure-kubernetes-service-aks-overview/"><span>Azure Kubernetes Service (AKS) Overview</span></a></li><li><a href="../../azure/choosing-a-compute-service/"><span>Choosing a Compute Service</span></a></li><li><a href="../../azure/azure-sql-database/"><span>Azure SQL Database</span></a></li><li><a href="../../azure/azure-cosmos-db/"><span>Azure Cosmos DB</span></a></li><li><a href="../../azure/azure-storage-blobs-queues-and-tables/"><span>Azure Storage: Blobs, Queues &amp; Tables</span></a></li><li><a href="../../azure/azure-cache-for-redis/"><span>Azure Cache for Redis</span></a></li><li><a href="../../azure/azure-service-bus/"><span>Azure Service Bus</span></a></li><li><a href="../../azure/event-grid-and-event-hubs/"><span>Event Grid &amp; Event Hubs</span></a></li><li><a href="../../azure/api-management/"><span>API Management</span></a></li><li><a href="../../azure/azure-static-web-apps/"><span>Azure Static Web Apps</span></a></li><li><a href="../../azure/networking-basics-for-developers/"><span>Networking Basics for Developers</span></a></li><li><a href="../../azure/application-insights-and-azure-monitor/"><span>Application Insights &amp; Azure Monitor</span></a></li><li><a href="../../azure/configuration-app-configuration-and-feature-flags/"><span>Configuration: App Configuration &amp; Feature Flags</span></a></li><li><a href="../../azure/infrastructure-as-code-with-bicep/"><span>Infrastructure as Code with Bicep</span></a></li><li><a href="../../azure/ci-cd-with-github-actions-and-azure-devops/"><span>CI/CD with GitHub Actions &amp; Azure DevOps</span></a></li><li><a href="../../azure/azure-developer-cli-azd-and-dotnet-aspire-on-azure/"><span>Azure Developer CLI (azd) &amp; .NET Aspire on Azure</span></a></li><li><a href="../../azure/reliability-scaling-and-disaster-recovery/"><span>Reliability, Scaling &amp; Disaster Recovery</span></a></li><li><a href="../../azure/security-best-practices-on-azure/"><span>Security Best Practices on Azure</span></a></li><li><a href="../../azure/azure-ai-services-for-dotnet-developers/"><span>Azure AI Services for .NET Developers</span></a></li><li><a href="../../azure/azure-logic-apps-and-integration-basics/"><span>Azure Logic Apps &amp; Integration Basics</span></a></li><li><a href="../../azure/capstone-deploying-the-claims-platform-to-azure/"><span>Capstone: Deploying the Claims Platform to Azure</span></a></li><li><a href="../../azure/az-204-and-azure-interview-questions/"><span>AZ-204 &amp; Azure Interview Questions</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../azure/">Azure for .NET Developers</a><span>/</span><span>Managed Identities &amp; Azure RBAC</span></div>
+          <article class="md" id="md"><h1>Managed Identities &amp; Azure RBAC</h1>
+<p>How Azure workloads authenticate without secrets and how access is granted: system-assigned and user-assigned managed identities, the Azure RBAC model, the built-in roles the Claims platform needs, assigning roles with the CLI and Bicep, using managed identity from C# for Blob, Service Bus, Key Vault and Azure SQL, control vs data plane, least privilege, troubleshooting 403s, and workload identity federation for GitHub Actions and AKS.</p>
+<h2>1. Why Managed Identities</h2>
+<p>The traditional way: put a storage account key, a Service Bus connection string and a SQL password in configuration. Every one of those is a secret that can leak (Git, logs, screenshots), must be rotated, and grants broad access.</p>
+<p>A <strong>managed identity</strong> is an Entra ID identity (a special service principal) that Azure creates for a resource and whose credentials Azure manages and rotates. Code running on that resource asks the local platform endpoint for a token; nothing secret is stored in your app.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant Api as Claims API on App Service
+  participant Ep as Local identity endpoint
+  participant Entra as Entra ID
+  participant Blob as Blob Storage
+  Api-&gt;&gt;Ep: Token for https://storage.azure.com (via ManagedIdentityCredential)
+  Ep-&gt;&gt;Entra: Get token for the app&#39;s managed identity
+  Entra--&gt;&gt;Ep: Access token
+  Ep--&gt;&gt;Api: Access token (cached by the SDK)
+  Api-&gt;&gt;Blob: PUT claim-documents/1002/bill.pdf with Bearer token
+  Blob-&gt;&gt;Blob: Check RBAC: Storage Blob Data Contributor?
+  Blob--&gt;&gt;Api: 201 Created
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Secrets in config</th>
+<th>Managed identity</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Keys/connection strings in app settings or Key Vault</td>
+<td>Only endpoints (URIs) in config</td>
+</tr>
+<tr>
+<td>Manual rotation; outages when keys rotate</td>
+<td>Azure rotates credentials automatically</td>
+</tr>
+<tr>
+<td>Keys often grant full account access</td>
+<td>Fine-grained RBAC roles at the right scope</td>
+</tr>
+<tr>
+<td>Hard to audit who used a key</td>
+<td>Sign-in logs and resource logs show the identity</td>
+</tr>
+</tbody></table>
+<p><strong>Supported on:</strong> App Service, Functions, Container Apps (and jobs), AKS (via workload identity), VMs and scale sets, Logic Apps, API Management, Data Factory and many more. <strong>Target services</strong> must support Entra authentication: Storage, Service Bus, Event Hubs, Key Vault, Azure SQL, Cosmos DB (data plane RBAC), App Configuration, Azure OpenAI, Container Registry, and more.</p>
+<h2>2. System-Assigned vs User-Assigned</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>System-assigned</th>
+<th>User-assigned</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Created</td>
+<td>Enabled on a resource (a switch)</td>
+<td>Created as its own resource (<code>Microsoft.ManagedIdentity/userAssignedIdentities</code>), e.g. <code>id-claims-api</code></td>
+</tr>
+<tr>
+<td>Lifecycle</td>
+<td>Tied to the resource; deleted with it</td>
+<td>Independent; survives the resources that use it</td>
+</tr>
+<tr>
+<td>Sharing</td>
+<td>One resource only</td>
+<td>Can be attached to many resources</td>
+</tr>
+<tr>
+<td>Per resource</td>
+<td>At most one</td>
+<td>Several can be attached</td>
+</tr>
+<tr>
+<td>Role assignments</td>
+<td>Must be recreated if the resource is recreated</td>
+<td>Created once, before the app exists</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>ManagedIdentityCredential()</code> with no ID</td>
+<td>Need the identity&#39;s <strong>client ID</strong> (or resource ID)</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Single resource, simple setups</td>
+<td>Blue/green or slot setups, many replicas/apps sharing access, pre-provisioning roles in IaC, avoiding chicken-and-egg at deployment</td>
+</tr>
+</tbody></table>
+<p><strong>Claims platform choice:</strong> a user-assigned identity <code>id-claims-api</code> used by both <code>app-claims-api-dev</code> (or <code>ca-claims-api</code>) and the deployment slot/revisions, with roles assigned once in Bicep. <code>func-claims-dev</code> gets its own identity (least privilege: it only receives messages).</p>
+<p>Every managed identity has: a <strong>client ID</strong> (application ID, used by code to pick a user-assigned identity), a <strong>principal ID / object ID</strong> (used in role assignments), and for user-assigned, a <strong>resource ID</strong>.</p>
+<h2>3. Enabling Managed Identity</h2>
+<pre><code class="language-bash"># Create the user-assigned identity
+az identity create -g rg-claims-dev -n id-claims-api -l centralindia
+ID_RESOURCE_ID=$(az identity show -g rg-claims-dev -n id-claims-api --query id -o tsv)
+ID_CLIENT_ID=$(az identity show -g rg-claims-dev -n id-claims-api --query clientId -o tsv)
+ID_PRINCIPAL_ID=$(az identity show -g rg-claims-dev -n id-claims-api --query principalId -o tsv)
+
+# App Service: attach the user-assigned identity and tell the SDK which one to use
+az webapp identity assign -g rg-claims-dev -n app-claims-api-dev --identities $ID_RESOURCE_ID
+az webapp config appsettings set -g rg-claims-dev -n app-claims-api-dev --settings AZURE_CLIENT_ID=$ID_CLIENT_ID
+
+# Functions: system-assigned identity
+az functionapp identity assign -g rg-claims-dev -n func-claims-dev
+FUNC_PRINCIPAL_ID=$(az functionapp identity show -g rg-claims-dev -n func-claims-dev --query principalId -o tsv)
+
+# Container Apps: user-assigned (and/or --system-assigned)
+az containerapp identity assign -g rg-claims-dev -n ca-claims-api --user-assigned $ID_RESOURCE_ID
+</code></pre>
+<p><code>DefaultAzureCredential</code> and <code>ManagedIdentityCredential</code> read <code>AZURE_CLIENT_ID</code> to choose a user-assigned identity, so setting that app setting is often all the code needs.</p>
+<pre><code class="language-bicep">resource id &#39;Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31&#39; = {
+  name: &#39;id-claims-api&#39;
+  location: location
+}
+
+resource api &#39;Microsoft.Web/sites@2023-12-01&#39; = {
+  name: &#39;app-claims-api-dev&#39;
+  location: location
+  identity: {
+    type: &#39;UserAssigned&#39;
+    userAssignedIdentities: { &#39;${id.id}&#39;: {} }
+  }
+  properties: {
+    serverFarmId: plan.id
+    siteConfig: {
+      appSettings: [
+        { name: &#39;AZURE_CLIENT_ID&#39;, value: id.properties.clientId }
+      ]
+    }
+  }
+}
+</code></pre>
+<p>API versions are illustrative; use current ones.</p>
+<h2>4. The Azure RBAC Model</h2>
+<p>Azure role-based access control answers: <strong>who</strong> can do <strong>what</strong> on <strong>which</strong> resources.</p>
+<pre><code class="language-mermaid">graph LR
+  SP[&quot;Security principal: user, group, service principal, managed identity&quot;] --&gt; RA[&quot;Role assignment&quot;]
+  RD[&quot;Role definition: Storage Blob Data Contributor&quot;] --&gt; RA
+  SC[&quot;Scope: /subscriptions/.../storageAccounts/stclaimsdocsdev&quot;] --&gt; RA
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Security principal</strong></td>
+<td>Who: user, group, service principal, managed identity</td>
+<td><code>id-claims-api</code></td>
+</tr>
+<tr>
+<td><strong>Role definition</strong></td>
+<td>What: a set of allowed <code>Actions</code>/<code>NotActions</code> (control plane) and <code>DataActions</code>/<code>NotDataActions</code> (data plane)</td>
+<td>Storage Blob Data Contributor</td>
+</tr>
+<tr>
+<td><strong>Scope</strong></td>
+<td>Where: management group, subscription, resource group, resource (or sub-resource like a container or queue)</td>
+<td><code>stclaimsdocsdev/blobServices/default/containers/claim-documents</code></td>
+</tr>
+<tr>
+<td><strong>Role assignment</strong></td>
+<td>Binds the three together</td>
+<td><code>id-claims-api</code> is Blob Data Contributor on <code>claim-documents</code></td>
+</tr>
+</tbody></table>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Assignments <strong>inherit downwards</strong>: a role at the resource group applies to every resource inside it.</li>
+<li>RBAC is <strong>additive</strong>: effective permissions are the union of all assignments. There is no &quot;deny by assignment&quot;; <strong>deny assignments</strong> exist but are created by Azure (e.g. deployment stacks, managed apps), not by you directly.</li>
+<li>Assign to <strong>groups</strong> for people, to <strong>identities</strong> for workloads.</li>
+<li><strong>Custom roles</strong> are possible when no built-in role fits; prefer built-in roles first.</li>
+<li>Azure RBAC (resources) is different from <strong>Entra roles</strong> (directory: Global Administrator, Application Administrator) and from your <strong>app roles</strong> (<code>Claims.Officer</code>).</li>
+</ul>
+<p><strong>Fundamental built-in roles (control plane)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Can</th>
+<th>Cannot</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Owner</strong></td>
+<td>Everything, including assigning roles</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Contributor</strong></td>
+<td>Create/manage all resources</td>
+<td>Assign roles, (and by default no data-plane access for RBAC-only services)</td>
+</tr>
+<tr>
+<td><strong>Reader</strong></td>
+<td>View resources</td>
+<td>Change anything</td>
+</tr>
+<tr>
+<td><strong>User Access Administrator</strong></td>
+<td>Manage role assignments</td>
+<td>Manage resources</td>
+</tr>
+<tr>
+<td><strong>Role Based Access Control Administrator</strong></td>
+<td>Manage role assignments, can be constrained with conditions</td>
+<td>Manage resources</td>
+</tr>
+</tbody></table>
+<h2>5. Built-in Roles for the Claims Platform</h2>
+<table>
+<thead>
+<tr>
+<th>Workload</th>
+<th>Target</th>
+<th>Role</th>
+<th>Scope (least privilege)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Claims API (<code>id-claims-api</code>)</td>
+<td>Blob Storage</td>
+<td><strong>Storage Blob Data Contributor</strong> (read/write/delete blobs)</td>
+<td>Container <code>claim-documents</code></td>
+</tr>
+<tr>
+<td>Claims API</td>
+<td>Key Vault</td>
+<td><strong>Key Vault Secrets User</strong> (read secret values)</td>
+<td>Vault <code>kv-claims-dev</code> (or a single secret)</td>
+</tr>
+<tr>
+<td>Claims API</td>
+<td>Service Bus</td>
+<td><strong>Azure Service Bus Data Sender</strong></td>
+<td>Queue <code>claim-approved</code> / topic <code>claims</code></td>
+</tr>
+<tr>
+<td>Notification Function</td>
+<td>Service Bus</td>
+<td><strong>Azure Service Bus Data Receiver</strong></td>
+<td>Queue <code>claim-approved</code></td>
+</tr>
+<tr>
+<td>Notification Function</td>
+<td>Storage (<code>AzureWebJobsStorage</code>)</td>
+<td>Storage Blob Data Owner + Queue/Table roles as the Functions docs require</td>
+<td>Function&#39;s own storage account</td>
+</tr>
+<tr>
+<td>Claims API</td>
+<td>Azure SQL</td>
+<td>No Azure RBAC role: <strong>database user created from Entra identity</strong> + <code>db_datareader</code>/<code>db_datawriter</code></td>
+<td>Database <code>TechNotesDb</code></td>
+</tr>
+<tr>
+<td>Claims API</td>
+<td>App Configuration</td>
+<td><strong>App Configuration Data Reader</strong></td>
+<td>Store</td>
+</tr>
+<tr>
+<td>Claims API</td>
+<td>Cosmos DB (if used)</td>
+<td><strong>Cosmos DB Built-in Data Contributor</strong> (Cosmos&#39;s own data-plane RBAC, assigned with <code>az cosmosdb sql role assignment create</code>)</td>
+<td>Account or container</td>
+</tr>
+<tr>
+<td>Container App</td>
+<td>Container Registry</td>
+<td><strong>AcrPull</strong></td>
+<td>Registry</td>
+</tr>
+<tr>
+<td>Developers (group)</td>
+<td>Dev resources</td>
+<td>Contributor + data roles above</td>
+<td><code>rg-claims-dev</code></td>
+</tr>
+<tr>
+<td>CI/CD pipeline identity</td>
+<td>Deployment</td>
+<td>Contributor (or Website Contributor) on the resource group; role assignment rights only if needed, constrained</td>
+<td><code>rg-claims-dev</code></td>
+</tr>
+<tr>
+<td>Support team</td>
+<td>Production</td>
+<td>Reader</td>
+<td><code>rg-claims-prod</code></td>
+</tr>
+</tbody></table>
+<p>Role names and GUIDs are stable but check <code>az role definition list</code> before relying on them.</p>
+<h2>6. Assigning Roles with the CLI and Bicep</h2>
+<pre><code class="language-bash">ST_ID=$(az storage account show -g rg-claims-dev -n stclaimsdocsdev --query id -o tsv)
+KV_ID=$(az keyvault show -g rg-claims-dev -n kv-claims-dev --query id -o tsv)
+SB_ID=$(az servicebus namespace show -g rg-claims-dev -n sb-claims-dev --query id -o tsv)
+
+# Blob: scope to one container
+az role assignment create --assignee-object-id $ID_PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
+  --role &quot;Storage Blob Data Contributor&quot; \
+  --scope &quot;$ST_ID/blobServices/default/containers/claim-documents&quot;
+
+# Key Vault (vault must use the Azure RBAC permission model)
+az role assignment create --assignee-object-id $ID_PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
+  --role &quot;Key Vault Secrets User&quot; --scope $KV_ID
+
+# Service Bus: sender for the API, receiver for the Function, scoped to the queue
+az role assignment create --assignee-object-id $ID_PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
+  --role &quot;Azure Service Bus Data Sender&quot; --scope &quot;$SB_ID/queues/claim-approved&quot;
+az role assignment create --assignee-object-id $FUNC_PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
+  --role &quot;Azure Service Bus Data Receiver&quot; --scope &quot;$SB_ID/queues/claim-approved&quot;
+
+# Yourself, for local development with DefaultAzureCredential
+az role assignment create --assignee $(az ad signed-in-user show --query id -o tsv) \
+  --role &quot;Storage Blob Data Contributor&quot; --scope $ST_ID
+
+az role assignment list --assignee $ID_PRINCIPAL_ID --all -o table
+</code></pre>
+<p>Using <code>--assignee-object-id</code> with <code>--assignee-principal-type</code> avoids a Graph lookup and the &quot;principal not found&quot; error right after creating an identity (replication delay).</p>
+<p><strong>Bicep</strong>: role assignment names must be deterministic GUIDs, so use <code>guid()</code> over scope, principal and role.</p>
+<pre><code class="language-bicep">param identityPrincipalId string
+
+var blobDataContributor = &#39;ba92f5b4-2d11-453d-a403-e96b0029c9fe&#39;   // Storage Blob Data Contributor
+var kvSecretsUser = &#39;4633458b-17de-408a-b874-0445c86b69e6&#39;         // Key Vault Secrets User
+var sbDataSender = &#39;69a216fc-b8fb-44d8-bc22-1f3c2cd27a39&#39;          // Azure Service Bus Data Sender
+
+resource storage &#39;Microsoft.Storage/storageAccounts@2023-05-01&#39; existing = { name: &#39;stclaimsdocsdev&#39; }
+resource blobService &#39;Microsoft.Storage/storageAccounts/blobServices@2023-05-01&#39; existing = {
+  parent: storage
+  name: &#39;default&#39;
+}
+resource docsContainer &#39;Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01&#39; existing = {
+  parent: blobService
+  name: &#39;claim-documents&#39;
+}
+resource blobRa &#39;Microsoft.Authorization/roleAssignments@2022-04-01&#39; = {
+  name: guid(docsContainer.id, identityPrincipalId, blobDataContributor)
+  scope: docsContainer
+  properties: {
+    roleDefinitionId: subscriptionResourceId(&#39;Microsoft.Authorization/roleDefinitions&#39;, blobDataContributor)
+    principalId: identityPrincipalId
+    principalType: &#39;ServicePrincipal&#39;
+  }
+}
+
+// kvRa (scope: kv, role kvSecretsUser) and sbRa (scope: the claim-approved queue, role sbDataSender)
+// follow exactly the same pattern.
+</code></pre>
+<p>The identity deploying this template needs permission to create role assignments (Owner, User Access Administrator or Role Based Access Control Administrator at that scope). Setting <code>principalType</code> avoids replication-delay failures for new identities.</p>
+<h2>7. Using Managed Identity from C#</h2>
+<p><strong>Configuration holds only endpoints:</strong></p>
+<pre><code class="language-json">{
+  &quot;AZURE_CLIENT_ID&quot;: &quot;&lt;id-claims-api-client-id&gt;&quot;,
+  &quot;ClaimDocuments&quot;: { &quot;ServiceUri&quot;: &quot;https://stclaimsdocsdev.blob.core.windows.net&quot; },
+  &quot;ServiceBus&quot;: { &quot;FullyQualifiedNamespace&quot;: &quot;sb-claims-dev.servicebus.windows.net&quot; },
+  &quot;KeyVault&quot;: { &quot;VaultUri&quot;: &quot;https://kv-claims-dev.vault.azure.net/&quot; },
+  &quot;ConnectionStrings&quot;: {
+    &quot;ClaimsDb&quot;: &quot;Server=tcp:sql-claims-dev.database.windows.net,1433;Database=TechNotesDb;Authentication=Active Directory Default;Encrypt=True;&quot;
+  }
+}
+</code></pre>
+<p>(In Azure, set <code>AZURE_CLIENT_ID</code> as an app setting rather than in <code>appsettings.json</code>.)</p>
+<pre><code class="language-csharp">using Azure.Core;
+using Azure.Identity;
+using Azure.Messaging.ServiceBus;
+using Azure.Security.KeyVault.Secrets;
+using Azure.Storage.Blobs;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Azure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Locally: your az/Visual Studio login. In Azure: the user-assigned identity from AZURE_CLIENT_ID.
+TokenCredential credential = new DefaultAzureCredential();
+
+builder.Services.AddAzureClients(c =&gt;
+{
+    c.UseCredential(credential);
+    c.AddBlobServiceClient(new Uri(builder.Configuration[&quot;ClaimDocuments:ServiceUri&quot;]!));
+    c.AddServiceBusClientWithNamespace(builder.Configuration[&quot;ServiceBus:FullyQualifiedNamespace&quot;]!);
+    c.AddSecretClient(new Uri(builder.Configuration[&quot;KeyVault:VaultUri&quot;]!));
+});
+
+// Key Vault secrets as configuration (e.g. a third-party SMS key)
+builder.Configuration.AddAzureKeyVault(new Uri(builder.Configuration[&quot;KeyVault:VaultUri&quot;]!), credential);
+
+// Azure SQL: Microsoft.Data.SqlClient gets the token itself via &quot;Active Directory Default&quot;
+builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt;
+    o.UseSqlServer(builder.Configuration.GetConnectionString(&quot;ClaimsDb&quot;)));
+
+var app = builder.Build();
+
+app.MapPut(&quot;/claims/{id:int}/approve&quot;, async (int id, ClaimsDbContext db, ServiceBusClient bus) =&gt;
+{
+    var claim = await db.Claims.FindAsync(id);
+    if (claim is null) return Results.NotFound();
+    claim.Status = &quot;Approved&quot;;
+    await db.SaveChangesAsync();
+
+    await using var sender = bus.CreateSender(&quot;claim-approved&quot;);
+    await sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(new { ClaimId = id }))
+    {
+        Subject = &quot;ClaimApproved&quot;,
+        MessageId = $&quot;claim-approved-{id}&quot;
+    });
+    return Results.Ok();
+}).RequireAuthorization(&quot;ClaimsOfficer&quot;);
+
+app.MapPost(&quot;/claims/{id:int}/documents&quot;, async (int id, IFormFile file, BlobServiceClient blobs) =&gt;
+{
+    var blob = blobs.GetBlobContainerClient(&quot;claim-documents&quot;).GetBlobClient($&quot;{id}/{file.FileName}&quot;);
+    await using var stream = file.OpenReadStream();
+    await blob.UploadAsync(stream, overwrite: true);
+    return Results.Created(blob.Uri, null);
+}).RequireAuthorization(&quot;ClaimsOfficer&quot;).DisableAntiforgery();
+
+app.Run();
+</code></pre>
+<p>In real code, create the <code>ServiceBusSender</code> once (it is thread-safe and meant to be reused) rather than per request; it is inline here for brevity.</p>
+<p><strong>Azure SQL with Entra authentication</strong></p>
+<ol>
+<li>Set an <strong>Entra admin</strong> on the SQL server (a group such as <code>grp-claims-dba</code>), optionally <strong>Entra-only authentication</strong> (no SQL logins).</li>
+<li>Connect as that admin and create a database user for the managed identity:</li>
+</ol>
+<pre><code class="language-sql">-- Run in TechNotesDb as an Entra admin. The name is the managed identity&#39;s name.
+CREATE USER [id-claims-api] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_datareader ADD MEMBER [id-claims-api];
+ALTER ROLE db_datawriter ADD MEMBER [id-claims-api];
+-- Migrations run from the pipeline under a different identity with db_ddladmin, not the app.
+</code></pre>
+<ol start="3">
+<li>Connection string authentication options in <code>Microsoft.Data.SqlClient</code>:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th><code>Authentication=</code></th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Active Directory Default</code></td>
+<td>Uses the <code>DefaultAzureCredential</code> chain: dev login locally, managed identity in Azure. For a user-assigned identity, it honours <code>AZURE_CLIENT_ID</code> (or add <code>User Id=&lt;client-id&gt;</code>)</td>
+</tr>
+<tr>
+<td><code>Active Directory Managed Identity</code></td>
+<td>Managed identity only; <code>User Id=&lt;client-id&gt;</code> for user-assigned</td>
+</tr>
+<tr>
+<td><code>Active Directory Interactive</code></td>
+<td>Browser prompt (tools, not services)</td>
+</tr>
+</tbody></table>
+<p><strong>Picking a specific credential in production</strong> (deterministic, faster startup):</p>
+<pre><code class="language-csharp">TokenCredential credential = builder.Environment.IsDevelopment()
+    ? new DefaultAzureCredential()
+    : new ManagedIdentityCredential(ManagedIdentityId.FromUserAssignedClientId(builder.Configuration[&quot;AZURE_CLIENT_ID&quot;]!));
+</code></pre>
+<p><strong>The Function</strong> uses identity-based connections: instead of a connection string, settings like <code>ServiceBusConnection__fullyQualifiedNamespace</code> (plus <code>__credential=managedidentity</code> and <code>__clientId</code> for user-assigned identities). See &quot;Azure Functions&quot;.</p>
+<h2>8. Control Plane vs Data Plane</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Control plane</th>
+<th>Data plane</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Endpoint</td>
+<td><code>management.azure.com</code> (ARM)</td>
+<td>Service endpoint: <code>stclaimsdocsdev.blob.core.windows.net</code>, <code>kv-claims-dev.vault.azure.net</code>, <code>sb-claims-dev.servicebus.windows.net</code>, SQL TDS endpoint</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>Create, configure, delete resources; list keys</td>
+<td>Read/write blobs, get secrets, send messages, query data</td>
+</tr>
+<tr>
+<td>Role permissions</td>
+<td><code>Actions</code></td>
+<td><code>DataActions</code></td>
+</tr>
+<tr>
+<td>Example roles</td>
+<td>Owner, Contributor, Reader, Storage Account Contributor</td>
+<td>Storage Blob Data Reader/Contributor, Key Vault Secrets User, Service Bus Data Sender</td>
+</tr>
+</tbody></table>
+<p><strong>Why it matters</strong></p>
+<ul>
+<li><strong>Owner of the subscription cannot read blobs with Entra auth</strong> unless they also have a data role. That is by design. (They <em>can</em> list storage account keys via the control plane and use those, which is one reason to disable shared key access.)</li>
+<li><strong>Contributor + keys = data access.</strong> Anyone who can call <code>listKeys</code> on a storage account or Service Bus gets full data access via keys. Disable local/shared-key auth (<code>--allow-shared-key-access false</code> on storage, <code>disableLocalAuth</code> on Service Bus) once everything uses Entra.</li>
+<li><strong>Key Vault</strong> has two permission models: legacy <strong>access policies</strong> and <strong>Azure RBAC</strong>. Use Azure RBAC for new vaults so data access is managed like everything else.</li>
+<li><strong>Azure SQL and Cosmos DB</strong> have their own data-plane permission systems (database users/roles, Cosmos data-plane role assignments).</li>
+</ul>
+<h2>9. Least Privilege and Scope Choices</h2>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Pros</th>
+<th>Cons</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Management group / subscription</td>
+<td>Few assignments</td>
+<td>Far too broad for workloads</td>
+<td>Platform teams, Reader for auditors</td>
+</tr>
+<tr>
+<td>Resource group</td>
+<td>Simple; covers all resources in the environment</td>
+<td>Workload gets access to everything in the group</td>
+<td>Developers in dev, pipelines</td>
+</tr>
+<tr>
+<td>Resource</td>
+<td>Precise</td>
+<td>More assignments to manage</td>
+<td>Workload identities (default)</td>
+</tr>
+<tr>
+<td>Sub-resource (container, queue, secret)</td>
+<td>Most precise</td>
+<td>Many assignments; not every role supports it</td>
+<td>Sensitive data: claim documents, a specific queue</td>
+</tr>
+</tbody></table>
+<p><strong>Least-privilege checklist for the Claims platform</strong></p>
+<ul>
+<li>Separate identities per workload: API, Function, pipeline. Don&#39;t reuse one &quot;god&quot; identity.</li>
+<li>Read vs write roles: the API that only reads secrets gets Secrets <strong>User</strong>, not Secrets <strong>Officer</strong>.</li>
+<li>Sender vs receiver for messaging.</li>
+<li>No Owner/Contributor for app identities. A workload almost never needs control-plane rights.</li>
+<li>Use <strong>role assignment conditions</strong> (ABAC) when needed, e.g. Blob access only to paths with a given prefix or tag, or delegate role assignment rights only for specific roles.</li>
+<li>Use <strong>Privileged Identity Management (PIM)</strong> for just-in-time elevation of humans to Owner/Contributor in production (requires Entra ID P2 or equivalent licensing; check current docs).</li>
+<li>Review assignments regularly: <code>az role assignment list --scope &lt;rg-id&gt; -o table</code>.</li>
+</ul>
+<h2>10. Troubleshooting 403s and Propagation Delays</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AuthorizationPermissionMismatch</code> (Blob 403)</td>
+<td>Identity has no data role, or only a control-plane role</td>
+<td>Assign Storage Blob Data Reader/Contributor</td>
+</tr>
+<tr>
+<td><code>AuthorizationFailure</code> (Blob 403)</td>
+<td>Network: storage firewall/private endpoint blocks the caller</td>
+<td>Allow the subnet/private endpoint; see &quot;Networking Basics for Developers&quot;</td>
+</tr>
+<tr>
+<td>Works in Azure, 403 locally</td>
+<td>Your user lacks the data role, or VS/CLI signed in to another account/tenant</td>
+<td>Assign the role to you (or a dev group); check <code>az account show</code> and VS Azure Service Authentication</td>
+</tr>
+<tr>
+<td>Works locally, fails in Azure</td>
+<td>Wrong identity selected (user-assigned without <code>AZURE_CLIENT_ID</code>), identity not attached</td>
+<td>Set <code>AZURE_CLIENT_ID</code>; check <code>az webapp identity show</code></td>
+</tr>
+<tr>
+<td><code>ManagedIdentityCredential authentication unavailable</code></td>
+<td>Not running on an Azure resource with identity enabled</td>
+<td>Enable identity; locally rely on dev credentials</td>
+</tr>
+<tr>
+<td>Key Vault 403 <code>ForbiddenByRbac</code></td>
+<td>Vault uses RBAC but no Secrets User role; or vault uses access policies and you assigned RBAC</td>
+<td>Check vault permission model; assign the right kind</td>
+</tr>
+<tr>
+<td>Service Bus <code>UnauthorizedAccessException</code></td>
+<td>Missing Data Sender/Receiver at that entity scope</td>
+<td>Assign at namespace or entity</td>
+</tr>
+<tr>
+<td>SQL <code>Login failed for user &#39;&lt;token-identified principal&gt;&#39;</code></td>
+<td>No contained database user for the identity, or wrong database</td>
+<td><code>CREATE USER ... FROM EXTERNAL PROVIDER</code> in the right database</td>
+</tr>
+<tr>
+<td>Assignment just made, still 403</td>
+<td><strong>Propagation delay</strong></td>
+<td>Wait; role assignments typically take effect within minutes (docs mention up to around 10 minutes, longer in some cases). Restarting the app clears SDK token caches</td>
+</tr>
+<tr>
+<td>Group-based access not working for a managed identity</td>
+<td>Tokens cache group membership</td>
+<td>Tokens for managed identities are cached by the platform for hours; assign roles directly to the identity or wait/restart</td>
+</tr>
+<tr>
+<td><code>PrincipalNotFound</code> when assigning</td>
+<td>New identity not replicated yet</td>
+<td>Use <code>--assignee-object-id</code> with <code>--assignee-principal-type ServicePrincipal</code>, or retry</td>
+</tr>
+</tbody></table>
+<p><strong>Diagnosis steps</strong></p>
+<pre><code class="language-bash"># 1. Which identity is the app using?
+az webapp identity show -g rg-claims-dev -n app-claims-api-dev
+# 2. What roles does it have, where?
+az role assignment list --assignee &lt;principal-id&gt; --all -o table
+# 3. What does the role actually allow?
+az role definition list --name &quot;Storage Blob Data Contributor&quot; --query &quot;[0].permissions&quot;
+# 4. Activity log for denied control-plane operations
+az monitor activity-log list -g rg-claims-dev --offset 1h --query &quot;[?status.value==&#39;Failed&#39;]&quot; -o table
+</code></pre>
+<p>Enable storage/Key Vault resource logs to Log Analytics to see the caller&#39;s object ID and the status for data-plane requests. Decoding the token (<code>oid</code>, <code>aud</code>, <code>tid</code>) at jwt.ms in a debug session confirms which identity and audience were used.</p>
+<h2>11. Workload Identity Federation: GitHub Actions and AKS</h2>
+<p>Managed identity works only for code running <strong>on Azure resources</strong>. For workloads elsewhere (GitHub Actions runners, Kubernetes pods, another cloud), <strong>workload identity federation</strong> lets an Entra app registration or user-assigned managed identity <strong>trust tokens from an external OIDC issuer</strong>. No secret is stored anywhere.</p>
+<h3>GitHub Actions</h3>
+<pre><code class="language-bash">az identity create -g rg-claims-shared -n id-claims-deploy
+az identity federated-credential create -g rg-claims-shared --identity-name id-claims-deploy \
+  --name github-claims-main \
+  --issuer &quot;https://token.actions.githubusercontent.com&quot; \
+  --subject &quot;repo:&lt;org&gt;/&lt;repo&gt;:environment:dev&quot; \
+  --audiences &quot;api://AzureADTokenExchange&quot;
+
+az role assignment create --assignee-object-id $(az identity show -g rg-claims-shared -n id-claims-deploy --query principalId -o tsv) \
+  --assignee-principal-type ServicePrincipal --role Contributor \
+  --scope $(az group show -n rg-claims-dev --query id -o tsv)
+</code></pre>
+<pre><code class="language-yaml">permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: dev            # must match the federated credential subject
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}        # id-claims-deploy client ID (not a secret)
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az deployment group create -g rg-claims-dev -f infra/main.bicep
+</code></pre>
+<p>The <strong>subject</strong> decides which workflows can use the identity: a specific environment, branch (<code>repo:&lt;org&gt;/&lt;repo&gt;:ref:refs/heads/main</code>) or pull requests. Keep it narrow. Full pipeline in &quot;CI/CD with GitHub Actions &amp; Azure DevOps&quot;.</p>
+<h3>AKS workload identity</h3>
+<pre><code class="language-bash">az aks update -g rg-claims-dev -n aks-claims-dev --enable-oidc-issuer --enable-workload-identity
+ISSUER=$(az aks show -g rg-claims-dev -n aks-claims-dev --query oidcIssuerProfile.issuerUrl -o tsv)
+az identity federated-credential create -g rg-claims-dev --identity-name id-claims-api \
+  --name aks-claims-api --issuer $ISSUER \
+  --subject &quot;system:serviceaccount:claims:claims-api&quot; --audiences &quot;api://AzureADTokenExchange&quot;
+</code></pre>
+<pre><code class="language-yaml">apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: claims-api
+  namespace: claims
+  annotations:
+    azure.workload.identity/client-id: &quot;&lt;id-claims-api-client-id&gt;&quot;
+---
+# In the Deployment&#39;s pod template
+metadata:
+  labels:
+    azure.workload.identity/use: &quot;true&quot;
+spec:
+  serviceAccountName: claims-api
+</code></pre>
+<p>The webhook injects environment variables and a projected token file; <code>DefaultAzureCredential</code> picks it up via <code>WorkloadIdentityCredential</code>. The same C# code runs on App Service, Container Apps and AKS.</p>
+<h2>12. Practice</h2>
+<ol>
+<li><strong>Create and attach.</strong> Create <code>id-claims-api</code>, attach it to <code>app-claims-api-dev</code> (or <code>ca-claims-api</code>), set <code>AZURE_CLIENT_ID</code>, and confirm with <code>az webapp identity show</code>.</li>
+<li><strong>Blob with no keys.</strong> Assign Storage Blob Data Contributor on <code>claim-documents</code> only, deploy the upload endpoint, upload a document for claim 1002, then set <code>--allow-shared-key-access false</code> on the storage account and confirm the app still works.
+<em>Hint:</em> <code>az storage account update -n stclaimsdocsdev -g rg-claims-dev --allow-shared-key-access false</code>.</li>
+<li><strong>SQL passwordless.</strong> Set an Entra admin on <code>sql-claims-dev</code>, create the contained user for <code>id-claims-api</code> with read/write roles, and switch the connection string to <code>Authentication=Active Directory Default</code>. Query claim 1007 from the deployed API.</li>
+<li><strong>Least privilege review.</strong> Give the Function only Data Receiver on <code>claim-approved</code>. Try sending from the Function and observe the 403; explain why that is correct.</li>
+<li><strong>Federate GitHub.</strong> Create <code>id-claims-deploy</code> with a federated credential for your repo&#39;s <code>dev</code> environment and run a workflow that executes <code>az group show -n rg-claims-dev</code> with no secrets stored.</li>
+</ol>
+<h2>13. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Managed identities remove secrets: Azure manages the credential; code gets tokens from the platform.</li>
+<li>System-assigned = tied to one resource; user-assigned = standalone, shareable, pre-provisioned roles.</li>
+<li><code>AZURE_CLIENT_ID</code> tells <code>DefaultAzureCredential</code>/<code>ManagedIdentityCredential</code> which user-assigned identity to use.</li>
+<li>RBAC = principal + role definition + scope = role assignment; inherited downwards, additive.</li>
+<li>Control plane (ARM, <code>Actions</code>) and data plane (<code>DataActions</code>) are separate: Owner does not imply blob access.</li>
+<li>Claims roles: Storage Blob Data Contributor, Key Vault Secrets User, Service Bus Data Sender/Receiver, SQL contained users from external provider.</li>
+<li>Assign at the narrowest practical scope, one identity per workload, no Owner/Contributor for apps.</li>
+<li>Disable keys/local auth once everything uses Entra.</li>
+<li>403 right after assigning a role is often propagation delay; also check network rules and which identity is used.</li>
+<li>Workload identity federation gives GitHub Actions and AKS secretless access.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash">az identity create -g rg-claims-dev -n id-claims-api
+az webapp identity assign -g rg-claims-dev -n app-claims-api-dev --identities &lt;identity-resource-id&gt;
+az functionapp identity assign -g rg-claims-dev -n func-claims-dev
+az containerapp identity assign -g rg-claims-dev -n ca-claims-api --user-assigned &lt;identity-resource-id&gt;
+az role assignment create --assignee-object-id &lt;principal-id&gt; --assignee-principal-type ServicePrincipal \
+  --role &quot;Storage Blob Data Contributor&quot; --scope &lt;storage-id&gt;/blobServices/default/containers/claim-documents
+az role assignment list --assignee &lt;principal-id&gt; --all -o table
+az identity federated-credential create -g &lt;rg&gt; --identity-name &lt;id&gt; --name gh \
+  --issuer https://token.actions.githubusercontent.com --subject repo:&lt;org&gt;/&lt;repo&gt;:environment:dev \
+  --audiences api://AzureADTokenExchange
+</code></pre>
+<pre><code class="language-csharp">var credential = new DefaultAzureCredential();                       // honours AZURE_CLIENT_ID
+var mi = new ManagedIdentityCredential(ManagedIdentityId.FromUserAssignedClientId(&quot;&lt;client-id&gt;&quot;));
+var blobs = new BlobServiceClient(new Uri(&quot;https://stclaimsdocsdev.blob.core.windows.net&quot;), credential);
+var bus = new ServiceBusClient(&quot;sb-claims-dev.servicebus.windows.net&quot;, credential);
+var secrets = new SecretClient(new Uri(&quot;https://kv-claims-dev.vault.azure.net/&quot;), credential);
+// SQL: &quot;Server=tcp:sql-claims-dev.database.windows.net;Database=TechNotesDb;Authentication=Active Directory Default;Encrypt=True;&quot;
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain why managed identity beats keys and connection strings</li>
+<li><input disabled="" type="checkbox"> Choose system-assigned vs user-assigned for a scenario</li>
+<li><input disabled="" type="checkbox"> Enable identities on App Service, Functions and Container Apps</li>
+<li><input disabled="" type="checkbox"> Explain principal, role definition, scope and assignment</li>
+<li><input disabled="" type="checkbox"> Assign data-plane roles with the CLI and Bicep at narrow scopes</li>
+<li><input disabled="" type="checkbox"> Connect to Blob, Service Bus, Key Vault and SQL from C# without secrets</li>
+<li><input disabled="" type="checkbox"> Create a SQL contained user for a managed identity</li>
+<li><input disabled="" type="checkbox"> Disable shared key/local auth after moving to Entra</li>
+<li><input disabled="" type="checkbox"> Troubleshoot a 403 (identity, role, scope, network, propagation)</li>
+<li><input disabled="" type="checkbox"> Set up federated credentials for GitHub Actions</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a managed identity?</strong> An Entra identity for an Azure resource whose credentials Azure manages, letting code get tokens without storing secrets.</li>
+<li><strong>System-assigned vs user-assigned?</strong> System-assigned is tied to one resource&#39;s lifecycle; user-assigned is a standalone resource that can be shared and pre-assigned roles.</li>
+<li><strong>How does code select a user-assigned identity?</strong> By client ID (or resource ID), e.g. <code>AZURE_CLIENT_ID</code> setting or <code>ManagedIdentityId.FromUserAssignedClientId</code>.</li>
+<li><strong>What makes up an Azure role assignment?</strong> A security principal, a role definition and a scope.</li>
+<li><strong>Are role assignments inherited?</strong> Yes, from management group down to resource; and they are additive.</li>
+<li><strong>Why can a subscription Owner get 403 reading blobs?</strong> Owner is a control-plane role; blob access with Entra needs a data-plane role such as Storage Blob Data Reader.</li>
+<li><strong>Which role lets an app read Key Vault secrets?</strong> Key Vault Secrets User (with the vault on the Azure RBAC permission model).</li>
+<li><strong>How does a managed identity access Azure SQL?</strong> Create a contained database user <code>FROM EXTERNAL PROVIDER</code>, grant database roles, and use <code>Authentication=Active Directory Default</code> (or Managed Identity).</li>
+<li><strong>Control plane vs data plane?</strong> Control plane manages resources through ARM; data plane accesses the data in them at the service endpoint; they use different permissions.</li>
+<li><strong>What scope would you use for the API&#39;s blob access?</strong> The <code>claim-documents</code> container (or at most the storage account), not the resource group or subscription.</li>
+<li><strong>Why do you sometimes get 403 right after assigning a role?</strong> Role assignment propagation and token caching; wait a few minutes or restart to refresh tokens.</li>
+<li><strong>What is workload identity federation?</strong> Trusting an external OIDC issuer&#39;s tokens (GitHub, Kubernetes) for an Entra identity so external workloads authenticate without secrets.</li>
+<li><strong>Why disable shared key access on storage?</strong> Keys bypass RBAC and grant full access; anyone with <code>listKeys</code> rights could use them.</li>
+<li><strong>Azure RBAC vs Entra roles vs app roles?</strong> Azure RBAC controls Azure resources; Entra roles control the directory; app roles control features inside your application.</li>
+<li><strong>Should a web app&#39;s identity be Contributor?</strong> No; workloads need data-plane roles on specific resources, not control-plane rights.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../azure/microsoft-entra-id-for-developers/"><small>← Previous</small>Microsoft Entra ID for Developers</a>
+          <a class="next" href="../../azure/azure-key-vault/"><small>Next →</small>Azure Key Vault</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

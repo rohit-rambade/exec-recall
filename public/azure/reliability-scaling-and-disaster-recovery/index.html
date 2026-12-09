@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reliability, Scaling &amp; Disaster Recovery · Azure for .NET Developers · Exec Recall</title>
+  <meta name="description" content="Keep the Claims platform available when instances, zones or whole regions fail: SLA composition, availability zones and regions, RTO/RPO, zone-redundant…">
+  <link rel="canonical" href="https://execrecall.vercel.app/azure/reliability-scaling-and-disaster-recovery/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Reliability, Scaling &amp; Disaster Recovery · Azure for .NET Developers · Exec Recall">
+  <meta property="og:description" content="Keep the Claims platform available when instances, zones or whole regions fail: SLA composition, availability zones and regions, RTO/RPO, zone-redundant…">
+  <meta property="og:url" content="https://execrecall.vercel.app/azure/reliability-scaling-and-disaster-recovery/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Reliability, Scaling &amp; Disaster Recovery · Azure for .NET Developers · Exec Recall">
+  <meta name="twitter:description" content="Keep the Claims platform available when instances, zones or whole regions fail: SLA composition, availability zones and regions, RTO/RPO, zone-redundant…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-09">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Azure for .NET Developers","item":"https://execrecall.vercel.app/azure/"},{"@type":"ListItem","position":3,"name":"Reliability, Scaling & Disaster Recovery","item":"https://execrecall.vercel.app/azure/reliability-scaling-and-disaster-recovery/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Reliability, Scaling & Disaster Recovery","description":"Keep the Claims platform available when instances, zones or whole regions fail: SLA composition, availability zones and regions, RTO/RPO, zone-redundant…","url":"https://execrecall.vercel.app/azure/reliability-scaling-and-disaster-recovery/","dateModified":"2026-12-09","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../security/">Security</a><a class="tech-tab active" href="../../azure/">Azure</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">AZ</span><span><h3>Azure for .NET Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../azure/introduction-to-azure-for-dotnet-developers/"><span>Introduction to Azure for .NET Developers</span></a></li><li><a href="../../azure/azure-fundamentals-subscriptions-resource-groups-and-resource-manager/"><span>Azure Fundamentals: Subscriptions, Resource Groups &amp; Resource Manager</span></a></li><li><a href="../../azure/tools-for-dotnet-developers/"><span>Tools for .NET Developers</span></a></li><li><a href="../../azure/cost-management-and-avoiding-surprise-bills/"><span>Cost Management &amp; Avoiding Surprise Bills</span></a></li><li><a href="../../azure/microsoft-entra-id-for-developers/"><span>Microsoft Entra ID for Developers</span></a></li><li><a href="../../azure/managed-identities-and-azure-rbac/"><span>Managed Identities &amp; Azure RBAC</span></a></li><li><a href="../../azure/azure-key-vault/"><span>Azure Key Vault</span></a></li><li><a href="../../azure/azure-app-service/"><span>Azure App Service</span></a></li><li><a href="../../azure/azure-functions/"><span>Azure Functions</span></a></li><li><a href="../../azure/azure-container-apps/"><span>Azure Container Apps</span></a></li><li><a href="../../azure/azure-kubernetes-service-aks-overview/"><span>Azure Kubernetes Service (AKS) Overview</span></a></li><li><a href="../../azure/choosing-a-compute-service/"><span>Choosing a Compute Service</span></a></li><li><a href="../../azure/azure-sql-database/"><span>Azure SQL Database</span></a></li><li><a href="../../azure/azure-cosmos-db/"><span>Azure Cosmos DB</span></a></li><li><a href="../../azure/azure-storage-blobs-queues-and-tables/"><span>Azure Storage: Blobs, Queues &amp; Tables</span></a></li><li><a href="../../azure/azure-cache-for-redis/"><span>Azure Cache for Redis</span></a></li><li><a href="../../azure/azure-service-bus/"><span>Azure Service Bus</span></a></li><li><a href="../../azure/event-grid-and-event-hubs/"><span>Event Grid &amp; Event Hubs</span></a></li><li><a href="../../azure/api-management/"><span>API Management</span></a></li><li><a href="../../azure/azure-static-web-apps/"><span>Azure Static Web Apps</span></a></li><li><a href="../../azure/networking-basics-for-developers/"><span>Networking Basics for Developers</span></a></li><li><a href="../../azure/application-insights-and-azure-monitor/"><span>Application Insights &amp; Azure Monitor</span></a></li><li><a href="../../azure/configuration-app-configuration-and-feature-flags/"><span>Configuration: App Configuration &amp; Feature Flags</span></a></li><li><a href="../../azure/infrastructure-as-code-with-bicep/"><span>Infrastructure as Code with Bicep</span></a></li><li><a href="../../azure/ci-cd-with-github-actions-and-azure-devops/"><span>CI/CD with GitHub Actions &amp; Azure DevOps</span></a></li><li><a href="../../azure/azure-developer-cli-azd-and-dotnet-aspire-on-azure/"><span>Azure Developer CLI (azd) &amp; .NET Aspire on Azure</span></a></li><li><a href="../../azure/reliability-scaling-and-disaster-recovery/" class="active"><span>Reliability, Scaling &amp; Disaster Recovery</span></a></li><li><a href="../../azure/security-best-practices-on-azure/"><span>Security Best Practices on Azure</span></a></li><li><a href="../../azure/azure-ai-services-for-dotnet-developers/"><span>Azure AI Services for .NET Developers</span></a></li><li><a href="../../azure/azure-logic-apps-and-integration-basics/"><span>Azure Logic Apps &amp; Integration Basics</span></a></li><li><a href="../../azure/capstone-deploying-the-claims-platform-to-azure/"><span>Capstone: Deploying the Claims Platform to Azure</span></a></li><li><a href="../../azure/az-204-and-azure-interview-questions/"><span>AZ-204 &amp; Azure Interview Questions</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../azure/">Azure for .NET Developers</a><span>/</span><span>Reliability, Scaling &amp; Disaster Recovery</span></div>
+          <article class="md" id="md"><h1>Reliability, Scaling &amp; Disaster Recovery</h1>
+<p>Keep the Claims platform available when instances, zones or whole regions fail: SLA composition, availability zones and regions, RTO/RPO, zone-redundant options per service, autoscaling, health probes and graceful shutdown, retries, backups, multi-region patterns, DR drills, Chaos Studio and a DR plan for the Claims platform.</p>
+<h2>1. Reliability Concepts</h2>
+<p>The System Design page &quot;Observability &amp; Reliability&quot; covers the theory; here is the Azure vocabulary.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Claims example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>SLA</strong></td>
+<td>Microsoft&#39;s financially backed uptime commitment for a service and configuration</td>
+<td>App Service, Azure SQL each publish their own</td>
+</tr>
+<tr>
+<td><strong>SLO</strong></td>
+<td><em>Your</em> target</td>
+<td>&quot;Claims API 99.9% successful requests per month&quot;</td>
+</tr>
+<tr>
+<td><strong>Availability zone (AZ)</strong></td>
+<td>Physically separate datacenter(s) within a region, own power/cooling/network</td>
+<td>Zones 1, 2, 3 in a region that supports them</td>
+</tr>
+<tr>
+<td><strong>Zone-redundant</strong></td>
+<td>Service spreads replicas across zones automatically</td>
+<td>ZRS storage, zone-redundant SQL</td>
+</tr>
+<tr>
+<td><strong>Zonal</strong></td>
+<td>Resource pinned to one zone you choose</td>
+<td>A VM in zone 2</td>
+</tr>
+<tr>
+<td><strong>Region pair / paired region</strong></td>
+<td>Microsoft-defined partner region used by some services (GRS)</td>
+<td>Central India pairs with South India</td>
+</tr>
+<tr>
+<td><strong>RTO</strong> (Recovery Time Objective)</td>
+<td>Max acceptable downtime after a disaster</td>
+<td>1 hour</td>
+</tr>
+<tr>
+<td><strong>RPO</strong> (Recovery Point Objective)</td>
+<td>Max acceptable data loss, measured in time</td>
+<td>5 minutes</td>
+</tr>
+</tbody></table>
+<p>Not every region has availability zones, and region pairs and zone support change; check the Azure regions list for your region (Central India is used here; any region works).</p>
+<p><strong>SLA composition.</strong> If a request needs several services in series, multiply their availabilities.</p>
+<pre><code class="language-text">App Service        99.95%
+Azure SQL          99.99%
+Service Bus        99.9%   (illustrative; check each SLA page and tier)
+
+Composite = 0.9995 x 0.9999 x 0.999 ≈ 0.9984  → about 99.84%
+          ≈ 70 minutes of allowed downtime per month (vs 22 minutes for 99.95% alone)
+</code></pre>
+<p>Every dependency in the critical path <em>lowers</em> the composite. Ways to raise it:</p>
+<ul>
+<li><strong>Redundancy in parallel</strong>: two regions at 99.95% each, with automatic failover, give roughly <code>1 - (0.0005 x 0.0005)</code> if failures are independent (failover itself is never perfect).</li>
+<li><strong>Take dependencies off the critical path</strong>: the Claims API writes <code>ClaimApproved</code> to Service Bus; if Service Bus is briefly down, store the event in an outbox table and send later (see &quot;Azure Service Bus&quot;). The user request still succeeds.</li>
+<li><strong>Degrade gracefully</strong>: if Redis is down, read from SQL (slower but working).</li>
+</ul>
+<h2>2. Zone-Redundant Options per Service</h2>
+<p>SKU names, minimum instance counts and region support change. Treat this table as a map and check current Microsoft Learn &quot;Reliability in <service>&quot; pages.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Zone redundancy</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>App Service</strong></td>
+<td>Premium v3 (and newer) plans with zone redundancy enabled</td>
+<td>Needs a minimum instance count (historically 3, newer guidance allows fewer); instances spread across zones</td>
+</tr>
+<tr>
+<td><strong>Container Apps</strong></td>
+<td>Zone-redundant environment</td>
+<td>Historically required a custom VNet at environment creation; set <code>minReplicas</code> ≥ 2 (better 3)</td>
+</tr>
+<tr>
+<td><strong>Azure Functions</strong></td>
+<td>Flex Consumption / Premium / Dedicated with zone redundancy</td>
+<td>Plan-dependent</td>
+</tr>
+<tr>
+<td><strong>Azure SQL Database</strong></td>
+<td>Zone-redundant configuration in General Purpose, Business Critical, Hyperscale (with conditions)</td>
+<td>Business Critical has replicas built in; zone redundancy may add cost</td>
+</tr>
+<tr>
+<td><strong>Azure Storage</strong></td>
+<td><strong>ZRS</strong> (3 zones), <strong>GZRS</strong> (ZRS + async copy to paired region), <strong>RA-GZRS</strong> (readable secondary)</td>
+<td>LRS = 3 copies in one datacenter</td>
+</tr>
+<tr>
+<td><strong>Service Bus</strong></td>
+<td>Premium tier supports availability zones; newer guidance extends zone support further</td>
+<td>Geo-replication (Premium) replicates data and metadata; older Geo-DR replicates metadata only</td>
+</tr>
+<tr>
+<td><strong>Key Vault</strong></td>
+<td>Zone-redundant in supported regions by default</td>
+<td>Read access continues during regional failover to the paired region for many cases</td>
+</tr>
+<tr>
+<td><strong>Azure Cache for Redis / Managed Redis</strong></td>
+<td>Zone redundancy on higher tiers</td>
+<td>Check tier</td>
+</tr>
+<tr>
+<td><strong>Application Gateway / Front Door</strong></td>
+<td>App Gateway v2 zone-redundant; Front Door is global</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Cosmos DB</strong></td>
+<td>Zone redundancy per region; multi-region writes</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Storage redundancy at a glance</strong></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Copies</th>
+<th>Survives</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LRS</td>
+<td>3 in one datacenter</td>
+<td>Disk/server failure</td>
+<td>Dev, easily recreated data</td>
+</tr>
+<tr>
+<td>ZRS</td>
+<td>3 across zones</td>
+<td>Zone outage</td>
+<td>Production in one region</td>
+</tr>
+<tr>
+<td>GRS / RA-GRS</td>
+<td>LRS + 3 in paired region</td>
+<td>Region outage (after failover)</td>
+<td>DR for blobs</td>
+</tr>
+<tr>
+<td>GZRS / RA-GZRS</td>
+<td>ZRS + 3 in paired region</td>
+<td>Zone and region outage</td>
+<td>Claim documents in production</td>
+</tr>
+</tbody></table>
+<p>Geo-replication to the secondary is <strong>asynchronous</strong>, so RPO is not zero (Microsoft documents a typical target, often under 15 minutes; check current docs). <code>RA-</code> variants let you read from the secondary endpoint (<code>stclaimsdocsprod-secondary.blob.core.windows.net</code>) without failing over.</p>
+<pre><code class="language-bash">az storage account update -n stclaimsdocsprod -g rg-claims-prod --sku Standard_RAGZRS
+az storage account show -n stclaimsdocsprod --query &quot;{sku:sku.name, lastSync:geoReplicationStats.lastSyncTime}&quot; --expand geoReplicationStats
+</code></pre>
+<h2>3. Autoscaling Strategies</h2>
+<p>Scale <strong>out</strong> (more instances) for stateless web apps; scale <strong>up</strong> (bigger instances) only when one request needs more CPU/memory.</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Trigger</th>
+<th>Azure feature</th>
+<th>Claims example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Metrics-based</strong></td>
+<td>CPU, memory, HTTP queue length, requests</td>
+<td>App Service autoscale (Azure Monitor), automatic scaling</td>
+<td>CPU &gt; 70% for 10 min: +1 instance</td>
+</tr>
+<tr>
+<td><strong>Schedule-based</strong></td>
+<td>Time of day/week</td>
+<td>Autoscale profiles</td>
+<td>Office hours 09:00–19:00 IST: min 3 instances</td>
+</tr>
+<tr>
+<td><strong>Event-driven (KEDA)</strong></td>
+<td>Queue length, HTTP concurrency, custom</td>
+<td>Container Apps scale rules, Functions</td>
+<td><code>claim-approved</code> backlog: 1 replica per 20 messages</td>
+</tr>
+<tr>
+<td><strong>Predictive</strong></td>
+<td>Learned patterns</td>
+<td>Predictive autoscale (VM scale sets)</td>
+<td>Rare for app developers</td>
+</tr>
+</tbody></table>
+<p><strong>App Service autoscale (CLI)</strong></p>
+<pre><code class="language-bash">az monitor autoscale create -g rg-claims-prod --resource plan-claims-prod \
+  --resource-type Microsoft.Web/serverfarms --name as-claims-api \
+  --min-count 3 --max-count 10 --count 3
+
+az monitor autoscale rule create -g rg-claims-prod --autoscale-name as-claims-api \
+  --condition &quot;CpuPercentage &gt; 70 avg 10m&quot; --scale out 1
+az monitor autoscale rule create -g rg-claims-prod --autoscale-name as-claims-api \
+  --condition &quot;CpuPercentage &lt; 30 avg 15m&quot; --scale in 1
+</code></pre>
+<p>Always pair a scale-out rule with a scale-in rule, and leave a gap between thresholds to avoid flapping. App Service also has <strong>automatic scaling</strong> (platform-managed, HTTP-based) on Premium plans; check availability.</p>
+<p><strong>Container Apps with KEDA rules (Bicep excerpt)</strong></p>
+<pre><code class="language-bicep">scale: {
+  minReplicas: 2
+  maxReplicas: 20
+  rules: [
+    { name: &#39;http&#39;, http: { metadata: { concurrentRequests: &#39;50&#39; } } }
+  ]
+}
+
+// Notifier worker: scale on Service Bus queue length using managed identity
+scale: {
+  minReplicas: 0
+  maxReplicas: 10
+  rules: [
+    {
+      name: &#39;claim-approved-backlog&#39;
+      custom: {
+        type: &#39;azure-servicebus&#39;
+        metadata: { namespace: &#39;sb-claims-prod&#39;, queueName: &#39;claim-approved&#39;, messageCount: &#39;20&#39; }
+        identity: apiIdentity.id            // managed identity for the scaler (check support in your API version)
+      }
+    }
+  ]
+}
+</code></pre>
+<p><strong>Scaling pitfalls</strong></p>
+<ul>
+<li>Scaling out the API multiplies <strong>database connections</strong>: 20 replicas x 100 pooled connections can exceed Azure SQL limits. Size <code>Max Pool Size</code> and the database tier together.</li>
+<li>Scale-to-zero gives cold starts; production APIs usually keep <code>minReplicas</code> ≥ 2.</li>
+<li>Sticky sessions (ARR affinity) defeat load distribution; keep the API stateless and turn affinity off.</li>
+<li>Downstream limits: scaling the API does not scale a partner API&#39;s rate limit.</li>
+</ul>
+<h2>4. Health Probes and Graceful Shutdown in ASP.NET Core</h2>
+<p><strong>Health endpoints</strong></p>
+<pre><code class="language-csharp">builder.Services.AddHealthChecks()
+    .AddCheck(&quot;self&quot;, () =&gt; HealthCheckResult.Healthy(), tags: [&quot;live&quot;])
+    .AddDbContextCheck&lt;ClaimsDbContext&gt;(&quot;sql&quot;, tags: [&quot;ready&quot;])
+    .AddAzureBlobStorage(tags: [&quot;ready&quot;]);          // AspNetCore.HealthChecks.* community package; API varies by version
+
+var app = builder.Build();
+
+// Liveness: is the process OK? Never include dependencies (a DB outage would restart every instance)
+app.MapHealthChecks(&quot;/health/live&quot;, new() { Predicate = r =&gt; r.Tags.Contains(&quot;live&quot;) });
+
+// Readiness: can this instance serve traffic now?
+app.MapHealthChecks(&quot;/health/ready&quot;, new() { Predicate = r =&gt; r.Tags.Contains(&quot;ready&quot;) });
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Configure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>App Service</td>
+<td>Health check path <code>/health/ready</code>; unhealthy instances removed from the load balancer and replaced after a period</td>
+</tr>
+<tr>
+<td>Container Apps</td>
+<td>Liveness, readiness and startup probes on port 8080</td>
+</tr>
+<tr>
+<td>Front Door / App Gateway</td>
+<td>Origin health probe path, e.g. <code>/health/ready</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-bash">az webapp config set -n app-claims-api-prod -g rg-claims-prod --generic-configurations &#39;{&quot;healthCheckPath&quot;: &quot;/health/ready&quot;}&#39;
+</code></pre>
+<p><strong>Graceful shutdown.</strong> During scale-in, deployments and swaps the platform sends <code>SIGTERM</code>, waits a grace period, then kills the process.</p>
+<pre><code class="language-csharp">builder.Services.Configure&lt;HostOptions&gt;(o =&gt; o.ShutdownTimeout = TimeSpan.FromSeconds(25));
+
+public sealed class ClaimApprovedProcessor(ServiceBusClient client, ILogger&lt;ClaimApprovedProcessor&gt; log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var processor = client.CreateProcessor(&quot;claim-approved&quot;, new ServiceBusProcessorOptions { AutoCompleteMessages = false });
+        processor.ProcessMessageAsync += async args =&gt;
+        {
+            // pass the token through: if shutdown starts, stop work and let the lock expire for redelivery
+            await NotifyAsync(args.Message, args.CancellationToken);
+            await args.CompleteMessageAsync(args.Message, args.CancellationToken);
+        };
+        processor.ProcessErrorAsync += e =&gt; { log.LogError(e.Exception, &quot;Service Bus error&quot;); return Task.CompletedTask; };
+
+        await processor.StartProcessingAsync(stoppingToken);
+        try { await Task.Delay(Timeout.Infinite, stoppingToken); }
+        catch (OperationCanceledException) { }
+        await processor.StopProcessingAsync();         // finish in-flight messages
+        await processor.DisposeAsync();
+    }
+
+    private static Task NotifyAsync(ServiceBusReceivedMessage m, CancellationToken ct) =&gt; Task.CompletedTask;
+}
+</code></pre>
+<p>Keep <code>ShutdownTimeout</code> shorter than the platform grace period (Container Apps <code>terminationGracePeriodSeconds</code>; check defaults). Make message handlers <strong>idempotent</strong>: a message may be delivered again after an abrupt stop.</p>
+<h2>5. Retries and Resilience</h2>
+<p>Transient faults (throttling, failovers, brief network drops) are normal in the cloud. Every client should retry with <strong>exponential backoff and jitter</strong>, have <strong>timeouts</strong>, and stop hammering a failing dependency (<strong>circuit breaker</strong>).</p>
+<p><strong>HTTP clients: <code>Microsoft.Extensions.Http.Resilience</code> (built on Polly v8)</strong></p>
+<pre><code class="language-csharp">builder.Services.AddHttpClient&lt;PartnerHospitalClient&gt;(c =&gt; c.BaseAddress = new Uri(&quot;https://partner.example.com&quot;))
+    .AddStandardResilienceHandler(o =&gt;
+    {
+        o.Retry.MaxRetryAttempts = 3;                                   // exponential + jitter by default
+        o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+        o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(20);
+        o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+    });
+
+// Hedging (send a second request if the first is slow) for idempotent reads across regions:
+// .AddStandardHedgingHandler()
+</code></pre>
+<p>Aspire ServiceDefaults adds the standard resilience handler to all <code>HttpClient</code>s by default.</p>
+<p><strong>Azure SDK clients have retries built in</strong>; tune them, do not wrap them in another retry layer (retry storms multiply attempts).</p>
+<pre><code class="language-csharp">var credential = new DefaultAzureCredential();
+
+var blobOptions = new BlobClientOptions
+{
+    Retry =
+    {
+        Mode = RetryMode.Exponential,
+        MaxRetries = 5,
+        Delay = TimeSpan.FromSeconds(1),
+        MaxDelay = TimeSpan.FromSeconds(30),
+        NetworkTimeout = TimeSpan.FromSeconds(60)
+    },
+    // RA-GZRS: retry reads against the secondary region if the primary is unavailable
+    GeoRedundantSecondaryUri = new Uri(&quot;https://stclaimsdocsprod-secondary.blob.core.windows.net/&quot;)
+};
+var blobs = new BlobServiceClient(new Uri(&quot;https://stclaimsdocsprod.blob.core.windows.net/&quot;), credential, blobOptions);
+
+var sb = new ServiceBusClient(&quot;sb-claims-prod.servicebus.windows.net&quot;, credential, new ServiceBusClientOptions
+{
+    RetryOptions = new ServiceBusRetryOptions { Mode = ServiceBusRetryMode.Exponential, MaxRetries = 5, MaxDelay = TimeSpan.FromSeconds(30) }
+});
+</code></pre>
+<p><strong>EF Core with Azure SQL</strong></p>
+<pre><code class="language-csharp">builder.Services.AddDbContext&lt;ClaimsDbContext&gt;(o =&gt; o.UseSqlServer(cs, sql =&gt;
+    sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null)));
+
+// With retries enabled, wrap user-initiated transactions in the execution strategy
+var strategy = db.Database.CreateExecutionStrategy();
+await strategy.ExecuteAsync(async () =&gt;
+{
+    await using var tx = await db.Database.BeginTransactionAsync();
+    // update claim 1002, add history row
+    await db.SaveChangesAsync();
+    await tx.CommitAsync();
+});
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Retry only <strong>transient</strong> errors and <strong>idempotent</strong> operations (or make them idempotent with keys).</li>
+<li>One retry layer per call path; the outermost caller sets the total budget.</li>
+<li>Respect <code>Retry-After</code> on 429/503 responses (Azure SDKs do).</li>
+<li>Log retries; a rising retry rate is an early warning (alert on it in Application Insights).</li>
+</ul>
+<h2>6. Backups and Data Protection</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Protection</th>
+<th>Defaults / range (check docs)</th>
+<th>Restore</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Azure SQL</strong></td>
+<td>Automated backups (full, differential, log) with <strong>point-in-time restore (PITR)</strong></td>
+<td>Retention configurable, typically 1–35 days (7 default)</td>
+<td>Restore to a <strong>new</strong> database at any point in retention</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Long-term retention (LTR)</strong></td>
+<td>Weekly/monthly/yearly backups for up to about 10 years</td>
+<td>Restore LTR backup to a new database</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Geo-restore</strong></td>
+<td>Uses geo-replicated backups (backup storage redundancy setting)</td>
+<td>New database in another region; RPO higher than failover groups</td>
+</tr>
+<tr>
+<td><strong>Blob Storage</strong></td>
+<td><strong>Soft delete</strong> for blobs and containers</td>
+<td>Retention days you set (e.g. 14)</td>
+<td>Undelete</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Versioning</strong></td>
+<td>Every overwrite keeps a version</td>
+<td>Promote an earlier version</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Point-in-time restore</strong> (block blobs)</td>
+<td>Requires versioning, change feed, soft delete</td>
+<td>Restore containers to a time</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Immutability policies</strong></td>
+<td>Time-based retention / legal hold (WORM)</td>
+<td>Compliance for claim documents</td>
+</tr>
+<tr>
+<td><strong>Key Vault</strong></td>
+<td><strong>Soft delete</strong> (always on) + <strong>purge protection</strong></td>
+<td>7–90 days</td>
+<td>Recover deleted vault/secret</td>
+</tr>
+<tr>
+<td><strong>Cosmos DB</strong></td>
+<td>Periodic or continuous backup</td>
+<td>Continuous: PITR within window</td>
+<td>Restore to new account</td>
+</tr>
+<tr>
+<td><strong>App config / IaC</strong></td>
+<td>Git (Bicep), App Configuration revision history</td>
+<td>n/a</td>
+<td>Redeploy</td>
+</tr>
+</tbody></table>
+<pre><code class="language-bash"># SQL: point-in-time restore to a new database
+az sql db restore -g rg-claims-prod -s sql-claims-prod -n TechNotesDb \
+  --dest-name TechNotesDb-restored --time &quot;2026-12-08T10:30:00Z&quot;
+
+# SQL: short-term retention and LTR
+az sql db str-policy set -g rg-claims-prod -s sql-claims-prod -n TechNotesDb --retention-days 14
+az sql db ltr-policy set -g rg-claims-prod -s sql-claims-prod -n TechNotesDb \
+  --weekly-retention P4W --monthly-retention P12M --yearly-retention P7Y --week-of-year 1
+
+# Blob soft delete and versioning
+az storage account blob-service-properties update -n stclaimsdocsprod -g rg-claims-prod \
+  --enable-delete-retention true --delete-retention-days 14 \
+  --enable-container-delete-retention true --container-delete-retention-days 14 \
+  --enable-versioning true
+</code></pre>
+<p>A backup you have never restored is not a backup. Restore <code>TechNotesDb</code> to a test database on a schedule and check row counts for Claims and Patients.</p>
+<p><strong>Resource locks</strong> stop accidental deletion of the things you cannot recreate:</p>
+<pre><code class="language-bash">az lock create -n lock-sql -g rg-claims-prod --lock-type CanNotDelete \
+  --resource sql-claims-prod --resource-type Microsoft.Sql/servers
+</code></pre>
+<h2>7. Multi-Region Patterns</h2>
+<p>Zone redundancy handles a datacenter failure. A <strong>region</strong> outage needs a second region.</p>
+<p><strong>Active-passive (warm standby): the common choice</strong></p>
+<pre><code class="language-mermaid">graph LR
+    U[&quot;Users&quot;] --&gt; FD[&quot;Azure Front Door&quot;]
+    FD --&gt;|priority 1| P[&quot;Claims API - Central India&quot;]
+    FD -.-&gt;|priority 2| S[&quot;Claims API - South India&quot;]
+    P --&gt; L[&quot;SQL failover group listener&quot;]
+    S --&gt; L
+    L --&gt; DB1[&quot;SQL primary - Central India&quot;]
+    DB1 -.-&gt;|async geo-replication| DB2[&quot;SQL secondary - South India&quot;]
+    P --&gt; ST[&quot;Storage RA-GZRS&quot;]
+    S --&gt; ST
+</code></pre>
+<ul>
+<li><strong>Azure Front Door</strong> routes to origins by priority and health probes. When the primary origin fails probes, traffic goes to the secondary automatically.</li>
+<li><strong>Azure SQL failover group</strong>: geo-replicates databases to a secondary server and exposes listener endpoints that do not change on failover:<ul>
+<li>read-write: <code>fog-claims.database.windows.net</code></li>
+<li>read-only: <code>fog-claims.secondary.database.windows.net</code></li>
+</ul>
+</li>
+<li>The app&#39;s connection string uses the <strong>listener</strong>, never the server name.</li>
+<li>Storage with RA-GZRS (or object replication to a second account), Key Vault per region (or rely on its built-in regional failover), Service Bus geo-replication (Premium) or one namespace per region.</li>
+<li>The secondary region runs a minimal number of instances (warm) or is deployed on demand from Bicep (cold, longer RTO, cheaper).</li>
+</ul>
+<pre><code class="language-bash">az sql failover-group create -n fog-claims -g rg-claims-prod -s sql-claims-prod \
+  --partner-server sql-claims-prod-sin --partner-resource-group rg-claims-prod-sin \
+  --add-db TechNotesDb --failover-policy Automatic --grace-period 1
+
+# Planned failover (drill): no data loss, run against the secondary server
+az sql failover-group set-primary -n fog-claims -g rg-claims-prod-sin -s sql-claims-prod-sin
+</code></pre>
+<pre><code class="language-json">// appsettings.Production.json: listener, managed identity, no password
+{
+  &quot;ConnectionStrings&quot;: {
+    &quot;ClaimsDb&quot;: &quot;Server=tcp:fog-claims.database.windows.net,1433;Database=TechNotesDb;Authentication=Active Directory Managed Identity;Encrypt=True;&quot;
+  }
+}
+</code></pre>
+<p>Automatic failover policies, grace periods and whether Microsoft or you trigger failover have specific semantics; read the current failover group docs before relying on automatic mode.</p>
+<p><strong>Active-active considerations</strong></p>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Why it is hard</th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Writes in two regions</td>
+<td>Azure SQL has one writable primary</td>
+<td>Route all writes to the primary region; or Cosmos DB multi-region writes with conflict resolution</td>
+</tr>
+<tr>
+<td>Latency to the primary DB</td>
+<td>Secondary-region API writes cross regions</td>
+<td>Accept it, or partition data by region</td>
+</tr>
+<tr>
+<td>Messaging</td>
+<td>Two namespaces mean duplicate or split processing</td>
+<td>Idempotent handlers, per-region queues</td>
+</tr>
+<tr>
+<td>Caches</td>
+<td>Two caches diverge</td>
+<td>Short TTLs, cache-aside (see System Design &quot;Caching&quot;)</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Double compute</td>
+<td>Justify with the SLO and RTO</td>
+</tr>
+</tbody></table>
+<p>For most claims-processing systems, <strong>active-passive with a warm secondary</strong> meets the requirement at much lower complexity.</p>
+<h2>8. DR Drills and Runbooks</h2>
+<p>A DR plan nobody has executed is a guess. A <strong>runbook</strong> is the step-by-step script for a scenario.</p>
+<p><strong>Runbook: Central India region outage (abridged)</strong></p>
+<ol>
+<li><strong>Detect</strong>: Front Door origin health alerts, Application Insights availability tests fail, Azure Service Health notification.</li>
+<li><strong>Decide</strong>: incident commander confirms region-level outage (not an app bug) and declares DR.</li>
+<li><strong>Database</strong>: if automatic failover has not happened, fail over <code>fog-claims</code> to the secondary (forced failover accepts possible data loss within RPO).</li>
+<li><strong>Compute</strong>: scale the South India Container App/App Service to production capacity (<code>az containerapp update --min-replicas 3</code>).</li>
+<li><strong>Traffic</strong>: confirm Front Door routes to the secondary; disable the primary origin if it flaps.</li>
+<li><strong>Messaging/storage</strong>: switch the Notifier to the secondary namespace if configured; confirm documents readable from RA-GZRS secondary (or fail over the storage account).</li>
+<li><strong>Verify</strong>: smoke tests (<code>/health/ready</code>, read claim 1002, create a test claim), check error rates.</li>
+<li><strong>Communicate</strong>: status page, stakeholders.</li>
+<li><strong>Fail back</strong> when the primary recovers: planned failover (no data loss), reverse traffic.</li>
+<li><strong>Review</strong>: blameless post-incident review; update the runbook.</li>
+</ol>
+<p><strong>Drills</strong>: run a planned failover in a test environment each quarter, time each step, and compare actual RTO/RPO with targets.</p>
+<h2>9. Azure Chaos Studio (Briefly)</h2>
+<p><strong>Azure Chaos Studio</strong> runs controlled fault-injection experiments against Azure resources: shut down VMs or AKS pods, add network latency, fail over Cosmos DB, deny network access to Key Vault, and more. You define an experiment (targets, faults, duration), give the experiment&#39;s identity permissions, and run it while watching dashboards and alerts.</p>
+<p>Typical Claims experiments:</p>
+<ul>
+<li>Kill a zone&#39;s instances and confirm the API stays healthy (zone redundancy works).</li>
+<li>Add latency to SQL and confirm timeouts and retries behave, and alerts fire.</li>
+<li>Block Service Bus and confirm the outbox keeps accepting claims.</li>
+</ul>
+<p>Supported targets and faults change; check current Microsoft Learn docs for the fault library and service status. Start in non-production.</p>
+<h2>10. Well-Architected Framework: Reliability Pillar</h2>
+<p>The <strong>Azure Well-Architected Framework (WAF)</strong> has five pillars: Reliability, Security, Cost Optimization, Operational Excellence and Performance Efficiency. The Reliability pillar gives design principles, a checklist (identify critical flows, set targets, failure mode analysis, redundancy, scaling, self-healing, testing, monitoring) and service guides. The <strong>Well-Architected Review</strong> assessment and <strong>Azure Advisor</strong> reliability recommendations point out gaps such as single-instance plans or LRS storage in production. Use them as a periodic review, not a one-off.</p>
+<h2>11. DR Plan for the Claims Platform</h2>
+<p>RTO/RPO values are <strong>illustrative</strong>; the business sets real targets based on impact and cost.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Tier / config (prod)</th>
+<th>Zone failure</th>
+<th>Region failure</th>
+<th>RTO (illustrative)</th>
+<th>RPO (illustrative)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Claims API (<code>ca-claims-api</code>)</td>
+<td>Zone-redundant environment, min 3 replicas; warm standby in South India</td>
+<td>Automatic</td>
+<td>Front Door shifts to secondary</td>
+<td>&lt; 5 min zone / &lt; 30 min region</td>
+<td>0 (stateless)</td>
+</tr>
+<tr>
+<td>Azure SQL <code>TechNotesDb</code></td>
+<td>Zone-redundant; failover group to South India</td>
+<td>Automatic</td>
+<td>Failover group (auto or manual)</td>
+<td>&lt; 1 hour</td>
+<td>&lt; 5 min (async replication)</td>
+</tr>
+<tr>
+<td>Claim documents (<code>claim-documents</code>)</td>
+<td>RA-GZRS, versioning, soft delete 14 days</td>
+<td>Automatic</td>
+<td>Read from secondary; account failover if needed</td>
+<td>Reads: minutes; writes: &lt; 2 hours</td>
+<td>&lt; 15 min (async)</td>
+</tr>
+<tr>
+<td>Service Bus <code>sb-claims-prod</code></td>
+<td>Premium with zones; geo-replication or secondary namespace</td>
+<td>Automatic</td>
+<td>Promote/switch namespace; outbox replays</td>
+<td>&lt; 1 hour</td>
+<td>Minutes (or replay from outbox)</td>
+</tr>
+<tr>
+<td>Notifier Function/worker</td>
+<td>Deployed to both regions, disabled in secondary</td>
+<td>Automatic</td>
+<td>Enable in secondary</td>
+<td>&lt; 30 min</td>
+<td>Messages not yet replicated may be delayed</td>
+</tr>
+<tr>
+<td>Key Vault <code>kv-claims-prod</code></td>
+<td>Soft delete + purge protection; one vault per region</td>
+<td>Automatic</td>
+<td>Use regional vault / built-in failover (read)</td>
+<td>Minutes</td>
+<td>Secrets synced by IaC/pipeline</td>
+</tr>
+<tr>
+<td>App Configuration</td>
+<td>Replica in South India</td>
+<td>Automatic</td>
+<td>Provider fails over to replica</td>
+<td>Minutes</td>
+<td>Near zero</td>
+</tr>
+<tr>
+<td>Claims Portal (<code>swa-claims-portal</code>)</td>
+<td>Static Web Apps (globally distributed content)</td>
+<td>n/a</td>
+<td>Content served globally; API calls follow Front Door</td>
+<td>Minutes</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Infrastructure</td>
+<td>Bicep in Git, pipeline per region</td>
+<td>n/a</td>
+<td>Redeploy from pipeline</td>
+<td>Hours (cold)</td>
+<td>0</td>
+</tr>
+</tbody></table>
+<h2>12. Common Mistakes</h2>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Single instance in production</td>
+<td>At least 2 (3 for zone spread), zone redundancy on</td>
+</tr>
+<tr>
+<td>Liveness probe checks the database</td>
+<td>Liveness = process only; readiness = dependencies</td>
+</tr>
+<tr>
+<td>Retry loops around Azure SDK calls that already retry</td>
+<td>Tune SDK retry options instead</td>
+</tr>
+<tr>
+<td>Connection string uses server name, not failover group listener</td>
+<td>Use the listener</td>
+</tr>
+<tr>
+<td>Backups never test-restored</td>
+<td>Scheduled restore drills</td>
+</tr>
+<tr>
+<td>LRS storage for claim documents in production</td>
+<td>ZRS/GZRS with versioning and soft delete</td>
+</tr>
+<tr>
+<td>Assuming the secondary region has capacity and quota</td>
+<td>Pre-provision warm standby or reserve capacity; check quotas</td>
+</tr>
+<tr>
+<td>DR plan only in someone&#39;s head</td>
+<td>Written runbooks, practised drills</td>
+</tr>
+</tbody></table>
+<h2>13. Practice</h2>
+<ol>
+<li><strong>Composite SLA.</strong> Calculate the composite SLA for Front Door → App Service → Azure SQL → Service Bus using current published SLAs, then recalculate if Service Bus is taken off the critical path with an outbox.</li>
+<li><strong>Probes and shutdown.</strong> Add <code>/health/live</code> and <code>/health/ready</code> to the Claims API, configure them in Container Apps, and verify that stopping SQL makes the instance not-ready but does not restart it.</li>
+<li><strong>Resilience.</strong> Add <code>AddStandardResilienceHandler</code> to a partner <code>HttpClient</code>, configure <code>EnableRetryOnFailure</code> for EF Core, and set <code>BlobClientOptions.Retry</code>. Simulate failures with a fake handler that returns 503 twice.</li>
+<li><strong>Restore drill.</strong> Restore <code>TechNotesDb</code> to a point 10 minutes ago as <code>TechNotesDb-restored</code>, compare <code>SELECT COUNT(*) FROM Claims</code>, then delete the restored copy.</li>
+<li><strong>Failover group.</strong> In a test subscription, create a failover group to a second region, point the API at the listener, run a planned failover, and measure how long the API sees errors.
+<em>Hint:</em> <code>az sql failover-group set-primary</code> on the secondary server; watch Application Insights failures.</li>
+</ol>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Composite SLA = product of serial dependencies; redundancy and taking dependencies off the critical path raise it.</li>
+<li>RTO = how long you can be down; RPO = how much data you can lose. They drive architecture and cost.</li>
+<li>Use zone-redundant SKUs in production: App Service/Container Apps with ≥ 2–3 instances, zone-redundant SQL, ZRS/GZRS storage, Service Bus Premium.</li>
+<li>Autoscale by metrics, schedule or events (KEDA in Container Apps); watch database connection limits.</li>
+<li>Liveness checks the process; readiness checks dependencies; handle SIGTERM gracefully and make handlers idempotent.</li>
+<li>Retry transient faults with backoff and jitter in exactly one layer; Azure SDKs and EF Core have built-in retries.</li>
+<li>Backups: SQL PITR and LTR, Blob soft delete/versioning/PITR, Key Vault soft delete and purge protection; test restores.</li>
+<li>Multi-region: Front Door + SQL failover group listener + geo-redundant storage; active-passive is usually enough.</li>
+<li>Runbooks, drills and Chaos Studio turn a DR plan into a capability.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash">az storage account update -n stclaimsdocsprod -g rg-claims-prod --sku Standard_RAGZRS
+az monitor autoscale create -g rg-claims-prod --resource plan-claims-prod --resource-type Microsoft.Web/serverfarms --name as-claims-api --min-count 3 --max-count 10 --count 3
+az monitor autoscale rule create -g rg-claims-prod --autoscale-name as-claims-api --condition &quot;CpuPercentage &gt; 70 avg 10m&quot; --scale out 1
+az webapp config set -n app-claims-api-prod -g rg-claims-prod --generic-configurations &#39;{&quot;healthCheckPath&quot;: &quot;/health/ready&quot;}&#39;
+az sql db restore -g rg-claims-prod -s sql-claims-prod -n TechNotesDb --dest-name TechNotesDb-restored --time &quot;2026-12-08T10:30:00Z&quot;
+az sql db ltr-policy set -g rg-claims-prod -s sql-claims-prod -n TechNotesDb --weekly-retention P4W --monthly-retention P12M
+az sql failover-group create -n fog-claims -g rg-claims-prod -s sql-claims-prod --partner-server sql-claims-prod-sin --add-db TechNotesDb --failover-policy Automatic
+az sql failover-group set-primary -n fog-claims -g rg-claims-prod-sin -s sql-claims-prod-sin
+az lock create -n lock-sql -g rg-claims-prod --lock-type CanNotDelete --resource sql-claims-prod --resource-type Microsoft.Sql/servers
+</code></pre>
+<pre><code class="language-csharp">builder.Services.AddHttpClient&lt;PartnerHospitalClient&gt;().AddStandardResilienceHandler();
+o.UseSqlServer(cs, sql =&gt; sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null));
+new BlobClientOptions { Retry = { Mode = RetryMode.Exponential, MaxRetries = 5 } };
+builder.Services.Configure&lt;HostOptions&gt;(o =&gt; o.ShutdownTimeout = TimeSpan.FromSeconds(25));
+app.MapHealthChecks(&quot;/health/live&quot;, new() { Predicate = r =&gt; r.Tags.Contains(&quot;live&quot;) });
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> SLOs, RTO and RPO agreed with the business for each critical flow</li>
+<li><input disabled="" type="checkbox"> Production compute has ≥ 2–3 instances with zone redundancy</li>
+<li><input disabled="" type="checkbox"> SQL zone-redundant with failover group; app uses the listener</li>
+<li><input disabled="" type="checkbox"> Claim documents on ZRS/GZRS with versioning and soft delete</li>
+<li><input disabled="" type="checkbox"> Autoscale rules in and out (or KEDA rules) tested under load</li>
+<li><input disabled="" type="checkbox"> Liveness/readiness probes configured; graceful shutdown and idempotent handlers</li>
+<li><input disabled="" type="checkbox"> Retries in one layer with backoff, timeouts and circuit breakers</li>
+<li><input disabled="" type="checkbox"> Backup restore and region failover drills run on a schedule</li>
+<li><input disabled="" type="checkbox"> Runbooks written; alerts and Service Health notifications routed to on-call</li>
+<li><input disabled="" type="checkbox"> Resource locks on production data stores</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is the difference between RTO and RPO?</strong> RTO is the maximum acceptable downtime; RPO is the maximum acceptable data loss measured in time.</li>
+<li><strong>How do you compute a composite SLA?</strong> Multiply the availabilities of dependencies in series; parallel redundancy raises it.</li>
+<li><strong>What is an availability zone?</strong> A physically separate set of datacenters within a region with independent power, cooling and networking.</li>
+<li><strong>LRS vs ZRS vs GZRS?</strong> LRS: 3 copies in one datacenter; ZRS: across 3 zones; GZRS: ZRS plus async copies in the paired region.</li>
+<li><strong>How does Container Apps scale on queue length?</strong> With a KEDA scale rule (e.g. <code>azure-servicebus</code>) that adds replicas based on message count.</li>
+<li><strong>Liveness vs readiness probe?</strong> Liveness restarts a stuck process; readiness removes an instance from traffic until dependencies are ready. Do not put dependencies in liveness.</li>
+<li><strong>What happens on graceful shutdown in ASP.NET Core?</strong> SIGTERM triggers the host to stop accepting requests, cancel <code>stoppingToken</code> and wait up to <code>ShutdownTimeout</code> for in-flight work.</li>
+<li><strong>Why not add Polly retries around Azure SDK calls?</strong> The SDKs already retry; stacking retries multiplies attempts and causes retry storms. Tune SDK options.</li>
+<li><strong>What does <code>EnableRetryOnFailure</code> require for transactions?</strong> Wrapping user transactions in the execution strategy (<code>CreateExecutionStrategy().ExecuteAsync</code>).</li>
+<li><strong>What is SQL point-in-time restore?</strong> Restoring a database to any moment within the backup retention period as a new database.</li>
+<li><strong>What is an Azure SQL failover group?</strong> Geo-replication of databases to another region with stable read-write and read-only listener endpoints and group failover.</li>
+<li><strong>Active-passive vs active-active?</strong> Active-passive serves from one region and fails over; active-active serves from both but needs multi-write data handling, idempotency and more cost.</li>
+<li><strong>What does Azure Front Door do in DR?</strong> Global entry point that health-probes origins and routes traffic to healthy regions by priority or latency.</li>
+<li><strong>What is Azure Chaos Studio?</strong> A service for running controlled fault-injection experiments against Azure resources to validate resilience.</li>
+<li><strong>What is the Well-Architected Reliability pillar?</strong> Microsoft&#39;s guidance and checklist for designing resilient workloads: targets, redundancy, scaling, self-healing, testing and monitoring.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../azure/azure-developer-cli-azd-and-dotnet-aspire-on-azure/"><small>← Previous</small>Azure Developer CLI (azd) &amp; .NET Aspire on Azure</a>
+          <a class="next" href="../../azure/security-best-practices-on-azure/"><small>Next →</small>Security Best Practices on Azure</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

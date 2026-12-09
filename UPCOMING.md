@@ -10,14 +10,14 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 2. Git & GitHub
 3. ~~System Design~~ (done)
 4. Quizzes + Flashcards
-5. Azure for .NET Developers
+5. ~~Azure for .NET Developers~~ (done)
 
 ## New learning sections
 
 - [ ] 1. **Git & GitHub**: branching, rebase vs merge, conflicts, pull requests, GitHub Actions basics
 - [x] 2. **Design Patterns in C#** (done 2026-11-30, 36 topics): SOLID, creational / structural / behavioural patterns with real examples
 - [x] 3. **Entity Framework Core** (done 2026-12-01, 33 topics: EF Core 10 modelling, relationships, migrations, LINQ, change tracking, transactions, concurrency, filters, interceptors, performance, Dapper comparison, testing, capstone)
-- [ ] 4. **Azure for .NET Developers**: App Service, Azure SQL, Blob Storage, Key Vault, Functions, Service Bus, App Insights
+- [x] 4. **Azure for .NET Developers** (done 2026-12-09, 32 topics: Entra ID, managed identities, Key Vault, App Service, Functions, Container Apps, AKS, Azure SQL, Cosmos DB, Storage, Redis, Service Bus, Event Grid/Hubs, APIM, Static Web Apps, networking, App Insights, App Configuration, Bicep, CI/CD, azd/Aspire, reliability, security, AI services, Logic Apps, claims platform capstone, AZ-204 questions)
 - [ ] 5. **Docker & Kubernetes**: images, compose, volumes, then Kubernetes basics for .NET apps
 - [x] 6. **System Design** (done 2026-12-02, 40 topics: fundamentals, building blocks, distributed patterns, 10 case studies incl. a claims platform, interview practice)
 - [x] 7. **Data Structures & Algorithms in C#** (done 2026-12-02, 37 topics: Big-O to graphs and DP, practice problems on every page, patterns cheat sheet, mini collections library capstone)
@@ -80,6 +80,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] SQL Server (28 topics)
 - [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
 - [x] Projects (how-to guide + 15 project ideas)
+- [x] Azure for .NET Developers (32 topics, deploying the claims platform end to end)
 - [x] Security for Developers (32 topics, defensive, hardening the claims platform)
 - [x] Angular (35 topics, Claims Portal front end like the React section)
 - [x] JavaScript (39 topics, Node.js 24 and modern browsers)

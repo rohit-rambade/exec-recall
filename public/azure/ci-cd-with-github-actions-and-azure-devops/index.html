@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CI/CD with GitHub Actions &amp; Azure DevOps · Azure for .NET Developers · Exec Recall</title>
+  <meta name="description" content="Build, test and deploy the Claims platform automatically: pipeline stages, a GitHub Actions workflow for the Claims API, secretless Azure login with OIDC…">
+  <link rel="canonical" href="https://execrecall.vercel.app/azure/ci-cd-with-github-actions-and-azure-devops/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="CI/CD with GitHub Actions &amp; Azure DevOps · Azure for .NET Developers · Exec Recall">
+  <meta property="og:description" content="Build, test and deploy the Claims platform automatically: pipeline stages, a GitHub Actions workflow for the Claims API, secretless Azure login with OIDC…">
+  <meta property="og:url" content="https://execrecall.vercel.app/azure/ci-cd-with-github-actions-and-azure-devops/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="CI/CD with GitHub Actions &amp; Azure DevOps · Azure for .NET Developers · Exec Recall">
+  <meta name="twitter:description" content="Build, test and deploy the Claims platform automatically: pipeline stages, a GitHub Actions workflow for the Claims API, secretless Azure login with OIDC…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-09">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"Azure for .NET Developers","item":"https://execrecall.vercel.app/azure/"},{"@type":"ListItem","position":3,"name":"CI/CD with GitHub Actions & Azure DevOps","item":"https://execrecall.vercel.app/azure/ci-cd-with-github-actions-and-azure-devops/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CI/CD with GitHub Actions & Azure DevOps","description":"Build, test and deploy the Claims platform automatically: pipeline stages, a GitHub Actions workflow for the Claims API, secretless Azure login with OIDC…","url":"https://execrecall.vercel.app/azure/ci-cd-with-github-actions-and-azure-devops/","dateModified":"2026-12-09","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../security/">Security</a><a class="tech-tab active" href="../../azure/">Azure</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">AZ</span><span><h3>Azure for .NET Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../azure/introduction-to-azure-for-dotnet-developers/"><span>Introduction to Azure for .NET Developers</span></a></li><li><a href="../../azure/azure-fundamentals-subscriptions-resource-groups-and-resource-manager/"><span>Azure Fundamentals: Subscriptions, Resource Groups &amp; Resource Manager</span></a></li><li><a href="../../azure/tools-for-dotnet-developers/"><span>Tools for .NET Developers</span></a></li><li><a href="../../azure/cost-management-and-avoiding-surprise-bills/"><span>Cost Management &amp; Avoiding Surprise Bills</span></a></li><li><a href="../../azure/microsoft-entra-id-for-developers/"><span>Microsoft Entra ID for Developers</span></a></li><li><a href="../../azure/managed-identities-and-azure-rbac/"><span>Managed Identities &amp; Azure RBAC</span></a></li><li><a href="../../azure/azure-key-vault/"><span>Azure Key Vault</span></a></li><li><a href="../../azure/azure-app-service/"><span>Azure App Service</span></a></li><li><a href="../../azure/azure-functions/"><span>Azure Functions</span></a></li><li><a href="../../azure/azure-container-apps/"><span>Azure Container Apps</span></a></li><li><a href="../../azure/azure-kubernetes-service-aks-overview/"><span>Azure Kubernetes Service (AKS) Overview</span></a></li><li><a href="../../azure/choosing-a-compute-service/"><span>Choosing a Compute Service</span></a></li><li><a href="../../azure/azure-sql-database/"><span>Azure SQL Database</span></a></li><li><a href="../../azure/azure-cosmos-db/"><span>Azure Cosmos DB</span></a></li><li><a href="../../azure/azure-storage-blobs-queues-and-tables/"><span>Azure Storage: Blobs, Queues &amp; Tables</span></a></li><li><a href="../../azure/azure-cache-for-redis/"><span>Azure Cache for Redis</span></a></li><li><a href="../../azure/azure-service-bus/"><span>Azure Service Bus</span></a></li><li><a href="../../azure/event-grid-and-event-hubs/"><span>Event Grid &amp; Event Hubs</span></a></li><li><a href="../../azure/api-management/"><span>API Management</span></a></li><li><a href="../../azure/azure-static-web-apps/"><span>Azure Static Web Apps</span></a></li><li><a href="../../azure/networking-basics-for-developers/"><span>Networking Basics for Developers</span></a></li><li><a href="../../azure/application-insights-and-azure-monitor/"><span>Application Insights &amp; Azure Monitor</span></a></li><li><a href="../../azure/configuration-app-configuration-and-feature-flags/"><span>Configuration: App Configuration &amp; Feature Flags</span></a></li><li><a href="../../azure/infrastructure-as-code-with-bicep/"><span>Infrastructure as Code with Bicep</span></a></li><li><a href="../../azure/ci-cd-with-github-actions-and-azure-devops/" class="active"><span>CI/CD with GitHub Actions &amp; Azure DevOps</span></a></li><li><a href="../../azure/azure-developer-cli-azd-and-dotnet-aspire-on-azure/"><span>Azure Developer CLI (azd) &amp; .NET Aspire on Azure</span></a></li><li><a href="../../azure/reliability-scaling-and-disaster-recovery/"><span>Reliability, Scaling &amp; Disaster Recovery</span></a></li><li><a href="../../azure/security-best-practices-on-azure/"><span>Security Best Practices on Azure</span></a></li><li><a href="../../azure/azure-ai-services-for-dotnet-developers/"><span>Azure AI Services for .NET Developers</span></a></li><li><a href="../../azure/azure-logic-apps-and-integration-basics/"><span>Azure Logic Apps &amp; Integration Basics</span></a></li><li><a href="../../azure/capstone-deploying-the-claims-platform-to-azure/"><span>Capstone: Deploying the Claims Platform to Azure</span></a></li><li><a href="../../azure/az-204-and-azure-interview-questions/"><span>AZ-204 &amp; Azure Interview Questions</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../azure/">Azure for .NET Developers</a><span>/</span><span>CI/CD with GitHub Actions &amp; Azure DevOps</span></div>
+          <article class="md" id="md"><h1>CI/CD with GitHub Actions &amp; Azure DevOps</h1>
+<p>Build, test and deploy the Claims platform automatically: pipeline stages, a GitHub Actions workflow for the Claims API, secretless Azure login with OIDC workload identity federation, environments with approvals, Bicep <code>what-if</code> on pull requests, EF Core migrations against Azure SQL, slot deploy with smoke test and swap, the SPA on Static Web Apps, the Azure DevOps equivalent, and rollback.</p>
+<h2>1. Pipeline Stages</h2>
+<p>The Web API page &quot;Deployment&quot; shows a single workflow. A production pipeline separates concerns so each stage can fail fast and be reasoned about.</p>
+<pre><code class="language-mermaid">graph LR
+    A[&quot;Pull request&quot;] --&gt; B[&quot;Build and unit test&quot;]
+    B --&gt; C[&quot;Scan: deps, secrets, code&quot;]
+    C --&gt; D[&quot;Bicep what-if&quot;]
+    E[&quot;Merge to main&quot;] --&gt; F[&quot;Build, test, package&quot;]
+    F --&gt; G[&quot;Deploy infra&quot;]
+    G --&gt; H[&quot;Migrate DB&quot;]
+    H --&gt; I[&quot;Deploy to staging slot&quot;]
+    I --&gt; J[&quot;Smoke test&quot;]
+    J --&gt; K[&quot;Approval&quot;]
+    K --&gt; L[&quot;Swap to production&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What runs</th>
+<th>Fails when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Build</strong></td>
+<td><code>dotnet restore</code>, <code>dotnet build -c Release</code></td>
+<td>Compile errors, warnings-as-errors</td>
+</tr>
+<tr>
+<td><strong>Test</strong></td>
+<td>Unit tests, integration tests (Testcontainers), coverage</td>
+<td>Any test fails, coverage below gate</td>
+</tr>
+<tr>
+<td><strong>Scan</strong></td>
+<td>Dependency audit (<code>dotnet list package --vulnerable</code>), CodeQL, secret scanning, container image scan</td>
+<td>Known vulnerabilities, leaked secrets</td>
+</tr>
+<tr>
+<td><strong>Package</strong></td>
+<td><code>dotnet publish</code>, container image, EF migration bundle, Bicep build</td>
+<td>Packaging errors</td>
+</tr>
+<tr>
+<td><strong>Deploy</strong></td>
+<td>Infrastructure, database, app, front end, per environment</td>
+<td>Deployment errors, failed smoke tests</td>
+</tr>
+</tbody></table>
+<p><strong>Build once, deploy many.</strong> Build the artifact (zip or image) once, then promote the <em>same</em> artifact through dev, test and prod. Rebuilding per environment means production runs something that was never tested.</p>
+<h2>2. Secretless Login: OIDC Workload Identity Federation</h2>
+<p>The old way stored a service principal <strong>client secret</strong> in GitHub (<code>AZURE_CREDENTIALS</code> JSON). Secrets expire, leak and are hard to rotate.</p>
+<p><strong>Workload identity federation</strong> lets GitHub&#39;s OIDC token be exchanged for an Entra ID token. Azure trusts tokens from <code>https://token.actions.githubusercontent.com</code> whose <strong>subject</strong> matches a specific repository and branch, environment or pull request. No secret exists to steal.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant GH as GitHub Actions job
+    participant OIDC as GitHub OIDC provider
+    participant Entra as Microsoft Entra ID
+    participant ARM as Azure Resource Manager
+    GH-&gt;&gt;OIDC: Request ID token (id-token write)
+    OIDC--&gt;&gt;GH: JWT with sub repo and environment
+    GH-&gt;&gt;Entra: Exchange JWT for access token
+    Entra-&gt;&gt;Entra: Check federated credential issuer, subject, audience
+    Entra--&gt;&gt;GH: Azure access token (short-lived)
+    GH-&gt;&gt;ARM: Deploy with access token
+</code></pre>
+<p><strong>Set it up (user-assigned managed identity or app registration both work)</strong></p>
+<pre><code class="language-bash">RG=rg-claims-dev
+SUB=$(az account show --query id -o tsv)
+
+# Option A: a user-assigned managed identity as the deployment identity
+az identity create -n id-claims-deploy-dev -g $RG
+CLIENT_ID=$(az identity show -n id-claims-deploy-dev -g $RG --query clientId -o tsv)
+PRINCIPAL_ID=$(az identity show -n id-claims-deploy-dev -g $RG --query principalId -o tsv)
+
+# Trust deployments that run in the GitHub environment &quot;dev&quot; of one repository
+az identity federated-credential create \
+  --name gh-claims-env-dev \
+  --identity-name id-claims-deploy-dev -g $RG \
+  --issuer https://token.actions.githubusercontent.com \
+  --subject repo:contoso/claims-platform:environment:dev \
+  --audiences api://AzureADTokenExchange
+
+# Pull requests (for what-if) get their own credential, ideally a Reader-only identity
+#   --subject repo:contoso/claims-platform:pull_request
+# Branch-based subject (jobs without an environment):
+#   --subject repo:contoso/claims-platform:ref:refs/heads/main
+
+# Least privilege: Contributor on the resource group, plus the right to create role assignments
+# only if the Bicep creates them (Role Based Access Control Administrator with conditions, or User Access Administrator)
+az role assignment create --assignee-object-id $PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
+  --role Contributor --scope /subscriptions/$SUB/resourceGroups/$RG
+</code></pre>
+<pre><code class="language-bash"># Option B: app registration + service principal
+az ad app create --display-name sp-claims-deploy-prod
+az ad sp create --id &lt;appId&gt;
+az ad app federated-credential create --id &lt;appId&gt; --parameters &#39;{
+  &quot;name&quot;: &quot;gh-claims-env-prod&quot;,
+  &quot;issuer&quot;: &quot;https://token.actions.githubusercontent.com&quot;,
+  &quot;subject&quot;: &quot;repo:contoso/claims-platform:environment:prod&quot;,
+  &quot;audiences&quot;: [&quot;api://AzureADTokenExchange&quot;]
+}&#39;
+</code></pre>
+<p>Store <code>AZURE_CLIENT_ID</code>, <code>AZURE_TENANT_ID</code>, <code>AZURE_SUBSCRIPTION_ID</code> as GitHub <strong>variables</strong> (or environment secrets). They are identifiers, not secrets. The subject must match exactly; a mismatch gives <code>AADSTS70021: No matching federated identity record found</code>. Recent Entra versions also support flexible/claims-matching expressions for subjects; check current docs.</p>
+<p><strong>One identity per environment</strong> (<code>id-claims-deploy-dev</code>, <code>id-claims-deploy-prod</code>) means a compromised dev workflow cannot touch production.</p>
+<h2>3. GitHub Actions Workflow for the Claims API</h2>
+<pre><code class="language-yaml"># .github/workflows/claims-api.yml
+name: Claims API
+
+on:
+  pull_request:
+    branches: [main]
+    paths: [&#39;src/**&#39;, &#39;tests/**&#39;, &#39;infra/**&#39;, &#39;.github/workflows/claims-api.yml&#39;]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write            # required for OIDC
+  pull-requests: write       # to comment what-if output on PRs
+
+concurrency:
+  group: claims-api-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == &#39;pull_request&#39; }}
+
+env:
+  DOTNET_VERSION: &#39;10.0.x&#39;
+  API_PROJECT: src/ClaimsApi/ClaimsApi.csproj
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache: true
+          cache-dependency-path: &#39;**/packages.lock.json&#39;
+
+      - run: dotnet restore --locked-mode
+      - run: dotnet build --no-restore -c Release -warnaserror
+      - run: dotnet test --no-build -c Release --logger trx --collect:&quot;XPlat Code Coverage&quot;
+
+      - name: Vulnerable packages
+        run: |
+          dotnet list package --vulnerable --include-transitive 2&gt;&amp;1 | tee vuln.txt
+          ! grep -q -i &quot;has the following vulnerable packages&quot; vuln.txt
+
+      - name: Publish API
+        run: dotnet publish ${{ env.API_PROJECT }} -c Release -o out/api -p:Version=1.4.${{ github.run_number }}
+
+      - name: EF Core migration bundle and idempotent script
+        run: |
+          dotnet tool install --global dotnet-ef
+          dotnet ef migrations bundle --project ${{ env.API_PROJECT }} -r linux-x64 --self-contained -o out/db/efbundle --force
+          dotnet ef migrations script --project ${{ env.API_PROJECT }} --idempotent -o out/db/migrate.sql
+
+      - name: Build Bicep
+        run: az bicep build --file infra/main.bicep --outdir out/infra
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claims-api
+          path: out/
+          retention-days: 14
+
+  infra-whatif:
+    if: github.event_name == &#39;pull_request&#39;
+    needs: build
+    runs-on: ubuntu-latest
+    environment: dev-readonly          # federated credential for a Reader identity
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: what-if
+        run: |
+          az deployment group what-if -g rg-claims-dev \
+            --template-file infra/main.bicep --parameters infra/main.dev.bicepparam \
+            --no-pretty-print &gt; whatif.json
+          az deployment group what-if -g rg-claims-dev \
+            --template-file infra/main.bicep --parameters infra/main.dev.bicepparam &gt; whatif.txt
+      - name: Comment on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = require(&#39;fs&#39;).readFileSync(&#39;whatif.txt&#39;, &#39;utf8&#39;).slice(0, 60000);
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number,
+              body: &#39;### Bicep what-if (dev)\n```\n&#39; + body + &#39;\n```&#39; });
+
+  deploy-dev:
+    if: github.ref == &#39;refs/heads/main&#39; &amp;&amp; github.event_name != &#39;pull_request&#39;
+    needs: build
+    uses: ./.github/workflows/deploy-api.yml
+    with:
+      environment: dev
+      resource-group: rg-claims-dev
+      app-name: app-claims-api-dev
+    secrets: inherit
+
+  deploy-prod:
+    needs: deploy-dev
+    uses: ./.github/workflows/deploy-api.yml
+    with:
+      environment: prod                # has required reviewers configured
+      resource-group: rg-claims-prod
+      app-name: app-claims-api-prod
+    secrets: inherit
+</code></pre>
+<p><code>dev-readonly</code>, <code>dev</code> and <code>prod</code> are GitHub environments, each with its own <code>AZURE_CLIENT_ID</code> variable pointing at a different identity. Action major versions change over time; pin to current versions or commit SHAs.</p>
+<h2>4. Reusable Deploy Workflow: Infra, Migrations, Slot, Smoke Test, Swap</h2>
+<pre><code class="language-yaml"># .github/workflows/deploy-api.yml
+name: Deploy Claims API
+
+on:
+  workflow_call:
+    inputs:
+      environment:    { type: string, required: true }
+      resource-group: { type: string, required: true }
+      app-name:       { type: string, required: true }
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: https://${{ inputs.app-name }}.azurewebsites.net
+    steps:
+      - uses: actions/checkout@v4          # for infra/*.bicepparam
+      - uses: actions/download-artifact@v4
+        with: { name: claims-api, path: out }
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # 1. Infrastructure (idempotent; no change when nothing changed)
+      - name: Deploy Bicep
+        run: |
+          az deployment group create -g ${{ inputs.resource-group }} \
+            -n claims-${{ github.run_number }} \
+            --template-file infra/main.bicep \
+            --parameters infra/main.${{ inputs.environment }}.bicepparam
+
+      # 2. Database: the deploy identity is an Entra user in the DB with DDL rights.
+      #    After azure/login, &quot;Active Directory Default&quot; picks up the Azure CLI credential.
+      - name: Apply EF Core migrations
+        env:
+          MIGRATIONS_CS: &gt;-
+            Server=tcp:${{ vars.SQL_SERVER_FQDN }},1433;Database=TechNotesDb;
+            Authentication=Active Directory Default;Encrypt=True;
+        run: |
+          chmod +x out/db/efbundle
+          ./out/db/efbundle --connection &quot;$MIGRATIONS_CS&quot;
+
+      # Alternative: run the reviewed idempotent script
+      # - uses: azure/sql-action@v2
+      #   with:
+      #     connection-string: ${{ secrets.SQL_DEPLOY_CS }}   # Entra auth variant
+      #     path: out/db/migrate.sql
+
+      # 3. App: deploy to the staging slot
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ inputs.app-name }}
+          slot-name: staging
+          package: out/api
+
+      # 4. Smoke test the staging slot
+      - name: Smoke test
+        run: |
+          base=https://${{ inputs.app-name }}-staging.azurewebsites.net
+          curl --fail --retry 10 --retry-delay 6 --retry-all-errors &quot;$base/health/ready&quot;
+          curl --fail &quot;$base/api/version&quot;
+
+      # 5. Swap staging into production (warm-up happens before the switch)
+      - name: Swap
+        run: |
+          az webapp deployment slot swap -g ${{ inputs.resource-group }} \
+            -n ${{ inputs.app-name }} --slot staging --target-slot production
+
+      - name: Post-swap check
+        run: curl --fail --retry 5 --retry-delay 5 https://${{ inputs.app-name }}.azurewebsites.net/health/ready
+</code></pre>
+<p><strong>Notes on the migration step</strong></p>
+<ul>
+<li>The SQL firewall must allow the runner (temporarily add its IP, or use a self-hosted runner inside the VNet for private SQL). Hosted runner IPs change.</li>
+<li>The <strong>deploy identity</strong> (<code>id-claims-deploy-prod</code>) needs a database user with schema-change rights; the <strong>runtime identity</strong> (<code>id-claims-api</code>) gets only read/write. Never give the app DDL rights.</li>
+<li>Migrations must be <strong>backward compatible</strong> (expand/contract): after the migration, the <em>old</em> code is still serving production until the swap.</li>
+<li>Hostnames: newer App Service apps may get unique default hostnames with a random suffix and region (<code>&lt;name&gt;-&lt;hash&gt;.&lt;region&gt;.azurewebsites.net</code>). Read the hostname from <code>az webapp show --query defaultHostName</code> rather than assuming.</li>
+</ul>
+<p><strong>Deploying to Container Apps instead of App Service</strong></p>
+<pre><code class="language-yaml">      - name: Build and push image (ACR, identity-based)
+        run: |
+          az acr login -n acrclaimsdev
+          docker build -t acrclaimsdev.azurecr.io/claims-api:${{ github.sha }} .
+          docker push acrclaimsdev.azurecr.io/claims-api:${{ github.sha }}
+
+      - name: Deploy new revision with 0% traffic
+        run: |
+          az containerapp update -n ca-claims-api -g ${{ inputs.resource-group }} \
+            --image acrclaimsdev.azurecr.io/claims-api:${{ github.sha }} \
+            --revision-suffix r${{ github.run_number }}
+          # In multiple-revision mode: test the revision URL, then shift traffic
+          az containerapp ingress traffic set -n ca-claims-api -g ${{ inputs.resource-group }} \
+            --revision-weight ca-claims-api--r${{ github.run_number }}=100
+</code></pre>
+<p>The <code>azure/container-apps-deploy-action</code> can also build and deploy in one step. See &quot;Azure Container Apps&quot; for revision modes.</p>
+<h2>5. Environments with Required Reviewers</h2>
+<p>GitHub <strong>environments</strong> (repository Settings → Environments) add:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Required reviewers</td>
+<td>Someone from <code>claims-leads</code> must approve before the <code>prod</code> job starts</td>
+</tr>
+<tr>
+<td>Wait timer</td>
+<td>Delay production deploys (for example 15 minutes after dev)</td>
+</tr>
+<tr>
+<td>Deployment branches/tags</td>
+<td>Only <code>main</code> (or release tags) can deploy to <code>prod</code></td>
+</tr>
+<tr>
+<td>Environment variables/secrets</td>
+<td>Different <code>AZURE_CLIENT_ID</code>, resource names per environment</td>
+</tr>
+<tr>
+<td>Prevent self-review</td>
+<td>The person who triggered the run cannot approve it (check availability for your plan)</td>
+</tr>
+</tbody></table>
+<p>The federated credential subject <code>repo:contoso/claims-platform:environment:prod</code> means <strong>only jobs that run in the <code>prod</code> environment</strong> can obtain the production token, so the approval gate is also a security boundary.</p>
+<h2>6. Deploying the SPA to Static Web Apps</h2>
+<pre><code class="language-yaml"># .github/workflows/claims-portal.yml
+name: Claims Portal
+on:
+  push:
+    branches: [main]
+    paths: [&#39;portal/**&#39;]
+  pull_request:
+    paths: [&#39;portal/**&#39;]
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: portal/package-lock.json }
+      - run: npm ci &amp;&amp; npm run build -- --configuration production
+        working-directory: portal
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Fetch the deployment token at run time instead of storing it in GitHub
+      - name: Get SWA token
+        id: swa
+        run: |
+          token=$(az staticwebapp secrets list -n swa-claims-portal --query properties.apiKey -o tsv)
+          echo &quot;::add-mask::$token&quot;
+          echo &quot;token=$token&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          action: upload
+          app_location: portal/dist/claims-portal/browser   # prebuilt output (Angular 17+ layout)
+          skip_app_build: true
+          output_location: &#39;&#39;
+</code></pre>
+<p>Static Web Apps creates <strong>preview environments</strong> for pull requests automatically when the workflow runs on <code>pull_request</code> (close the PR to delete them). See &quot;Azure Static Web Apps&quot;.</p>
+<h2>7. Azure DevOps Pipelines Equivalent (Briefly)</h2>
+<p>Azure DevOps uses <strong>service connections</strong> to reach Azure. Create an &quot;Azure Resource Manager&quot; service connection with <strong>workload identity federation</strong> (the recommended option; it replaces client secrets the same way OIDC does in GitHub).</p>
+<pre><code class="language-yaml"># azure-pipelines.yml
+trigger:
+  branches: { include: [ main ] }
+pr:
+  branches: { include: [ main ] }
+
+variables:
+  dotnetVersion: &#39;10.0.x&#39;
+  azureServiceConnection: &#39;sc-claims-prod-wif&#39;     # workload identity federation
+
+stages:
+- stage: Build
+  jobs:
+  - job: build
+    pool: { vmImage: ubuntu-latest }
+    steps:
+    - task: UseDotNet@2
+      inputs: { version: $(dotnetVersion) }
+    - script: dotnet restore &amp;&amp; dotnet build -c Release --no-restore
+    - script: dotnet test -c Release --no-build --logger trx
+    - task: PublishTestResults@2
+      inputs: { testResultsFormat: VSTest, testResultsFiles: &#39;**/*.trx&#39; }
+    - script: dotnet publish src/ClaimsApi -c Release -o $(Build.ArtifactStagingDirectory)/api
+    - publish: $(Build.ArtifactStagingDirectory)/api
+      artifact: api
+
+- stage: DeployProd
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables[&#39;Build.SourceBranch&#39;], &#39;refs/heads/main&#39;))
+  jobs:
+  - deployment: deploy
+    environment: claims-prod              # approvals and checks configured on the environment
+    pool: { vmImage: ubuntu-latest }
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: AzureCLI@2
+            displayName: Bicep deploy
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az deployment group create -g rg-claims-prod \
+                  --template-file $(Pipeline.Workspace)/s/infra/main.bicep \
+                  --parameters $(Pipeline.Workspace)/s/infra/main.prod.bicepparam
+          - task: AzureWebApp@1
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              appType: webAppLinux
+              appName: app-claims-api-prod
+              deployToSlotOrASE: true
+              resourceGroupName: rg-claims-prod
+              slotName: staging
+              package: $(Pipeline.Workspace)/api
+          - task: AzureAppServiceManage@0
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              action: Swap Slots
+              webAppName: app-claims-api-prod
+              resourceGroupName: rg-claims-prod
+              sourceSlot: staging
+</code></pre>
+<p>A deployment job does not check out source by default; add <code>- checkout: self</code> if it needs the Bicep files, or publish <code>infra/</code> as an artifact.</p>
+<table>
+<thead>
+<tr>
+<th>GitHub Actions</th>
+<th>Azure DevOps</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Workflow, job, step</td>
+<td>Pipeline, stage, job, step/task</td>
+</tr>
+<tr>
+<td><code>azure/login</code> with OIDC</td>
+<td>Service connection with workload identity federation</td>
+</tr>
+<tr>
+<td>Environment with required reviewers</td>
+<td>Environment with approvals and checks</td>
+</tr>
+<tr>
+<td>Reusable workflow (<code>workflow_call</code>)</td>
+<td>Templates (<code>template: deploy.yml</code>)</td>
+</tr>
+<tr>
+<td>Artifacts (<code>upload-artifact</code>)</td>
+<td>Pipeline artifacts (<code>publish</code>)</td>
+</tr>
+<tr>
+<td>Repository/environment variables</td>
+<td>Variable groups (can link to Key Vault)</td>
+</tr>
+</tbody></table>
+<h2>8. Rollback Strategies</h2>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How</th>
+<th>Speed</th>
+<th>Caveat</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Swap back</strong> (App Service)</td>
+<td>Swap production and staging again; the previous version is still in staging</td>
+<td>Seconds</td>
+<td>Only until the next deploy overwrites staging</td>
+</tr>
+<tr>
+<td><strong>Shift traffic</strong> (Container Apps)</td>
+<td>Set traffic back to the previous revision</td>
+<td>Seconds</td>
+<td>Keep old revisions active (multiple-revision mode)</td>
+</tr>
+<tr>
+<td><strong>Redeploy previous artifact</strong></td>
+<td>Re-run the deploy workflow for an older run or tag</td>
+<td>Minutes</td>
+<td>Requires immutable, retained artifacts</td>
+</tr>
+<tr>
+<td><strong>Feature flag off</strong></td>
+<td>Turn off <code>AutoApproveSmallClaims</code> in App Configuration</td>
+<td>Seconds</td>
+<td>Only for code behind a flag (see &quot;Configuration: App Configuration &amp; Feature Flags&quot;)</td>
+</tr>
+<tr>
+<td><strong>Roll forward</strong></td>
+<td>Fix and deploy quickly</td>
+<td>Minutes</td>
+<td>Needs a fast, trusted pipeline</td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td>Expand/contract means old code still works; avoid down-migrations in production</td>
+<td>n/a</td>
+<td>Destructive migrations cannot be undone by code rollback; restore with PITR as last resort</td>
+</tr>
+</tbody></table>
+<p>Rehearse rollback. A rollback you have never practised is a theory.</p>
+<h2>9. Secrets and Least Privilege in Pipelines</h2>
+<ul>
+<li>No client secrets: OIDC / workload identity federation everywhere.</li>
+<li>One deploy identity per environment, scoped to that environment&#39;s resource group.</li>
+<li>Pull-request jobs use a <strong>Reader</strong> identity (what-if only). Workflows triggered from forks do not get secrets or <code>id-token</code> by default; keep it that way.</li>
+<li>The deploy identity creates role assignments only if needed, with constrained delegation (Role Based Access Control Administrator with conditions) rather than Owner.</li>
+<li>Set <code>permissions:</code> at the top of each workflow; default to <code>contents: read</code>.</li>
+<li>Pin third-party actions to commit SHAs; enable Dependabot for actions.</li>
+<li>Mask any value fetched at run time (<code>::add-mask::</code>); never <code>echo</code> tokens.</li>
+<li>Protect <code>main</code> with required reviews and status checks so nobody bypasses the pipeline.</li>
+</ul>
+<p>For supply-chain security, artifact signing, SBOMs and pipeline threat models, see the Security page &quot;DevSecOps &amp; CI/CD Security&quot;.</p>
+<h2>10. Common Mistakes</h2>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Storing <code>AZURE_CREDENTIALS</code> with a client secret</td>
+<td>Federated credentials with <code>azure/login</code> and <code>id-token: write</code></td>
+</tr>
+<tr>
+<td>Missing <code>id-token: write</code></td>
+<td>Login fails with an OIDC token error</td>
+</tr>
+<tr>
+<td>Subject mismatch (branch vs environment)</td>
+<td>Match the job&#39;s context exactly: <code>environment:prod</code> when the job uses <code>environment: prod</code></td>
+</tr>
+<tr>
+<td>Rebuilding per environment</td>
+<td>Build once, promote the artifact</td>
+</tr>
+<tr>
+<td>App runtime identity applies migrations</td>
+<td>Separate deploy identity with DDL rights</td>
+</tr>
+<tr>
+<td>Non-backward-compatible migration before swap</td>
+<td>Expand/contract</td>
+</tr>
+<tr>
+<td>Swapping without a smoke test</td>
+<td>Health and version checks on the staging slot first</td>
+</tr>
+<tr>
+<td>One Owner identity for all environments</td>
+<td>Per-environment, least-privilege identities</td>
+</tr>
+</tbody></table>
+<h2>11. Practice</h2>
+<ol>
+<li><strong>OIDC login.</strong> Create <code>id-claims-deploy-dev</code> with a federated credential for <code>environment:dev</code>, and a workflow that runs <code>az group show -n rg-claims-dev</code>. Break the subject on purpose and read the error.</li>
+<li><strong>Build once.</strong> Write a build job that publishes the API, a migration bundle and compiled Bicep as one artifact; download it in a deploy job.</li>
+<li><strong>what-if on PR.</strong> Add a job that runs <code>az deployment group what-if</code> on pull requests with a Reader identity and comments the output.
+<em>Hint:</em> Reader is enough for what-if in most cases; some resource providers need more. Test it.</li>
+<li><strong>Slot deployment.</strong> Deploy to the <code>staging</code> slot, smoke test <code>/health/ready</code>, swap, then practise rolling back by swapping again.</li>
+<li><strong>Azure DevOps.</strong> Recreate the build stage in Azure DevOps with a workload identity federation service connection and an environment approval.</li>
+</ol>
+<h2>12. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Stages: build, test, scan, package, deploy; build once and promote the same artifact.</li>
+<li>OIDC workload identity federation removes stored Azure secrets; the federated credential trusts a specific issuer, subject and audience.</li>
+<li>GitHub environments add required reviewers, branch rules and per-environment identities; the subject ties the Azure token to the environment.</li>
+<li>Pull requests: build, test, scan and Bicep <code>what-if</code>; main: deploy infra, migrate, deploy to slot, smoke test, swap.</li>
+<li>Run migrations with a separate deploy identity using an idempotent script or bundle; keep them backward compatible.</li>
+<li>Static Web Apps deploys with a deployment token that can be fetched at run time after OIDC login.</li>
+<li>Azure DevOps uses service connections with workload identity federation and environments with approvals.</li>
+<li>Rollback options: swap back, traffic shift, redeploy artifact, feature flag off, roll forward.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-bash">az identity federated-credential create --name gh-env-prod --identity-name id-claims-deploy-prod -g rg-claims-prod \
+  --issuer https://token.actions.githubusercontent.com \
+  --subject repo:contoso/claims-platform:environment:prod --audiences api://AzureADTokenExchange
+az deployment group what-if -g rg-claims-dev --template-file infra/main.bicep --parameters infra/main.dev.bicepparam
+dotnet ef migrations bundle --project src/ClaimsApi -r linux-x64 --self-contained -o efbundle --force
+dotnet ef migrations script --idempotent -o migrate.sql
+az webapp deployment slot swap -g rg-claims-prod -n app-claims-api-prod --slot staging --target-slot production
+az containerapp ingress traffic set -n ca-claims-api -g rg-claims-prod --revision-weight ca-claims-api--r42=100
+az staticwebapp secrets list -n swa-claims-portal --query properties.apiKey -o tsv
+</code></pre>
+<pre><code class="language-yaml">permissions: { contents: read, id-token: write }
+- uses: azure/login@v2
+  with:
+    client-id: ${{ vars.AZURE_CLIENT_ID }}
+    tenant-id: ${{ vars.AZURE_TENANT_ID }}
+    subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> No Azure client secrets in GitHub or Azure DevOps; federated credentials only</li>
+<li><input disabled="" type="checkbox"> Separate deploy identities per environment with least privilege</li>
+<li><input disabled="" type="checkbox"> PRs run build, tests, vulnerability scan and Bicep what-if</li>
+<li><input disabled="" type="checkbox"> One artifact built per commit and promoted through environments</li>
+<li><input disabled="" type="checkbox"> Production environment requires reviewers and only deploys from <code>main</code></li>
+<li><input disabled="" type="checkbox"> Migrations run by the deploy identity, idempotent and backward compatible</li>
+<li><input disabled="" type="checkbox"> Staging slot or zero-traffic revision, smoke test, then swap/shift</li>
+<li><input disabled="" type="checkbox"> Rollback procedure documented and rehearsed</li>
+<li><input disabled="" type="checkbox"> Actions pinned and updated by Dependabot; workflow <code>permissions</code> set explicitly</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is CI vs CD?</strong> CI builds and tests every change automatically; CD automatically deploys validated builds to environments, often with approvals for production.</li>
+<li><strong>Why &quot;build once, deploy many&quot;?</strong> So the artifact tested in lower environments is exactly what reaches production.</li>
+<li><strong>What is workload identity federation?</strong> Trusting an external OIDC token (GitHub, Azure DevOps) in Entra ID so a pipeline gets short-lived Azure tokens without stored secrets.</li>
+<li><strong>What does the federated credential subject contain?</strong> The repository plus the context, such as <code>ref:refs/heads/main</code>, <code>environment:prod</code> or <code>pull_request</code>.</li>
+<li><strong>Why is <code>id-token: write</code> needed?</strong> It allows the job to request a GitHub OIDC token for the exchange.</li>
+<li><strong>How do GitHub environments improve security?</strong> Required reviewers and branch rules gate the job, and per-environment credentials mean only approved jobs can get production tokens.</li>
+<li><strong>How do you review infrastructure changes?</strong> Run Bicep <code>what-if</code> in the pull request and post the output for reviewers.</li>
+<li><strong>How should EF Core migrations run in CI/CD?</strong> As an idempotent script or migration bundle, by a separate deploy identity, before the app deploy, and backward compatible.</li>
+<li><strong>Why deploy to a staging slot?</strong> To warm up and smoke test the new version, then swap with no downtime and swap back to roll back.</li>
+<li><strong>How does Container Apps do blue/green?</strong> Deploy a new revision with zero traffic in multiple-revision mode, test its URL, then shift traffic weights.</li>
+<li><strong>How do you deploy a SPA to Static Web Apps without storing its token?</strong> Log in with OIDC and fetch the deployment token with <code>az staticwebapp secrets list</code> at run time.</li>
+<li><strong>What is an Azure DevOps service connection?</strong> A stored, scoped connection to Azure used by tasks; use workload identity federation instead of secrets.</li>
+<li><strong>What permissions should a PR workflow have?</strong> Read-only: <code>contents: read</code>, a Reader identity for what-if, no production access.</li>
+<li><strong>How do you roll back a bad release?</strong> Swap back or shift traffic, turn off the feature flag, or redeploy the previous artifact; avoid database down-migrations.</li>
+<li><strong>Why separate deploy and runtime identities?</strong> The runtime app should not have DDL or infrastructure rights; separating them limits blast radius.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../azure/infrastructure-as-code-with-bicep/"><small>← Previous</small>Infrastructure as Code with Bicep</a>
+          <a class="next" href="../../azure/azure-developer-cli-azd-and-dotnet-aspire-on-azure/"><small>Next →</small>Azure Developer CLI (azd) &amp; .NET Aspire on Azure</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
