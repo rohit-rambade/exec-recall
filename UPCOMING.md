@@ -14,7 +14,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 
 ## New learning sections
 
-- [ ] 1. **Git & GitHub**: branching, rebase vs merge, conflicts, pull requests, GitHub Actions basics
+- [ ] 1. **Git & GitHub**: branching, rebase vs merge, conflicts, pull requests, GitHub Actions basics (32-topic list drafted 2026-12-09, not started)
 - [x] 2. **Design Patterns in C#** (done 2026-11-30, 36 topics): SOLID, creational / structural / behavioural patterns with real examples
 - [x] 3. **Entity Framework Core** (done 2026-12-01, 33 topics: EF Core 10 modelling, relationships, migrations, LINQ, change tracking, transactions, concurrency, filters, interceptors, performance, Dapper comparison, testing, capstone)
 - [x] 4. **Azure for .NET Developers** (done 2026-12-09, 32 topics: Entra ID, managed identities, Key Vault, App Service, Functions, Container Apps, AKS, Azure SQL, Cosmos DB, Storage, Redis, Service Bus, Event Grid/Hubs, APIM, Static Web Apps, networking, App Insights, App Configuration, Bicep, CI/CD, azd/Aspire, reliability, security, AI services, Logic Apps, claims platform capstone, AZ-204 questions)
@@ -29,7 +29,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [ ] 11. **Microservices & Messaging (deep dive)**: RabbitMQ, Kafka, sagas, event sourcing
 - [x] 12. **Security for Developers** (done 2026-12-08, 32 topics: OWASP Top 10, injection, XSS, CSRF/CORS, access control, SSRF, auth, JWT, OAuth/OIDC, crypto, secrets, PII/PHI, secure ASP.NET Core, supply chain, testing, DevSecOps, claims platform capstone)
 - [ ] 13. **LINQ & SQL Practice Problems**: a large exercise bank with solutions
-- [ ] 14. **AI for .NET Developers**: LLM APIs from C#, Semantic Kernel, RAG basics, vector search in SQL Server 2025
+- [x] 14. **AI Engineering for .NET Developers** (done 2026-12-10, 34 topics: beginner roadmap, how LLMs work, Microsoft.Extensions.AI, prompting, structured output, embeddings, vector databases, RAG, documents, tools, MCP, agents, memory, evaluation, safety, responsible AI, cost, observability, Azure deployment, front end, local models, ML.NET, fine-tuning, multimodal, coding assistants, Claims Assistant capstone, interview questions)
 
 ## Interview preparation
 
@@ -80,6 +80,7 @@ Private backlog for Rohit and Claude. This file is NOT part of the website: only
 - [x] SQL Server (28 topics)
 - [x] ASP.NET Core Web API (39 topics, incl. gRPC, GraphQL, Aspire, Capstone)
 - [x] Projects (how-to guide + 15 project ideas)
+- [x] AI Engineering for .NET Developers (34 topics, beginner roadmap to a production Claims Assistant)
 - [x] Azure for .NET Developers (32 topics, deploying the claims platform end to end)
 - [x] Security for Developers (32 topics, defensive, hardening the claims platform)
 - [x] Angular (35 topics, Claims Portal front end like the React section)

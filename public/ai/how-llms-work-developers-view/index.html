@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How LLMs Work (Developer&#39;s View) · AI Engineering for .NET Developers · Exec Recall</title>
+  <meta name="description" content="What actually happens between sending a prompt and getting text back: tokens, the context window, next-token prediction, sampling settings, message roles…">
+  <link rel="canonical" href="https://execrecall.vercel.app/ai/how-llms-work-developers-view/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="How LLMs Work (Developer&#39;s View) · AI Engineering for .NET Developers · Exec Recall">
+  <meta property="og:description" content="What actually happens between sending a prompt and getting text back: tokens, the context window, next-token prediction, sampling settings, message roles…">
+  <meta property="og:url" content="https://execrecall.vercel.app/ai/how-llms-work-developers-view/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="How LLMs Work (Developer&#39;s View) · AI Engineering for .NET Developers · Exec Recall">
+  <meta name="twitter:description" content="What actually happens between sending a prompt and getting text back: tokens, the context window, next-token prediction, sampling settings, message roles…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-10">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"AI Engineering for .NET Developers","item":"https://execrecall.vercel.app/ai/"},{"@type":"ListItem","position":3,"name":"How LLMs Work (Developer's View)","item":"https://execrecall.vercel.app/ai/how-llms-work-developers-view/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How LLMs Work (Developer's View)","description":"What actually happens between sending a prompt and getting text back: tokens, the context window, next-token prediction, sampling settings, message roles…","url":"https://execrecall.vercel.app/ai/how-llms-work-developers-view/","dateModified":"2026-12-10","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../security/">Security</a><a class="tech-tab" href="../../azure/">Azure</a><a class="tech-tab active" href="../../ai/">AI</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">AI</span><span><h3>AI Engineering for .NET Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../ai/the-ai-engineer-roadmap-for-dotnet-developers/"><span>The AI Engineer Roadmap for .NET Developers</span></a></li><li><a href="../../ai/ai-ml-deep-learning-and-llms-explained-simply/"><span>AI, ML, Deep Learning &amp; LLMs Explained Simply</span></a></li><li><a href="../../ai/how-llms-work-developers-view/" class="active"><span>How LLMs Work (Developer&#39;s View)</span></a></li><li><a href="../../ai/setting-up-keys-models-and-local-ai/"><span>Setting Up: Keys, Models &amp; Local AI</span></a></li><li><a href="../../ai/your-first-chat-app-with-microsoft-extensions-ai/"><span>Your First Chat App with Microsoft.Extensions.AI</span></a></li><li><a href="../../ai/prompt-engineering-fundamentals/"><span>Prompt Engineering Fundamentals</span></a></li><li><a href="../../ai/structured-output/"><span>Structured Output</span></a></li><li><a href="../../ai/adding-ai-to-an-aspnet-core-api/"><span>Adding AI to an ASP.NET Core API</span></a></li><li><a href="../../ai/embeddings-and-semantic-search/"><span>Embeddings &amp; Semantic Search</span></a></li><li><a href="../../ai/vector-databases/"><span>Vector Databases</span></a></li><li><a href="../../ai/retrieval-augmented-generation-rag/"><span>Retrieval-Augmented Generation (RAG)</span></a></li><li><a href="../../ai/better-rag/"><span>Better RAG</span></a></li><li><a href="../../ai/working-with-documents/"><span>Working with Documents</span></a></li><li><a href="../../ai/function-calling-tools/"><span>Function Calling (Tools)</span></a></li><li><a href="../../ai/model-context-protocol-mcp/"><span>Model Context Protocol (MCP)</span></a></li><li><a href="../../ai/ai-agents-explained/"><span>AI Agents Explained</span></a></li><li><a href="../../ai/building-agents-in-dotnet/"><span>Building Agents in .NET</span></a></li><li><a href="../../ai/multi-agent-workflows-and-orchestration/"><span>Multi-Agent Workflows &amp; Orchestration</span></a></li><li><a href="../../ai/memory-and-conversation-state/"><span>Memory &amp; Conversation State</span></a></li><li><a href="../../ai/evaluating-ai-apps/"><span>Evaluating AI Apps</span></a></li><li><a href="../../ai/ai-safety-and-security/"><span>AI Safety &amp; Security</span></a></li><li><a href="../../ai/responsible-ai-and-privacy/"><span>Responsible AI &amp; Privacy</span></a></li><li><a href="../../ai/cost-latency-and-performance/"><span>Cost, Latency &amp; Performance</span></a></li><li><a href="../../ai/observability-for-ai-apps/"><span>Observability for AI Apps</span></a></li><li><a href="../../ai/deploying-ai-apps-to-azure/"><span>Deploying AI Apps to Azure</span></a></li><li><a href="../../ai/building-an-ai-front-end/"><span>Building an AI Front End</span></a></li><li><a href="../../ai/running-models-locally-and-small-models/"><span>Running Models Locally &amp; Small Models</span></a></li><li><a href="../../ai/classic-machine-learning-with-mldotnet/"><span>Classic Machine Learning with ML.NET</span></a></li><li><a href="../../ai/fine-tuning-vs-rag-vs-prompting/"><span>Fine-Tuning vs RAG vs Prompting</span></a></li><li><a href="../../ai/multimodal-ai/"><span>Multimodal AI</span></a></li><li><a href="../../ai/ai-coding-assistants-for-dotnet-developers/"><span>AI Coding Assistants for .NET Developers</span></a></li><li><a href="../../ai/capstone-claims-assistant-end-to-end/"><span>Capstone: Claims Assistant End to End</span></a></li><li><a href="../../ai/portfolio-projects-and-next-steps/"><span>Portfolio Projects &amp; Next Steps</span></a></li><li><a href="../../ai/ai-engineer-interview-questions/"><span>AI Engineer Interview Questions</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../ai/">AI Engineering for .NET Developers</a><span>/</span><span>How LLMs Work (Developer&#39;s View)</span></div>
+          <article class="md" id="md"><h1>How LLMs Work (Developer&#39;s View)</h1>
+<p>What actually happens between sending a prompt and getting text back: tokens, the context window, next-token prediction, sampling settings, message roles, hallucinations, reasoning models, model sizes and the stateless API. Everything here is explained from the point of view of someone writing the calling code, with a small C# demo at the end.</p>
+<p><strong>What you&#39;ll learn</strong></p>
+<ul>
+<li>What tokens are, why prices and limits are measured in tokens, and how to count them</li>
+<li>What the context window is and what happens when you exceed it</li>
+<li>Next-token prediction step by step, and how temperature and top-p change it</li>
+<li>System, user and assistant roles</li>
+<li>Why hallucinations happen and how to reduce them; knowledge cutoff</li>
+<li>Reasoning (&quot;thinking&quot;) models and effort settings</li>
+<li>Multimodal input and choosing a model size</li>
+<li>Why the API is stateless and your app must resend history</li>
+</ul>
+<p><strong>Prerequisites:</strong> AI, ML, Deep Learning &amp; LLMs Explained Simply (page 02).</p>
+<h2>1. Tokens and Tokenisation</h2>
+<p>A model does not read characters or whole words. It reads <strong>tokens</strong>: chunks of text from a fixed vocabulary of tens of thousands to a couple of hundred thousand entries. Common words are usually one token; rare words, names and numbers are split into several pieces. Spaces and punctuation are often part of tokens.</p>
+<p><strong>Tokenisation</strong> is the step that turns your text into a list of token IDs (integers) before the model sees it. A <strong>tokenizer</strong> is the component that does it. Each model family has its own tokenizer, so the same sentence gives different token counts on different models.</p>
+<p><strong>Analogy:</strong> Lego bricks. The model only has a fixed box of brick shapes. A common word is one big brick; an unusual word like &quot;cholecystectomy&quot; is built from several small bricks.</p>
+<p><strong>A sentence split into tokens (illustrative; exact splits depend on the tokenizer):</strong></p>
+<pre><code class="language-text">Input:  Is cataract surgery covered under the Gold policy for Ravi Kumar?
+
+Tokens: [Is] [ cat] [ar] [act] [ surgery] [ covered] [ under] [ the] [ Gold] [ policy] [ for] [ Ravi] [ Kumar] [?]
+IDs:    [3957, 9059, 277, 533, 15344, 13083, 1641, 290, 7894, 7031, 395, 70895, 52102, 30]   (made-up IDs)
+
+Roughly 14 tokens for 12 words.
+</code></pre>
+<p>Notice that the leading space belongs to the token (<code>[ surgery]</code>), and the less common word &quot;cataract&quot; splits into pieces.</p>
+<p><strong>Rough rule of thumb:</strong> for ordinary English prose, <strong>1 token is about ¾ of a word</strong> (so 100 tokens ≈ 75 words, or about 4 characters per token). This is only an estimate. Code, JSON, numbers, names and non-English text (Hindi, Tamil) often use noticeably more tokens per word. Always measure with the provider&#39;s token counter or the usage numbers the API returns.</p>
+<h3>Why cost and limits are in tokens</h3>
+<ul>
+<li><strong>Pricing</strong> is per token, usually quoted per million tokens, with <strong>input tokens</strong> (what you send) and <strong>output tokens</strong> (what the model writes) priced separately. Output is usually more expensive. Prices are illustrative and change; check the provider&#39;s pricing page.</li>
+<li><strong>Limits</strong> (the context window, the maximum output, and rate limits such as tokens per minute) are all counted in tokens.</li>
+<li><strong>Speed</strong>: the model writes one token at a time, so long outputs take longer.</li>
+</ul>
+<p><strong>Cost estimate example (illustrative prices, not real ones):</strong> a claim summary sends 2,000 input tokens and gets 300 output tokens back. At an imaginary $1 per million input and $5 per million output: <code>2000/1e6 × 1 + 300/1e6 × 5 = $0.002 + $0.0015 = $0.0035</code> per summary. For 10,000 summaries a month, about $35. Small per call, but it adds up, and resending long histories multiplies it. Page 23, &quot;Cost, Latency &amp; Performance&quot;, goes deeper.</p>
+<h2>2. The Context Window</h2>
+<p>The <strong>context window</strong> is the maximum number of tokens the model can consider in one request: <strong>everything you send plus everything it writes back</strong>. That includes the system prompt, the whole conversation history, any documents you paste in (RAG chunks), tool definitions and the answer.</p>
+<p><strong>Analogy:</strong> a desk. Everything the model needs must fit on the desk at once. It cannot look anything up in a drawer; if it is not on the desk, it does not exist for this request.</p>
+<p>Context windows range from a few thousand tokens on small local models to hundreds of thousands (or more) on large hosted models. Exact sizes vary by model and change often; check the model&#39;s documentation.</p>
+<p><strong>What happens when you exceed it</strong></p>
+<ul>
+<li>The API returns an error (often HTTP 400 with a &quot;context length&quot; or &quot;too many tokens&quot; message), or</li>
+<li>Some tools silently cut off the oldest text, so the model &quot;forgets&quot; early instructions.</li>
+</ul>
+<p><strong>Practical points</strong></p>
+<ul>
+<li>Bigger is not free: every token in the window costs money and adds latency on every call.</li>
+<li>Models can pay less attention to material buried in the middle of a very long context. Put key instructions at the start and the question near the end, and send only relevant chunks.</li>
+<li>Reserve room for the answer: if the window is 8,000 tokens and you send 7,900, the answer can be at most 100 tokens.</li>
+</ul>
+<h2>3. Next-Token Prediction, Step by Step</h2>
+<p>At its core, an LLM does one thing: <strong>given the tokens so far, predict a probability for every possible next token</strong>. Then one is picked, added to the text, and the process repeats.</p>
+<pre><code class="language-mermaid">graph LR
+  A[&quot;Prompt tokens&quot;] --&gt; B[&quot;Model computes probabilities for every possible next token&quot;]
+  B --&gt; C[&quot;Sampler picks one token&quot;]
+  C --&gt; D[&quot;Append token to the text&quot;]
+  D --&gt; E{&quot;Stop token or max tokens?&quot;}
+  E -- No --&gt; B
+  E -- Yes --&gt; F[&quot;Return the answer&quot;]
+</code></pre>
+<p><strong>Worked example.</strong> Prompt: <code>The claim was rejected because the hospital did not send the</code></p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Text so far ends with...</th>
+<th>Top candidates (illustrative probabilities)</th>
+<th>Picked</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>&quot;...did not send the&quot;</td>
+<td><code> discharge</code> 41%, <code> final</code> 22%, <code> bill</code> 15%, <code> required</code> 9%</td>
+<td><code> discharge</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>&quot;...the discharge&quot;</td>
+<td><code> summary</code> 83%, <code> report</code> 9%, <code> papers</code> 3%</td>
+<td><code> summary</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>&quot;...discharge summary&quot;</td>
+<td><code>.</code> 64%, <code> and</code> 18%, <code> on</code> 7%</td>
+<td><code>.</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>&quot;...summary.&quot;</td>
+<td>(end of answer) 71%, <code> The</code> 12%</td>
+<td>end</td>
+</tr>
+</tbody></table>
+<p>Key consequences for developers:</p>
+<ul>
+<li><strong>It generates left to right, one token at a time.</strong> That is why streaming is possible (page 05): you can show each token as it is produced.</li>
+<li><strong>It has no plan stored anywhere you can inspect.</strong> Each token is chosen from probabilities given the text so far.</li>
+<li><strong>It predicts plausible text, not verified truth.</strong> If &quot;discharge summary&quot; is the most likely continuation, it will say so whether or not that is what happened. This is the root of hallucinations (section 6).</li>
+<li><strong>It stops</strong> when it produces a special end token, hits your <strong>max output tokens</strong> limit, or hits a <strong>stop sequence</strong> you specified. The API&#39;s <strong>finish reason</strong> tells you which (for example &quot;stop&quot; vs &quot;length&quot;). A &quot;length&quot; finish means the answer was cut off.</li>
+</ul>
+<p><strong>Where did the chat ability come from?</strong> After training on huge amounts of text, the model is further trained on example conversations and human preference ratings so that its &quot;most likely continuation&quot; of a question is a helpful answer.</p>
+<h2>4. Sampling: Temperature and Top-p</h2>
+<p>After the model computes probabilities, a <strong>sampler</strong> picks the actual token. Two common settings control how adventurous it is.</p>
+<p><strong>Temperature</strong> controls randomness.</p>
+<ul>
+<li><strong>Low (0 to 0.3):</strong> strongly favours the most likely tokens. Output is focused and more repeatable. Use for extraction, classification, factual summaries.</li>
+<li><strong>Medium (around 0.7, a common default):</strong> a balance.</li>
+<li><strong>High (1.0 and above):</strong> gives less likely tokens more chance. Output is more varied and creative, and more likely to wander or make things up. Use for brainstorming.</li>
+</ul>
+<p><strong>Analogy:</strong> temperature is how willing a restaurant regular is to try something new. At 0 they always order their favourite; at 1.5 they might order anything on the menu.</p>
+<p><strong>Top-p</strong> (nucleus sampling) keeps only the smallest set of top tokens whose probabilities add up to <em>p</em>, then picks among them. Top-p 0.9 means &quot;ignore the long tail of unlikely tokens&quot;. Usually you adjust <strong>either</strong> temperature <strong>or</strong> top-p, not both. Some providers also offer <strong>top-k</strong> (consider only the k most likely tokens).</p>
+<p><strong>Temperature 0 is not a guarantee of identical output.</strong> Hosted models can still vary slightly between runs because of how computation is batched and parallelised. Design for small variations.</p>
+<p><strong>Hedge: newer models.</strong> Some newer models, especially reasoning models, fix these values, ignore them, restrict their range or reject requests that set them. Behaviour differs by provider and model and changes over time. If a request fails or the setting seems to have no effect, check the model&#39;s documentation and leave sampling at the default.</p>
+<table>
+<thead>
+<tr>
+<th>Task in the Claims Assistant</th>
+<th>Suggested setting (where supported)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Extract fields from a hospital bill</td>
+<td>Temperature 0</td>
+</tr>
+<tr>
+<td>Classify a complaint</td>
+<td>Temperature 0</td>
+</tr>
+<tr>
+<td>Summarise claim notes</td>
+<td>0 to 0.3</td>
+</tr>
+<tr>
+<td>Draft a polite email to a hospital</td>
+<td>0.3 to 0.7</td>
+</tr>
+<tr>
+<td>Brainstorm FAQ questions for a policy</td>
+<td>0.8 to 1.0</td>
+</tr>
+</tbody></table>
+<h2>5. Roles: System, User and Assistant</h2>
+<p>Chat APIs take a list of <strong>messages</strong>, each with a <strong>role</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Who writes it</th>
+<th>Purpose</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>System</strong></td>
+<td>You, the developer</td>
+<td>Sets behaviour, persona, rules and output format for the whole conversation</td>
+<td>&quot;You are a claims assistant. Never recommend approval or rejection.&quot;</td>
+</tr>
+<tr>
+<td><strong>User</strong></td>
+<td>The end user (or your code on their behalf)</td>
+<td>The question or task</td>
+<td>&quot;Summarise the notes for claim 1002.&quot;</td>
+</tr>
+<tr>
+<td><strong>Assistant</strong></td>
+<td>The model (earlier replies)</td>
+<td>Previous answers, sent back so the model sees the conversation</td>
+<td>&quot;Claim 1002 is pending; the discharge summary is missing.&quot;</td>
+</tr>
+<tr>
+<td><strong>Tool</strong></td>
+<td>Your code</td>
+<td>Results of a tool/function the model asked to call (page 14)</td>
+<td><code>{&quot;claimId&quot;:1002,&quot;status&quot;:&quot;Pending&quot;}</code></td>
+</tr>
+</tbody></table>
+<pre><code class="language-text">System: You are the Claims Assistant for a health insurer. Be concise and factual.
+        Never recommend approving or rejecting a claim.
+User:   What does &quot;cashless claim&quot; mean?
+Assistant: A cashless claim is one where the insurer pays the network hospital directly...
+User:   And reimbursement?
+</code></pre>
+<p>The model treats system instructions as higher priority than user messages, but this is a strong tendency, not a security boundary. Users and documents can still try to override it (prompt injection, page 21).</p>
+<p>Providers place the system prompt differently: OpenAI-style APIs use a message with role &quot;system&quot; (or &quot;developer&quot; in newer APIs), while Anthropic&#39;s Messages API takes a separate <code>system</code> parameter. <code>Microsoft.Extensions.AI</code> hides this: you add a <code>ChatMessage</code> with <code>ChatRole.System</code> and the adapter maps it.</p>
+<h2>6. Hallucinations: Why They Happen and How to Reduce Them</h2>
+<p>A <strong>hallucination</strong> is output that is fluent and confident but false: an invented policy clause, a wrong date, a citation to a document that does not exist.</p>
+<p><strong>Why they happen</strong></p>
+<ol>
+<li>The model predicts <strong>plausible</strong> text, not verified facts.</li>
+<li>It has no built-in &quot;I don&#39;t know&quot; signal unless trained or instructed to use one.</li>
+<li>It may lack the information (private data, events after its cutoff) and fill the gap with something likely-sounding.</li>
+<li>Ambiguous prompts invite guessing.</li>
+<li>High temperature increases the chance of unlikely, wrong tokens.</li>
+</ol>
+<p><strong>How to reduce them</strong></p>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>How</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Ground it in data</strong></td>
+<td>Put the relevant policy text in the prompt (RAG) and say &quot;answer only from the sources&quot;</td>
+<td>11</td>
+</tr>
+<tr>
+<td><strong>Give it an out</strong></td>
+<td>&quot;If the sources do not contain the answer, say &#39;I don&#39;t know&#39;.&quot;</td>
+<td>06</td>
+</tr>
+<tr>
+<td><strong>Ask for citations</strong></td>
+<td>&quot;Quote the clause and its source ID.&quot; Then check the IDs exist</td>
+<td>11, 12</td>
+</tr>
+<tr>
+<td><strong>Use tools for facts</strong></td>
+<td>Let it call <code>GetClaimStatus</code> rather than guess</td>
+<td>14</td>
+</tr>
+<tr>
+<td><strong>Lower temperature</strong></td>
+<td>0–0.3 for factual tasks</td>
+<td>this page</td>
+</tr>
+<tr>
+<td><strong>Structured output + validation</strong></td>
+<td>Parse into a C# record and validate amounts and dates in code</td>
+<td>07</td>
+</tr>
+<tr>
+<td><strong>Evaluate</strong></td>
+<td>Test against known questions and answers</td>
+<td>20</td>
+</tr>
+<tr>
+<td><strong>Human review</strong></td>
+<td>A claims officer checks before anything matters</td>
+<td>all</td>
+</tr>
+</tbody></table>
+<p>You cannot eliminate hallucinations completely. Design so that a wrong answer is caught or is harmless.</p>
+<h2>7. Knowledge Cutoff</h2>
+<p>Each model is trained on data up to a certain date, its <strong>knowledge cutoff</strong>. It knows nothing reliable after that, and it never knew your private data (claims, policies, internal procedures).</p>
+<ul>
+<li>Ask about a new regulation and it may answer from older rules, confidently.</li>
+<li>Ask &quot;what is today&#39;s date?&quot; and it can only guess, unless your app puts the date in the prompt.</li>
+</ul>
+<p><strong>Fix:</strong> send current, private facts in the prompt (RAG or tools). For the Claims Assistant, policy wording comes from your documents, and claim data comes from <code>TechNotesDb</code> via tools, never from the model&#39;s memory.</p>
+<pre><code class="language-csharp">// Give the model facts it cannot know
+var system = $&quot;&quot;&quot;
+    You are the Claims Assistant. Today&#39;s date is {DateTime.UtcNow:yyyy-MM-dd}.
+    Answer only from the information provided in this conversation.
+    &quot;&quot;&quot;;
+</code></pre>
+<h2>8. Reasoning (&quot;Thinking&quot;) Models and Effort Settings</h2>
+<p>Many providers now offer <strong>reasoning models</strong> (also called &quot;thinking&quot; models, or a thinking mode on a normal model). Before writing the final answer, the model produces intermediate reasoning tokens, working through the problem step by step. This tends to help with multi-step logic, maths, planning, code and tricky policy questions.</p>
+<p><strong>What changes for you as a developer (provider-neutral, details vary):</strong></p>
+<ul>
+<li><strong>Effort or budget setting.</strong> Many APIs let you choose how much the model thinks, through a setting such as &quot;effort&quot; (low/medium/high) or a token budget for thinking. More thinking usually means better answers on hard problems, at higher cost and latency. Names, ranges and defaults differ by provider and change over time; check the current docs.</li>
+<li><strong>You pay for reasoning tokens.</strong> They usually count as output tokens even if you do not see them all. Watch <code>MaxOutputTokens</code>: set it too low and the model may run out before writing the answer.</li>
+<li><strong>Visibility varies.</strong> Some APIs return a summary of the reasoning, some return it in full, some hide it.</li>
+<li><strong>Sampling settings may be fixed</strong> (see section 4).</li>
+<li><strong>Prompting changes slightly.</strong> You often do not need to say &quot;think step by step&quot;; the model already does. Clear goals and constraints matter more.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Use a reasoning model / higher effort</th>
+<th>Use a standard model / low effort</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Checking a claim against several policy clauses</td>
+<td>Summarising notes</td>
+</tr>
+<tr>
+<td>Planning a multi-step agent task</td>
+<td>Extracting fields from a bill</td>
+</tr>
+<tr>
+<td>Debugging code</td>
+<td>Classifying a complaint</td>
+</tr>
+<tr>
+<td>Hard maths or logic</td>
+<td>Chat small talk, drafting short emails</td>
+</tr>
+</tbody></table>
+<h2>9. Multimodal Input</h2>
+<p><strong>Multimodal</strong> models accept more than text: images, scanned PDFs, sometimes audio or video. For the Claims Assistant this means you can send a photo of a hospital bill and ask for a <code>HospitalBill</code> record directly.</p>
+<ul>
+<li>Images and PDF pages are converted to tokens too, and can be <strong>expensive</strong> (hundreds to thousands of tokens per page or image, depending on size and provider).</li>
+<li>Accuracy on blurry scans, handwriting and tables varies; validate the extracted numbers.</li>
+<li>In <code>Microsoft.Extensions.AI</code>, images are added to a message as <code>DataContent</code> (bytes plus media type) or <code>UriContent</code> alongside <code>TextContent</code> (check the current package for exact types).</li>
+</ul>
+<pre><code class="language-csharp">using Microsoft.Extensions.AI;
+
+byte[] bytes = await File.ReadAllBytesAsync(&quot;sample-bill.png&quot;);   // a fake bill, never a real one while learning
+var message = new ChatMessage(ChatRole.User,
+[
+    new TextContent(&quot;Extract the hospital name and total amount from this bill.&quot;),
+    new DataContent(bytes, &quot;image/png&quot;)
+]);
+</code></pre>
+<p>Page 30, &quot;Multimodal AI&quot;, covers this properly.</p>
+<h2>10. Model Sizes and Trade-offs</h2>
+<p>Providers usually offer a family of models: a large, most capable one, a balanced middle one and a small, fast one. For example, at the time of writing Anthropic offers <code>claude-opus-5-5</code> (most capable), <code>claude-sonnet-5-5</code> (balanced) and <code>claude-haiku-5-5</code> (fast and cheap); check the provider&#39;s models list for current IDs. Other providers have similar tiers, and local open models come in sizes like 1B, 3B, 8B and larger.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Large model</th>
+<th>Medium model</th>
+<th>Small model (hosted mini or local)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Quality on hard tasks</td>
+<td>Best</td>
+<td>Good</td>
+<td>Weaker on complex reasoning</td>
+</tr>
+<tr>
+<td>Speed (latency)</td>
+<td>Slowest</td>
+<td>Medium</td>
+<td>Fastest</td>
+</tr>
+<tr>
+<td>Cost per token</td>
+<td>Highest</td>
+<td>Medium</td>
+<td>Lowest (local: hardware only)</td>
+</tr>
+<tr>
+<td>Context window</td>
+<td>Often largest</td>
+<td>Large</td>
+<td>Often smaller (especially local)</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Complex policy questions, agent planning, tricky drafting</td>
+<td>Most everyday features</td>
+<td>Classification, simple extraction, routing, high volume</td>
+</tr>
+</tbody></table>
+<p><strong>How to choose:</strong> start with a capable model to prove the feature works, build an evaluation set (page 20), then try smaller models and keep the smallest that passes. You can also <strong>route</strong>: a small model handles easy requests and escalates hard ones.</p>
+<h2>11. The API Is Stateless: Your App Sends the History</h2>
+<p>This surprises most beginners. <strong>The model does not remember previous requests.</strong> Each API call is independent. A chat &quot;remembers&quot; only because your app sends the entire conversation (system prompt + all previous user and assistant messages) with every new request.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as Claims officer
+    participant A as Claims API
+    participant M as Model API
+    U-&gt;&gt;A: What is a cashless claim?
+    A-&gt;&gt;M: System + User1
+    M--&gt;&gt;A: Assistant1
+    A--&gt;&gt;U: Assistant1
+    U-&gt;&gt;A: And reimbursement?
+    A-&gt;&gt;M: System + User1 + Assistant1 + User2
+    M--&gt;&gt;A: Assistant2
+    A--&gt;&gt;U: Assistant2
+</code></pre>
+<p><strong>Consequences</strong></p>
+<ul>
+<li><strong>Cost grows with conversation length.</strong> Message 20 resends messages 1–19. Trim or summarise old turns (page 05 shows trimming; page 19 covers memory).</li>
+<li><strong>You control the memory.</strong> You can edit, remove or summarise history, for example to drop sensitive data.</li>
+<li><strong>Scaling is easy.</strong> Any server instance can handle the next request, as long as the history is stored somewhere (database, cache) or sent by the client.</li>
+<li><strong>&quot;It forgot what I said&quot;</strong> usually means your app did not send it, or it was trimmed.</li>
+</ul>
+<p>Some providers offer server-side conversation state or <strong>prompt caching</strong> (reusing an already-processed prefix to save cost and time). These are optimisations; conceptually, the model still needs the full context for every call.</p>
+<h2>12. Demo: Counting Tokens and Seeing Temperature in Action</h2>
+<p>This console app (1) compares character, word and token counts using the <code>Microsoft.ML.Tokenizers</code> library, and (2) asks a local Ollama model the same question three times at temperature 0 and at 1.2.</p>
+<pre><code class="language-bash">dotnet new console -n TokenDemo
+cd TokenDemo
+dotnet add package Microsoft.ML.Tokenizers
+dotnet add package Microsoft.ML.Tokenizers.Data.O200kBase   # vocabulary data for an OpenAI-style tokenizer (package name hedged)
+dotnet add package Microsoft.Extensions.AI
+dotnet add package OllamaSharp
+ollama pull llama3.2                                         # small local chat model (name at the time of writing)
+</code></pre>
+<pre><code class="language-csharp">// Program.cs
+using Microsoft.Extensions.AI;
+using Microsoft.ML.Tokenizers;
+using OllamaSharp;
+
+// ---------- Part 1: tokens vs characters vs words ----------
+// This tokenizer matches one OpenAI model family. Claude, Llama and others use different tokenizers,
+// so counts are an approximation for them. Check the current Microsoft.ML.Tokenizers API.
+Tokenizer tokenizer = TiktokenTokenizer.CreateForModel(&quot;gpt-4o&quot;);
+
+string[] samples =
+[
+    &quot;Is cataract surgery covered under the Gold policy?&quot;,
+    &quot;Claim 1002 for Ravi Kumar at Lifeline Hospital: INR 120000, status Pending.&quot;,
+    &quot;&quot;&quot;{&quot;claimId&quot;:1007,&quot;patient&quot;:&quot;Kavya Nair&quot;,&quot;amount&quot;:15000}&quot;&quot;&quot;,
+    &quot;Post-operative physiotherapy following cholecystectomy.&quot;
+];
+
+foreach (string text in samples)
+{
+    int chars = text.Length;
+    int words = text.Split(&#39; &#39;, StringSplitOptions.RemoveEmptyEntries).Length;
+    int tokens = tokenizer.CountTokens(text);
+
+    IReadOnlyList&lt;EncodedToken&gt; pieces = tokenizer.EncodeToTokens(text, out _);
+    string split = string.Join(&quot;|&quot;, pieces.Select(p =&gt; p.Value));
+
+    Console.WriteLine($&quot;{text}&quot;);
+    Console.WriteLine($&quot;  chars={chars}, words={words}, tokens={tokens}, chars/token={(double)chars / tokens:F1}&quot;);
+    Console.WriteLine($&quot;  {split}\n&quot;);
+}
+
+// ---------- Part 2: temperature ----------
+IChatClient chat = new OllamaApiClient(new Uri(&quot;http://localhost:11434&quot;), &quot;llama3.2&quot;);
+
+string prompt = &quot;Suggest a short, friendly name for an insurance claims chatbot. Reply with the name only.&quot;;
+
+foreach (float temperature in new[] { 0f, 1.2f })
+{
+    Console.WriteLine($&quot;Temperature {temperature}:&quot;);
+    for (int run = 1; run &lt;= 3; run++)
+    {
+        ChatResponse response = await chat.GetResponseAsync(prompt,
+            new ChatOptions { Temperature = temperature, MaxOutputTokens = 20 });
+
+        Console.WriteLine($&quot;  run {run}: {response.Text.Trim()}  &quot; +
+                          $&quot;(in={response.Usage?.InputTokenCount}, out={response.Usage?.OutputTokenCount})&quot;);
+    }
+}
+</code></pre>
+<p><strong>Expected output (yours will differ; token splits and names are illustrative):</strong></p>
+<pre><code class="language-text">Is cataract surgery covered under the Gold policy?
+  chars=50, words=8, tokens=10, chars/token=5.0
+  Is| cat|ar|act| surgery| covered| under| the| Gold| policy?   (exact split depends on the tokenizer)
+
+Claim 1002 for Ravi Kumar at Lifeline Hospital: INR 120000, status Pending.
+  chars=75, words=12, tokens=19, chars/token=3.9
+  ...
+
+{&quot;claimId&quot;:1007,&quot;patient&quot;:&quot;Kavya Nair&quot;,&quot;amount&quot;:15000}
+  chars=54, words=2, tokens=17, chars/token=3.2
+  ...
+
+Post-operative physiotherapy following cholecystectomy.
+  chars=55, words=4, tokens=11, chars/token=5.0
+  ...
+
+Temperature 0:
+  run 1: ClaimBuddy  (in=38, out=4)
+  run 2: ClaimBuddy  (in=38, out=4)
+  run 3: ClaimBuddy  (in=38, out=4)
+Temperature 1.2:
+  run 1: ClaimPal  (in=38, out=4)
+  run 2: Clara  (in=38, out=3)
+  run 3: QuickClaim Helper  (in=38, out=5)
+</code></pre>
+<p><strong>What to notice</strong></p>
+<ul>
+<li>Words badly predict tokens for JSON and numbers; JSON has only 2 &quot;words&quot; but many tokens.</li>
+<li>Medical terms split into several tokens.</li>
+<li>Temperature 0 gives the same (or nearly the same) answer each run; 1.2 varies.</li>
+<li><code>Usage</code> reports real token counts from the model&#39;s own tokenizer, which is the number you are billed on. Some providers or local runtimes may not report usage for every call, hence the <code>?.</code>.</li>
+</ul>
+<h2>13. Practice</h2>
+<ol>
+<li><strong>Easy: Estimate tokens.</strong> Using the ¾-word rule, estimate the tokens in a 600-word policy document. Then count with the demo tokenizer and compare.
+<em>Solution sketch:</em> about 800 tokens; the real count may be 10–30% different, more if the text has numbers and codes.</li>
+<li><strong>Easy: Explain statelessness.</strong> Write two sentences explaining to a teammate why the chatbot &quot;forgot&quot; the user&#39;s name after a restart.
+<em>Solution sketch:</em> the model keeps no memory; the history lived in an in-memory list that was lost on restart, so it was not sent with the next request.</li>
+<li><strong>Medium: Finish reasons.</strong> Call a model with <code>MaxOutputTokens = 15</code> asking for a 200-word summary. Print <code>response.FinishReason</code>. Then raise the limit and compare.
+<em>Hint:</em> a truncated answer shows a &quot;length&quot; finish reason (<code>ChatFinishReason.Length</code>).</li>
+<li><strong>Medium: Temperature table.</strong> Run the same &quot;draft a one-line apology email to a hospital&quot; prompt five times each at 0, 0.7 and 1.2. Describe the differences.</li>
+<li><strong>Hard: Context budget.</strong> A model has an (illustrative) 8,000-token window. Your system prompt is 500 tokens, each policy chunk is 400 tokens, and you need up to 800 tokens for the answer and about 1,500 for conversation history. How many chunks can you send?
+<em>Solution sketch:</em> 8000 − 500 − 800 − 1500 = 5200 → 13 chunks (5200 / 400). Leave a safety margin, so send about 10.</li>
+<li><strong>Hard: Hallucination hunt.</strong> Ask a model (without any documents) &quot;What is the room rent limit under the Gold policy of TechNotes Health Insurance?&quot; Record the answer, then explain why it is unreliable and which two techniques from section 6 fix it.
+<em>Solution sketch:</em> the model cannot know a fictional insurer&#39;s policy; it will invent or refuse. Fix with RAG over the policy PDF plus a &quot;say I don&#39;t know&quot; instruction and citations.</li>
+</ol>
+<h2>14. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Models read and write <strong>tokens</strong>; prices, context windows and rate limits are measured in tokens. Roughly 1 token ≈ ¾ English word, but measure.</li>
+<li>The <strong>context window</strong> holds everything in one request: system prompt, history, documents, tools and the answer.</li>
+<li>LLMs predict the next token repeatedly; they generate plausible text, not verified truth.</li>
+<li><strong>Temperature/top-p</strong> control randomness; low for factual tasks. Some newer models fix or ignore them.</li>
+<li><strong>Roles:</strong> system (your rules), user (the request), assistant (model replies), tool (tool results).</li>
+<li>Hallucinations are inherent; reduce them with grounding, an &quot;I don&#39;t know&quot; option, citations, tools, validation and human review.</li>
+<li>Models have a <strong>knowledge cutoff</strong> and never know your private data unless you send it.</li>
+<li><strong>Reasoning models</strong> think before answering; control cost with effort/budget settings and leave room in max output tokens.</li>
+<li>Bigger models are smarter but slower and pricier; choose the smallest that passes your evaluations.</li>
+<li>The API is <strong>stateless</strong>: your app resends the history every time, so cost grows with conversation length.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-text">1 token ~ 3/4 English word ~ 4 characters (rough; code, JSON, numbers, non-English use more)
+Cost   = input_tokens x input_price + output_tokens x output_price  (output usually pricier)
+Window = system + history + documents + tool defs + answer  &lt;= context limit
+
+Loop: tokens -&gt; probabilities -&gt; sample one -&gt; append -&gt; repeat until stop/max tokens
+Finish reason: stop (done) | length (cut off: raise MaxOutputTokens) | tool call | content filter
+
+Temperature: 0-0.3 extract/classify/summarise | 0.3-0.7 drafting | 0.8+ brainstorming
+             (some models fix or ignore it; check docs)
+
+Roles: System (rules) | User (task) | Assistant (previous replies) | Tool (results)
+Hallucinations: ground (RAG) + &quot;say I don&#39;t know&quot; + cite + tools + validate + human review
+Stateless: send full history every call; trim or summarise long chats
+Models: large (smart, slow, costly) | medium | small (fast, cheap) -&gt; smallest that passes evals
+</code></pre>
+<pre><code class="language-csharp">var r = await chat.GetResponseAsync(prompt, new ChatOptions { Temperature = 0, MaxOutputTokens = 300 });
+Console.WriteLine($&quot;{r.FinishReason} in={r.Usage?.InputTokenCount} out={r.Usage?.OutputTokenCount}&quot;);
+int tokens = TiktokenTokenizer.CreateForModel(&quot;gpt-4o&quot;).CountTokens(text);   // approximate for other model families
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Explain what a token is and why billing uses tokens</li>
+<li><input disabled="" type="checkbox"> Estimate token counts and measure them in C#</li>
+<li><input disabled="" type="checkbox"> Explain the context window and what must fit in it</li>
+<li><input disabled="" type="checkbox"> Walk through next-token prediction for a short sentence</li>
+<li><input disabled="" type="checkbox"> Choose temperature for extraction vs drafting, and know some models ignore it</li>
+<li><input disabled="" type="checkbox"> Name the four message roles and their purpose</li>
+<li><input disabled="" type="checkbox"> List five ways to reduce hallucinations</li>
+<li><input disabled="" type="checkbox"> Explain knowledge cutoff and how RAG/tools work around it</li>
+<li><input disabled="" type="checkbox"> Explain when to use a reasoning model and what effort settings do</li>
+<li><input disabled="" type="checkbox"> Explain why the API is stateless and its cost implications</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>What is a token?</strong> A chunk of text from the model&#39;s vocabulary (word, part of a word or punctuation); models process and are billed in tokens.</li>
+<li><strong>Why do different models give different token counts for the same text?</strong> Each model family has its own tokenizer and vocabulary.</li>
+<li><strong>What is a context window?</strong> The maximum tokens per request, covering the input (system prompt, history, documents, tools) and the output.</li>
+<li><strong>How does an LLM generate text?</strong> It repeatedly predicts a probability distribution over the next token, samples one, appends it and continues until a stop condition.</li>
+<li><strong>What does temperature do?</strong> It scales randomness in token selection: low is focused and repeatable, high is varied and creative.</li>
+<li><strong>Temperature vs top-p?</strong> Temperature reshapes all probabilities; top-p restricts choice to the smallest set of tokens covering probability p. Usually tune one, not both.</li>
+<li><strong>What is a system prompt?</strong> Developer instructions that set the model&#39;s role, rules and output format for the conversation.</li>
+<li><strong>Why do LLMs hallucinate?</strong> They generate plausible continuations without a built-in fact check, especially when information is missing or the prompt is vague.</li>
+<li><strong>How do you reduce hallucinations?</strong> Ground answers in retrieved data, allow &quot;I don&#39;t know&quot;, require citations, use tools for facts, lower temperature, validate output and keep humans in the loop.</li>
+<li><strong>What is a knowledge cutoff?</strong> The date the training data ends; the model knows nothing reliable after it.</li>
+<li><strong>What is a reasoning model?</strong> A model that generates intermediate reasoning before answering, improving complex tasks at higher cost and latency, often controlled by an effort or budget setting.</li>
+<li><strong>Is the chat API stateful?</strong> No. Each call is independent; the app sends the conversation history every time.</li>
+<li><strong>What does finish reason &quot;length&quot; mean?</strong> The output hit the max token limit and was cut off.</li>
+<li><strong>How do you choose a model size?</strong> Prove the feature with a capable model, then evaluate smaller ones and use the smallest that meets the quality bar, possibly routing hard cases to a larger model.</li>
+<li><strong>Why might output differ at temperature 0?</strong> Hosted inference can be slightly non-deterministic due to batching and parallel computation, so design for small variations.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../ai/ai-ml-deep-learning-and-llms-explained-simply/"><small>← Previous</small>AI, ML, Deep Learning &amp; LLMs Explained Simply</a>
+          <a class="next" href="../../ai/setting-up-keys-models-and-local-ai/"><small>Next →</small>Setting Up: Keys, Models &amp; Local AI</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

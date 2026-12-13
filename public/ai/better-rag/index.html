@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Better RAG · AI Engineering for .NET Developers · Exec Recall</title>
+  <meta name="description" content="The minimal RAG from the previous page works on a demo and disappoints on real policy documents. This page shows how to find out why (measure retrieval first)…">
+  <link rel="canonical" href="https://execrecall.vercel.app/ai/better-rag/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Exec Recall">
+  <meta property="og:title" content="Better RAG · AI Engineering for .NET Developers · Exec Recall">
+  <meta property="og:description" content="The minimal RAG from the previous page works on a demo and disappoints on real policy documents. This page shows how to find out why (measure retrieval first)…">
+  <meta property="og:url" content="https://execrecall.vercel.app/ai/better-rag/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Better RAG · AI Engineering for .NET Developers · Exec Recall">
+  <meta name="twitter:description" content="The minimal RAG from the previous page works on a demo and disappoints on real policy documents. This page shows how to find out why (measure retrieval first)…">
+  <meta name="author" content="Rohit R">
+  <meta property="article:modified_time" content="2026-12-10">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://execrecall.vercel.app/"},{"@type":"ListItem","position":2,"name":"AI Engineering for .NET Developers","item":"https://execrecall.vercel.app/ai/"},{"@type":"ListItem","position":3,"name":"Better RAG","item":"https://execrecall.vercel.app/ai/better-rag/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Better RAG","description":"The minimal RAG from the previous page works on a demo and disappoints on real policy documents. This page shows how to find out why (measure retrieval first)…","url":"https://execrecall.vercel.app/ai/better-rag/","dateModified":"2026-12-10","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Exec Recall","url":"https://execrecall.vercel.app/"},"author":{"@type":"Person","name":"Rohit R"}}</script>
+  <meta name="er-root" content="../../">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>ER</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link id="hljs-theme" rel="stylesheet" href="../../assets/vendor/hljs-light.css">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script>
+    // apply saved theme before paint
+    try { if ((localStorage.getItem("tn-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <script>
+    // Vercel Web Analytics (https://vercel.com/docs/analytics/quickstart); only loads on the live https site
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (location.protocol === "https:" && !/^(localhost|127.0.0.1)$/.test(location.hostname)) {
+      var va = document.createElement("script"); va.defer = true; va.src = "/_vercel/insights/script.js"; document.head.appendChild(va);
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="../../" class="brand"><span class="brand-logo">ER</span><span class="brand-name" id="brandName">Exec Recall</span></a>
+    <nav class="tech-tabs" id="techTabs"><a class="tech-tab" href="../../csharp/">C# &amp; .NET</a><a class="tech-tab" href="../../sql/">SQL Server</a><a class="tech-tab" href="../../webapi/">Web API</a><a class="tech-tab" href="../../efcore/">EF Core</a><a class="tech-tab" href="../../design-patterns/">Patterns</a><a class="tech-tab" href="../../dsa/">DSA</a><a class="tech-tab" href="../../system-design/">System Design</a><a class="tech-tab" href="../../security/">Security</a><a class="tech-tab" href="../../azure/">Azure</a><a class="tech-tab active" href="../../ai/">AI</a><a class="tech-tab" href="../../javascript/">JS</a><a class="tech-tab" href="../../react/">React</a><a class="tech-tab" href="../../angular/">Angular</a><a class="tech-tab" href="../../projects/">Projects</a></nav>
+    <button class="search-trigger" id="searchBtn" aria-label="Search notes (Ctrl K)" title="Search notes (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Search notes</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn gh-link" href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener" aria-label="Contribute on GitHub" title="Contribute on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"><div class="side-head"><span class="tech-icon">AI</span><span><h3>AI Engineering for .NET Developers</h3></span></div>
+      <ul class="side-list"><li><a href="../../ai/the-ai-engineer-roadmap-for-dotnet-developers/"><span>The AI Engineer Roadmap for .NET Developers</span></a></li><li><a href="../../ai/ai-ml-deep-learning-and-llms-explained-simply/"><span>AI, ML, Deep Learning &amp; LLMs Explained Simply</span></a></li><li><a href="../../ai/how-llms-work-developers-view/"><span>How LLMs Work (Developer&#39;s View)</span></a></li><li><a href="../../ai/setting-up-keys-models-and-local-ai/"><span>Setting Up: Keys, Models &amp; Local AI</span></a></li><li><a href="../../ai/your-first-chat-app-with-microsoft-extensions-ai/"><span>Your First Chat App with Microsoft.Extensions.AI</span></a></li><li><a href="../../ai/prompt-engineering-fundamentals/"><span>Prompt Engineering Fundamentals</span></a></li><li><a href="../../ai/structured-output/"><span>Structured Output</span></a></li><li><a href="../../ai/adding-ai-to-an-aspnet-core-api/"><span>Adding AI to an ASP.NET Core API</span></a></li><li><a href="../../ai/embeddings-and-semantic-search/"><span>Embeddings &amp; Semantic Search</span></a></li><li><a href="../../ai/vector-databases/"><span>Vector Databases</span></a></li><li><a href="../../ai/retrieval-augmented-generation-rag/"><span>Retrieval-Augmented Generation (RAG)</span></a></li><li><a href="../../ai/better-rag/" class="active"><span>Better RAG</span></a></li><li><a href="../../ai/working-with-documents/"><span>Working with Documents</span></a></li><li><a href="../../ai/function-calling-tools/"><span>Function Calling (Tools)</span></a></li><li><a href="../../ai/model-context-protocol-mcp/"><span>Model Context Protocol (MCP)</span></a></li><li><a href="../../ai/ai-agents-explained/"><span>AI Agents Explained</span></a></li><li><a href="../../ai/building-agents-in-dotnet/"><span>Building Agents in .NET</span></a></li><li><a href="../../ai/multi-agent-workflows-and-orchestration/"><span>Multi-Agent Workflows &amp; Orchestration</span></a></li><li><a href="../../ai/memory-and-conversation-state/"><span>Memory &amp; Conversation State</span></a></li><li><a href="../../ai/evaluating-ai-apps/"><span>Evaluating AI Apps</span></a></li><li><a href="../../ai/ai-safety-and-security/"><span>AI Safety &amp; Security</span></a></li><li><a href="../../ai/responsible-ai-and-privacy/"><span>Responsible AI &amp; Privacy</span></a></li><li><a href="../../ai/cost-latency-and-performance/"><span>Cost, Latency &amp; Performance</span></a></li><li><a href="../../ai/observability-for-ai-apps/"><span>Observability for AI Apps</span></a></li><li><a href="../../ai/deploying-ai-apps-to-azure/"><span>Deploying AI Apps to Azure</span></a></li><li><a href="../../ai/building-an-ai-front-end/"><span>Building an AI Front End</span></a></li><li><a href="../../ai/running-models-locally-and-small-models/"><span>Running Models Locally &amp; Small Models</span></a></li><li><a href="../../ai/classic-machine-learning-with-mldotnet/"><span>Classic Machine Learning with ML.NET</span></a></li><li><a href="../../ai/fine-tuning-vs-rag-vs-prompting/"><span>Fine-Tuning vs RAG vs Prompting</span></a></li><li><a href="../../ai/multimodal-ai/"><span>Multimodal AI</span></a></li><li><a href="../../ai/ai-coding-assistants-for-dotnet-developers/"><span>AI Coding Assistants for .NET Developers</span></a></li><li><a href="../../ai/capstone-claims-assistant-end-to-end/"><span>Capstone: Claims Assistant End to End</span></a></li><li><a href="../../ai/portfolio-projects-and-next-steps/"><span>Portfolio Projects &amp; Next Steps</span></a></li><li><a href="../../ai/ai-engineer-interview-questions/"><span>AI Engineer Interview Questions</span></a></li></ul></aside>
+    <div class="main-col">
+      <main class="main" id="main"><div class="article"><div class="crumbs"><a href="../../">Home</a><span>/</span><a href="../../ai/">AI Engineering for .NET Developers</a><span>/</span><span>Better RAG</span></div>
+          <article class="md" id="md"><h1>Better RAG</h1>
+<p>The minimal RAG from the previous page works on a demo and disappoints on real policy documents. This page shows how to find out why (measure retrieval first) and the techniques that fix most problems: better chunking, metadata, hybrid search, re-ranking, query rewriting, date-aware filtering, tables, parent-document retrieval, conversation-aware retrieval, page-level citations and fresh indexes.</p>
+<p><strong>What you&#39;ll learn</strong></p>
+<ul>
+<li>Measuring retrieval with recall@k and a small labelled question set, before changing anything</li>
+<li>Chunking strategies (fixed, by heading, semantic), adding headings to chunks, and useful metadata</li>
+<li>Hybrid search with reciprocal rank fusion (RRF), explained with a tiny example</li>
+<li>Re-ranking, query rewriting and multi-query retrieval</li>
+<li>Filtering by policy version and date: &quot;which wording applied on the claim date?&quot;</li>
+<li>Tables, parent-document retrieval, follow-up questions, page citations and re-ingestion pipelines</li>
+<li>GraphRAG and agentic RAG in brief, and a before/after table for the Claims Assistant</li>
+</ul>
+<p><strong>Prerequisites:</strong> Retrieval-Augmented Generation (RAG), Vector Databases, Embeddings &amp; Semantic Search.</p>
+<h2>1. Measure Retrieval First</h2>
+<p>Most bad RAG answers are <strong>retrieval failures</strong>: the right passage never reached the model. If the cataract clause isn&#39;t in the top 5, no prompt can fix the answer. So measure retrieval on its own before touching prompts or models.</p>
+<h3>Build a small labelled question set</h3>
+<p>A <strong>labelled question set</strong> (also called a golden set) is a list of realistic questions, each tagged with the chunk(s) or page(s) that contain the answer. 30–50 questions is enough to start. Write them with a claims officer, using their wording (including short, messy questions).</p>
+<pre><code class="language-json">[
+  { &quot;id&quot;: &quot;q01&quot;, &quot;question&quot;: &quot;Is cataract surgery covered under Gold?&quot;, &quot;policy&quot;: &quot;Gold&quot;,
+    &quot;expected&quot;: [&quot;gold-policy-v3:12&quot;] },
+  { &quot;id&quot;: &quot;q02&quot;, &quot;question&quot;: &quot;co-pay for senior citizens&quot;, &quot;policy&quot;: &quot;Gold&quot;,
+    &quot;expected&quot;: [&quot;gold-policy-v3:27&quot;] },
+  { &quot;id&quot;: &quot;q03&quot;, &quot;question&quot;: &quot;ICD-10 H25 waiting period&quot;, &quot;policy&quot;: &quot;Gold&quot;,
+    &quot;expected&quot;: [&quot;gold-policy-v3:12&quot;] },
+  { &quot;id&quot;: &quot;q04&quot;, &quot;question&quot;: &quot;room rent limit ICU&quot;, &quot;policy&quot;: &quot;Silver&quot;,
+    &quot;expected&quot;: [&quot;silver-policy-v2:6&quot;] },
+  { &quot;id&quot;: &quot;q05&quot;, &quot;question&quot;: &quot;Does Gold cover robotic surgery abroad?&quot;, &quot;policy&quot;: &quot;Gold&quot;,
+    &quot;expected&quot;: [] }
+]
+</code></pre>
+<p>Include <strong>unanswerable</strong> questions (empty <code>expected</code>) so you also test the &quot;not found&quot; path.</p>
+<h3>Metrics</h3>
+<ul>
+<li><strong>Recall@k</strong>: of the questions that have an answer, what fraction had at least one expected page in the top k results? &quot;Recall@5 = 0.80&quot; means 80% of questions had the right passage among the 5 retrieved.</li>
+<li><strong>MRR (mean reciprocal rank)</strong>: on average, how high was the first correct result? Rank 1 scores 1, rank 2 scores 0.5, rank 3 scores 0.33, missing scores 0. Higher is better.</li>
+</ul>
+<pre><code class="language-csharp">using System.Text.Json;
+
+public sealed record LabelledQuestion(string Id, string Question, string Policy, string[] Expected);
+
+public static class RetrievalEval
+{
+    public static async Task RunAsync(IReadOnlyList&lt;LabelledQuestion&gt; set,
+        Func&lt;string, string, Task&lt;IReadOnlyList&lt;string&gt;&gt;&gt; retrieve, int k = 5)
+    {
+        int answerable = 0, hits = 0;
+        double reciprocalRankSum = 0;
+
+        foreach (var q in set.Where(q =&gt; q.Expected.Length &gt; 0))
+        {
+            answerable++;
+            var results = await retrieve(q.Question, q.Policy);          // returns citations like &quot;gold-policy-v3:12&quot;
+            int rank = results.Take(k).ToList().FindIndex(r =&gt; q.Expected.Contains(r));
+            if (rank &gt;= 0) { hits++; reciprocalRankSum += 1.0 / (rank + 1); }
+            else Console.WriteLine($&quot;MISS {q.Id}: {q.Question} -&gt; got {string.Join(&quot;, &quot;, results.Take(3))}&quot;);
+        }
+
+        Console.WriteLine($&quot;Recall@{k}: {(double)hits / answerable:P0}   MRR: {reciprocalRankSum / answerable:0.00}&quot;);
+    }
+}
+</code></pre>
+<pre><code class="language-text">MISS q03: ICD-10 H25 waiting period -&gt; got gold-policy-v3:20, gold-policy-v3:13, silver-policy-v2:11
+MISS q04: room rent limit ICU -&gt; got silver-policy-v2:5, gold-policy-v3:6, silver-policy-v2:19
+Recall@5: 72%   MRR: 0.58
+</code></pre>
+<p><strong>Read the misses</strong>, not just the number. Each miss usually points at a specific fix: q03 needs keyword matching (hybrid search); q04 is a table that was chunked badly.</p>
+<p><strong>Then evaluate answers</strong> (groundedness, correctness, citations) with <code>Microsoft.Extensions.AI.Evaluation</code>; see Evaluating AI Apps. Change one thing at a time and re-run both.</p>
+<h2>2. Chunking Strategies</h2>
+<p><strong>Chunking</strong> decides what a &quot;passage&quot; is. It&#39;s the most underrated lever in RAG.</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How it works</th>
+<th>Pros</th>
+<th>Cons</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Fixed size</strong></td>
+<td>Every N characters/tokens with overlap</td>
+<td>Simple, predictable size</td>
+<td>Cuts mid-sentence and mid-clause; mixes topics</td>
+<td>Unstructured text, first prototype</td>
+</tr>
+<tr>
+<td><strong>Recursive / paragraph</strong></td>
+<td>Split on paragraphs, then sentences, until under max size</td>
+<td>Respects natural breaks</td>
+<td>Ignores document structure</td>
+<td>Plain prose</td>
+</tr>
+<tr>
+<td><strong>By heading / section</strong></td>
+<td>One chunk per section (e.g. &quot;2.1 Cataract&quot;), split further only if too long</td>
+<td>Each chunk is one topic; headings give context; maps to clause numbers</td>
+<td>Needs structure detection (headings, numbering)</td>
+<td>Policies, contracts, manuals: <strong>best fit here</strong></td>
+</tr>
+<tr>
+<td><strong>Semantic</strong></td>
+<td>Embed sentences; start a new chunk where meaning shifts</td>
+<td>Topic-coherent without structure</td>
+<td>More compute; unpredictable sizes; harder to debug</td>
+<td>Long unstructured documents, transcripts</td>
+</tr>
+<tr>
+<td><strong>Page</strong></td>
+<td>One chunk per page</td>
+<td>Trivial citations</td>
+<td>Pages split sections; pages hold several topics</td>
+<td>Short forms, slides</td>
+</tr>
+</tbody></table>
+<p><strong>Section-based chunking for policy documents.</strong> Insurance policies are highly structured: numbered sections, clause IDs, exclusion lists, annexures. Detect headings with a regex on numbering (&quot;2.1&quot;, &quot;Section 4&quot;, &quot;Annexure II&quot;) or from layout (font size via Document Intelligence; see Working with Documents).</p>
+<pre><code class="language-csharp">using System.Text.RegularExpressions;
+
+public sealed record Section(string Heading, string Body, int StartPage);
+
+public static partial class SectionChunker
+{
+    // Matches lines like &quot;2.1 Cataract Surgery&quot;, &quot;Section 4: Exclusions&quot;, &quot;Annexure II&quot;
+    [GeneratedRegex(@&quot;^(?:(?:Section\s+)?\d+(?:\.\d+)*\s+[A-Z].*|Annexure\s+[IVX]+.*)$&quot;, RegexOptions.Multiline)]
+    private static partial Regex HeadingRegex();
+
+    public static IEnumerable&lt;Section&gt; Split(IReadOnlyList&lt;(int Page, string Text)&gt; pages)
+    {
+        string heading = &quot;Preamble&quot;; int startPage = 1;
+        var body = new System.Text.StringBuilder();
+
+        foreach (var (page, text) in pages)
+            foreach (var line in text.Split(&#39;\n&#39;))
+            {
+                if (HeadingRegex().IsMatch(line.Trim()))
+                {
+                    if (body.Length &gt; 0) yield return new(heading, body.ToString().Trim(), startPage);
+                    heading = line.Trim(); startPage = page; body.Clear();
+                }
+                else body.AppendLine(line);
+            }
+        if (body.Length &gt; 0) yield return new(heading, body.ToString().Trim(), startPage);
+    }
+}
+</code></pre>
+<p>Long sections are then split with the paragraph chunker from the RAG page, keeping the heading on every piece.</p>
+<h2>3. Add Titles and Headings to Chunks</h2>
+<p>A chunk that says &quot;This is covered after 24 months, up to Rs 40,000 per eye&quot; has lost what &quot;this&quot; is and which policy it belongs to. Its embedding is vague, and the model can&#39;t tell Gold from Silver.</p>
+<p><strong>Fix: prepend context to the text you embed and show the model.</strong></p>
+<pre><code class="language-text">Policy: Gold Health Plan (v3, effective 2026-04-01)
+Section: 2. Waiting Periods &gt; 2.1 Cataract Surgery
+---
+This is covered after a waiting period of 24 months from the first policy start date,
+up to Rs 40,000 per eye per policy year.
+</code></pre>
+<pre><code class="language-csharp">static string ContextualText(PolicyMeta meta, string headingPath, string body) =&gt;
+    $&quot;Policy: {meta.DisplayName} (v{meta.Version}, effective {meta.EffectiveFrom:yyyy-MM-dd})\n&quot; +
+    $&quot;Section: {headingPath}\n---\n{body}&quot;;
+</code></pre>
+<p>A further step, sometimes called <strong>contextual retrieval</strong>, asks an LLM to write a one-sentence summary of where the chunk sits in the document and prepends that. It improves retrieval on hard documents at the cost of one cheap model call per chunk at ingestion (hedged: measure on your set).</p>
+<h2>4. Metadata</h2>
+<p><strong>Metadata</strong> = structured fields stored alongside each chunk. It enables filters, citations and freshness checks.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Example</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>PolicyName</code></td>
+<td>Gold</td>
+<td>Filter</td>
+</tr>
+<tr>
+<td><code>PolicyVersion</code></td>
+<td>3</td>
+<td>Filter, display</td>
+</tr>
+<tr>
+<td><code>EffectiveFrom</code> / <code>EffectiveTo</code></td>
+<td>2026-04-01 / null</td>
+<td>Date-aware filter (section 7)</td>
+</tr>
+<tr>
+<td><code>DocId</code>, <code>SourceUri</code></td>
+<td>gold-policy-v3, blob URL</td>
+<td>Citation links</td>
+</tr>
+<tr>
+<td><code>PageStart</code>, <code>PageEnd</code></td>
+<td>12, 13</td>
+<td>Page citations</td>
+</tr>
+<tr>
+<td><code>HeadingPath</code></td>
+<td>2. Waiting Periods &gt; 2.1 Cataract</td>
+<td>Display, context</td>
+</tr>
+<tr>
+<td><code>SectionType</code></td>
+<td>WaitingPeriod / Exclusion / Benefit / Process</td>
+<td>Filter or boost</td>
+</tr>
+<tr>
+<td><code>ContentHash</code></td>
+<td>SHA-256</td>
+<td>Incremental re-ingestion</td>
+</tr>
+<tr>
+<td><code>EmbeddingModel</code>, <code>ChunkerVersion</code></td>
+<td>nomic-embed-text, v2</td>
+<td>Know when to re-index</td>
+</tr>
+<tr>
+<td><code>AllowedRoles</code> / <code>Region</code></td>
+<td>ClaimsOfficer</td>
+<td>Security trimming</td>
+</tr>
+</tbody></table>
+<pre><code class="language-csharp">public sealed class PolicyChunkV2
+{
+    [VectorStoreKey] public Guid Key { get; set; }
+    [VectorStoreData(IsIndexed = true)] public string PolicyName { get; set; } = &quot;&quot;;
+    [VectorStoreData(IsIndexed = true)] public int PolicyVersion { get; set; }
+    [VectorStoreData(IsIndexed = true)] public DateTimeOffset EffectiveFrom { get; set; }
+    [VectorStoreData(IsIndexed = true)] public DateTimeOffset EffectiveTo { get; set; } = DateTimeOffset.MaxValue; // &quot;open-ended&quot;
+    [VectorStoreData(IsIndexed = true)] public string SectionType { get; set; } = &quot;&quot;;
+    [VectorStoreData] public string DocId { get; set; } = &quot;&quot;;
+    [VectorStoreData] public string HeadingPath { get; set; } = &quot;&quot;;
+    [VectorStoreData] public int PageStart { get; set; }
+    [VectorStoreData] public int PageEnd { get; set; }
+    [VectorStoreData] public string ParentId { get; set; } = &quot;&quot;;                // for parent-document retrieval
+    [VectorStoreData] public string ContentHash { get; set; } = &quot;&quot;;
+    [VectorStoreData(IsFullTextIndexed = true)] public string Text { get; set; } = &quot;&quot;;
+    [VectorStoreVector(Dimensions: 768, DistanceFunction = DistanceFunction.CosineSimilarity)]
+    public ReadOnlyMemory&lt;float&gt;? Embedding { get; set; }
+}
+</code></pre>
+<p>Using <code>DateTimeOffset.MaxValue</code> instead of <code>null</code> for &quot;still in force&quot; keeps filters simple, because not every connector supports null checks in filters.</p>
+<h2>5. Hybrid Search with Reciprocal Rank Fusion</h2>
+<p><strong>Hybrid search</strong> runs a <strong>keyword</strong> search (BM25) and a <strong>vector</strong> search for the same question, then merges the two ranked lists. Keyword search catches exact codes, clause numbers and names (&quot;ICD-10 H25&quot;, &quot;GOLD-6.3&quot;, &quot;Lifeline&quot;); vector search catches paraphrases (&quot;eye lens clouding&quot;).</p>
+<p><strong>BM25</strong> is the standard keyword ranking formula: it scores documents higher when they contain the query&#39;s words, especially rare words, without over-rewarding repetition. You don&#39;t implement it: Azure AI Search, Postgres full-text, SQL Server full-text, Qdrant sparse vectors and others provide it.</p>
+<h3>Reciprocal Rank Fusion (RRF)</h3>
+<p>The two searches produce scores on different scales (BM25 might give 12.7, cosine 0.81), so you can&#39;t just add them. <strong>RRF</strong> ignores the scores and uses only <strong>ranks</strong>:</p>
+<pre><code class="language-text">RRF score(doc) = sum over each list of  1 / (k + rank in that list)        (k is a constant, usually 60)
+</code></pre>
+<p><strong>Tiny example.</strong> Question: &quot;ICD-10 H25 waiting period&quot;.</p>
+<table>
+<thead>
+<tr>
+<th>Chunk</th>
+<th>Keyword rank</th>
+<th>Vector rank</th>
+<th>RRF score (k = 60)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A: &quot;2.1 Cataract (ICD-10 H25, H26): 24 months&quot;</td>
+<td>1</td>
+<td>3</td>
+<td>1/61 + 1/63 = 0.01639 + 0.01587 ≈ <strong>0.03227</strong></td>
+</tr>
+<tr>
+<td>B: &quot;Waiting periods are waived after accidents&quot;</td>
+<td>—</td>
+<td>1</td>
+<td>1/61 = 0.01639</td>
+</tr>
+<tr>
+<td>C: &quot;Annexure: ICD-10 code list&quot;</td>
+<td>2</td>
+<td>—</td>
+<td>1/62 = 0.01613</td>
+</tr>
+<tr>
+<td>D: &quot;Spectacles are not covered&quot;</td>
+<td>—</td>
+<td>2</td>
+<td>1/62 = 0.01613</td>
+</tr>
+</tbody></table>
+<p>Chunk A wins because <strong>both</strong> searches liked it, even though neither ranked it first in vector search. That&#39;s the strength of RRF: agreement between methods is rewarded, and it needs no tuning of score scales.</p>
+<pre><code class="language-csharp">public static class Rrf
+{
+    public static List&lt;(string Id, double Score)&gt; Fuse(IEnumerable&lt;IReadOnlyList&lt;string&gt;&gt; rankedLists, int k = 60)
+    {
+        var scores = new Dictionary&lt;string, double&gt;();
+        foreach (var list in rankedLists)
+            for (int rank = 0; rank &lt; list.Count; rank++)
+                scores[list[rank]] = scores.GetValueOrDefault(list[rank]) + 1.0 / (k + rank + 1);
+
+        return scores.OrderByDescending(kv =&gt; kv.Value).Select(kv =&gt; (kv.Key, kv.Value)).ToList();
+    }
+}
+
+var keyword = new[] { &quot;A&quot;, &quot;C&quot; };
+var vector  = new[] { &quot;B&quot;, &quot;D&quot;, &quot;A&quot; };
+foreach (var (id, score) in Rrf.Fuse([keyword, vector]))
+    Console.WriteLine($&quot;{id} {score:0.00000}&quot;);
+</code></pre>
+<pre><code class="language-text">A 0.03227
+B 0.01639
+C 0.01613
+D 0.01613
+</code></pre>
+<p><strong>Where to get hybrid search:</strong> Azure AI Search does it in one query (text + vector query, RRF built in). MEVD exposes <code>HybridSearchAsync</code> on connectors that support it (hedged). With SQL Server or Postgres you can run full-text and vector queries separately and fuse in C# as above.</p>
+<h2>6. Re-Ranking</h2>
+<p>Retrieval models (embeddings) are fast because they compare pre-computed vectors; they never look at the question and chunk <strong>together</strong>. A <strong>re-ranker</strong> does: it reads each (question, chunk) pair and scores how well the chunk answers the question. It&#39;s slower, so you use it on a short list.</p>
+<p><strong>Two-stage retrieval:</strong> retrieve 30–50 candidates cheaply (hybrid), re-rank them, keep the top 5.</p>
+<pre><code class="language-mermaid">graph LR
+  Q[&quot;Question&quot;] --&gt; H[&quot;Hybrid search: top 40&quot;]
+  H --&gt; R[&quot;Re-ranker scores 40 pairs&quot;]
+  R --&gt; T[&quot;Top 5 to the LLM&quot;]
+</code></pre>
+<p><strong>Options (hedged; availability and pricing vary)</strong></p>
+<ul>
+<li><strong>Azure AI Search semantic ranker</strong>: set <code>QueryType = SearchQueryType.Semantic</code> with a semantic configuration; re-ranks the top results with Microsoft&#39;s language models.</li>
+<li><strong>Cross-encoder models</strong> (a model that reads question and passage together): hosted re-rank APIs from several providers, or open models you run yourself.</li>
+<li><strong>LLM as re-ranker</strong>: ask a small, cheap chat model to score relevance 0–3 for each candidate with structured output. Simple and provider-neutral, but slower and costs tokens.</li>
+</ul>
+<pre><code class="language-csharp">public sealed record RelevanceScore(int Index, [property: System.ComponentModel.Description(&quot;0 = irrelevant, 3 = directly answers&quot;)] int Score);
+public sealed record RelevanceScores(List&lt;RelevanceScore&gt; Scores);
+
+var list = string.Join(&quot;\n\n&quot;, candidates.Select((c, i) =&gt; $&quot;[{i}] {c.Text}&quot;));
+var scored = await fastChat.GetResponseAsync&lt;RelevanceScores&gt;(
+    $&quot;Question: {question}\n\nRate each passage for how well it answers the question.\n\n{list}&quot;,
+    new ChatOptions { Temperature = 0 });
+
+var top5 = scored.Result.Scores.OrderByDescending(s =&gt; s.Score).Take(5).Select(s =&gt; candidates[s.Index]);
+</code></pre>
+<p>Measure: re-ranking usually raises MRR (the right chunk moves up) more than recall.</p>
+<h2>7. Query Rewriting and Multi-Query</h2>
+<p>Users type short, vague or jargon-heavy questions. <strong>Query rewriting</strong> asks a model to turn the question into better search queries before retrieval.</p>
+<p><strong>Multi-query:</strong> generate 3–4 variations, search each, fuse with RRF.</p>
+<pre><code class="language-csharp">public sealed record SearchQueries(
+    [property: System.ComponentModel.Description(&quot;3 to 4 alternative search queries using policy terminology&quot;)] List&lt;string&gt; Queries);
+
+var rewrite = await fastChat.GetResponseAsync&lt;SearchQueries&gt;(
+    [
+        new(ChatRole.System, &quot;&quot;&quot;
+            Rewrite the user&#39;s question into 3-4 search queries for an Indian health insurance policy document.
+            Include formal terms (e.g. &#39;co-payment&#39;, &#39;waiting period&#39;, &#39;sub-limit&#39;), expand abbreviations,
+            and keep any codes or clause numbers exactly.
+            &quot;&quot;&quot;),
+        new(ChatRole.User, &quot;old age pay part of bill?&quot;)
+    ], new ChatOptions { Temperature = 0 });
+</code></pre>
+<pre><code class="language-json">{ &quot;queries&quot;: [
+  &quot;co-payment for senior citizens&quot;,
+  &quot;co-pay percentage insured persons aged 60 and above&quot;,
+  &quot;age-based cost sharing on claims&quot;,
+  &quot;old age pay part of bill&quot;
+] }
+</code></pre>
+<p>Keep the original question in the list. Then search each query and fuse:</p>
+<pre><code class="language-csharp">var lists = new List&lt;IReadOnlyList&lt;string&gt;&gt;();
+foreach (var q in rewrite.Result.Queries)
+    lists.Add(await SearchIdsAsync(q, policyName, top: 20));
+var fused = Rrf.Fuse(lists).Take(5);
+</code></pre>
+<p><strong>HyDE (hypothetical document embeddings)</strong>: ask the model to write a short hypothetical policy clause that would answer the question, and embed that instead. It sometimes helps because a fake clause &quot;looks like&quot; real clauses. Measure before keeping it.</p>
+<p><strong>Cost:</strong> one extra small-model call per question. Use a fast model and cache rewrites for repeated questions.</p>
+<h2>8. Filtering by Policy and Date</h2>
+<p>Policies change. The Gold policy v2 (2024) allowed cataract surgery after 36 months up to Rs 30,000; v3 (from 1 April 2026) allows it after 24 months up to Rs 40,000. Claim 1002 was admitted on 2 March 2026. <strong>Which wording applies?</strong> The one in force on the claim date (or the policy&#39;s start/renewal date, depending on your contract rules: a business rule to confirm with the claims team).</p>
+<p>Store both versions with effective dates and filter:</p>
+<pre><code class="language-csharp">DateTimeOffset claimDate = new(2026, 3, 2, 0, 0, 0, TimeSpan.Zero);
+
+var options = new VectorSearchOptions&lt;PolicyChunkV2&gt;
+{
+    Filter = c =&gt; c.PolicyName == &quot;Gold&quot;
+               &amp;&amp; c.EffectiveFrom &lt;= claimDate
+               &amp;&amp; c.EffectiveTo &gt; claimDate
+};
+</code></pre>
+<pre><code class="language-sql">-- SQL Server equivalent
+WHERE PolicyName = &#39;Gold&#39;
+  AND EffectiveFrom &lt;= @ClaimDate
+  AND (EffectiveTo IS NULL OR EffectiveTo &gt; @ClaimDate)
+</code></pre>
+<p>Now the answer for claim 1002 cites <code>[gold-policy-v2:11]</code> (36 months, Rs 30,000), not the newer v3. <strong>Show the version and effective dates in the answer and the UI</strong> (&quot;Gold Health Plan v2, effective 2024-04-01 to 2026-03-31&quot;) so the officer can see why.</p>
+<p>Never let the model choose the version by reading dates in the text. Your code knows the claim date; apply the filter in the query.</p>
+<h2>9. Handling Tables</h2>
+<p>Policies are full of tables: sub-limits by procedure, room rent by city tier, co-pay by age. Plain text extraction turns them into soup:</p>
+<pre><code class="language-text">Procedure Limit per eye Waiting period Cataract 40,000 24 months Glaucoma 30,000 24 months
+</code></pre>
+<p><strong>Fixes</strong></p>
+<ul>
+<li><strong>Extract tables with structure</strong> (Azure AI Document Intelligence layout, PdfPig table tools) and convert each table to Markdown or one sentence per row.</li>
+<li><strong>Keep the header with every row chunk</strong>: &quot;Procedure: Cataract | Limit per eye: Rs 40,000 | Waiting period: 24 months&quot;.</li>
+<li><strong>Small tables: keep whole</strong> in one chunk with the section heading.</li>
+<li><strong>Large tables: one chunk per row</strong> (or per few rows) with headers repeated, plus a summary chunk describing the table.</li>
+<li>For numeric questions across many rows (&quot;which procedures have limits over Rs 50,000?&quot;), a table belongs in a <strong>database</strong>, queried with a tool (Function Calling (Tools)), not in RAG.</li>
+</ul>
+<pre><code class="language-text">Policy: Gold Health Plan (v3) | Section: Annexure III &gt; Sub-limits
+Procedure: Cataract | Limit per eye: Rs 40,000 | Waiting period: 24 months
+</code></pre>
+<h2>10. Parent-Document Retrieval</h2>
+<p><strong>The tension:</strong> small chunks retrieve precisely (one clear topic per embedding) but give the model too little context; large chunks give context but retrieve vaguely.</p>
+<p><strong>Parent-document retrieval</strong> resolves it: embed and search <strong>small child chunks</strong>, but send the model the <strong>larger parent</strong> (the whole section) they belong to.</p>
+<pre><code class="language-mermaid">graph LR
+  Q[&quot;Question&quot;] --&gt; S[&quot;Search small child chunks&quot;]
+  S --&gt; P[&quot;Look up parent section by ParentId&quot;]
+  P --&gt; L[&quot;Send parent sections to LLM&quot;]
+</code></pre>
+<pre><code class="language-csharp">var childHits = await SearchChildrenAsync(question, top: 8);
+var parentIds = childHits.Select(h =&gt; h.Record.ParentId).Distinct().Take(3);
+var parents = await sectionStore.GetSectionsAsync(parentIds);   // full section text, from SQL or a second collection
+</code></pre>
+<p>Typical sizes: children ~300–500 characters, parents = the full section (capped at ~2,000–4,000 characters). De-duplicate parents so the same section isn&#39;t sent twice.</p>
+<h2>11. Conversation-Aware Retrieval</h2>
+<p>In a chat, follow-up questions depend on earlier turns:</p>
+<pre><code class="language-text">User: Is cataract surgery covered under the Gold policy?
+Assistant: Yes, after 24 months, up to Rs 40,000 per eye [gold-policy-v3:12].
+User: What about for Silver?
+</code></pre>
+<p>Embedding &quot;What about for Silver?&quot; retrieves nothing useful. <strong>Rewrite the follow-up into a standalone question</strong> using the conversation, then retrieve:</p>
+<pre><code class="language-csharp">var standalone = await fastChat.GetResponseAsync(
+    [
+        new(ChatRole.System, &quot;&quot;&quot;
+            Rewrite the user&#39;s last message as a standalone search question, using the conversation for context.
+            Keep policy names, codes and numbers. Output only the question.
+            &quot;&quot;&quot;),
+        .. history,                                           // previous user/assistant turns
+        new(ChatRole.User, &quot;What about for Silver?&quot;)
+    ], new ChatOptions { Temperature = 0, MaxOutputTokens = 60 });
+
+// standalone.Text -&gt; &quot;Is cataract surgery covered under the Silver policy?&quot;
+</code></pre>
+<p>Also update <strong>filters</strong> from the conversation: the rewritten question names Silver, so switch the policy filter (better: have the rewrite return a structured <code>{ Question, PolicyName }</code> record). Memory &amp; Conversation State covers how much history to keep.</p>
+<h2>12. Citations That Point to Page Numbers</h2>
+<p>Officers trust answers they can verify in seconds.</p>
+<ul>
+<li><strong>Store <code>PageStart</code>/<code>PageEnd</code></strong> per chunk at ingestion. Section chunks can span pages: cite <code>[gold-policy-v3:12-13]</code>.</li>
+<li><strong>Map citations to links</strong>: <code>/docs/gold-policy-v3.pdf#page=12</code> (most PDF viewers honour <code>#page=</code>), served via a short-lived signed URL.</li>
+<li><strong>Show the snippet and heading path</strong> next to the link.</li>
+<li><strong>Validate</strong> that every citation in the answer matches a retrieved chunk; flag answers that cite nothing.</li>
+<li><strong>Optional:</strong> ask for a short <strong>quote</strong> per citation via structured output (<code>Answer</code>, <code>List&lt;Citation { DocId, Page, Quote }&gt;</code>), then verify the quote actually appears in the chunk text: a strong, cheap grounding check.</li>
+</ul>
+<pre><code class="language-csharp">public sealed record CitedAnswer(string Answer, List&lt;Citation&gt; Citations, bool Found);
+public sealed record Citation(string DocId, int Page,
+    [property: System.ComponentModel.Description(&quot;Exact short quote (max 25 words) copied from the passage&quot;)] string Quote);
+
+bool QuoteIsReal(Citation c, IEnumerable&lt;PolicyChunkV2&gt; retrieved) =&gt;
+    retrieved.Any(r =&gt; r.DocId == c.DocId &amp;&amp; c.Page &gt;= r.PageStart &amp;&amp; c.Page &lt;= r.PageEnd
+                       &amp;&amp; r.Text.Contains(c.Quote, StringComparison.OrdinalIgnoreCase));
+</code></pre>
+<h2>13. Freshness and Re-Ingestion Pipelines</h2>
+<p>A RAG system is only as current as its index. Automate ingestion:</p>
+<pre><code class="language-mermaid">graph LR
+  U[&quot;New or changed PDF in Blob Storage&quot;] --&gt; E[&quot;Event Grid / queue message&quot;]
+  E --&gt; F[&quot;Ingestion worker (Azure Function or Container App job)&quot;]
+  F --&gt; X[&quot;Extract, chunk, hash&quot;]
+  X --&gt; D{&quot;Hash changed?&quot;}
+  D --&gt;|No| S[&quot;Skip&quot;]
+  D --&gt;|Yes| EM[&quot;Embed and upsert&quot;]
+  F --&gt; R[&quot;Delete chunks no longer present&quot;]
+  EM --&gt; L[&quot;Log: doc, version, chunk counts&quot;]
+</code></pre>
+<p><strong>Rules</strong></p>
+<ul>
+<li><strong>Content hashes</strong> per chunk: only re-embed what changed.</li>
+<li><strong>Delete orphans</strong>: when a document or page is removed or replaced, delete its old chunks (query by <code>DocId</code>, remove keys not in the new set). Stale chunks are a top cause of wrong answers.</li>
+<li><strong>Version documents</strong> instead of overwriting: keep v2 with <code>EffectiveTo</code> set and add v3, so historical claims still get the right wording (section 8).</li>
+<li><strong>Full rebuilds</strong> for embedding model or chunker changes go to a new collection (blue/green; see Vector Databases).</li>
+<li><strong>Monitor</strong>: alert if ingestion fails, and track &quot;documents indexed vs documents in storage&quot;.</li>
+<li><strong>Re-run the labelled question set</strong> after every ingestion change.</li>
+</ul>
+<h2>14. GraphRAG and Agentic RAG (Briefly)</h2>
+<p><strong>GraphRAG</strong> (popularised by Microsoft Research, hedged: tooling evolving) uses an LLM at ingestion to extract <strong>entities and relationships</strong> (policies, procedures, hospitals, limits) into a knowledge graph and to write summaries of clusters. At query time it can answer <strong>global</strong> questions that no single chunk answers (&quot;What are the main differences between Gold and Silver waiting periods?&quot;). It&#39;s powerful for &quot;connect the dots&quot; questions but expensive to build and maintain. Try it only after classic RAG is measured and tuned.</p>
+<p><strong>Agentic RAG</strong> lets an agent decide <strong>how</strong> to retrieve: choose which index or filter to use, search several times, call tools (e.g. <code>GetPolicyLimits(policyId)</code> from the database for exact numbers), check whether it has enough information, and only then answer. It handles multi-step questions (&quot;Is claim 1002&#39;s cataract procedure within the Gold limits on its claim date?&quot;) at the cost of more latency, tokens and unpredictability. See AI Agents Explained and Building Agents in .NET. Keep the human decision rule: the agent drafts, the officer decides.</p>
+<h2>15. Before and After: the Claims Assistant</h2>
+<p>Illustrative numbers from a 40-question labelled set; your results will differ, which is the point of measuring.</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Recall@5</th>
+<th>MRR</th>
+<th>What improved</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Baseline: fixed 1,200-char chunks, vector only, no filters</td>
+<td>0.68</td>
+<td>0.52</td>
+<td>—</td>
+</tr>
+<tr>
+<td>+ Policy filter</td>
+<td>0.74</td>
+<td>0.58</td>
+<td>No more Silver answers to Gold questions</td>
+</tr>
+<tr>
+<td>+ Section chunking with heading/policy prefix</td>
+<td>0.82</td>
+<td>0.66</td>
+<td>&quot;It is covered&quot; chunks now know what &quot;it&quot; is</td>
+</tr>
+<tr>
+<td>+ Hybrid search (BM25 + vector, RRF)</td>
+<td>0.90</td>
+<td>0.71</td>
+<td>ICD codes and clause numbers found</td>
+</tr>
+<tr>
+<td>+ Tables as row chunks with headers</td>
+<td>0.93</td>
+<td>0.73</td>
+<td>Sub-limit and room rent questions</td>
+</tr>
+<tr>
+<td>+ Re-ranking top 40 → 5</td>
+<td>0.93</td>
+<td>0.84</td>
+<td>Right chunk usually first</td>
+</tr>
+<tr>
+<td>+ Follow-up rewriting</td>
+<td>n/a (chat)</td>
+<td>n/a</td>
+<td>Follow-up questions answered correctly (measured on a separate set of 15 conversations)</td>
+</tr>
+<tr>
+<td>+ Date-versioned filter</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Historical claims cite the wording in force on the claim date</td>
+</tr>
+</tbody></table>
+<p>The order matters: <strong>cheap, structural fixes first</strong> (filters, chunking, metadata), then hybrid, then re-ranking and rewriting, which add cost and latency per question.</p>
+<h2>16. Practice</h2>
+<ol>
+<li><p><strong>Easy: Labelled set.</strong> Write 20 questions for your sample policies, including 4 unanswerable ones, with expected pages.
+<em>Hint:</em> use real officer phrasing; include a code and a clause number.
+<em>Solution sketch:</em> JSON file as in section 1; run <code>RetrievalEval</code> against your RAG from the previous page and save the baseline.</p>
+</li>
+<li><p><strong>Easy: RRF by hand.</strong> Fuse keyword <code>[C, A, E]</code> and vector <code>[A, B, C]</code> with k = 60. Which is first?
+<em>Hint:</em> A = 1/62 + 1/61; C = 1/61 + 1/63.
+<em>Solution sketch:</em> A ≈ 0.03252, C ≈ 0.03227, B ≈ 0.01613, E ≈ 0.01587. A wins narrowly.</p>
+</li>
+<li><p><strong>Medium: Section chunking.</strong> Replace fixed chunking with <code>SectionChunker</code> plus a policy/heading prefix and re-run the evaluation.
+<em>Hint:</em> bump the collection name to <code>policy-chunks-v2</code>.
+<em>Solution sketch:</em> compare recall@5 and MRR; look at which misses were fixed.</p>
+</li>
+<li><p><strong>Medium: Date-aware answers.</strong> Ingest Gold v2 and v3 with effective dates and answer &quot;Is cataract covered?&quot; for claim dates 2026-03-02 and 2026-05-10.
+<em>Hint:</em> <code>EffectiveTo</code> = <code>DateTimeOffset.MaxValue</code> for v3.
+<em>Solution sketch:</em> the first cites v2 (36 months), the second v3 (24 months); display the version in the answer.</p>
+</li>
+<li><p><strong>Hard: Hybrid in SQL Server.</strong> Add a full-text index on <code>ChunkText</code>, run <code>CONTAINSTABLE</code> and <code>VECTOR_DISTANCE</code> queries separately, and fuse with <code>Rrf.Fuse</code>.
+<em>Hint:</em> take top 20 from each.
+<em>Solution sketch:</em> measure q03 (&quot;ICD-10 H25&quot;) before and after; it should move into the top 5.</p>
+</li>
+<li><p><strong>Hard: Quote verification.</strong> Return <code>CitedAnswer</code> with quotes and reject answers whose quotes don&#39;t appear in the retrieved text.
+<em>Hint:</em> normalise whitespace before comparing.
+<em>Solution sketch:</em> on failure, retry once with feedback (&quot;quote not found in passage&quot;), else return &quot;couldn&#39;t verify, please check the sources&quot; with the sources listed.</p>
+</li>
+</ol>
+<h2>17. Important Points, Cheat Sheet, Checklist and Interview Questions</h2>
+<p><strong>Important points</strong></p>
+<ul>
+<li>Measure retrieval first (recall@k, MRR) on a labelled set of 30–50 real questions, including unanswerable ones; read every miss.</li>
+<li>Chunk by section for structured documents; prepend policy and heading context to each chunk.</li>
+<li>Store rich metadata: policy, version, effective dates, pages, section type, hash, model, permissions.</li>
+<li>Hybrid search (BM25 + vector) with RRF fixes codes, names and clause numbers; RRF uses ranks, not scores.</li>
+<li>Re-rank a larger candidate set to put the best chunk first.</li>
+<li>Rewrite vague and follow-up questions into standalone, policy-language queries.</li>
+<li>Apply version and date filters in code so answers use the wording in force on the claim date.</li>
+<li>Treat tables deliberately: rows with headers, or a database plus tools.</li>
+<li>Parent-document retrieval: search small chunks, send larger sections.</li>
+<li>Keep the index fresh: hashes, orphan deletion, versioning, blue/green rebuilds.</li>
+<li>GraphRAG and agentic RAG are advanced options; tune classic RAG first.</li>
+</ul>
+<p><strong>Cheat sheet</strong></p>
+<pre><code class="language-csharp">// Recall@k
+bool hit = results.Take(k).Any(r =&gt; q.Expected.Contains(r));
+
+// RRF
+score[id] += 1.0 / (60 + rank);           // rank starts at 1, summed over keyword and vector lists
+
+// Contextual chunk text
+$&quot;Policy: {name} (v{ver}, effective {from:yyyy-MM-dd})\nSection: {headingPath}\n---\n{body}&quot;
+
+// Date-aware filter
+Filter = c =&gt; c.PolicyName == &quot;Gold&quot; &amp;&amp; c.EffectiveFrom &lt;= claimDate &amp;&amp; c.EffectiveTo &gt; claimDate
+
+// Pipeline
+// rewrite (multi-query / standalone) -&gt; hybrid search top 40 per query -&gt; RRF -&gt; re-rank -&gt; top 5
+// -&gt; parent sections -&gt; grounded prompt with [doc:page] -&gt; validate citations/quotes
+</code></pre>
+<p><strong>Checklist</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Labelled question set with expected pages and unanswerable cases</li>
+<li><input disabled="" type="checkbox"> Baseline recall@k and MRR recorded; one change at a time</li>
+<li><input disabled="" type="checkbox"> Section-aware chunking with policy/heading prefixes</li>
+<li><input disabled="" type="checkbox"> Metadata for policy, version, effective dates, pages, hash, embedding model</li>
+<li><input disabled="" type="checkbox"> Hybrid search with RRF</li>
+<li><input disabled="" type="checkbox"> Re-ranking evaluated (kept only if it helps)</li>
+<li><input disabled="" type="checkbox"> Follow-up questions rewritten to standalone queries</li>
+<li><input disabled="" type="checkbox"> Date-versioned filter applied from the claim, in code</li>
+<li><input disabled="" type="checkbox"> Tables extracted with headers</li>
+<li><input disabled="" type="checkbox"> Automated re-ingestion with orphan deletion and monitoring</li>
+</ul>
+<p><strong>Interview questions (short answers)</strong></p>
+<ol>
+<li><strong>Why measure retrieval separately from answers?</strong> Most bad answers come from missing passages; if retrieval fails, prompt changes can&#39;t help.</li>
+<li><strong>What is recall@k?</strong> The fraction of answerable questions with at least one correct passage in the top k results.</li>
+<li><strong>What is MRR?</strong> Mean reciprocal rank: the average of 1/rank of the first correct result, rewarding correct chunks ranked higher.</li>
+<li><strong>Which chunking strategy suits insurance policies?</strong> Section/heading-based chunking, because policies are structured into clauses and sections.</li>
+<li><strong>Why prepend headings and policy names to chunks?</strong> Chunks lose context when split; prefixes make embeddings specific and tell the model which policy and section the text belongs to.</li>
+<li><strong>What is hybrid search?</strong> Running keyword (BM25) and vector search together and merging results, catching both exact terms and paraphrases.</li>
+<li><strong>How does reciprocal rank fusion work?</strong> Each document scores the sum of 1/(k + rank) across lists, so documents ranked well by several methods rise, without comparing raw scores.</li>
+<li><strong>What does a re-ranker do?</strong> Scores each question-passage pair together, more accurately than embeddings, to reorder a candidate list.</li>
+<li><strong>What is multi-query retrieval?</strong> Generating several rewrites of the question, searching each and fusing results to improve recall.</li>
+<li><strong>How do you answer using the policy version in force on the claim date?</strong> Store effective dates per chunk and filter by the claim date in code.</li>
+<li><strong>How do you handle tables in RAG?</strong> Extract them with structure, chunk by row with headers repeated, or move them to a database queried with tools.</li>
+<li><strong>What is parent-document retrieval?</strong> Searching small chunks for precision, then sending their larger parent sections to the model for context.</li>
+<li><strong>How do you handle follow-up questions?</strong> Rewrite them into standalone questions using conversation history before retrieval, and update filters.</li>
+<li><strong>How do you keep a RAG index fresh?</strong> Event-driven re-ingestion with content hashes, deleting orphaned chunks, versioning documents and blue/green rebuilds.</li>
+<li><strong>What are GraphRAG and agentic RAG?</strong> GraphRAG builds a knowledge graph for global questions; agentic RAG lets an agent plan multiple retrievals and tool calls. Both cost more, so tune classic RAG first.</li>
+</ol>
+</article>
+          <p class="credit-line">Notes generated using Claude (Anthropic), for revision · <a href="../../credits/">Credits</a></p>
+          <nav class="pager"><a class="prev" href="../../ai/retrieval-augmented-generation-rag/"><small>← Previous</small>Retrieval-Augmented Generation (RAG)</a>
+          <a class="next" href="../../ai/working-with-documents/"><small>Next →</small>Working with Documents</a></nav></div></main>
+      <footer class="site-footer">Made with <span class="heart" aria-label="love">♥</span> by <strong>Rohit R</strong><span class="footer-sep">·</span><a href="../../credits/">Credits</a><span class="footer-sep">·</span><a href="https://github.com/rohit-rambade/exec-recall" target="_blank" rel="noopener">Contribute on GitHub</a></footer>
+    </div>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search topics, headings and content…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <script src="../../assets/vendor/marked.min.js"></script>
+  <script src="../../assets/vendor/highlight.min.js"></script>
+  <script src="../../site-data.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>
