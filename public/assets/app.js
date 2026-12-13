@@ -54,7 +54,9 @@
   applyTheme(document.documentElement.dataset.theme === "dark");
   $("#themeBtn").onclick = () => {
     const dark = document.documentElement.dataset.theme !== "dark";
-    applyTheme(dark); store.set("tn-theme", dark ? "dark" : "light");
+    applyTheme(dark);
+    // saved as a plain string: the inline script in template.html reads it before paint on every page load
+    try { localStorage.setItem("tn-theme", dark ? "dark" : "light"); } catch (e) {}
     if (window.mermaid) location.reload();
   };
 
